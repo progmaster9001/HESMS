@@ -41,8 +41,9 @@ missing or invalid.
 | `TRUST_PROXY` | no | `1` | Number of reverse proxies in front of the API |
 | `LOG_LEVEL` | no | `info` | `error` / `warn` / `info` / `debug` |
 
-The frontend points at the API with `VITE_API_URL` (`frontend/.env.development` already contains
-`http://localhost:5000/api`).
+In development, the frontend calls `/api` on its own dev server, which forwards to this API
+(`frontend/vite.config.js`). Browsers therefore never call the API cross-origin, and `CLIENT_URL` only
+matters when the frontend is configured to call the API's URL directly.
 
 ## Development
 
@@ -55,6 +56,10 @@ npm run dev         # 3. API on http://localhost:5000/api, restarts on file chan
 ```
 
 Then, in `../frontend`, run `npm run dev` and open http://localhost:5173.
+
+**From a phone or another device on the same Wi-Fi**, open `http://<this PC's IP>:5173`. Windows
+Firewall must allow inbound connections to port 5173. Nothing else is needed, because the dev server
+forwards `/api` to the API.
 
 | Command | What it does |
 | --- | --- |

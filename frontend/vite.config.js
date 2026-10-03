@@ -1,12 +1,26 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    // Bind to every network interface (not just localhost) so other devices on the same
-    // Wi-Fi network can reach the dev server at http://<this-machine's-LAN-IP>:5173.
-    host: true,
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+
+  return {
+    plugins: [react()],
+    server: {
+      // Bind to every network interface (not just localhost) so other devices on the same
+      // Wi-Fi network can reach the dev server at http://<this-machine's-LAN-IP>:5173.
+      host: true,
+      // The app calls the API at the relative path /api (see .env.development), and the dev server
+      // forwards those requests to the backend. A phone on the Wi-Fi therefore only needs to reach
+      // this port: no "localhost" that would point at the phone itself, no CORS, and the session
+      // cookie belongs to the same address as the page.
+      proxy: {
+        '/api': {
+          target: env.DEV_API_PROXY_TARGET || 'http://localhost:5000',
+          xfwd: true, // pass the real client address along as X-Forwarded-For
+        },
+      },
+    },
+  }
 })

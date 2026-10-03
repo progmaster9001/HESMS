@@ -184,8 +184,11 @@ Save/Delete. Delete failures show an alert on the list.
 
 1. In `../backend`, run `npm run db:dev`, then `npm run seed` once, then `npm run dev`. See the
    backend README.
-2. Here, run `npm run dev`. `.env.development` points `VITE_API_URL` at `http://localhost:5000/api`,
-   and the backend's `CLIENT_URL` must list this frontend's origin (CORS with credentials).
+2. Here, run `npm run dev`. `.env.development` sets `VITE_API_URL=/api`, and the Vite dev server
+   forwards `/api` to the backend (`vite.config.js`, target `DEV_API_PROXY_TARGET`, default
+   `http://localhost:5000`). The browser only ever talks to the dev server, so there's no CORS, and
+   the app also works from a phone on the same Wi-Fi at `http://<this PC's IP>:5173`. Only port
+   5173 needs to be allowed through the PC's firewall.
 
 In production, either set `VITE_API_URL` to the API's URL, or serve both from one origin and leave it
 unset (it defaults to `/api`).
