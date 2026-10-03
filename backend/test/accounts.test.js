@@ -33,6 +33,34 @@ describe('authentication', () => {
   });
 });
 
+describe('sign-in rate limiting', () => {
+  it('blocks an account+address after 5 failed attempts, without affecting others', async () => {
+    const attempt = (username, password) => ctx.request().post('/api/auth/login').send({ username, password });
+    for (let i = 0; i < 5; i++) await attempt('hr', 'wrong-guess').expect(401);
+    const blocked = await attempt('hr', 'hr12345').expect(429); // even the right password, until the window passes
+    assert.equal(blocked.body.error.code, 'TOO_MANY_REQUESTS');
+    assert.ok(blocked.headers['retry-after']);
+    await attempt('user', 'user1234').expect(200); // another account is unaffected
+  });
+
+  it('does not count successful sign-ins', async () => {
+    for (let i = 0; i < 8; i++) await ctx.signIn('user');
+  });
+});
+
+describe('password policy', () => {
+  it('requires 8+ characters with a letter and a number, not containing the username, not common', async () => {
+    const create = (password) => admin.post('/api/users').send({ name: 'P', username: 'pat', password, role: 'User' });
+    const problem = async (password) => (await create(password).expect(422)).body.error.fields.password;
+    assert.match(await problem('Ab1'), /at least 8/);
+    assert.match(await problem('abcdefgh'), /letter and one number/);
+    assert.match(await problem('12345678'), /letter and one number/);
+    assert.match(await problem('pat-12345'), /username/);
+    assert.match(await problem('Password123'), /too common/);
+    await create('Tidal-Lantern-42').expect(201);
+  });
+});
+
 describe('access matrix enforcement', () => {
   it('blocks writes the role is not allowed, and allows them once ticked', async () => {
     const user = await ctx.signIn('user');
@@ -50,17 +78,17 @@ describe('access matrix enforcement', () => {
 
 describe('users', () => {
   it('creates and updates without ever returning passwords; blank password keeps the old one', async () => {
-    const created = await admin.post('/api/users').send({ name: 'Nurse Joy', username: 'joy', password: 'secret1', role: 'User' }).expect(201);
+    const created = await admin.post('/api/users').send({ name: 'Nurse Joy', username: 'joy', password: 'Secret-123', role: 'User' }).expect(201);
     assert.ok(!('passwordHash' in created.body.data));
     await admin.put(`/api/users/${created.body.data.id}`).send({ ...created.body.data, name: 'Joy', password: '' }).expect(200);
-    await ctx.signIn('joy', 'secret1');
+    await ctx.signIn('joy', 'Secret-123');
     assert.ok((await admin.get('/api/users')).body.data.every((u) => !('passwordHash' in u)));
   });
 
   it('validates usernames, passwords, roles and uniqueness', async () => {
     const res = await admin.post('/api/users').send({ name: '', username: 'bad name', password: '123', role: 'Ghost' }).expect(422);
     for (const field of ['name', 'username', 'password']) assert.ok(res.body.error.fields[field], field);
-    const dup = await admin.post('/api/users').send({ name: 'X', username: 'ADMIN', password: 'secret1', role: 'User' }).expect(422);
+    const dup = await admin.post('/api/users').send({ name: 'X', username: 'ADMIN', password: 'Secret-123', role: 'User' }).expect(422);
     assert.equal(dup.body.error.fields.username, 'That username is already taken.');
   });
 

@@ -22,7 +22,7 @@ import { combineResources } from '../hooks/resourceStore';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { usePermissions } from '../Layout/PermissionsContext';
-import { MIN_PASSWORD_LENGTH, USERNAME_PATTERN } from '../constants/auth';
+import { PASSWORD_HINT, USERNAME_PATTERN, passwordProblem } from '../constants/auth';
 import { ADMIN_ROLE } from '../constants/roles';
 import {
   createRole,
@@ -180,9 +180,8 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     if (!trimmedUsername) next.username = 'Enter a username.';
     else if (!USERNAME_PATTERN.test(trimmedUsername)) next.username = 'Use letters, numbers, dots, dashes or underscores only.';
     else if (isDuplicateUsername(trimmedUsername, editing.id)) next.username = 'That username is already taken.';
-    if (needsPassword && password.length < MIN_PASSWORD_LENGTH) {
-      next.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-    }
+    const weakPassword = needsPassword ? passwordProblem(password, trimmedUsername) : null;
+    if (weakPassword) next.password = weakPassword;
     if (existing && isLastAdmin(existing) && role !== ADMIN_ROLE) {
       next.role = 'This is the only Admin — make someone else an Admin before changing this role.';
     }
@@ -395,7 +394,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
             />
             <PasswordInput
               label="Password"
-              description={editing?.id === null ? `At least ${MIN_PASSWORD_LENGTH} characters.` : 'Leave blank to keep the current password.'}
+              description={editing?.id === null ? PASSWORD_HINT : `Leave blank to keep the current password. New passwords: ${PASSWORD_HINT.toLowerCase()}`}
               variant="filled"
               autoComplete="new-password"
               value={password}

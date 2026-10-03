@@ -9,6 +9,7 @@ import * as org from '../controllers/organizationController.js';
 import * as schedules from '../controllers/scheduleController.js';
 import * as settings from '../controllers/settingsController.js';
 import { requireAnyPermission, requireAuth, requirePermission as allow } from '../middleware/auth.js';
+import { createLoginLimiters } from '../middleware/loginLimiter.js';
 import { MAX_FILE_BYTES } from '../services/fileService.js';
 
 /**
@@ -32,7 +33,7 @@ export function createApiRouter() {
     const database = databaseState();
     res.status(database === 'connected' ? 200 : 503).json({ status: database === 'connected' ? 'ok' : 'degraded', database });
   });
-  api.post('/auth/login', auth.login);
+  api.post('/auth/login', ...createLoginLimiters(), auth.login); // failed attempts are rate-limited
   api.post('/auth/logout', auth.logout);
   api.get('/auth/me', auth.me);
   api.get('/settings/branding', settings.getBranding); // the login page shows the logo/name

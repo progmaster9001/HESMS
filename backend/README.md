@@ -114,6 +114,21 @@ already has any application data, so it can't overwrite real records. The sample
 * `POST /api/auth/login` starts a server-side session, stored in MongoDB. Its id is kept in an HttpOnly,
   `SameSite=Lax` cookie (`hhesms.sid`, 8 hours, extended by activity). Passwords are stored only as
   bcrypt hashes and are never returned.
+* **Failed sign-ins are rate-limited.** Successful ones don't count. Over a limit, the API answers
+  `429 TOO_MANY_REQUESTS` with a `Retry-After` header, and the login page shows the message.
+
+  | Limit | Failed attempts | Window | Guards against |
+  | --- | --- | --- | --- |
+  | Address + account | 5 | 15 minutes | Guessing one account's password |
+  | Account (any address) | 20 | 1 hour | The same, spread over many addresses |
+  | Address (any account) | 30 | 15 minutes | Trying many accounts from one place |
+
+  The per-account limit is looser so that a stranger can't easily lock a real user out. Counters are
+  kept in memory per API process: see Known limitations.
+* **Password policy** (new and changed passwords): at least 8 characters, at least one letter and one
+  number, must not contain the username, and must not be a well-known common password. The user form
+  checks these as you type; the API enforces them, including in `npm run create-admin`. Existing
+  passwords keep working until they're changed. The development sample accounts predate the policy.
 * Every route except health, login/logout/me and `GET /settings/branding` requires a session.
 * **Writes** need the role's privilege on the matching Access-matrix page. Admin always passes.
 * **Reads** of data that belongs to one page need that page's **view** privilege:
@@ -177,6 +192,7 @@ Base URL: `http://localhost:<PORT>/api`. JSON in, JSON out.
 | 409 | `CONFLICT` | Delete blocked by references, or a protected record |
 | 413 | `PAYLOAD_TOO_LARGE` | Body over 10 MB, or a file over 10 MB |
 | 422 | `VALIDATION_ERROR` | Field validation failed; always has `fields` |
+| 429 | `TOO_MANY_REQUESTS` | Too many failed sign-in attempts (see Authentication); has a `Retry-After` header |
 | 500 | `INTERNAL_ERROR` | Anything unexpected. Details are logged, never returned |
 
 Codes are deliberately generic: the frontend switches on them (e.g. `NOT_FOUND`), and the message names
@@ -192,7 +208,7 @@ the resource.
 
 | Method & URL | Body | Response | Errors |
 | --- | --- | --- | --- |
-| `POST /auth/login` | `{ username, password }` (username case-insensitive) | `200 { data: User }`; sets the session cookie | 401 (one generic message) |
+| `POST /auth/login` | `{ username, password }` (username case-insensitive) | `200 { data: User }`; sets the session cookie | 401 (one generic message); 429 after too many failures |
 | `POST /auth/logout` | — | `204` | — |
 | `GET /auth/me` | — | `200 { data: User }` | 401 when signed out |
 
@@ -278,7 +294,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 | Method & URL | Purpose / body | Rules and errors |
 | --- | --- | --- |
 | `GET /users` | List (never includes passwords) | Needs `users` view |
-| `POST /users` | `{ name, email, username, password, role, scope: { limited, departmentIds } }` | Unique username/email; username uses letters, digits, `.`, `-`, `_`; password ≥ 6; existing role; a limited user needs ≥ 1 department |
+| `POST /users` | `{ name, email, username, password, role, scope: { limited, departmentIds } }` | Unique username/email; username uses letters, digits, `.`, `-`, `_`; password policy (8+ characters, letter and number, not the username, not common); existing role; a limited user needs ≥ 1 department |
 | `PUT /users/:id` | Same body; a blank `password` keeps the current one | 422 if it would demote the only Admin |
 | `DELETE /users/:id` | Delete | 409 for yourself or the only Admin |
 | `GET /roles` | `["Admin", …]` | — |
@@ -302,7 +318,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 npm test
 ```
 
-51 tests (`node:test` + supertest), each file against its own throwaway in-memory MongoDB, cover:
+61 tests (`node:test` + supertest), each file against its own throwaway in-memory MongoDB, cover:
 
 * employees: CRUD, search, filters, pagination, sorting, validation, duplicates, invalid ids and
   operator injection;
@@ -311,7 +327,10 @@ npm test
 * reference lists: their cascades and delete conflicts;
 * schedules: per-period names, double-booking, rosters, leave credits;
 * presets;
-* auth, the access matrix, users, roles and settings;
+* auth, sign-in rate limits, the password policy, the access matrix, users, roles and settings;
+* read restrictions: per-page "view" privileges, the employee directory view, and department scope
+  on reads;
+* production setup: `create-admin` essentials, password reset, and refusing sample data in production;
 * app behaviour: health, malformed and oversized bodies, CORS, database failures that must not leak
   details, and no Mongo internals in responses.
 
@@ -351,8 +370,10 @@ passwords, session ids or credentials, and connection strings are logged with cr
   never leaves dangling references, but they aren't atomic.
 * **Orphaned uploads.** Files uploaded for a form that was then cancelled stay in GridFS. A periodic
   cleanup of unreferenced files would remove them.
-* **Login attempts aren't rate-limited.** Add `express-rate-limit` on `/auth/login` before exposing the
-  API publicly.
+* **Sign-in rate-limit counters are in memory.** They reset when the API restarts, and each process
+  counts separately. Running several API processes behind a load balancer needs a shared store (e.g.
+  `rate-limit-mongo` or Redis) and `TRUST_PROXY`, so that client addresses are real rather than the
+  proxy's.
 * **The employee directory view is all-or-nothing per role.** Roles without Employees "view" still
   see every in-scope employee's name, birth date and similar fields on the dashboard. Hiding the
   dashboard's people lists for such roles would be a product decision.

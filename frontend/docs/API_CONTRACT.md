@@ -75,6 +75,7 @@ Every non-2xx response has this body:
 | 404 | `NOT_FOUND` | Unknown id | – |
 | 409 | `CONFLICT` | Delete blocked by references (e.g. a department that still has employees) or a protected record | – |
 | 422 | `VALIDATION_ERROR` | Field-level validation failed | **yes**: `{ [fieldName]: message }` |
+| 429 | `TOO_MANY_REQUESTS` | Too many failed sign-in attempts (`POST /auth/login`); see `Retry-After` | – |
 | 500 | `INTERNAL_ERROR` | Anything else | – |
 
 The client adds one code of its own, `NETWORK_ERROR`, when the server can't be reached. Forms

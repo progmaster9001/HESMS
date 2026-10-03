@@ -51,7 +51,7 @@ export const DEFAULT_BRANDING = { logoImage: '', appName: '' };
 
 /** Usernames are single words (constants/auth.js). */
 export const USERNAME_PATTERN = /^[A-Za-z0-9._-]+$/;
-export const MIN_PASSWORD_LENGTH = 6;
+export const MIN_PASSWORD_LENGTH = 8;
 
 /** Images stored inline in settings are data URLs; the frontend downsizes them before upload. */
 export const MAX_INLINE_IMAGE_CHARS = 7 * 1024 * 1024; // ≈5 MB of image once base64-encoded
