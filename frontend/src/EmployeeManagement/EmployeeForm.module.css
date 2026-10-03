@@ -247,8 +247,9 @@
   border-top: 1px solid var(--mantine-color-default-border);
 }
 
-/* The buttons keep their size; the note beside them gives way (cut short) on a narrow screen. */
-.actionsButtons {
+/* The buttons keep their full size; the note beside them gives way (cut short) on a narrow screen. */
+.actionsButtons,
+.actionsButtons > * {
   flex: none;
 }
 
@@ -303,8 +304,23 @@
     display: none;
   }
 
-  /* Cancel / Save changes (at the end of the form): equal-width buttons make an easy touch target. */
+  /* Cancel / Save changes (at the end of the form): equal-width buttons across the whole bar make
+     an easy touch target, with the note (e.g. "Changes saved.") on its own line above them. */
   .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+  }
+
+  .actionsNotice {
+    font-size: var(--mantine-font-size-xs);
+  }
+
+  .actionsNotice:empty {
+    display: none;
+  }
+
+  .actionsButtons {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

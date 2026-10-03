@@ -1765,7 +1765,7 @@ export default function EmployeeForm({
               <Button variant="default" onClick={() => setReviewOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={confirmSave}>Save changes</Button>
+              <Button onClick={confirmSave}>Confirm</Button>
             </Group>
           </Stack>
         </Modal>
@@ -1912,7 +1912,7 @@ export default function EmployeeForm({
             <Text size="sm" c="teal" fw={500} role="status" className={classes.actionsNotice}>
               {notice && `✓ ${notice}`}
             </Text>
-            <Group gap="sm" wrap="nowrap" className={classes.actionsButtons}>
+            <Group gap="sm" wrap="nowrap" preventGrowOverflow={false} className={classes.actionsButtons}>
               <Button variant="default" onClick={onCancel}>
                 Cancel
               </Button>
