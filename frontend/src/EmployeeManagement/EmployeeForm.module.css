@@ -302,3 +302,24 @@
     flex: 1 1 100%;
   }
 }
+
+/* The ID picture thumbnail opens a larger view (see the "ID picture" dialog). */
+.idPictureButton {
+  flex: none;
+  border-radius: var(--mantine-radius-md);
+  cursor: zoom-in;
+}
+
+.idPictureButton:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.idPictureFull {
+  display: block;
+  max-width: 100%;
+  max-height: 70dvh;
+  margin: 0 auto;
+  border-radius: var(--mantine-radius-md);
+  object-fit: contain;
+}

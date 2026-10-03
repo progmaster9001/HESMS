@@ -151,6 +151,9 @@ export default function EmployeeForm({
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const setComplianceDoc = (key, file) => setDraft((d) => ({ ...d, complianceDocs: { ...d.complianceDocs, [key]: file } }));
   const idPictureUrl = useObjectUrl(draft.idPicture);
+  // Clicking the ID picture opens it larger; Remove asks first.
+  const [viewingIdPicture, setViewingIdPicture] = useState(false);
+  const [removingIdPicture, setRemovingIdPicture] = useState(false);
   // The saved picture, for the before/after in the Review changes dialog.
   const savedIdPictureUrl = useObjectUrl(employee?.idPicture ?? null);
 
@@ -683,7 +686,25 @@ export default function EmployeeForm({
 
         <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
         <Group align="center" gap="md">
-          <Avatar src={idPictureUrl} size={64} radius="md" variant="light" />
+          {/* A div, not a button, so it still opens while the fieldset is disabled (a resigned employee). */}
+          {idPictureUrl ? (
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label="View ID picture"
+              className={classes.idPictureButton}
+              onClick={() => setViewingIdPicture(true)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                setViewingIdPicture(true);
+              }}
+            >
+              <Avatar src={idPictureUrl} size={64} radius="md" variant="light" />
+            </div>
+          ) : (
+            <Avatar src={null} size={64} radius="md" variant="light" />
+          )}
           <Stack gap={2}>
             <Text size="sm" fw={600}>
               ID picture
@@ -697,7 +718,7 @@ export default function EmployeeForm({
                 )}
               </FileButton>
               {draft.idPicture && (
-                <Button variant="subtle" color="red" size="compact-xs" onClick={() => set({ idPicture: null })}>
+                <Button variant="subtle" color="red" size="compact-xs" onClick={() => setRemovingIdPicture(true)}>
                   Remove
                 </Button>
               )}
@@ -707,6 +728,28 @@ export default function EmployeeForm({
             </Text>
           </Stack>
         </Group>
+
+        <Modal
+          opened={viewingIdPicture && Boolean(idPictureUrl)}
+          onClose={() => setViewingIdPicture(false)}
+          title={<Text fw={600}>ID picture</Text>}
+          centered
+          radius="lg"
+          size="lg"
+        >
+          <img src={idPictureUrl ?? undefined} alt={`${trimmedName || 'Employee'}'s ID picture`} className={classes.idPictureFull} />
+        </Modal>
+        <ConfirmDeleteModal
+          opened={removingIdPicture}
+          title="Remove the ID picture?"
+          description="It's removed from this employee when you save the form."
+          confirmLabel="Remove"
+          onCancel={() => setRemovingIdPicture(false)}
+          onConfirm={() => {
+            set({ idPicture: null });
+            setRemovingIdPicture(false);
+          }}
+        />
 
         {/* A flex-wrap row (not a fixed grid) so it reflows by the form's actual rendered
             width — as many fields fit per row as there's room for, whether this is shown in
