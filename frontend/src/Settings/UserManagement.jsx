@@ -463,7 +463,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
               description={
                 role === ADMIN_ROLE
                   ? 'Admins can always unlock and edit past months’ schedules.'
-                  : 'Lets them unlock and edit (or create and delete) schedules of past months, which are otherwise locked to protect records. They still need the Schedule Edit privilege from their role.'
+                  : 'Lets them unlock and edit (or delete) schedules of past months, which are otherwise locked to protect records. They still need the Schedule Edit privilege from their role. Creating a schedule for a past month stays Admin-only.'
               }
               checked={role === ADMIN_ROLE || canUnlockPast}
               disabled={role === ADMIN_ROLE}

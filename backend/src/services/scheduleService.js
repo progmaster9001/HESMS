@@ -14,7 +14,7 @@ import { assertInScope, findByIdOr404, isTaken } from './common.js';
  *   - shifts stay inside the schedule's period and roster, use existing codes, and never push
  *     anyone past their leave credits
  *   - a past month's schedules (before the current month) are locked: only Admins and users
- *     allowed to unlock past schedules may create, change or delete them
+ *     allowed to unlock past schedules may change or delete them, and only Admins may create one
  */
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -36,6 +36,13 @@ export function isPastMonth({ year, month }, today = new Date()) {
 
 /** Admins, and users ticked "Can unlock past schedules" on the Users page. */
 export const canUnlockPastSchedules = (user) => user?.role === ADMIN_ROLE || Boolean(user?.canUnlockPastSchedules);
+
+/** A new schedule for a past month: Admins only. */
+function assertCanCreateInPeriod(period, user) {
+  if (isPastMonth(period) && user?.role !== ADMIN_ROLE) {
+    throw forbidden("Only an Admin can create a schedule for a past month.");
+  }
+}
 
 function assertCanChangePeriod(period, user) {
   if (isPastMonth(period) && !canUnlockPastSchedules(user)) {
@@ -157,7 +164,7 @@ export async function createSchedule(body, scope, user) {
   const department = await Department.findById(departmentId).lean();
   if (!department) throw validationError({ departmentId: 'Choose a department' }, 'Unable to create schedule.');
   assertInScope(scope, departmentId, 'You can only create schedules for your assigned departments.');
-  assertCanChangePeriod({ year, month }, user);
+  assertCanCreateInPeriod({ year, month }, user);
   name ||= department.name;
 
   const members = await schedulableMembers(departmentId);

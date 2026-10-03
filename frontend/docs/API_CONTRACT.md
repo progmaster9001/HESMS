@@ -228,9 +228,10 @@ preferences, so the backend must never key them by user, and the frontend never 
 
 The frontend's own checks only give quick feedback. These rules are enforced by the backend:
 
-1. **Past months are locked.** Creating, changing the shifts of, or deleting a schedule for a month
-   before the current one returns 403 unless the caller is an Admin or their account has
-   `canUnlockPastSchedules` (the Users page's "Can unlock past schedules").
+1. **Past months are locked.** For a month before the current one, changing a schedule's shifts or
+   deleting it returns 403 unless the caller is an Admin or their account has
+   `canUnlockPastSchedules` (the Users page's "Can unlock past schedules"). Creating a schedule
+   there is Admin-only (403 for everyone else).
 1. **Department scope.** A user whose `scope.limited` is true only reads and writes employees,
    schedules, shifts and presets inside `scope.departmentIds` (plus their sub-departments). They also
    see schedules that roster one of their employees. Scope comes from the session; a `departmentIds`

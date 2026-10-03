@@ -132,7 +132,7 @@ describe('presets', () => {
 });
 
 describe('past months', () => {
-  it('are locked unless the user may unlock past schedules (Admins always may)', async () => {
+  it('are locked unless the user may unlock past schedules (Admins always may); only Admins create there', async () => {
     await admin.put('/api/access-matrix').send({ matrix: { User: { schedule: { view: true, add: true, edit: true, delete: true } } } }).expect(200);
     const past = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data; // January 2026: a past month
     const shifts = { shifts: [{ employeeId: members[0].id, date: '2026-01-02', code: 'AM' }] };
@@ -152,6 +152,9 @@ describe('past months', () => {
     assert.equal(account.canUnlockPastSchedules, false);
     await admin.put(`/api/users/${account.id}`).send({ ...account, password: '', canUnlockPastSchedules: true }).expect(200);
     await user.put(`/api/schedules/${past.id}/shifts`).send(shifts).expect(200);
+    // …but creating a schedule for a past month stays Admin-only.
+    const create = await user.post('/api/schedules').send(schedule({ period: 2, employeeIds: [members[2].id] })).expect(403);
+    assert.match(create.body.error.message, /Only an Admin/);
     await user.delete(`/api/schedules/${past.id}`).expect(204);
   });
 

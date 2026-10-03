@@ -203,10 +203,10 @@ in the simulation only:
   Writes outside their departments return 403. The department list itself stays complete, because the
   app needs every department's name. The caller's identity and scope come only from the session,
   never from the request.
-* **Past months are locked.** Creating a schedule for a month before the current one, saving its
-  shifts or deleting it returns 403 unless the user is an Admin or has `canUnlockPastSchedules`
-  ("Can unlock past schedules" on the Users page). The flag is read from the account on every
-  request, so changing it applies at once.
+* **Past months are locked.** For a month before the current one, saving a schedule's shifts or
+  deleting it returns 403 unless the user is an Admin or has `canUnlockPastSchedules` ("Can unlock
+  past schedules" on the Users page), and creating a schedule there returns 403 for anyone but an
+  Admin. The flag is read from the account on every request, so changing it applies at once.
 
 | Page key (Access matrix) | Guards |
 | --- | --- |
