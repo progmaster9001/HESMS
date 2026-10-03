@@ -64,6 +64,8 @@ Then, in `../frontend`, run `npm run dev` and open http://localhost:5173.
 | `npm run seed` | Load sample data into an **empty** database |
 | `npm run seed -- --reset` | Wipe the app's data and reload the sample (refused when `NODE_ENV=production`) |
 | `npm run seed -- --stress=50` | Sample data plus 50 extra employees per department, with today's shifts (layout testing) |
+| `npm run create-admin -- --username=… --name="…"` | Production setup: create an Admin and the essential records, without sample data (see below) |
+| `npm run create-admin -- --username=… --reset-password` | Set a new password for an account, e.g. a locked-out admin |
 | `npm test` | API test suite against a throwaway in-memory MongoDB |
 
 ### Database
@@ -75,10 +77,29 @@ collection, and employee attachments in GridFS (`attachments.files` / `attachmen
 If the database can't be reached, the server exits with a message naming the (credential-free) URI.
 `GET /api/health` reports the connection state at any time.
 
-### Seeding
+### Setting up a production database
 
-Seeding never happens automatically. `npm run seed` refuses to run if the database already has any
-application data, so it can't overwrite real records. The sample sign-in accounts are:
+Never load the sample data into production. It contains 30 fake employees and demo accounts with the
+published passwords below, and `npm run seed` refuses to run when `NODE_ENV=production`. Instead, with
+`MONGODB_URI` pointing at the empty production database:
+
+```bash
+npm run create-admin -- --username=jdoe --name="Juan Dela Cruz" --email=jdoe@hospital.ph
+```
+
+This asks for the password twice, with the typing hidden. It creates that Admin account plus the
+records the app can't work without (the `Active` and `Resigned` statuses), skipping any that already
+exist. Then sign in and set up departments, positions, shift codes and users from the app.
+
+* The password is never taken as a command-line argument, where it would end up in shell history.
+  For automated setups, set `ADMIN_PASSWORD` in the environment instead.
+* **Locked out?** `npm run create-admin -- --username=jdoe --reset-password` sets a new password for
+  an existing account.
+
+### Seeding (development only)
+
+Seeding never happens automatically. `npm run seed` refuses to run in production, or if the database
+already has any application data, so it can't overwrite real records. The sample sign-in accounts are:
 
 | Username | Password | Role |
 | --- | --- | --- |

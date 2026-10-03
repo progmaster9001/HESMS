@@ -54,6 +54,11 @@ async function wipe() {
 }
 
 export async function seedDatabase({ reset = false, stress = 0 } = {}) {
+  // The sample data includes demo accounts with published passwords — never in production.
+  // A production database is set up with `npm run create-admin` instead.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Sample data is for development only. To set up a production database, run `npm run create-admin`.');
+  }
   if (reset) await wipe();
   else if (await databaseHasData()) {
     throw new Error('The database already has data — nothing was changed. Use `npm run seed -- --reset` to start over (development only).');

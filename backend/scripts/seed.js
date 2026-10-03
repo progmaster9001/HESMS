@@ -16,6 +16,9 @@ const stress = Number(args.find((a) => a.startsWith('--stress='))?.split('=')[1]
 
 try {
   assertConfig();
+  if (config.isProduction) {
+    throw new Error('Sample data is for development only. To set up a production database, run `npm run create-admin`.');
+  }
   await connectDatabase(config.mongodbUri);
   const counts = await seedDatabase({ reset, stress });
   logger.info(`Seeded ${Object.entries(counts).map(([name, n]) => `${n} ${name}`).join(', ')}.`);

@@ -73,6 +73,31 @@ describe('users', () => {
   });
 });
 
+describe('production setup (npm run create-admin)', () => {
+  it('creates missing essential statuses only once, and resets a password', async () => {
+    const { Status } = await import('../src/models/index.js');
+    const { ensureEssentialRecords, resetPassword } = await import('../src/services/userService.js');
+    await Status.deleteMany({ name: 'Resigned' });
+    assert.deepEqual(await ensureEssentialRecords(), ['status "Resigned"']);
+    assert.deepEqual(await ensureEssentialRecords(), []);
+
+    await resetPassword('ADMIN', 'Brand-new-1');
+    await ctx.signIn('admin', 'Brand-new-1');
+    await ctx.request().post('/api/auth/login').send({ username: 'admin', password: 'admin123' }).expect(401);
+    await assert.rejects(resetPassword('ghost', 'Brand-new-1'), { code: 'NOT_FOUND' });
+  });
+
+  it('refuses to load the sample data in production', async () => {
+    const { seedDatabase } = await import('../src/seed/seed.js');
+    process.env.NODE_ENV = 'production';
+    try {
+      await assert.rejects(seedDatabase({ reset: true }), /development only/);
+    } finally {
+      process.env.NODE_ENV = 'test';
+    }
+  });
+});
+
 describe('roles', () => {
   it('renames a role on its users and refuses to delete one in use or Admin', async () => {
     await admin.put('/api/roles/User').send({ name: 'Staff' }).expect(200);

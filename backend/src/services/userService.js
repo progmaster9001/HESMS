@@ -1,8 +1,10 @@
 import bcrypt from 'bcryptjs';
-import { ADMIN_ROLE, MIN_PASSWORD_LENGTH, USERNAME_PATTERN } from '../lib/domain.js';
-import { conflict } from '../lib/httpErrors.js';
+import { ADMIN_ROLE, USERNAME_PATTERN } from '../lib/domain.js';
+import { conflict, notFound, validationError } from '../lib/httpErrors.js';
+import { passwordProblem } from '../lib/passwords.js';
+import { CASE_INSENSITIVE } from '../lib/serialize.js';
 import { Checker } from '../lib/validation.js';
-import { Department, Role, User } from '../models/index.js';
+import { Department, Role, Status, User } from '../models/index.js';
 import { findByIdOr404, isTaken } from './common.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -26,8 +28,9 @@ async function validate(body, existing) {
 
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) check.error('email', 'Enter a valid email address.');
   if (username && !USERNAME_PATTERN.test(username)) check.error('username', 'Use letters, numbers, dots, dashes or underscores only.');
-  if ((!existing || password !== '') && password.length < MIN_PASSWORD_LENGTH) {
-    check.error('password', `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+  if (!existing || password !== '') {
+    const problem = passwordProblem(password, { username });
+    if (problem) check.error('password', problem);
   }
   if (limited && departmentIds.length === 0) check.error('departments', 'Choose at least one department.');
   check.done('Unable to save user.');
@@ -47,6 +50,37 @@ async function validate(body, existing) {
   const fields = { name, email, username, role, scope: { limited, departmentIds } };
   if (password) fields.passwordHash = await hashPassword(password);
   return fields;
+}
+
+/**
+ * Records the app can't work without, created if missing: the two statuses the scheduling and
+ * resignation rules look up by name. Returns the names it created. Used by `npm run create-admin`
+ * so a brand-new production database is usable without loading the sample data.
+ */
+export async function ensureEssentialRecords() {
+  const essentials = [
+    { name: 'Active', color: 'green', includedInScheduling: true, assignablePositionDepartment: true },
+    { name: 'Resigned', color: 'gray', includedInScheduling: false, assignablePositionDepartment: true },
+  ];
+  const created = [];
+  for (const status of essentials) {
+    if (!(await Status.exists({ name: status.name }).collation(CASE_INSENSITIVE))) {
+      await Status.create(status);
+      created.push(`status "${status.name}"`);
+    }
+  }
+  return created;
+}
+
+/** Sets a new password for an existing account (account recovery via `npm run create-admin`). */
+export async function resetPassword(username, password) {
+  const user = await User.findOne({ username }).collation(CASE_INSENSITIVE);
+  if (!user) throw notFound('User');
+  const problem = passwordProblem(password, { username: user.username });
+  if (problem) throw validationError({ password: problem }, 'Unable to reset password.');
+  user.passwordHash = await hashPassword(password);
+  await user.save();
+  return user;
 }
 
 export async function createUser(body) {
