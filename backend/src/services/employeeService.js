@@ -1,10 +1,10 @@
-import { badRequest } from '../lib/httpErrors.js';
+import { badRequest, notFound } from '../lib/httpErrors.js';
 import { buildPagination, parsePagination } from '../lib/pagination.js';
 import { escapeRegex, isObjectId } from '../lib/validation.js';
 import { Department, Employee, Preset, Schedule, Shift } from '../models/index.js';
 import { validateEmployee } from '../validators/employeeValidator.js';
 import { assertInScope, findByIdOr404 } from './common.js';
-import { deleteFiles, employeeFileIds } from './fileService.js';
+import { deleteFiles, employeeFileIds, openFile } from './fileService.js';
 
 /** Fields a client may sort by (?sortBy=). Anything else is a 400 — no arbitrary field names reach MongoDB. */
 const SORTABLE = {
@@ -28,6 +28,7 @@ const SEARCHABLE = ['name', 'idNo', 'position', 'address'];
 const DIRECTORY_FIELDS = [
   'idNo', 'firstName', 'middleName', 'lastName', 'name', 'departmentId', 'position', 'status', 'statusDate',
   'sex', 'dateOfBirth', 'dateHired', 'licenseValidUntil', 'leaveCredits', 'positionHistory',
+  'idPicture', // metadata only — the photo itself is served by GET /employees/:id/photo
 ].join(' ');
 
 /** A single query-string value as text (a repeated parameter like ?q=a&q=b is rejected). */
@@ -104,6 +105,23 @@ export async function getEmployee(id, scope) {
   const employee = await findByIdOr404(Employee, id, 'Employee');
   assertInScope(scope, employee.departmentId, 'This employee belongs to a department you are not assigned to.');
   return employee;
+}
+
+/**
+ * The employee's ID picture, for avatars — visible wherever their name is (any signed-in user,
+ * within their department scope), unlike their other attachments. Only ever an image; 404 when
+ * there's none.
+ */
+export async function openEmployeePhoto(id, scope) {
+  const employee = await getEmployee(id, scope);
+  const fileId = employee.idPicture?.fileId;
+  if (!fileId) throw notFound('Photo');
+  const stored = await openFile(String(fileId));
+  if (!stored.file.metadata?.contentType?.startsWith('image/')) {
+    stored.stream.destroy();
+    throw notFound('Photo');
+  }
+  return stored;
 }
 
 export async function createEmployee(body, scope) {

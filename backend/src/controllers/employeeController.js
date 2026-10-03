@@ -1,6 +1,7 @@
 import { can } from '../middleware/auth.js';
 import { departmentScope } from '../services/common.js';
 import * as employees from '../services/employeeService.js';
+import { sendStoredFile } from './fileController.js';
 
 /** Department scope always comes from the signed-in user (server-side), never from the request. */
 
@@ -10,6 +11,10 @@ export const listEmployees = async (req, res) =>
   res.json(
     await employees.listEmployees(req.query, await departmentScope(req.user), { fullRecords: can(req, 'employees', 'view') })
   );
+
+/** GET /employees/:id/photo — the ID picture for avatars (see employeeService.openEmployeePhoto). */
+export const getEmployeePhoto = async (req, res) =>
+  sendStoredFile(res, await employees.openEmployeePhoto(req.params.id, await departmentScope(req.user)));
 
 export const getEmployee = async (req, res) =>
   res.json({ data: await employees.getEmployee(req.params.id, await departmentScope(req.user)) });

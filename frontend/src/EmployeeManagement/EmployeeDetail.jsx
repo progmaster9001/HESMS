@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ActionIcon, Alert, Avatar, Badge, Button, Group, Paper, Text, Title } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Group, Paper, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
@@ -13,11 +13,11 @@ import { useShiftCodes } from '../hooks/useShiftCodes';
 import { useStatuses } from '../hooks/useStatuses';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
-import { avatarColor, getInitials } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage } from '../utils/apiErrors';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import EmployeeForm from './EmployeeForm';
 import classes from './EmployeeDetail.module.css';
+import EmployeeAvatar from '../components/EmployeeAvatar';
 
 const ArrowLeftIcon = (props) => (
   <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
@@ -137,9 +137,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           >
             <ArrowLeftIcon />
           </ActionIcon>
-          <Avatar size={40} radius="xl" variant="light" color={avatarColor(employee.name)} className={classes.avatar}>
-            {getInitials(employee.name)}
-          </Avatar>
+          <EmployeeAvatar employee={employee} size={40} className={classes.avatar} />
           <div className={classes.nameBlock}>
             <Title order={2} className={classes.title}>
               {employee.name || 'Untitled'}

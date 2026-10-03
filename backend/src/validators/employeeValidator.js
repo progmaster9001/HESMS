@@ -103,6 +103,7 @@ export async function validateEmployee(body, current) {
     }),
   };
 
+  if (fields.idPicture && !fields.idPicture.type.startsWith('image/')) check.error('idPicture', 'The ID picture must be an image.');
   if (dateHired && dateOfBirth && dateHired < dateOfBirth) check.error('dateHired', "Can't be hired before they were born");
   if (fields.statusDate && dateHired && fields.statusDate < dateHired) check.error('statusDate', "Can't be before their hire date");
   check.done('Unable to save employee.');

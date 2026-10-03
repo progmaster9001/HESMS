@@ -47,6 +47,7 @@ export function createApiRouter() {
 
   api.get('/employees', employees.listEmployees); // open: dashboard + schedules need the roster (limited fields without Employees view)
   api.get('/employees/:id', allow('employees', 'view'), employees.getEmployee);
+  api.get('/employees/:id/photo', employees.getEmployeePhoto); // avatars: visible wherever the name is (scope still applies)
   api.post('/employees', allow('employees', 'add'), announces('employees'), employees.createEmployee);
   api.put('/employees/:id', allow('employees', 'edit'), announces('employees'), employees.updateEmployee);
   api.delete('/employees/:id', allow('employees', 'delete'), announces('employees', 'shifts', 'schedules', 'presets'), employees.deleteEmployee);

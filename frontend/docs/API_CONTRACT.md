@@ -107,6 +107,7 @@ own changes.
 | --- | --- | --- |
 | GET | `/employees` | **Paginated.** Filters: `search` (name, ID no., position, address; case-insensitive), `department` (a department id; a main department also matches its sub-departments), `status` (status name), `departmentIds` (comma-separated allow-list; see the security note) |
 | GET | `/employees/:id` | |
+| GET | `/employees/:id/photo` | ID picture for avatars (image only); visible wherever the employee's name is, department scope applies; 404 if none |
 | POST | `/employees` | 422 with `fields` (e.g. `idNo` already in use, `firstName` required) |
 | PUT | `/employees/:id` | Same validation |
 | DELETE | `/employees/:id` | Also deletes the employee's shifts and removes them from schedule and preset rosters |

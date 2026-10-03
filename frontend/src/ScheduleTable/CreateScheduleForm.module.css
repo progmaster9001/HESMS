@@ -86,19 +86,6 @@
   background-color: transparent;
 }
 
-.candidateAvatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--avatar-color);
-  background-color: color-mix(in srgb, var(--avatar-color) 15%, transparent);
-  border-radius: 999px;
-}
 
 .candidateText {
   flex: 1;

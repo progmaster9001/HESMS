@@ -1,8 +1,9 @@
-import { Avatar, Table } from '@mantine/core';
+import { Table } from '@mantine/core';
 import ShiftCell from './ShiftCell';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { avatarColor, cx, formatCount, getInitials, positionAsOf, suffixOf, toneVars, withSuffix } from './scheduleUtils';
+import { cx, formatCount, positionAsOf, suffixOf, toneVars, withSuffix } from './scheduleUtils';
 import classes from './ScheduleTable.module.css';
+import EmployeeAvatar from '../components/EmployeeAvatar';
 
 /**
  * One employee row. ID, name (with its position's suffix) and position are read-only;
@@ -24,9 +25,7 @@ export default function ScheduleRow({ employee, positions = [], days, shifts, to
 
       <Table.Td className={cx(classes.stickyName, classes.employeeCell)}>
         <div className={classes.employee}>
-          <Avatar size={32} radius="xl" variant="light" color={avatarColor(employee.name)}>
-            {getInitials(employee.name)}
-          </Avatar>
+          <EmployeeAvatar employee={employee} size={32} />
           <div className={classes.employeeText}>
             <span className={classes.employeeName} title={displayName}>
               {displayName}

@@ -13,7 +13,11 @@ export async function uploadFile(req, res) {
  * origin.
  */
 export async function downloadFile(req, res) {
-  const { file, stream } = await openFile(req.params.id);
+  sendStoredFile(res, await openFile(req.params.id));
+}
+
+/** Streams a stored file with safe headers (shared with an employee's photo, see employeeController). */
+export function sendStoredFile(res, { file, stream }) {
   const type = file.metadata?.contentType || 'application/octet-stream';
   const inline = type.startsWith('image/') || type === 'application/pdf';
   res.set({

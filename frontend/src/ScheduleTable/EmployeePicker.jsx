@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Badge, Button, Checkbox, Group, Stack, Text, TextInput } from '@mantine/core';
 import { SearchIcon } from '../ShiftCodeManager/Icons';
-import { avatarColor, getInitials } from './scheduleUtils';
 import classes from './CreateScheduleForm.module.css';
+import EmployeeAvatar from '../components/EmployeeAvatar';
 
 /**
  * A searchable checklist of employees with Select all / Deselect all, shared by Create Schedule
@@ -71,9 +71,7 @@ export default function EmployeePicker({ candidates, selectedIds, onSelectedIdsC
                 onChange={() => toggle(employee.id)}
                 size="sm"
               />
-              <div className={classes.candidateAvatar} style={{ '--avatar-color': `var(--mantine-color-${avatarColor(employee.name)}-6)` }}>
-                {getInitials(employee.name)}
-              </div>
+              <EmployeeAvatar employee={employee} size={28} />
               <div className={classes.candidateText}>
                 <Text size="sm" fw={600} truncate>
                   {employee.name || 'Untitled'}

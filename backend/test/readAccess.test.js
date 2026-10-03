@@ -23,10 +23,10 @@ describe('reads follow the access matrix', () => {
   it('a role with no privileges gets only what the always-open dashboard needs', async () => {
     const user = await ctx.signIn('user');
 
-    // The roster is readable, but without address, license number, attachments or detailed histories.
+    // The roster is readable, but without address, license number, documents or detailed histories (the ID picture is listed, for avatars).
     const [employee] = (await user.get('/api/employees?limit=1').expect(200)).body.data;
     assert.ok(employee.name && employee.dateOfBirth && employee.departmentId);
-    for (const hidden of ['address', 'licenseNumber', 'complianceDocs', 'idPicture', 'otherAttachments', 'statusHistory', 'leaveCreditHistory']) {
+    for (const hidden of ['address', 'licenseNumber', 'complianceDocs', 'otherAttachments', 'statusHistory', 'leaveCreditHistory']) {
       assert.ok(!(hidden in employee), hidden);
     }
 
@@ -67,6 +67,30 @@ describe('reads follow the access matrix', () => {
     await user.get(`/api/schedules/${schedule.id}`).expect(200);
     await user.get('/api/presets').expect(200);
     await user.get('/api/settings/print').expect(200);
+  });
+
+  it('ID pictures are viewable wherever the name is, other attachments are not', async () => {
+    const png = Buffer.from('89504e470d0a1a0a', 'hex');
+    const photo = (await admin.post('/api/files').attach('file', png, { filename: 'me.png', contentType: 'image/png' }).expect(201)).body.data;
+    const [first] = (await admin.get('/api/employees?limit=1')).body.data;
+    await admin.put(`/api/employees/${first.id}`).send({ ...first, idPicture: photo }).expect(200);
+
+    const user = await ctx.signIn('user'); // no Employees "view"
+    const [listed] = (await user.get('/api/employees?limit=1')).body.data;
+    assert.equal(listed.idPicture.fileId, photo.fileId); // metadata in the directory view
+    const res = await user.get(`/api/employees/${first.id}/photo`).expect(200);
+    assert.equal(res.headers['content-type'], 'image/png');
+    await user.get(`/api/files/${photo.fileId}`).expect(403); // the generic attachment route stays locked
+
+    const [, second] = (await admin.get('/api/employees?limit=2')).body.data;
+    await user.get(`/api/employees/${second.id}/photo`).expect(404); // no photo
+  });
+
+  it('refuses a non-image as the ID picture', async () => {
+    const pdf = (await admin.post('/api/files').attach('file', Buffer.from('%PDF-1.4'), { filename: 'a.pdf', contentType: 'application/pdf' })).body.data;
+    const [first] = (await admin.get('/api/employees?limit=1')).body.data;
+    const res = await admin.put(`/api/employees/${first.id}`).send({ ...first, idPicture: pdf }).expect(422);
+    assert.ok(res.body.error.fields.idPicture);
   });
 
   it('Admins and Users managers still see the whole matrix', async () => {

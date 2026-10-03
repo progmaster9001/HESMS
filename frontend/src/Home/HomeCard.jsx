@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Avatar, Badge, Paper, Text } from '@mantine/core';
-import { avatarColor, getInitials } from '../ScheduleTable/scheduleUtils';
+import { Badge, Paper, Text } from '@mantine/core';
 import classes from './Home.module.css';
+import EmployeeAvatar from '../components/EmployeeAvatar';
 
 /** The shell every Home card shares: a bordered card with a title, optional subtitle and count badge. */
 export default function HomeCard({ title, subtitle, badge, children }) {
@@ -43,9 +43,7 @@ export function PersonRow({ employee, name, subtitle, right, to }) {
   );
   return (
     <div className={classes.person}>
-      <Avatar size={30} radius="xl" variant="light" color={avatarColor(employee.name)}>
-        {getInitials(employee.name)}
-      </Avatar>
+      <EmployeeAvatar employee={employee} size={30} />
       <div className={classes.personText}>
         <span className={classes.personName}>{label}</span>
         {subtitle && <span className={classes.personSub}>{subtitle}</span>}

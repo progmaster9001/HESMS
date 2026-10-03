@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Avatar, Badge, Box, Button, Group, Modal, Pagination, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, Modal, Pagination, Select, Stack, Table, Text, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { motion } from 'framer-motion';
 import { DEFAULT_PAGE_SIZE } from '../api/pagination';
@@ -14,7 +14,6 @@ import { usePolicySettings } from '../hooks/useSettings';
 import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope } from '../Layout/PermissionsContext';
 import { listContainerVariants, listItemVariants } from '../motion/motion';
-import { avatarColor, getInitials } from '../ScheduleTable/scheduleUtils';
 import { PlusIcon, SearchIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage } from '../utils/apiErrors';
 import EmployeeForm from './EmployeeForm';
@@ -27,6 +26,7 @@ import {
   getStatusColor,
 } from './employeeUtils';
 import classes from './EmployeeManagement.module.css';
+import EmployeeAvatar from '../components/EmployeeAvatar';
 
 // motion.create(...) once per file (module scope) — wraps Mantine's own Table.Tbody/Table.Tr
 // so their internal useTableContext()-driven classes/attributes stay intact, while giving
@@ -382,9 +382,7 @@ function EmployeeRow({ employee, position, departmentById, statuses, onOpen }) {
     >
       <Table.Td className={classes.stickyEmployee}>
         <div className={classes.employee}>
-          <Avatar size={32} radius="xl" variant="light" color={avatarColor(employee.name)}>
-            {getInitials(employee.name)}
-          </Avatar>
+          <EmployeeAvatar employee={employee} size={32} />
           <Text size="sm" fw={600} truncate>
             {employee.name || 'Untitled'}
           </Text>

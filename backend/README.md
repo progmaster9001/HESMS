@@ -146,8 +146,9 @@ already has any application data, so it can't overwrite real records. The sample
   departments, positions, statuses, shift codes, schedules, shifts, policy and the employee list. Two
   limits apply:
   * Without `employees` view, the employee list returns only a **directory view**: names, department,
-    position, status and the dates behind age, tenure, birthday and license alerts. Address, license
-    number, attachments and detailed histories are left out.
+    position, status and the dates behind age, tenure, birthday and license alerts, plus the ID
+    picture's metadata for avatars (`GET /employees/:id/photo`). Address, license number, documents
+    and detailed histories are left out.
   * The access matrix returns only the caller's **own role's row**, unless they have `users` view.
 * **Department-limited users** only see and change their departments' records:
   * the employee list and single employees;
@@ -240,6 +241,7 @@ Resource names: `employees`, `departments`, `positions`, `salaryClassifications`
 | --- | --- |
 | `GET /employees` | Paginated, searched, filtered, sorted list |
 | `GET /employees/:id` | One employee |
+| `GET /employees/:id/photo` | The employee's ID picture (image only), for avatars. Unlike other attachments, it is visible to anyone signed in who can see the employee's name (department scope still applies). 404 when there's none. Link with `?v=<fileId>` so a replaced picture isn't served from cache |
 | `POST /employees` | Create |
 | `PUT /employees/:id` | Replace the editable fields |
 | `DELETE /employees/:id` | Delete, also deleting their shifts and attachments and removing them from schedule/preset rosters |
@@ -340,7 +342,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 npm test
 ```
 
-64 tests (`node:test` + supertest), each file against its own throwaway in-memory MongoDB, cover:
+66 tests (`node:test` + supertest), each file against its own throwaway in-memory MongoDB, cover:
 
 * employees: CRUD, search, filters, pagination, sorting, validation, duplicates, invalid ids and
   operator injection;
