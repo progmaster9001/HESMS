@@ -10,6 +10,7 @@ import * as schedules from '../controllers/scheduleController.js';
 import * as settings from '../controllers/settingsController.js';
 import { requireAnyPermission, requireAuth, requirePermission as allow } from '../middleware/auth.js';
 import { createLoginLimiters } from '../middleware/loginLimiter.js';
+import { announces, streamChanges } from '../lib/changeFeed.js';
 import { MAX_FILE_BYTES } from '../services/fileService.js';
 
 /**
@@ -41,71 +42,74 @@ export function createApiRouter() {
   /* ---- everything below needs a session ---- */
   api.use(requireAuth);
 
+  // Live updates: each write below `announces` which kinds of data it changed (see lib/changeFeed.js).
+  api.get('/events', streamChanges);
+
   api.get('/employees', employees.listEmployees); // open: dashboard + schedules need the roster (limited fields without Employees view)
   api.get('/employees/:id', allow('employees', 'view'), employees.getEmployee);
-  api.post('/employees', allow('employees', 'add'), employees.createEmployee);
-  api.put('/employees/:id', allow('employees', 'edit'), employees.updateEmployee);
-  api.delete('/employees/:id', allow('employees', 'delete'), employees.deleteEmployee);
+  api.post('/employees', allow('employees', 'add'), announces('employees'), employees.createEmployee);
+  api.put('/employees/:id', allow('employees', 'edit'), announces('employees'), employees.updateEmployee);
+  api.delete('/employees/:id', allow('employees', 'delete'), announces('employees', 'shifts', 'schedules', 'presets'), employees.deleteEmployee);
 
   api.post('/files', requireAnyPermission(['employees', 'add'], ['employees', 'edit']), upload.single('file'), files.uploadFile);
   api.get('/files/:id', allow('employees', 'view'), files.downloadFile);
 
   api.get('/departments', org.listDepartments);
-  api.post('/departments', allow('departments', 'add'), org.createDepartment);
-  api.put('/departments/:id', allow('departments', 'edit'), org.updateDepartment);
-  api.delete('/departments/:id', allow('departments', 'delete'), org.deleteDepartment);
+  api.post('/departments', allow('departments', 'add'), announces('departments'), org.createDepartment);
+  api.put('/departments/:id', allow('departments', 'edit'), announces('departments'), org.updateDepartment);
+  api.delete('/departments/:id', allow('departments', 'delete'), announces('departments', 'shiftCodes', 'presets', 'users', 'employees'), org.deleteDepartment);
 
   api.get('/positions', org.listPositions);
-  api.post('/positions', allow('positions', 'add'), org.createPosition);
-  api.put('/positions/:id', allow('positions', 'edit'), org.updatePosition);
-  api.delete('/positions/:id', allow('positions', 'delete'), org.deletePosition);
+  api.post('/positions', allow('positions', 'add'), announces('positions'), org.createPosition);
+  api.put('/positions/:id', allow('positions', 'edit'), announces('positions', 'employees'), org.updatePosition);
+  api.delete('/positions/:id', allow('positions', 'delete'), announces('positions'), org.deletePosition);
 
   api.get('/salary-classifications', requireAnyPermission(['employees', 'view'], ['positions', 'view'], ['salaries', 'view']), org.listSalaryClassifications);
-  api.post('/salary-classifications', allow('salaries', 'add'), org.createSalaryClassification);
-  api.put('/salary-classifications/:id', allow('salaries', 'edit'), org.updateSalaryClassification);
-  api.delete('/salary-classifications/:id', allow('salaries', 'delete'), org.deleteSalaryClassification);
+  api.post('/salary-classifications', allow('salaries', 'add'), announces('salaryClassifications'), org.createSalaryClassification);
+  api.put('/salary-classifications/:id', allow('salaries', 'edit'), announces('salaryClassifications'), org.updateSalaryClassification);
+  api.delete('/salary-classifications/:id', allow('salaries', 'delete'), announces('salaryClassifications'), org.deleteSalaryClassification);
 
   api.get('/statuses', org.listStatuses);
-  api.post('/statuses', allow('status', 'add'), org.createStatus);
-  api.put('/statuses/:id', allow('status', 'edit'), org.updateStatus);
-  api.delete('/statuses/:id', allow('status', 'delete'), org.deleteStatus);
+  api.post('/statuses', allow('status', 'add'), announces('statuses'), org.createStatus);
+  api.put('/statuses/:id', allow('status', 'edit'), announces('statuses', 'employees'), org.updateStatus);
+  api.delete('/statuses/:id', allow('status', 'delete'), announces('statuses'), org.deleteStatus);
 
   api.get('/shift-codes', org.listShiftCodes);
-  api.post('/shift-codes', allow('shiftCodes', 'add'), org.createShiftCode);
-  api.put('/shift-codes/:id', allow('shiftCodes', 'edit'), org.updateShiftCode);
-  api.delete('/shift-codes/:id', allow('shiftCodes', 'delete'), org.deleteShiftCode);
+  api.post('/shift-codes', allow('shiftCodes', 'add'), announces('shiftCodes'), org.createShiftCode);
+  api.put('/shift-codes/:id', allow('shiftCodes', 'edit'), announces('shiftCodes'), org.updateShiftCode);
+  api.delete('/shift-codes/:id', allow('shiftCodes', 'delete'), announces('shiftCodes'), org.deleteShiftCode);
 
   api.get('/schedules', schedules.listSchedules);
   api.get('/schedules/:id', allow('schedule', 'view'), schedules.getSchedule);
-  api.post('/schedules', allow('schedule', 'add'), schedules.createSchedule);
-  api.put('/schedules/:id/shifts', allow('schedule', 'edit'), schedules.saveScheduleShifts);
-  api.delete('/schedules/:id', allow('schedule', 'delete'), schedules.deleteSchedule);
+  api.post('/schedules', allow('schedule', 'add'), announces('schedules', 'shifts'), schedules.createSchedule);
+  api.put('/schedules/:id/shifts', allow('schedule', 'edit'), announces('shifts'), schedules.saveScheduleShifts);
+  api.delete('/schedules/:id', allow('schedule', 'delete'), announces('schedules', 'shifts'), schedules.deleteSchedule);
   api.get('/shifts', schedules.listShifts);
 
   // Presets are managed with the Schedule page's Edit privilege (as in the UI).
   api.get('/presets', allow('schedule', 'view'), schedules.listPresets);
-  api.post('/presets', allow('schedule', 'edit'), schedules.createPreset);
-  api.put('/presets/:id', allow('schedule', 'edit'), schedules.updatePreset);
-  api.delete('/presets/:id', allow('schedule', 'edit'), schedules.deletePreset);
+  api.post('/presets', allow('schedule', 'edit'), announces('presets'), schedules.createPreset);
+  api.put('/presets/:id', allow('schedule', 'edit'), announces('presets'), schedules.updatePreset);
+  api.delete('/presets/:id', allow('schedule', 'edit'), announces('presets'), schedules.deletePreset);
 
   api.get('/users', allow('users', 'view'), accounts.listUsers);
-  api.post('/users', allow('users', 'add'), accounts.createUser);
-  api.put('/users/:id', allow('users', 'edit'), accounts.updateUser);
-  api.delete('/users/:id', allow('users', 'delete'), accounts.deleteUser);
+  api.post('/users', allow('users', 'add'), announces('users'), accounts.createUser);
+  api.put('/users/:id', allow('users', 'edit'), announces('users'), accounts.updateUser);
+  api.delete('/users/:id', allow('users', 'delete'), announces('users'), accounts.deleteUser);
 
   api.get('/roles', allow('users', 'view'), accounts.listRoles);
-  api.post('/roles', allow('users', 'add'), accounts.createRole);
-  api.put('/roles/:name', allow('users', 'edit'), accounts.renameRole);
-  api.delete('/roles/:name', allow('users', 'delete'), accounts.deleteRole);
+  api.post('/roles', allow('users', 'add'), announces('roles'), accounts.createRole);
+  api.put('/roles/:name', allow('users', 'edit'), announces('roles', 'users', 'accessMatrix'), accounts.renameRole);
+  api.delete('/roles/:name', allow('users', 'delete'), announces('roles', 'accessMatrix'), accounts.deleteRole);
 
   api.get('/access-matrix', accounts.getAccessMatrix); // own role's row only, unless the user manages Users
-  api.put('/access-matrix', allow('users', 'edit'), accounts.updateAccessMatrix);
+  api.put('/access-matrix', allow('users', 'edit'), announces('accessMatrix'), accounts.updateAccessMatrix);
 
   api.get('/settings/policy', settings.getPolicy);
-  api.put('/settings/policy', allow('employeesConfig', 'edit'), settings.updatePolicy);
-  api.put('/settings/branding', allow('settings', 'edit'), settings.updateBranding);
+  api.put('/settings/policy', allow('employeesConfig', 'edit'), announces('policy'), settings.updatePolicy);
+  api.put('/settings/branding', allow('settings', 'edit'), announces('branding'), settings.updateBranding);
   api.get('/settings/print', requireAnyPermission(['print', 'view'], ['schedule', 'view']), settings.getPrint);
-  api.put('/settings/print', allow('print', 'edit'), settings.updatePrint);
+  api.put('/settings/print', allow('print', 'edit'), announces('print'), settings.updatePrint);
 
   return api;
 }

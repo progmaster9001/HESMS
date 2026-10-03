@@ -10,6 +10,13 @@ import { ApiError, ERROR_CODES, toApiError } from './errors';
  * allow it for the configured frontend origin (CLIENT_URL).
  */
 
+/**
+ * Identifies this browser tab to the API (X-Client-Id). The server tags its live-update notices
+ * with the writer's id, so a tab can skip refetching data it just changed itself.
+ */
+export const CLIENT_ID =
+  globalThis.crypto?.randomUUID?.() ?? `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
 /** `{ page: 1, search: '', ids: ['a', 'b'] }` → `?page=1&ids=a%2Cb` (empty values are dropped). */
 export function buildQueryString(params = {}) {
   const query = new URLSearchParams();
@@ -31,6 +38,7 @@ async function send(method, path, { params, body, signal } = {}) {
       credentials: 'include', // the session cookie
       headers: {
         Accept: 'application/json',
+        'X-Client-Id': CLIENT_ID,
         // FormData sets its own multipart Content-Type (with the boundary).
         ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
       },

@@ -1,0 +1,86 @@
+import { useEffect } from 'react';
+import { CLIENT_ID } from '../api/client';
+import { openChangeStream } from '../api/events';
+import {
+  accessMatrixStore,
+  brandingSettingsStore,
+  departmentsStore,
+  employeeDirectoryStore,
+  invalidate,
+  policySettingsStore,
+  positionsStore,
+  presetsStore,
+  printSettingsStore,
+  rolesStore,
+  salaryClassificationsStore,
+  schedulesStore,
+  sessionStore,
+  shiftCodesStore,
+  shiftsStore,
+  statusesStore,
+  usersStore,
+} from './stores';
+
+/**
+ * Which caches each server resource name refreshes. Employees also drives the paginated list
+ * and single-employee pages (they follow the directory store's revision); a change to users
+ * refreshes the session too, so someone whose role or account changed elsewhere sees it at once.
+ */
+const STORES_BY_RESOURCE = {
+  employees: [employeeDirectoryStore],
+  departments: [departmentsStore],
+  positions: [positionsStore],
+  salaryClassifications: [salaryClassificationsStore],
+  statuses: [statusesStore],
+  shiftCodes: [shiftCodesStore],
+  schedules: [schedulesStore],
+  shifts: [shiftsStore],
+  presets: [presetsStore],
+  users: [usersStore, sessionStore],
+  roles: [rolesStore],
+  accessMatrix: [accessMatrixStore],
+  policy: [policySettingsStore],
+  branding: [brandingSettingsStore],
+  print: [printSettingsStore],
+};
+
+const ALL_STORES = [...new Set(Object.values(STORES_BY_RESOURCE).flat())];
+
+/**
+ * Keeps this tab in step with changes made anywhere else (another device, another tab): listens
+ * to the API's change stream and refetches exactly the data that changed — what's on screen
+ * updates in place, nothing else reloads. Changes this tab made itself are skipped (it already
+ * refetched). If the connection drops (a phone sleeping, Wi-Fi blip), the browser reconnects on
+ * its own, and everything is refreshed once to catch up on what was missed meanwhile.
+ *
+ * Unsaved work is never overwritten: forms keep their own drafts, and the schedule table only
+ * takes in other people's shift changes while it has no unsaved edits (see useSchedule.js).
+ */
+export function useLiveUpdates(enabled = true) {
+  useEffect(() => {
+    if (!enabled || typeof EventSource === 'undefined') return undefined;
+    const source = openChangeStream();
+    let missedSome = false;
+
+    source.addEventListener('change', (event) => {
+      let change;
+      try {
+        change = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+      if (change.by === CLIENT_ID) return;
+      const stores = new Set((change.resources ?? []).flatMap((name) => STORES_BY_RESOURCE[name] ?? []));
+      invalidate(...stores);
+    });
+    source.addEventListener('open', () => {
+      if (missedSome) invalidate(...ALL_STORES);
+      missedSome = false;
+    });
+    source.addEventListener('error', () => {
+      missedSome = true;
+    });
+
+    return () => source.close();
+  }, [enabled]);
+}

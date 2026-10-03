@@ -1,3 +1,4 @@
+import { closeSessionStreams } from '../lib/changeFeed.js';
 import { logger } from '../lib/logger.js';
 import { User } from '../models/index.js';
 import { verifyCredentials } from '../services/authService.js';
@@ -14,8 +15,9 @@ export async function login(req, res) {
   res.json({ data: user });
 }
 
-/** POST /auth/logout — always succeeds, signed in or not. */
+/** POST /auth/logout — always succeeds, signed in or not. Also ends the session's live-update streams. */
 export async function logout(req, res) {
+  closeSessionStreams(req.sessionID);
   await destroy(req);
   res.clearCookie(req.app.get('sessionCookieName'));
   res.status(204).end();

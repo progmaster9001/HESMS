@@ -209,6 +209,23 @@ the resource.
 | --- | --- |
 | `GET /health` | Liveness and database state. `200 { "status": "ok", "database": "connected" }`, or `503 { "status": "degraded", "database": "disconnected" }`. Public. |
 
+### Live updates
+
+| | |
+| --- | --- |
+| `GET /events` | A Server-Sent Events stream (`text/event-stream`) for the signed-in session. After any successful write, every connected client receives `event: change` / `data: { "resources": ["schedules", "shifts"], "by": "<client id>" }` and refetches those resources through the normal endpoints. Only names are sent, never record data. `by` echoes the writer's `X-Client-Id` request header, so the writing tab can skip its own change. A comment heartbeat every 25 s keeps idle connections open. Signing out closes the session's streams. 401 without a session |
+
+Resource names: `employees`, `departments`, `positions`, `salaryClassifications`, `statuses`,
+`shiftCodes`, `schedules`, `shifts`, `presets`, `users`, `roles`, `accessMatrix`, `policy`,
+`branding`, `print`. Each write route lists what it changes, cascades included, in
+`src/routes/index.js` (`announces(...)`).
+
+**Deployment notes**
+* A reverse proxy in front of the API must not buffer `/api/events` (nginx: `proxy_buffering off;`).
+  The API also sends `X-Accel-Buffering: no` for this.
+* Connected clients are tracked in memory. Running several API processes would need a shared
+  channel instead, e.g. MongoDB change streams (replica set) or Redis pub/sub.
+
 ### Auth
 
 | Method & URL | Body | Response | Errors |
@@ -323,7 +340,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 npm test
 ```
 
-61 tests (`node:test` + supertest), each file against its own throwaway in-memory MongoDB, cover:
+64 tests (`node:test` + supertest), each file against its own throwaway in-memory MongoDB, cover:
 
 * employees: CRUD, search, filters, pagination, sorting, validation, duplicates, invalid ids and
   operator injection;
@@ -336,6 +353,7 @@ npm test
 * read restrictions: per-page "view" privileges, the employee directory view, and department scope
   on reads;
 * production setup: `create-admin` essentials, password reset, and refusing sample data in production;
+* live updates: sign-in required, successful writes announced with the writer's client id, failed writes silent, every client notified, and streams closed on sign-out;
 * app behaviour: health, malformed and oversized bodies, CORS, database failures that must not leak
   details, and no Mongo internals in responses.
 

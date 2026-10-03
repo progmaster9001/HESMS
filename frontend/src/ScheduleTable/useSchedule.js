@@ -74,12 +74,23 @@ export default function useSchedule({
   // available) even though nothing has been edited.
   const [isDirty, setIsDirty] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
+  // The saved shifts the draft was last seeded from — when they change underneath us (someone on
+  // another device saved this schedule; see hooks/useLiveUpdates.js), the table takes the new
+  // version in, but only while there are no unsaved edits here to lose.
+  const [seededFrom, setSeededFrom] = useState(savedShifts);
   if (scheduleId !== loadedId) {
     setLoadedId(scheduleId);
+    setSeededFrom(savedShifts);
     setDraft(seedDraft(employees, savedShifts));
     setIsSaved(isConfigured ? periodHasShifts(employees.map((e) => e.id), savedShifts, year, month, period) : true);
     setIsDirty(false);
     setUnlocked(false);
+  } else if (savedShifts !== seededFrom) {
+    setSeededFrom(savedShifts);
+    if (!isDirty) {
+      setDraft(seedDraft(employees, savedShifts));
+      if (isConfigured && periodHasShifts(employees.map((e) => e.id), savedShifts, year, month, period)) setIsSaved(true);
+    }
   }
   const isLocked = isPastMonth && !unlocked;
 

@@ -11,6 +11,7 @@ import DataState from './components/DataState';
 import { combineResources } from './hooks/resourceStore';
 import { useAccessMatrix } from './hooks/useAccessControl';
 import { useDepartments } from './hooks/useDepartments';
+import { useLiveUpdates } from './hooks/useLiveUpdates';
 import { logout, useSession } from './hooks/useSession';
 import { useBrandingSettings } from './hooks/useSettings';
 import AppLayout from './Layout/AppLayout';
@@ -89,6 +90,8 @@ function SignedInApp({ currentUser, logoImage, appName }) {
   // limited to (null = no limit — see permissions.js) are needed by every page.
   const accessMatrix = useAccessMatrix();
   const departments = useDepartments();
+  // Changes made on other devices show up here without a refresh.
+  useLiveUpdates();
   const scopeIds = useMemo(() => allowedDepartmentIds(currentUser, departments.data), [currentUser, departments.data]);
 
   return (

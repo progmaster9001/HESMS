@@ -117,6 +117,16 @@ Cascades (renaming a position or status renames it on employees, deleting an emp
 shifts and roster entries, renaming a role moves its users and privileges) happen **on the
 server**. The client only declares which caches to refresh (see `hooks/use*.js`).
 
+**Live updates.** Changes made on other devices appear without a refresh.
+`hooks/useLiveUpdates.js`, started once in `App.jsx`, keeps a Server-Sent Events connection to
+`GET /api/events`. When anyone saves something, the server names the changed resources (e.g.
+`schedules`, `shifts`), and this tab invalidates exactly those caches, so whatever is on screen
+refetches in place.
+* Every request carries the tab's `X-Client-Id`, so a tab skips notices about its own changes.
+* After a dropped connection (e.g. a phone sleeping), everything is refreshed once on reconnect.
+* Unsaved work is never overwritten. Forms keep their drafts, and an open schedule table takes in
+  other people's shift changes only while it has no unsaved edits.
+
 **Session.** On startup `GET /auth/me` restores the session from its HttpOnly cookie, so a
 browser reload keeps you signed in. `login()` and `logout()` live in `hooks/useSession.js`, and
 logout clears every cache.

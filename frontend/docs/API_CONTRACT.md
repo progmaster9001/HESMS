@@ -92,6 +92,15 @@ body.
 | POST | `/auth/logout` | – | 204 |
 | GET | `/auth/me` | – | `{ data: User }` or 401 (used on startup to restore a session) |
 
+## Live updates
+
+| Method | Path | Response |
+| --- | --- | --- |
+| GET | `/events` | Server-Sent Events stream. After every successful write: `event: change`, `data: { resources: [...], by }`. `resources` uses the frontend cache names (`employees`, `schedules`, `shifts`, …), and `by` is the writer's `X-Client-Id` request header. The stream carries names only; clients refetch the data. 401 without a session |
+
+Every request should send `X-Client-Id` (a random id per browser tab) so a tab can recognise its
+own changes.
+
 ## Employees
 
 | Method | Path | Notes |

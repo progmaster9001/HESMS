@@ -29,7 +29,7 @@ export function createApp({ sessionStore } = {}) {
       origin: (origin, callback) => callback(null, !origin || config.clientOrigins.includes(origin)),
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE'],
-      allowedHeaders: ['Content-Type', 'Accept'],
+      allowedHeaders: ['Content-Type', 'Accept', 'X-Client-Id'], // X-Client-Id: see lib/changeFeed.js
       maxAge: 600,
     })
   );
