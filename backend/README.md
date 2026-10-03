@@ -203,6 +203,10 @@ in the simulation only:
   Writes outside their departments return 403. The department list itself stays complete, because the
   app needs every department's name. The caller's identity and scope come only from the session,
   never from the request.
+* **Past months are locked.** Creating a schedule for a month before the current one, saving its
+  shifts or deleting it returns 403 unless the user is an Admin or has `canUnlockPastSchedules`
+  ("Can unlock past schedules" on the Users page). The flag is read from the account on every
+  request, so changing it applies at once.
 
 | Page key (Access matrix) | Guards |
 | --- | --- |
@@ -363,7 +367,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 | Method & URL | Purpose / body | Rules and errors |
 | --- | --- | --- |
 | `GET /users` | List (never includes passwords) | Needs `users` view |
-| `POST /users` | `{ name, email, username, password, role, scope: { limited, departmentIds } }` | Unique username/email; username uses letters, digits, `.`, `-`, `_`; password policy (8+ characters, letter and number, not the username, not common); existing role; a limited user needs ≥ 1 department |
+| `POST /users` | `{ name, email, username, password, role, scope: { limited, departmentIds }, canUnlockPastSchedules }` | Unique username/email; username uses letters, digits, `.`, `-`, `_`; password policy (8+ characters, letter and number, not the username, not common); existing role; a limited user needs ≥ 1 department |
 | `PUT /users/:id` | Same body; a blank `password` keeps the current one | 422 if it would demote the only Admin |
 | `DELETE /users/:id` | Delete | 409 for yourself or the only Admin |
 | `GET /roles` | `["Admin", …]` | — |

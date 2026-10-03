@@ -7,7 +7,8 @@ const { Schema } = mongoose;
  * An app account (someone who signs in) — distinct from an Employee. `role` holds the role's
  * name (the frontend contract); renames cascade. `scope.limited` restricts the user to
  * `scope.departmentIds` (and their sub-departments). The password is stored only as a bcrypt
- * hash and never serialised.
+ * hash and never serialised. `canUnlockPastSchedules` lets a non-Admin change schedules of past
+ * months (Admins always can); it's off by default.
  */
 const userSchema = new Schema(
   {
@@ -20,6 +21,7 @@ const userSchema = new Schema(
       limited: { type: Boolean, default: false },
       departmentIds: [{ type: Schema.Types.ObjectId, ref: 'Department' }],
     },
+    canUnlockPastSchedules: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

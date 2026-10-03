@@ -14,7 +14,7 @@ import { createSchedule, useSchedules, useShifts } from '../hooks/useSchedules';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import { useStatuses } from '../hooks/useStatuses';
 import CreateScheduleForm from './CreateScheduleForm';
-import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
+import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
 import { visibleDepartments } from '../Layout/permissions';
 import PresetsDialog from './PresetsDialog';
 import ScheduleBrowserNav from './ScheduleBrowserNav';
@@ -126,6 +126,12 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   );
   const browser = useScheduleBrowser({ departments, employees, shifts, shiftCodes, schedules: scopedSchedules });
   const [creating, setCreating] = useState(false);
+  // A past month is locked (see useSchedule): creating a schedule there needs "Can unlock past
+  // schedules" too (Users page). The API enforces it.
+  const canUnlockPast = useCanUnlockPastSchedules();
+  const now = new Date();
+  const viewingPastMonth = browser.year * 12 + browser.month < now.getFullYear() * 12 + now.getMonth();
+  const canCreate = can.add && (!viewingPastMonth || canUnlockPast);
   const [managingPresets, setManagingPresets] = useState(false);
   // The dialog only needs to be wide once it actually has a second column (the employee picker)
   // to show — staying at its normal size for the handful of fields shown before a department is
@@ -180,7 +186,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                 Preset
               </Button>
             )}
-            {can.add && (
+            {canCreate && (
               <Button onClick={openCreate}>
                 + Create<span className={classes.longLabel}> Schedule</span>
               </Button>

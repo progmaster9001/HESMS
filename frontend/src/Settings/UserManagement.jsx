@@ -4,6 +4,7 @@ import {
   Alert,
   Badge,
   Button,
+  Checkbox,
   Group,
   Paper,
   PasswordInput,
@@ -111,6 +112,8 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
   // Department limit: off = sees everything; on = only the ticked departments (and their subs).
   const [limited, setLimited] = useState(false);
   const [departmentIds, setDepartmentIds] = useState([]);
+  // Whether they may unlock (and so change) past months' schedules. Admins always may.
+  const [canUnlockPast, setCanUnlockPast] = useState(false);
   // Per-field messages — { name, email, username, password, role }; only failing fields are set.
   const [errors, setErrors] = useState({});
   // A save failure that isn't about one field (network, server error), shown above the buttons.
@@ -144,6 +147,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     setRole(defaultRole);
     setLimited(false);
     setDepartmentIds([]);
+    setCanUnlockPast(false);
     setErrors({});
     setFormError('');
   };
@@ -158,6 +162,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     setLimited(Boolean(user.scope?.limited));
     // Drop ids of departments that have since been deleted.
     setDepartmentIds((user.scope?.departmentIds ?? []).filter((id) => departments.some((d) => d.id === id)));
+    setCanUnlockPast(Boolean(user.canUnlockPastSchedules));
     setErrors({});
     setFormError('');
   };
@@ -198,6 +203,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
       username: trimmedUsername,
       role,
       scope: { limited: isLimited, departmentIds: isLimited ? departmentIds : [] },
+      canUnlockPastSchedules: role !== ADMIN_ROLE && canUnlockPast,
     };
     // The checks above are instant feedback; the API re-validates and may still reject (e.g. a
     // username someone else took meanwhile) — its field messages land on the same inputs.
@@ -316,6 +322,13 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
                       {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length === 1
                         ? 'department'
                         : 'departments'}
+                    </Badge>
+                  </Tooltip>
+                )}
+                {user.canUnlockPastSchedules && user.role !== ADMIN_ROLE && (
+                  <Tooltip withArrow label="Can unlock and edit past months' schedules">
+                    <Badge variant="outline" color="orange" size="sm" radius="sm" tt="none">
+                      Unlocks past
                     </Badge>
                   </Tooltip>
                 )}
@@ -443,6 +456,19 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
                 )}
               </Stack>
             )}
+
+            {/* Admins can always unlock past schedules, so for them it's shown ticked and fixed. */}
+            <Checkbox
+              label="Can unlock past schedules"
+              description={
+                role === ADMIN_ROLE
+                  ? 'Admins can always unlock and edit past months’ schedules.'
+                  : 'Lets them unlock and edit (or create and delete) schedules of past months, which are otherwise locked to protect records. They still need the Schedule Edit privilege from their role.'
+              }
+              checked={role === ADMIN_ROLE || canUnlockPast}
+              disabled={role === ADMIN_ROLE}
+              onChange={(e) => setCanUnlockPast(e.currentTarget.checked)}
+            />
           </Stack>
           {formError && (
             <Alert color="red" variant="light" radius="md" mt="md" role="alert">

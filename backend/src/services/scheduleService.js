@@ -1,3 +1,4 @@
+import { ADMIN_ROLE } from '../lib/domain.js';
 import { badRequest, forbidden, validationError } from '../lib/httpErrors.js';
 import { Checker, isObjectId, isValidDate } from '../lib/validation.js';
 import { Department, Employee, Position, Preset, Schedule, Shift, ShiftCode, Status } from '../models/index.js';
@@ -12,6 +13,8 @@ import { assertInScope, findByIdOr404, isTaken } from './common.js';
  *   - up to two signatories, from the roster's department, in a position that can sign
  *   - shifts stay inside the schedule's period and roster, use existing codes, and never push
  *     anyone past their leave credits
+ *   - a past month's schedules (before the current month) are locked: only Admins and users
+ *     allowed to unlock past schedules may create, change or delete them
  */
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -25,6 +28,20 @@ export function periodRange({ year, month, period }) {
 }
 
 const periodKey = (s) => ({ year: s.year, month: s.month, period: s.period });
+
+/** True for a month before the current one (the server's calendar). */
+export function isPastMonth({ year, month }, today = new Date()) {
+  return year * 12 + month < today.getFullYear() * 12 + today.getMonth();
+}
+
+/** Admins, and users ticked "Can unlock past schedules" on the Users page. */
+export const canUnlockPastSchedules = (user) => user?.role === ADMIN_ROLE || Boolean(user?.canUnlockPastSchedules);
+
+function assertCanChangePeriod(period, user) {
+  if (isPastMonth(period) && !canUnlockPastSchedules(user)) {
+    throw forbidden("Past months' schedules are locked, and you aren't allowed to unlock them.");
+  }
+}
 
 /** Department ids a schedule/preset for `departmentId` covers: itself plus its sub-departments. */
 async function departmentFamily(departmentId) {
@@ -125,7 +142,7 @@ async function checkSignatories(check, signatoryIds, members) {
   }
 }
 
-export async function createSchedule(body, scope) {
+export async function createSchedule(body, scope, user) {
   const check = new Checker();
   const departmentId = check.id(body.departmentId, 'departmentId', { required: true, requiredMessage: 'Choose a department' });
   const year = check.number(body.year, 'year', { required: true, integer: true, min: 2000, max: 2100 });
@@ -140,6 +157,7 @@ export async function createSchedule(body, scope) {
   const department = await Department.findById(departmentId).lean();
   if (!department) throw validationError({ departmentId: 'Choose a department' }, 'Unable to create schedule.');
   assertInScope(scope, departmentId, 'You can only create schedules for your assigned departments.');
+  assertCanChangePeriod({ year, month }, user);
   name ||= department.name;
 
   const members = await schedulableMembers(departmentId);
@@ -189,9 +207,10 @@ async function leaveCreditOverages(roster, entries, range) {
 }
 
 /** PUT /schedules/:id/shifts — replaces every shift of the roster within the schedule's period. */
-export async function saveScheduleShifts(id, body, scope) {
+export async function saveScheduleShifts(id, body, scope, user) {
   const schedule = await getSchedule(id);
   assertInScope(scope, schedule.departmentId, 'This schedule belongs to a department you are not assigned to.');
+  assertCanChangePeriod(schedule, user);
 
   const range = periodRange(periodKey(schedule));
   const roster = new Set(schedule.employeeIds.map(String));
@@ -242,9 +261,10 @@ export async function saveScheduleShifts(id, body, scope) {
 }
 
 /** Deletes the schedule and clears its roster's shifts within its period. */
-export async function deleteSchedule(id, scope) {
+export async function deleteSchedule(id, scope, user) {
   const schedule = await getSchedule(id);
   assertInScope(scope, schedule.departmentId, 'This schedule belongs to a department you are not assigned to.');
+  assertCanChangePeriod(schedule, user);
   const range = periodRange(periodKey(schedule));
   await Shift.deleteMany({ employeeId: { $in: schedule.employeeIds }, date: { $gte: range.from, $lte: range.to } });
   await schedule.deleteOne();

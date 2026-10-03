@@ -15,6 +15,7 @@ import { useLiveUpdates } from './hooks/useLiveUpdates';
 import { logout, useSession } from './hooks/useSession';
 import { useBrandingSettings } from './hooks/useSettings';
 import AppLayout from './Layout/AppLayout';
+import { ADMIN_ROLE } from './constants/roles';
 import { DEFAULT_PATH } from './Layout/navConfig';
 import { PermissionsProvider } from './Layout/PermissionsContext';
 import { allowedDepartmentIds } from './Layout/permissions';
@@ -97,7 +98,14 @@ function SignedInApp({ currentUser, logoImage, appName }) {
   return (
     <DataState state={combineResources(accessMatrix, departments)} loadingLabel="Loading…" errorTitle="Unable to load the app.">
       {() => (
-        <PermissionsProvider value={{ matrix: accessMatrix.data, role: currentUser.role, scopeIds }}>
+        <PermissionsProvider
+          value={{
+            matrix: accessMatrix.data,
+            role: currentUser.role,
+            scopeIds,
+            canUnlockPast: currentUser.role === ADMIN_ROLE || Boolean(currentUser.canUnlockPastSchedules),
+          }}
+        >
           <Routes>
             <Route element={<AppLayout logoImage={logoImage} appName={appName} currentUser={currentUser} onLogout={logout} />}>
               <Route path="/" element={<Navigate to={DEFAULT_PATH} replace />} />

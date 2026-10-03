@@ -16,7 +16,7 @@ import { getErrorMessage } from '../utils/apiErrors';
 import ScheduleFooter from './ScheduleFooter';
 import ScheduleHeader from './ScheduleHeader';
 import ScheduleRow from './ScheduleRow';
-import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
+import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
@@ -81,6 +81,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // Schedule privileges (Users > Access matrix): Edit covers filling in shifts, Save and Clear;
   // Delete covers Delete schedule. Without Edit the cells are locked, same as a past month's.
   const can = usePermissions('schedule');
+  const canUnlockPast = useCanUnlockPastSchedules();
   const scope = useDepartmentScope();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
@@ -184,10 +185,16 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                 ? "This is a past month — editing is locked to protect historical records."
                 : 'Editing unlocked for this visit — changes to this past month are allowed.'}
             </Text>
-            {schedule.isLocked && can.edit && (
+            {/* Unlocking needs Edit plus "Can unlock past schedules" (Users page); Admins always may. */}
+            {schedule.isLocked && can.edit && canUnlockPast && (
               <Button size="compact-sm" variant="outline" color="gray" onClick={schedule.unlock}>
                 Unlock to edit
               </Button>
+            )}
+            {schedule.isLocked && can.edit && !canUnlockPast && (
+              <Text size="xs" c="dimmed">
+                You aren&apos;t allowed to unlock past schedules.
+              </Text>
             )}
           </Group>
         </Alert>

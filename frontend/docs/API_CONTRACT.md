@@ -199,7 +199,7 @@ own changes.
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/users` | **Never returns passwords** |
-| POST | `/users` | `{ name, email, username, password, role, scope: { limited, departmentIds } }`. 422 for a duplicate `username`/`email` or a short `password` |
+| POST | `/users` | `{ name, email, username, password, role, scope: { limited, departmentIds }, canUnlockPastSchedules }`. 422 for a duplicate `username`/`email` or a short `password`. `canUnlockPastSchedules` is only kept for non-Admins |
 | PUT | `/users/:id` | Same body. A blank `password` keeps the current one |
 | DELETE | `/users/:id` | 409 for the last Admin or the signed-in user |
 | GET | `/roles` | `{ data: ['Admin', 'Human Resource', ...] }` |
@@ -228,6 +228,9 @@ preferences, so the backend must never key them by user, and the frontend never 
 
 The frontend's own checks only give quick feedback. These rules are enforced by the backend:
 
+1. **Past months are locked.** Creating, changing the shifts of, or deleting a schedule for a month
+   before the current one returns 403 unless the caller is an Admin or their account has
+   `canUnlockPastSchedules` (the Users page's "Can unlock past schedules").
 1. **Department scope.** A user whose `scope.limited` is true only reads and writes employees,
    schedules, shifts and presets inside `scope.departmentIds` (plus their sub-departments). They also
    see schedules that roster one of their employees. Scope comes from the session; a `departmentIds`

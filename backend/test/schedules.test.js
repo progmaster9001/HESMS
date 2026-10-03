@@ -130,3 +130,36 @@ describe('presets', () => {
     await admin.delete(`/api/presets/${created.id}`).expect(204);
   });
 });
+
+describe('past months', () => {
+  it('are locked unless the user may unlock past schedules (Admins always may)', async () => {
+    await admin.put('/api/access-matrix').send({ matrix: { User: { schedule: { view: true, add: true, edit: true, delete: true } } } }).expect(200);
+    const past = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data; // January 2026: a past month
+    const shifts = { shifts: [{ employeeId: members[0].id, date: '2026-01-02', code: 'AM' }] };
+    const user = await ctx.signIn('user');
+
+    const refused = await user.put(`/api/schedules/${past.id}/shifts`).send(shifts).expect(403);
+    assert.match(refused.body.error.message, /locked/);
+    await user.delete(`/api/schedules/${past.id}`).expect(403);
+    await user.post('/api/schedules').send(schedule({ period: 2, employeeIds: [members[2].id] })).expect(403);
+
+    // The current month and later need no unlocking.
+    const now = new Date();
+    await user.post('/api/schedules').send(schedule({ year: now.getFullYear(), month: now.getMonth(), employeeIds: [members[2].id] })).expect(201);
+
+    // Ticking "Can unlock past schedules" on the Users page opens past months up, from the next request.
+    const account = (await admin.get('/api/users')).body.data.find((u) => u.username === 'user');
+    assert.equal(account.canUnlockPastSchedules, false);
+    await admin.put(`/api/users/${account.id}`).send({ ...account, password: '', canUnlockPastSchedules: true }).expect(200);
+    await user.put(`/api/schedules/${past.id}/shifts`).send(shifts).expect(200);
+    await user.delete(`/api/schedules/${past.id}`).expect(204);
+  });
+
+  it('keeps the flag only for non-Admins, who never need it', async () => {
+    const created = await admin
+      .post('/api/users')
+      .send({ name: 'Ad Min', username: 'admin2', password: 'Tidal-Lantern-42', role: 'Admin', canUnlockPastSchedules: true })
+      .expect(201);
+    assert.equal(created.body.data.canUnlockPastSchedules, false);
+  });
+});

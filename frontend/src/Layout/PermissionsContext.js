@@ -11,7 +11,7 @@ import { privilegesFor } from './permissions';
  * Without a provider (e.g. a page rendered on its own) the viewer counts as an Admin, so
  * everything is allowed.
  */
-const PermissionsContext = createContext({ matrix: {}, role: ADMIN_ROLE, scopeIds: null });
+const PermissionsContext = createContext({ matrix: {}, role: ADMIN_ROLE, scopeIds: null, canUnlockPast: true });
 
 export const PermissionsProvider = PermissionsContext.Provider;
 
@@ -30,6 +30,14 @@ export function useDepartmentScope() {
   const { scopeIds } = useContext(PermissionsContext);
   const ids = scopeIds ?? null;
   return { limited: ids !== null, ids, allows: (departmentId) => ids === null || ids.has(departmentId) };
+}
+
+/**
+ * Whether the signed-in user may unlock (and so change) schedules of past months: Admins always,
+ * anyone else only when ticked "Can unlock past schedules" on the Users page. The API enforces it.
+ */
+export function useCanUnlockPastSchedules() {
+  return useContext(PermissionsContext).canUnlockPast;
 }
 
 /** The raw matrix + role, for the few places (sidebar, route guard) that look at more than one page. */

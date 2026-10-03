@@ -25,6 +25,8 @@ async function validate(body, existing) {
   const scope = check.object(body.scope, 'scope');
   const limited = check.boolean(scope.limited, 'departments') && role !== ADMIN_ROLE; // Admins are never limited
   const departmentIds = limited ? check.ids(scope.departmentIds, 'departments') : [];
+  // Admins can always change past schedules, so the flag is only stored for everyone else.
+  const canUnlockPastSchedules = check.boolean(body.canUnlockPastSchedules, 'canUnlockPastSchedules') && role !== ADMIN_ROLE;
 
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) check.error('email', 'Enter a valid email address.');
   if (username && !USERNAME_PATTERN.test(username)) check.error('username', 'Use letters, numbers, dots, dashes or underscores only.');
@@ -47,7 +49,7 @@ async function validate(body, existing) {
   }
   check.done('Unable to save user.');
 
-  const fields = { name, email, username, role, scope: { limited, departmentIds } };
+  const fields = { name, email, username, role, scope: { limited, departmentIds }, canUnlockPastSchedules };
   if (password) fields.passwordHash = await hashPassword(password);
   return fields;
 }
