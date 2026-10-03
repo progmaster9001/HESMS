@@ -247,6 +247,19 @@
   border-top: 1px solid var(--mantine-color-default-border);
 }
 
+/* The buttons keep their size; the note beside them gives way (cut short) on a narrow screen. */
+.actionsButtons {
+  flex: none;
+}
+
+.actionsNotice {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The phone-only Department copy in the basic-info row stays hidden on larger screens (the
    desktop one sits beside Position, lower down) — see renderDepartmentField in EmployeeForm. */
 .departmentMobile {

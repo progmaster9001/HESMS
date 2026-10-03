@@ -1,6 +1,6 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ActionIcon, Alert, Badge, Button, Group, Paper, Text, Title } from '@mantine/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { useDepartments } from '../hooks/useDepartments';
@@ -81,6 +81,34 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const remove = useAsyncAction();
 
+  // Saving keeps this page open. Once the saved record has reloaded, the form starts over from it
+  // (a new key), so its next save compares against — and only uploads what's new since — what's
+  // now saved. `staleEmployee` is the record from before the save, until a fresher one arrives.
+  const [formKey, setFormKey] = useState(0);
+  const [staleEmployee, setStaleEmployee] = useState(null);
+  const [seenEmployee, setSeenEmployee] = useState(employee);
+  if (employee !== seenEmployee) {
+    setSeenEmployee(employee);
+    if (staleEmployee && employee !== staleEmployee) {
+      setStaleEmployee(null);
+      setFormKey((key) => key + 1);
+    }
+  }
+
+  // A short confirmation in the form's Save bar ("Changes saved.", or "Employee added." when
+  // arriving from Add employee), cleared after a few seconds.
+  const location = useLocation();
+  const [notice, setNotice] = useState(location.state?.notice ?? '');
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(''), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  // Shown once: a reload of this page shouldn't say "Employee added." again.
+  useEffect(() => {
+    if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
+
   // A user limited to certain departments (Users page) can only open employees inside them — even
   // by typing the URL. They're also only offered those departments on the form (no transferring
   // someone out of reach).
@@ -112,10 +140,17 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
     );
   }
 
-  // Rejections propagate to EmployeeForm, which shows them on the form.
+  // Rejections propagate to EmployeeForm, which shows them on the form. The page stays open.
   const handleSave = async (updated) => {
-    await updateEmployee(employee.id, updated);
-    navigate('/employees');
+    setNotice('');
+    setStaleEmployee(employee);
+    try {
+      await updateEmployee(employee.id, updated);
+    } catch (error) {
+      setStaleEmployee(null);
+      throw error;
+    }
+    setNotice('Changes saved.');
   };
 
   const handleDelete = async () => {
@@ -184,6 +219,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
 
       <div className={classes.body}>
         <EmployeeForm
+          key={formKey}
           employee={employee}
           departments={scope.limited ? departments.filter((d) => scope.allows(d.id)) : departments}
           positions={positions}
@@ -195,6 +231,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           workingDayThresholdPerPeriod={policy.workingDayThresholdPerPeriod}
           existingEmployees={employees}
           readOnly={!can.edit}
+          notice={notice}
           onSave={handleSave}
           onCancel={() => navigate('/employees')}
         />

@@ -315,6 +315,11 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             positions={positions}
             statuses={statuses}
             onDone={() => setAdding(false)}
+            // The new employee's page opens, so the form stays open for them.
+            onCreated={(created) => {
+              setAdding(false);
+              navigate(`/employees/${created.id}`, { state: { notice: 'Employee added.' } });
+            }}
           />
         )}
       </Modal>
@@ -326,7 +331,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
  * The Add form, with what only it needs: the full roster (to suggest the next free ID number and
  * flag a duplicate as you type — the API re-checks on save), salary tiers and the leave policy.
  */
-function AddEmployee({ departments, positions, statuses, onDone }) {
+function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
   const directory = useEmployeeDirectory();
   const salaryClassifications = useSalaryClassifications();
   const policy = usePolicySettings();
@@ -344,10 +349,7 @@ function AddEmployee({ departments, positions, statuses, onDone }) {
           shiftCodes={[]}
           workingDayThresholdPerPeriod={policy.data.workingDayThresholdPerPeriod}
           existingEmployees={directory.data}
-          onSave={async (employee) => {
-            await createEmployee(employee);
-            onDone();
-          }}
+          onSave={async (employee) => onCreated(await createEmployee(employee))}
           onCancel={onDone}
         />
       )}

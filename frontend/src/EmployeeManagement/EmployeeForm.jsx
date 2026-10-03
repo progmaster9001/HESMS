@@ -115,6 +115,7 @@ export default function EmployeeForm({
   workingDayThresholdPerPeriod,
   existingEmployees,
   readOnly = false,
+  notice = '',
   onSave,
   onCancel,
 }) {
@@ -603,6 +604,7 @@ export default function EmployeeForm({
     setFormError('');
     try {
       await onSave(payload);
+      setSaving(false); // the form stays open after saving
     } catch (error) {
       setSaving(false);
       const fields = getFieldErrors(error);
@@ -1905,13 +1907,19 @@ export default function EmployeeForm({
         )}
 
         {!readOnly && (
-          <Group justify="flex-end" mt="xs" className={classes.actions}>
-            <Button variant="default" onClick={onCancel}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={saving}>
-              {employee ? 'Save changes' : 'Add employee'}
-            </Button>
+          <Group justify="space-between" wrap="nowrap" gap="sm" mt="xs" preventGrowOverflow={false} className={classes.actions}>
+            {/* `notice`: a short confirmation from the page, e.g. after a save. */}
+            <Text size="sm" c="teal" fw={500} role="status" className={classes.actionsNotice}>
+              {notice && `✓ ${notice}`}
+            </Text>
+            <Group gap="sm" wrap="nowrap" className={classes.actionsButtons}>
+              <Button variant="default" onClick={onCancel}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={saving}>
+                {employee ? 'Save changes' : 'Add employee'}
+              </Button>
+            </Group>
           </Group>
         )}
       </Stack>
