@@ -47,9 +47,17 @@ function useLiveSettings(store, save, defaults) {
   return { ...resource, settings: resource.data, update, saveError };
 }
 
-/** Sidebar/login branding: { settings: { logoImage, appName }, update(patch) }. */
+/** Sidebar/login branding: { settings: { logoImage, appName } }. Edited on the Settings page, saved with saveBrandingSettings(). */
 export function useBrandingSettings() {
-  return useLiveSettings(brandingSettingsStore, api.updateBrandingSettings, DEFAULT_BRANDING);
+  const resource = useResource(brandingSettingsStore, DEFAULT_BRANDING);
+  return { ...resource, settings: resource.data };
+}
+
+/** Saves the branding (Settings page's Save button); rejects with an ApiError on failure. */
+export async function saveBrandingSettings(settings) {
+  const saved = await api.updateBrandingSettings(settings);
+  await invalidate(brandingSettingsStore);
+  return saved;
 }
 
 /** What printed schedules look like: { settings, update(patch), reset() }. */

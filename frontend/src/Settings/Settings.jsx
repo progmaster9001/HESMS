@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Alert, Button, Divider, FileButton, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import DataState from '../components/DataState';
-import { useBrandingSettings } from '../hooks/useSettings';
+import useAsyncAction from '../hooks/useAsyncAction';
+import { saveBrandingSettings, useBrandingSettings } from '../hooks/useSettings';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { MAX_IMAGE_BYTES, fileToDataUrl } from '../ScheduleTable/printUtilsProperties';
-import { getErrorMessage } from '../utils/apiErrors';
+import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import classes from './Settings.module.css';
 
 /**
@@ -13,8 +14,8 @@ import classes from './Settings.module.css';
  * one-off action. Who can sign in lives on its own separate "Users" page instead of nested under
  * here, not this one.
  *
- * Reads and saves through useBrandingSettings() (GET/PUT /settings/branding): each change shows
- * at once — sidebar and login page included — and is saved in the background.
+ * Edits are a local draft until Save (PUT /settings/branding) — the sidebar, the login page and
+ * every other device then pick up the new logo/label. Discard throws the draft away.
  *
  *   <Settings />
  */
@@ -22,15 +23,34 @@ export default function Settings() {
   const branding = useBrandingSettings();
   return (
     <DataState state={branding} loadingLabel="Loading settings…" errorTitle="Unable to load settings." card>
-      {() => <SettingsForm {...branding} />}
+      {() => <SettingsForm saved={branding.settings} />}
     </DataState>
   );
 }
 
-function SettingsForm({ settings, update, saveError }) {
+const sameBranding = (a, b) => a.logoImage === b.logoImage && a.appName === b.appName;
+
+function SettingsForm({ saved }) {
+  const [draft, setDraft] = useState(saved);
   const [imageError, setImageError] = useState('');
+  const save = useAsyncAction();
   // Settings privileges (Users > Access matrix): without Edit the controls are locked.
   const can = usePermissions('settings');
+
+  // When the saved settings change underneath (someone saved them on another device), follow
+  // them — unless there are unsaved edits here, which are never overwritten.
+  const [base, setBase] = useState(saved);
+  if (saved !== base) {
+    setBase(saved);
+    if (sameBranding(draft, base)) setDraft(saved);
+  }
+
+  const dirty = !sameBranding(draft, saved);
+  const fieldErrors = getFieldErrors(save.error);
+  const set = (patch) => {
+    setDraft((d) => ({ ...d, ...patch }));
+    save.reset();
+  };
 
   const handleFile = async (file) => {
     if (!file) return;
@@ -47,10 +67,17 @@ function SettingsForm({ settings, update, saveError }) {
 
     try {
       // Capped small — this only ever renders at ~44px in the sidebar.
-      update({ logoImage: await fileToDataUrl(file, 256) });
+      set({ logoImage: await fileToDataUrl(file, 256) });
     } catch (error) {
       setImageError(error.message);
     }
+  };
+
+  const handleSave = () => save.run(() => saveBrandingSettings({ ...draft, appName: draft.appName.trim() }));
+  const handleDiscard = () => {
+    setDraft(saved);
+    setImageError('');
+    save.reset();
   };
 
   return (
@@ -67,11 +94,6 @@ function SettingsForm({ settings, update, saveError }) {
       </div>
 
       <div className={classes.body}>
-        {saveError && (
-          <Alert color="red" variant="light" radius="md" mb="md" role="alert">
-            Your last change wasn&apos;t saved: {getErrorMessage(saveError)}
-          </Alert>
-        )}
         <fieldset disabled={!can.edit} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
         <Stack gap="lg">
           <div>
@@ -83,9 +105,9 @@ function SettingsForm({ settings, update, saveError }) {
             </Text>
 
             <Group gap="md" align="center" mt={10}>
-              <div className={classes.logoPreview} data-empty={!settings.logoImage || undefined}>
-                {settings.logoImage ? (
-                  <img src={settings.logoImage} alt="" className={classes.logoPreviewImage} />
+              <div className={classes.logoPreview} data-empty={!draft.logoImage || undefined}>
+                {draft.logoImage ? (
+                  <img src={draft.logoImage} alt="" className={classes.logoPreviewImage} />
                 ) : (
                   <Text size="xs" c="dimmed">
                     No logo
@@ -98,19 +120,19 @@ function SettingsForm({ settings, update, saveError }) {
                   <FileButton onChange={handleFile} accept="image/png,image/jpeg,image/webp,image/svg+xml">
                     {(props) => (
                       <Button variant="light" {...props}>
-                        {settings.logoImage ? 'Replace logo' : 'Upload logo'}
+                        {draft.logoImage ? 'Replace logo' : 'Upload logo'}
                       </Button>
                     )}
                   </FileButton>
-                  {settings.logoImage && (
-                    <Button variant="subtle" color="red" onClick={() => update({ logoImage: '' })}>
+                  {draft.logoImage && (
+                    <Button variant="subtle" color="red" onClick={() => set({ logoImage: '' })}>
                       Remove
                     </Button>
                   )}
                 </Group>
-                {imageError && (
+                {(imageError || fieldErrors.logoImage) && (
                   <Text size="xs" c="red">
-                    {imageError}
+                    {imageError || fieldErrors.logoImage}
                   </Text>
                 )}
               </Stack>
@@ -130,12 +152,35 @@ function SettingsForm({ settings, update, saveError }) {
             <TextInput
               placeholder="e.g. Hofilena Hospital"
               variant="filled"
-              value={settings.appName}
-              onChange={(e) => update({ appName: e.currentTarget.value })}
+              value={draft.appName}
+              error={fieldErrors.appName}
+              onChange={(e) => set({ appName: e.currentTarget.value })}
               maw={320}
               mt={10}
             />
           </div>
+
+          {save.error && Object.keys(fieldErrors).length === 0 && (
+            <Alert color="red" variant="light" radius="md" role="alert">
+              Settings not saved: {getErrorMessage(save.error)}
+            </Alert>
+          )}
+
+          {can.edit && (
+            <Group gap="sm">
+              <Button onClick={handleSave} disabled={!dirty} loading={save.pending}>
+                Save
+              </Button>
+              <Button variant="default" onClick={handleDiscard} disabled={!dirty || save.pending}>
+                Discard
+              </Button>
+              {dirty && (
+                <Text size="xs" c="dimmed">
+                  Unsaved changes
+                </Text>
+              )}
+            </Group>
+          )}
         </Stack>
         </fieldset>
       </div>
