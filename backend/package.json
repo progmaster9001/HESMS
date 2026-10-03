@@ -11,8 +11,10 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "dev:sim": "node --watch scripts/devSim.js",
     "db:dev": "node scripts/devDatabase.js",
     "seed": "node scripts/seed.js",
+    "simulate": "node scripts/simulate.js",
     "create-admin": "node scripts/createAdmin.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
   },

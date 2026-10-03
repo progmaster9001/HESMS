@@ -1,0 +1,123 @@
+import mongoose from 'mongoose';
+import {
+  Department,
+  Employee,
+  Position,
+  Preset,
+  Role,
+  SalaryClassification,
+  Schedule,
+  Setting,
+  Shift,
+  ShiftCode,
+  Status,
+  User,
+} from '../models/index.js';
+import { hashPassword } from '../services/userService.js';
+import { buildSimulationData } from './simulationData.js';
+
+/**
+ * Replaces the CONNECTED database's contents with a simulated hospital (see simulationData.js).
+ * Only ever pointed at a dedicated simulation database — scripts/simulate.js picks it and refuses
+ * the one MONGODB_URI uses — and refused outright when NODE_ENV=production.
+ *
+ *   await simulateDatabase({ employees: 250, months: 6, seed: 1 });
+ */
+export async function simulateDatabase(options = {}) {
+  if (process.env.NODE_ENV === 'production') throw new Error('Simulated data is for development only.');
+
+  const data = buildSimulationData(options);
+
+  // Start from nothing: the simulation owns this whole database.
+  await mongoose.connection.dropDatabase();
+  await mongoose.syncIndexes();
+
+  // Seed keys ('nursing-icu', 'sim-emp-12', …) → ObjectIds, created in seed order.
+  const ids = new Map();
+  const idFor = (key) => {
+    if (!key) return null;
+    if (!ids.has(key)) ids.set(key, new mongoose.Types.ObjectId());
+    return ids.get(key);
+  };
+
+  const base = Date.now();
+  await Department.insertMany(
+    data.departments.map((d, i) => ({ _id: idFor(d.id), name: d.name, parentId: idFor(d.parentId), sortKey: new Date(base + i) }))
+  );
+  await SalaryClassification.insertMany(data.salaryClassifications.map(({ id, ...c }) => ({ _id: idFor(id), ...c })));
+  await Position.insertMany(
+    data.positions.map(({ id, departmentId, salaryClassificationId, ...p }) => ({
+      _id: idFor(id),
+      ...p,
+      departmentId: idFor(departmentId),
+      salaryClassificationId: idFor(salaryClassificationId),
+    }))
+  );
+  await Status.insertMany(data.statuses.map(({ id, ...s }) => ({ _id: idFor(id), ...s })));
+  await ShiftCode.insertMany(
+    data.shiftCodes.map(({ id, departments, ...s }) => ({ _id: idFor(id), ...s, departments: departments.map(idFor) }))
+  );
+  await Employee.insertMany(
+    data.employees.map(({ id, departmentId, previousDepartmentId, ...e }) => ({
+      _id: idFor(id),
+      ...e,
+      departmentId: idFor(departmentId),
+      previousDepartmentId: idFor(previousDepartmentId),
+    }))
+  );
+
+  await Schedule.insertMany(
+    data.schedules.map(({ id, departmentId, employeeIds, signatoryIds, ...s }) => ({
+      _id: idFor(id),
+      ...s,
+      departmentId: idFor(departmentId),
+      employeeIds: employeeIds.map(idFor),
+      signatoryIds: signatoryIds.map(idFor),
+    }))
+  );
+  // Tens of thousands of shifts: in batches, without building a full document for each.
+  const BATCH = 5000;
+  for (let i = 0; i < data.shifts.length; i += BATCH) {
+    await Shift.insertMany(
+      data.shifts.slice(i, i + BATCH).map((s) => ({ employeeId: idFor(s.employeeId), date: s.date, code: s.code })),
+      { lean: true }
+    );
+  }
+  await Preset.insertMany(
+    data.presets.map(({ id, departmentId, employeeIds, signatoryIds, ...p }) => ({
+      _id: idFor(id),
+      ...p,
+      departmentId: idFor(departmentId),
+      employeeIds: employeeIds.map(idFor),
+      signatoryIds: signatoryIds.map(idFor),
+    }))
+  );
+
+  await Role.insertMany(data.roles);
+  await User.insertMany(
+    await Promise.all(
+      data.users.map(async ({ id, password, scope, ...u }) => ({
+        _id: idFor(id),
+        ...u,
+        passwordHash: await hashPassword(password),
+        scope: { limited: scope.limited, departmentIds: scope.departmentIds.map(idFor) },
+      }))
+    )
+  );
+
+  // The sidebar says it's the simulation, so it's never mistaken for the real database.
+  await Setting.create({ _id: 'branding', value: { logoImage: '', appName: 'HHESMS SIMULATION' } });
+
+  return {
+    window: data.window,
+    counts: {
+      departments: data.departments.length,
+      positions: data.positions.length,
+      employees: data.employees.length,
+      schedules: data.schedules.length,
+      shifts: data.shifts.length,
+      presets: data.presets.length,
+      users: data.users.length,
+    },
+  };
+}

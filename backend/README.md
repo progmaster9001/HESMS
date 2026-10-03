@@ -69,6 +69,8 @@ forwards `/api` to the API.
 | `npm run seed` | Load sample data into an **empty** database |
 | `npm run seed -- --reset` | Wipe the app's data and reload the sample (refused when `NODE_ENV=production`) |
 | `npm run seed -- --stress=50` | Sample data plus 50 extra employees per department, with today's shifts (layout testing) |
+| `npm run simulate` | Fill a **separate** database (`hhesms_sim`) with a production-sized simulated hospital (see below) |
+| `npm run dev:sim` | Like `npm run dev`, but serving that simulation database instead of your real one |
 | `npm run create-admin -- --username=… --name="…"` | Production setup: create an Admin and the essential records, without sample data (see below) |
 | `npm run create-admin -- --username=… --reset-password` | Set a new password for an account, e.g. a locked-out admin |
 | `npm test` | API test suite against a throwaway in-memory MongoDB |
@@ -113,6 +115,49 @@ already has any application data, so it can't overwrite real records. The sample
 | `user` | `user1234` | User (likewise) |
 
 **Change these passwords before any real use.**
+
+### Simulated hospital (development only)
+
+To see how the app behaves with production-sized data, `npm run simulate` builds a made-up hospital in
+a **separate database** on the same MongoDB server: `hhesms_sim` by default. Your real database (the
+one `MONGODB_URI` names) is never touched. The simulation database's name must contain "sim" and
+differ from `MONGODB_URI`'s, the command is refused when `NODE_ENV=production`, and each run replaces
+the simulation database's contents.
+
+```bash
+npm run simulate                                  # 250 employees, 6 months of schedules
+npm run simulate -- --employees=400 --months=12   # bigger and longer (30–3000 employees, 1–24 months)
+npm run simulate -- --seed=7                      # a different hospital; the same seed gives the same one
+npm run simulate -- --db=hhesms_sim2              # another simulation database
+```
+
+It generates 13 departments, including the Nursing units (ICU, ER, Ward), with about 42 positions
+and these employees:
+
+* Varied names, ages, tenures and positions.
+* Their histories: trainees who were regularised, resignations, maternity leaves (current and
+  completed), transfers between Nursing units, promotions to head, PRC licenses (valid, expiring
+  soon or lapsed) with renewals, and leave-credit grants.
+* A half-month schedule per department for every period of the last `--months` months, plus the
+  next period already planned.
+* Shifts for those schedules: rotating AM/PM/Night and 12-hour shifts, office hours, driver on-call
+  patterns, Philippine holidays, and occasional sick leave, absences, day-off requests and
+  trainings. Leave credits are never exceeded.
+* A saved preset per department.
+
+The data respects the API's own rules, so it can be edited from the app like real data.
+
+To use it, stop `npm run dev` and run `npm run dev:sim` instead (`-- --db=name` for another
+simulation database). The frontend needs no change. The sidebar reads **HHESMS SIMULATION**, so you
+always know which database you're on. Switch back with `npm run dev`. These sign-in accounts exist
+in the simulation only:
+
+| Username | Password | Role |
+| --- | --- | --- |
+| `admin` | `admin123` | Admin |
+| `hr` | `hr12345` | Human Resource (employee records; schedules read-only) |
+| `scheduler` | `nursing2026` | Scheduler, limited to Nursing and its units |
+| `user` | `user1234` | User (no privileges) |
 
 ## Authentication and authorisation
 
@@ -373,8 +418,9 @@ src/
   models/           Mongoose schemas and indexes
   middleware/       auth, request logging, central error handler
   lib/              errors, logger, pagination, validation helpers, JSON serialisation, domain enums
-  seed/             sample data and seedDatabase()
-scripts/            seed.js (npm run seed), devDatabase.js (npm run db:dev)
+  seed/             sample data and seedDatabase(); the simulated hospital (simulationData.js, simulate.js)
+scripts/            seed.js (npm run seed), simulate.js (npm run simulate), devSim.js (npm run dev:sim),
+                    devDatabase.js (npm run db:dev), createAdmin.js (npm run create-admin)
 test/               API tests
 ```
 
