@@ -55,8 +55,13 @@ export async function deleteRole(name) {
   await role.deleteOne();
 }
 
-export async function getAccessMatrix() {
-  const roles = await Role.find({ name: { $ne: ADMIN_ROLE } }, { name: 1, privileges: 1 }).lean();
+/**
+ * The whole matrix, or — with `onlyRole` — just that role's row (what a user who can't manage
+ * Users gets: enough for the app to know what they may do, nothing about other roles).
+ */
+export async function getAccessMatrix({ onlyRole } = {}) {
+  const filter = onlyRole ? { name: onlyRole } : { name: { $ne: ADMIN_ROLE } };
+  const roles = await Role.find(filter, { name: 1, privileges: 1 }).lean();
   return Object.fromEntries(roles.map((r) => [r.name, r.privileges ?? {}]));
 }
 

@@ -1,4 +1,4 @@
-import { badRequest, validationError } from '../lib/httpErrors.js';
+import { badRequest, forbidden, validationError } from '../lib/httpErrors.js';
 import { Checker, isObjectId, isValidDate } from '../lib/validation.js';
 import { Department, Employee, Position, Preset, Schedule, Shift, ShiftCode, Status } from '../models/index.js';
 import { assertInScope, findByIdOr404, isTaken } from './common.js';
@@ -32,10 +32,27 @@ async function departmentFamily(departmentId) {
   return [String(departmentId), ...subs.map((d) => String(d._id))];
 }
 
+/* ---------- department scope on reads ---------- */
+
+/** Ids of the employees inside `scope` (call only with a non-null scope). */
+async function employeesInScope(scope) {
+  const rows = await Employee.find({ departmentId: { $in: [...scope] } }, { _id: 1 }).lean();
+  return rows.map((r) => r._id);
+}
+
+/**
+ * A department-limited user sees a schedule if it belongs to one of their departments OR rosters
+ * any of their employees (e.g. a whole-Nursing schedule that includes their ICU staff).
+ */
+async function scheduleScopeFilter(scope) {
+  if (!scope) return {};
+  return { $or: [{ departmentId: { $in: [...scope] } }, { employeeIds: { $in: await employeesInScope(scope) } }] };
+}
+
 /* ---------- shifts ---------- */
 
-/** GET /shifts — flat entries, optionally limited to a date range and/or one employee. */
-export async function listShifts(query) {
+/** GET /shifts — flat entries, optionally limited to a date range and/or one employee; only the user's departments' employees when they're limited. */
+export async function listShifts(query, scope = null) {
   const fields = {};
   const filter = {};
   for (const key of ['from', 'to']) {
@@ -48,6 +65,7 @@ export async function listShifts(query) {
     else filter.employeeId = query.employeeId;
   }
   if (Object.keys(fields).length > 0) throw badRequest('Invalid shift filters.', fields);
+  if (scope) filter.employeeId = { ...(filter.employeeId && { $eq: filter.employeeId }), $in: await employeesInScope(scope) };
 
   const shifts = await Shift.find(filter, { employeeId: 1, date: 1, code: 1 }).sort({ date: 1, employeeId: 1 }).lean();
   return shifts.map((s) => ({ employeeId: String(s.employeeId), date: s.date, code: s.code }));
@@ -55,7 +73,7 @@ export async function listShifts(query) {
 
 /* ---------- schedules ---------- */
 
-export async function listSchedules(query) {
+export async function listSchedules(query, scope = null) {
   const filter = {};
   const fields = {};
   for (const [key, min, max] of [['year', 2000, 2100], ['month', 0, 11], ['period', 1, 2]]) {
@@ -69,10 +87,20 @@ export async function listSchedules(query) {
     else filter.departmentId = query.departmentId;
   }
   if (Object.keys(fields).length > 0) throw badRequest('Invalid schedule filters.', fields);
-  return Schedule.find(filter).sort({ createdAt: 1, _id: 1 });
+  return Schedule.find({ ...filter, ...(await scheduleScopeFilter(scope)) }).sort({ createdAt: 1, _id: 1 });
 }
 
-export const getSchedule = (id) => findByIdOr404(Schedule, id, 'Schedule');
+/** The schedule for writes (callers check scope against its department themselves). */
+const getSchedule = (id) => findByIdOr404(Schedule, id, 'Schedule');
+
+/** GET /schedules/:id — 403 for a department-limited user it isn't visible to. */
+export async function readSchedule(id, scope = null) {
+  const schedule = await getSchedule(id);
+  if (scope && !(await Schedule.exists({ _id: schedule._id, ...(await scheduleScopeFilter(scope)) }))) {
+    throw forbidden('This schedule belongs to a department you are not assigned to.');
+  }
+  return schedule;
+}
 
 /** Members of the department family who may be scheduled (their status allows it). */
 async function schedulableMembers(departmentId) {
@@ -224,7 +252,8 @@ export async function deleteSchedule(id, scope) {
 
 /* ---------- presets ---------- */
 
-export const listPresets = () => Preset.find().sort({ createdAt: 1, _id: 1 });
+export const listPresets = (scope = null) =>
+  Preset.find(scope ? { departmentId: { $in: [...scope] } } : {}).sort({ createdAt: 1, _id: 1 });
 
 async function validatePreset(body, scope) {
   const check = new Checker();

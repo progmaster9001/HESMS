@@ -12,10 +12,13 @@ import { requireAnyPermission, requireAuth, requirePermission as allow } from '.
 import { MAX_FILE_BYTES } from '../services/fileService.js';
 
 /**
- * Every API route. Reading requires only a signed-in session (pages share reference data —
- * e.g. the schedule needs employees); WRITING requires the role's privilege on the matching
- * access-matrix page (Admin always passes), and department-scoped records are additionally
- * checked against the user's departments in the services.
+ * Every API route. WRITING requires the role's privilege on the matching access-matrix page
+ * (Admin always passes). READING needs a session plus, where a resource belongs to one page, that
+ * page's "view" privilege (e.g. one employee's full record, attachments, presets). Data the
+ * always-open dashboard and several pages share — the reference lists, the roster, schedules,
+ * shifts, policy — stays readable to every signed-in user, but the roster comes with limited
+ * fields to roles without Employees "view", and the matrix only with the caller's own row.
+ * Department-limited users additionally only see/change their departments' records (services).
  *
  * Page keys: employees, departments, positions, salaries, status, employeesConfig, schedule,
  * shiftCodes, print, users, settings (frontend/src/Layout/navConfig.js).
@@ -37,14 +40,14 @@ export function createApiRouter() {
   /* ---- everything below needs a session ---- */
   api.use(requireAuth);
 
-  api.get('/employees', employees.listEmployees);
-  api.get('/employees/:id', employees.getEmployee);
+  api.get('/employees', employees.listEmployees); // open: dashboard + schedules need the roster (limited fields without Employees view)
+  api.get('/employees/:id', allow('employees', 'view'), employees.getEmployee);
   api.post('/employees', allow('employees', 'add'), employees.createEmployee);
   api.put('/employees/:id', allow('employees', 'edit'), employees.updateEmployee);
   api.delete('/employees/:id', allow('employees', 'delete'), employees.deleteEmployee);
 
   api.post('/files', requireAnyPermission(['employees', 'add'], ['employees', 'edit']), upload.single('file'), files.uploadFile);
-  api.get('/files/:id', files.downloadFile);
+  api.get('/files/:id', allow('employees', 'view'), files.downloadFile);
 
   api.get('/departments', org.listDepartments);
   api.post('/departments', allow('departments', 'add'), org.createDepartment);
@@ -56,7 +59,7 @@ export function createApiRouter() {
   api.put('/positions/:id', allow('positions', 'edit'), org.updatePosition);
   api.delete('/positions/:id', allow('positions', 'delete'), org.deletePosition);
 
-  api.get('/salary-classifications', org.listSalaryClassifications);
+  api.get('/salary-classifications', requireAnyPermission(['employees', 'view'], ['positions', 'view'], ['salaries', 'view']), org.listSalaryClassifications);
   api.post('/salary-classifications', allow('salaries', 'add'), org.createSalaryClassification);
   api.put('/salary-classifications/:id', allow('salaries', 'edit'), org.updateSalaryClassification);
   api.delete('/salary-classifications/:id', allow('salaries', 'delete'), org.deleteSalaryClassification);
@@ -72,14 +75,14 @@ export function createApiRouter() {
   api.delete('/shift-codes/:id', allow('shiftCodes', 'delete'), org.deleteShiftCode);
 
   api.get('/schedules', schedules.listSchedules);
-  api.get('/schedules/:id', schedules.getSchedule);
+  api.get('/schedules/:id', allow('schedule', 'view'), schedules.getSchedule);
   api.post('/schedules', allow('schedule', 'add'), schedules.createSchedule);
   api.put('/schedules/:id/shifts', allow('schedule', 'edit'), schedules.saveScheduleShifts);
   api.delete('/schedules/:id', allow('schedule', 'delete'), schedules.deleteSchedule);
   api.get('/shifts', schedules.listShifts);
 
   // Presets are managed with the Schedule page's Edit privilege (as in the UI).
-  api.get('/presets', schedules.listPresets);
+  api.get('/presets', allow('schedule', 'view'), schedules.listPresets);
   api.post('/presets', allow('schedule', 'edit'), schedules.createPreset);
   api.put('/presets/:id', allow('schedule', 'edit'), schedules.updatePreset);
   api.delete('/presets/:id', allow('schedule', 'edit'), schedules.deletePreset);
@@ -94,13 +97,13 @@ export function createApiRouter() {
   api.put('/roles/:name', allow('users', 'edit'), accounts.renameRole);
   api.delete('/roles/:name', allow('users', 'delete'), accounts.deleteRole);
 
-  api.get('/access-matrix', accounts.getAccessMatrix); // every page needs the user's own privileges
+  api.get('/access-matrix', accounts.getAccessMatrix); // own role's row only, unless the user manages Users
   api.put('/access-matrix', allow('users', 'edit'), accounts.updateAccessMatrix);
 
   api.get('/settings/policy', settings.getPolicy);
   api.put('/settings/policy', allow('employeesConfig', 'edit'), settings.updatePolicy);
   api.put('/settings/branding', allow('settings', 'edit'), settings.updateBranding);
-  api.get('/settings/print', settings.getPrint);
+  api.get('/settings/print', requireAnyPermission(['print', 'view'], ['schedule', 'view']), settings.getPrint);
   api.put('/settings/print', allow('print', 'edit'), settings.updatePrint);
 
   return api;

@@ -19,6 +19,17 @@ const SORTABLE = {
 };
 const SEARCHABLE = ['name', 'idNo', 'position', 'address'];
 
+/**
+ * What a role WITHOUT Employees "view" receives: just what the always-open dashboard and the
+ * schedule screens use (names, department, position, status, the dates behind age/tenure/
+ * birthday/license alerts, leave balance). Address, license number, attachments and the detailed
+ * histories are only for roles that may open the Employees pages.
+ */
+const DIRECTORY_FIELDS = [
+  'idNo', 'firstName', 'middleName', 'lastName', 'name', 'departmentId', 'position', 'status', 'statusDate',
+  'sex', 'dateOfBirth', 'dateHired', 'licenseValidUntil', 'leaveCredits', 'positionHistory',
+].join(' ');
+
 /** A single query-string value as text (a repeated parameter like ?q=a&q=b is rejected). */
 function queryText(query, key, max = 100) {
   const value = query[key];
@@ -71,14 +82,19 @@ function parseSort(query) {
   return { [SORTABLE[sortBy]]: direction, _id: direction }; // _id breaks ties so pages never overlap
 }
 
-/** GET /employees — paginated, searched, filtered and sorted entirely in MongoDB. */
-export async function listEmployees(query, scope) {
+/**
+ * GET /employees — paginated, searched, filtered and sorted entirely in MongoDB. `fullRecords`
+ * is false for roles without Employees "view": they get DIRECTORY_FIELDS only.
+ */
+export async function listEmployees(query, scope, { fullRecords = true } = {}) {
   const { page, limit, skip } = parsePagination(query);
   const sort = parseSort(query);
   const filter = await buildFilter(query, scope);
 
+  const find = Employee.find(filter).collation({ locale: 'en' }).sort(sort).skip(skip).limit(limit);
+  if (!fullRecords) find.select(DIRECTORY_FIELDS);
   const [data, total] = await Promise.all([
-    Employee.find(filter).collation({ locale: 'en' }).sort(sort).skip(skip).limit(limit),
+    find,
     Employee.countDocuments(filter),
   ]);
   return { data, pagination: buildPagination({ page, limit, total }) };

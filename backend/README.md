@@ -115,11 +115,28 @@ already has any application data, so it can't overwrite real records. The sample
   `SameSite=Lax` cookie (`hhesms.sid`, 8 hours, extended by activity). Passwords are stored only as
   bcrypt hashes and are never returned.
 * Every route except health, login/logout/me and `GET /settings/branding` requires a session.
-* **Reads** need only a session, because pages share reference data. **Writes** need the role's
-  privilege on the matching Access-matrix page. Admin always passes.
-* Users limited to some departments are enforced server-side. The employee list is filtered to their
-  departments, and any write to an employee, schedule, preset or department outside them returns 403.
-  The caller's identity and scope come only from the session, never from the request.
+* **Writes** need the role's privilege on the matching Access-matrix page. Admin always passes.
+* **Reads** of data that belongs to one page need that page's **view** privilege:
+  * one employee's full record and their attachments need `employees` view;
+  * a single schedule and presets need `schedule` view;
+  * print settings need `print` or `schedule` view;
+  * salary classifications need `employees`, `positions` or `salaries` view;
+  * users and roles need `users` view.
+* Data the **always-open dashboard** and several pages share stays readable to every signed-in user:
+  departments, positions, statuses, shift codes, schedules, shifts, policy and the employee list. Two
+  limits apply:
+  * Without `employees` view, the employee list returns only a **directory view**: names, department,
+    position, status and the dates behind age, tenure, birthday and license alerts. Address, license
+    number, attachments and detailed histories are left out.
+  * The access matrix returns only the caller's **own role's row**, unless they have `users` view.
+* **Department-limited users** only see and change their departments' records:
+  * the employee list and single employees;
+  * schedules (theirs, plus any that roster one of their employees), shifts of their employees, and
+    their presets.
+
+  Writes outside their departments return 403. The department list itself stays complete, because the
+  app needs every department's name. The caller's identity and scope come only from the session,
+  never from the request.
 
 | Page key (Access matrix) | Guards |
 | --- | --- |
@@ -336,5 +353,6 @@ passwords, session ids or credentials, and connection strings are logged with cr
   cleanup of unreferenced files would remove them.
 * **Login attempts aren't rate-limited.** Add `express-rate-limit` on `/auth/login` before exposing the
   API publicly.
-* **Reads aren't scoped** by the access matrix or department scope (writes are). The frontend hides
-  what users can't open.
+* **The employee directory view is all-or-nothing per role.** Roles without Employees "view" still
+  see every in-scope employee's name, birth date and similar fields on the dashboard. Hiding the
+  dashboard's people lists for such roles would be a product decision.

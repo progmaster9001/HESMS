@@ -217,13 +217,17 @@ preferences, so the backend must never key them by user, and the frontend never 
 
 The frontend's own checks only give quick feedback. These rules are enforced by the backend:
 
-1. **Department scope.** A user whose `scope.limited` is true can only write employees, departments,
-   schedules and presets inside `scope.departmentIds` (plus their sub-departments), and the employee
-   list is filtered to them. Scope comes from the session; a `departmentIds` query parameter can only
-   narrow it.
+1. **Department scope.** A user whose `scope.limited` is true only reads and writes employees,
+   schedules, shifts and presets inside `scope.departmentIds` (plus their sub-departments). They also
+   see schedules that roster one of their employees. Scope comes from the session; a `departmentIds`
+   query parameter can only narrow it.
 2. **Access matrix.** Every write checks the caller role's `add/edit/delete` privilege for the
-   matching page key (see `src/Layout/permissions.js`). Reads need a session, and `GET /users` and
-   `GET /roles` also need `users` view.
+   matching page key (see `src/Layout/permissions.js`). Page-specific reads need that page's `view`:
+   `GET /employees/:id` and `/files/:id` (employees); `GET /schedules/:id` and `/presets` (schedule);
+   `/settings/print` (print or schedule); `/salary-classifications` (employees, positions or
+   salaries); `/users` and `/roles` (users). Without employees view, `GET /employees` returns a
+   directory subset of fields, and `GET /access-matrix` returns only the caller's own role row
+   unless they have users view.
 3. **Leave credits.** A schedule save that would push an employee past their leave balance is
    rejected with 422.
 4. **Uniqueness:** employee `idNo`; shift `code`; schedule `name` (**per period** — unique among schedules with the same `year`, `month` and `period`, reusable in other periods); and the names of departments,

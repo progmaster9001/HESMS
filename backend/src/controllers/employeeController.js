@@ -1,9 +1,15 @@
+import { can } from '../middleware/auth.js';
 import { departmentScope } from '../services/common.js';
 import * as employees from '../services/employeeService.js';
 
 /** Department scope always comes from the signed-in user (server-side), never from the request. */
 
-export const listEmployees = async (req, res) => res.json(await employees.listEmployees(req.query, await departmentScope(req.user)));
+// The list is open to every signed-in user (the dashboard and schedules need the roster), but
+// only roles that may view the Employees pages get full records.
+export const listEmployees = async (req, res) =>
+  res.json(
+    await employees.listEmployees(req.query, await departmentScope(req.user), { fullRecords: can(req, 'employees', 'view') })
+  );
 
 export const getEmployee = async (req, res) =>
   res.json({ data: await employees.getEmployee(req.params.id, await departmentScope(req.user)) });

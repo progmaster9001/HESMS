@@ -1,3 +1,4 @@
+import { can } from '../middleware/auth.js';
 import * as access from '../services/accessControlService.js';
 import * as users from '../services/userService.js';
 
@@ -17,5 +18,7 @@ export const deleteRole = async (req, res) => {
   res.status(204).end();
 };
 
-export const getAccessMatrix = async (_req, res) => res.json({ data: await access.getAccessMatrix() });
+// Every page needs the signed-in role's own privileges; only Users managers see other roles' rows.
+export const getAccessMatrix = async (req, res) =>
+  res.json({ data: await access.getAccessMatrix(can(req, 'users', 'view') ? {} : { onlyRole: req.user.role }) });
 export const updateAccessMatrix = async (req, res) => res.json({ data: await access.updateAccessMatrix(req.body) });
