@@ -7,6 +7,7 @@ import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import {
   Alert,
   Button,
+  Checkbox,
   FileButton,
   Group,
   Paper,
@@ -293,6 +294,12 @@ function PrintSettingsForm({ saved }) {
                 checked={settings.showTitle}
                 onChange={(e) => update({ showTitle: e.currentTarget.checked })}
               />
+              <Checkbox
+                label="Show legend"
+                description="Under the table: each shift code the schedule uses, with its name and hours."
+                checked={settings.showLegend}
+                onChange={(e) => update({ showLegend: e.currentTarget.checked })}
+              />
             </Stack>
           </Section>
         </Stack>
@@ -313,6 +320,7 @@ function PrintSettingsForm({ saved }) {
                 </div>
               )}
               <div className={classes.previewTable}>Schedule table prints here</div>
+              {settings.showLegend && <div className={classes.previewLegend}>Legend of the shift codes used prints here</div>}
               <div className={classes.previewSpacer} />
               <PrintSignatories signatories={previewSignatories(settings)} placeholder />
             </div>

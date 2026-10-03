@@ -70,6 +70,7 @@ export async function updatePrint(body) {
       fallback: DEFAULT_PRINT_SETTINGS.headerImageHeight,
     }),
     showTitle: check.boolean(body.showTitle, 'showTitle', DEFAULT_PRINT_SETTINGS.showTitle),
+    showLegend: check.boolean(body.showLegend, 'showLegend', DEFAULT_PRINT_SETTINGS.showLegend),
     paper: check.oneOf(body.paper, 'paper', PAPER_KEYS, { fallback: DEFAULT_PRINT_SETTINGS.paper }),
     // Every printed schedule ends with this signature, so both are required.
     approverName: check.string(body.approverName, 'approverName', {

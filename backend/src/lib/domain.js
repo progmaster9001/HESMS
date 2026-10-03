@@ -51,6 +51,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   headerAlign: 'center',
   headerImageHeight: 25,
   showTitle: true,
+  showLegend: true, // the used shift codes, explained under the table
   paper: 'a4',
   // The third, mandatory signature on every printed schedule ("Approved by:").
   approverName: '',

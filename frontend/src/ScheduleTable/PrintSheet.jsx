@@ -2,12 +2,13 @@ import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
 import { getSheetSize } from './printUtilsProperties';
 import { FOOTER_ROWS, TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, positionAsOf, suffixOf, withSuffix } from './scheduleUtils';
+import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { TONE_HEX, estimateFitsOnePage } from './printUtils';
 import classes from './PrintSheet.module.css';
 
 /**
- * The paper version of the schedule: header image, title, the table, and the
- * signatories (built per schedule — see scheduleUtils.js's buildSignatories). Used both by the print-preview scaling and the real print.
+ * The paper version of the schedule: header image, title, the table, the legend (the shift codes
+ * this schedule uses, when Print Settings' showLegend is on), and the signatories (built per schedule — see scheduleUtils.js's buildSignatories). Used both by the print-preview scaling and the real print.
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
 export default function PrintSheet({ schedule, rangeLabel, settings, signatories, positions = [] }) {
@@ -16,8 +17,12 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
     rowTotals, footerTotals, columnTotals, columnHeaders,
   } = schedule;
 
+  // The codes that actually appear in this schedule, in the shift code list's order.
+  const used = new Set(employees.flatMap((employee) => days.map((day) => shifts[employee.id]?.[day.key]).filter(Boolean)));
+  const legend = settings.showLegend ? Object.values(shiftByCode).filter((shift) => used.has(shift.code)) : [];
+
   const size = getSheetSize(settings.paper);
-  const pinned = estimateFitsOnePage({ settings, employeeCount: employees.length, size });
+  const pinned = estimateFitsOnePage({ settings, employeeCount: employees.length, legendCount: legend.length, size });
 
   return (
     <div className={classes.sheet} data-pinned={pinned || undefined}>
@@ -143,6 +148,25 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
           ))}
         </tfoot>
       </table>
+
+      {legend.length > 0 && (
+        <div className={classes.legend}>
+          <div className={classes.legendTitle}>Legend</div>
+          <div className={classes.legendItems}>
+            {legend.map((shift) => (
+              <div key={shift.code} className={classes.legendItem}>
+                <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
+                  {shift.code}
+                </span>
+                <span className={classes.legendName}>
+                  {shift.name}
+                  {shift.ranges?.length > 0 && <span className={classes.legendTime}> · {shift.ranges.map(formatRange).join(' / ')}</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className={classes.sheetFooter}>
         <PrintSignatories signatories={signatories} />

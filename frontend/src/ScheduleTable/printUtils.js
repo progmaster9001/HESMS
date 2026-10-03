@@ -24,12 +24,15 @@ export const buildPrintCss = (paperKey) => {
 }`;
 };
 
+/** Width (mm) of one legend entry on paper (see PrintSheet.module.css .legendItem). */
+export const LEGEND_ITEM_WIDTH = 62;
+
 /**
  * Rough height check (in mm) used to decide whether the signatories can be pinned
  * to the bottom of a single page. If the table is long, it just flows onto more
  * pages and the signatories follow the table.
  */
-export function estimateFitsOnePage({ settings, employeeCount, size }) {
+export function estimateFitsOnePage({ settings, employeeCount, legendCount = 0, size }) {
   const SIGNATORY_WIDTH = 56;
   const SIGNATORY_GAP = 14;
   const SIGNATORY_HEIGHT = 30;
@@ -43,6 +46,9 @@ export function estimateFitsOnePage({ settings, employeeCount, size }) {
   const tableHead = 15; // two header rows
   const summaryRows = 23; // four footer rows
   const rows = Math.max(employeeCount, 1) * 8;
+  // The legend: a heading, then rows of LEGEND_ITEM_WIDTH-wide entries.
+  const legendPerRow = Math.max(1, Math.floor(size.width / LEGEND_ITEM_WIDTH));
+  const legend = settings.showLegend && legendCount > 0 ? 8 + Math.ceil(legendCount / legendPerRow) * 4.5 : 0;
 
-  return header + title + tableHead + rows + summaryRows + signatories <= size.height;
+  return header + title + tableHead + rows + summaryRows + legend + signatories <= size.height;
 }

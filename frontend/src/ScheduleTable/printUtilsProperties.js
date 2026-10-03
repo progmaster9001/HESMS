@@ -33,6 +33,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   headerAlign: 'center', // 'left' | 'center' | 'right'
   headerImageHeight: 25, // mm
   showTitle: true, // schedule name + period above the table
+  showLegend: true, // the shift codes used in the schedule, explained under the table
   paper: 'a4', // key of PAPER_SIZES
   approverName: '', // the third, mandatory signature (required when saving)
   approverTitle: 'Medical Director', // its position

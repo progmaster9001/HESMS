@@ -220,7 +220,7 @@ preferences, so the backend must never key them by user, and the frontend never 
 | --- | --- | --- |
 | GET / PUT | `/settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod }` |
 | GET / PUT | `/settings/branding` | `{ logoImage, appName }`. **GET is public**, because the login page shows it |
-| GET / PUT | `/settings/print` | `{ headerImage, headerAlign, headerImageHeight, showTitle, paper, approverName, approverTitle }` (see `DEFAULT_PRINT_SETTINGS`). `approverName`/`approverTitle` are the third, mandatory signature on every printed schedule and are both required (422) |
+| GET / PUT | `/settings/print` | `{ headerImage, headerAlign, headerImageHeight, showTitle, showLegend, paper, approverName, approverTitle }` (see `DEFAULT_PRINT_SETTINGS`). `approverName`/`approverTitle` are the third, mandatory signature on every printed schedule and are both required (422) |
 
 ---
 

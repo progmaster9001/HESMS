@@ -118,6 +118,15 @@
   border: 1px dashed #cfcfcf;
 }
 
+.previewLegend {
+  margin-top: calc(4 * var(--mm));
+  padding: calc(2 * var(--mm)) calc(3 * var(--mm));
+  font-size: calc(3 * var(--mm));
+  color: #9a9a9a;
+  background-color: #f4f4f4;
+  border: 1px dashed #d0d0d0;
+}
+
 .previewSpacer {
   height: calc(12 * var(--mm));
 }

@@ -195,6 +195,57 @@
   color: #666;
 }
 
+/* ---------- legend: the shift codes this schedule uses ---------- */
+.legend {
+  margin-top: 4mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.legendTitle {
+  margin-bottom: 1.5mm;
+  font-size: 7.5pt;
+  font-weight: 700;
+}
+
+.legendItems {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 1mm;
+}
+
+/* Fixed width, so entries line up in columns (printUtils.js LEGEND_ITEM_WIDTH matches it). */
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
+  box-sizing: border-box;
+  width: 62mm;
+  padding-right: 2mm;
+  overflow: hidden;
+}
+
+.legendCode {
+  flex: none;
+  min-width: 11mm;
+  padding: 0.4mm 1mm;
+  font-size: 6.5pt;
+  font-weight: 700;
+  text-align: center;
+  border: 0.25mm solid #000;
+}
+
+.legendName {
+  overflow: hidden;
+  font-size: 6.5pt;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legendTime {
+  color: #555;
+}
+
 /* Invisible on screen; the only thing visible once @media print applies. */
 .printRoot {
   display: none;
