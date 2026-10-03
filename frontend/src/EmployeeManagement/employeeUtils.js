@@ -65,6 +65,20 @@ export const newEmployeeDraft = (departmentId = '') => ({
 let attachmentCounter = 0;
 export const createAttachmentId = () => `att-${Date.now().toString(36)}-${attachmentCounter++}`;
 
+/** The server's upload limit for one attachment (POST /files). */
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+/**
+ * `file` renamed after a document's name, keeping its extension ("NBI Clearance.pdf"), so the stored
+ * file carries the name the user gave it. Characters a file name can't hold are dropped.
+ */
+export function fileNamedAfter(file, documentName) {
+  const base = documentName.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Document';
+  const dot = file.name.lastIndexOf('.');
+  const extension = dot > 0 ? file.name.slice(dot) : '';
+  return new File([file], `${base}${extension}`, { type: file.type, lastModified: file.lastModified });
+}
+
 /** Next free "E-0xx" number, so the field usually doesn't need to be typed by hand. */
 export function suggestIdNo(employees) {
   const used = new Set(employees.map((e) => e.idNo));

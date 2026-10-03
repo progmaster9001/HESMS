@@ -1,55 +1,53 @@
-import { ActionIcon, FileButton, Group, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, FileButton, Group, Text, Tooltip } from '@mantine/core';
 import { EyeIcon, PaperclipIcon, TrashIcon } from '../ShiftCodeManager/Icons';
+import { fileNamedAfter, formatFileSize } from './employeeUtils';
 import { useObjectUrl } from './useObjectUrl';
 
 const ACCEPT = 'image/*,.pdf';
 
 /**
- * One freeform "additional document" row: a name the user types themselves
- * (there's no fixed checklist for these) plus a file. Used for anything
- * outside the standard compliance list — see AttachmentField for that one.
+ * One "additional document" (anything outside the standard compliance list — see
+ * AttachmentField for that one). Its name is set when it's added (AddDocumentModal) and can't be
+ * changed; the file can be viewed or replaced (a replacement is renamed after the document too).
+ * `onRemove` is expected to confirm first.
  */
-export default function CustomAttachmentRow({ label, file, onLabelChange, onFileChange, onRemove }) {
+export default function CustomAttachmentRow({ label, file, onFileChange, onRemove }) {
   const url = useObjectUrl(file);
+  const name = label.trim() || 'Untitled document';
 
   return (
     <Group align="center" wrap="nowrap" gap="sm">
-      <TextInput
-        placeholder="e.g. NBI Clearance"
-        variant="filled"
-        size="sm"
-        value={label}
-        onChange={(e) => onLabelChange(e.currentTarget.value)}
-        style={{ flex: 1 }}
-      />
-
-      {file && (
-        <Text size="xs" c="dimmed" truncate maw={140} title={file.name}>
-          {file.name}
+      <PaperclipIcon width={14} height={14} style={{ flex: 'none', opacity: 0.6 }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <Text size="sm" fw={500} truncate title={name}>
+          {name}
         </Text>
-      )}
+        <Text size="xs" c="dimmed" truncate title={file?.name}>
+          {file ? `${file.name} · ${formatFileSize(file.size)}` : 'No file attached'}
+        </Text>
+      </div>
 
       <Group gap={4} wrap="nowrap">
         {file && (
           <Tooltip label="View">
-            <ActionIcon component="a" href={url} target="_blank" rel="noreferrer" variant="subtle" color="gray" size="sm">
+            <ActionIcon component="a" href={url} target="_blank" rel="noreferrer" variant="subtle" color="gray" size="sm" aria-label={`View ${name}`}>
               <EyeIcon width={14} height={14} />
             </ActionIcon>
           </Tooltip>
         )}
 
-        <FileButton onChange={onFileChange} accept={ACCEPT}>
+        <FileButton onChange={(picked) => picked && onFileChange(fileNamedAfter(picked, name))} accept={ACCEPT}>
           {(props) => (
-            <Tooltip label={file ? 'Replace' : 'Upload'}>
-              <ActionIcon {...props} variant="subtle" color="gray" size="sm" aria-label={file ? 'Replace file' : 'Upload file'}>
+            <Tooltip label={file ? 'Replace file' : 'Upload file'}>
+              <ActionIcon {...props} variant="subtle" color="gray" size="sm" aria-label={file ? `Replace ${name}` : `Upload ${name}`}>
                 <PaperclipIcon width={14} height={14} />
               </ActionIcon>
             </Tooltip>
           )}
         </FileButton>
 
-        <Tooltip label="Remove document">
-          <ActionIcon variant="subtle" color="red" size="sm" aria-label="Remove document" onClick={onRemove}>
+        <Tooltip label="Delete document">
+          <ActionIcon variant="subtle" color="red" size="sm" aria-label={`Delete ${name}`} onClick={onRemove}>
             <TrashIcon width={14} height={14} />
           </ActionIcon>
         </Tooltip>

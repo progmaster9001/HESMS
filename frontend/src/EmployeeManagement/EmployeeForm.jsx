@@ -20,7 +20,9 @@ import {
 } from '@mantine/core';
 import Modal from '../components/Modal';
 import { ArrowDownIcon, CheckCircleIcon, ClockIcon, PaperclipIcon, PlusIcon, SwapIcon, XIcon } from '../ShiftCodeManager/Icons';
+import AddDocumentModal from './AddDocumentModal';
 import AttachmentField from './AttachmentField';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 import CustomAttachmentRow from './CustomAttachmentRow';
 import EmployeeScheduleSummary from './EmployeeScheduleSummary';
 import { getEmployeeShiftMap, getLeaveCreditConsumedDates } from './employeeScheduleUtils';
@@ -150,10 +152,14 @@ export default function EmployeeForm({
   const setComplianceDoc = (key, file) => setDraft((d) => ({ ...d, complianceDocs: { ...d.complianceDocs, [key]: file } }));
   const idPictureUrl = useObjectUrl(draft.idPicture);
 
-  const addOtherAttachment = () =>
-    setDraft((d) => ({ ...d, otherAttachments: [...d.otherAttachments, { id: createAttachmentId(), label: '', file: null }] }));
-  const setOtherAttachmentLabel = (id, label) =>
-    setDraft((d) => ({ ...d, otherAttachments: d.otherAttachments.map((a) => (a.id === id ? { ...a, label } : a)) }));
+  // Additional documents: added through a dialog (a required name, which also names the file and
+  // can't be changed afterwards), and removed only after a confirmation.
+  const [addingDocument, setAddingDocument] = useState(false);
+  const [removingDocument, setRemovingDocument] = useState(null); // the attachment, while confirming
+  const addOtherAttachment = ({ label, file }) => {
+    setDraft((d) => ({ ...d, otherAttachments: [...d.otherAttachments, { id: createAttachmentId(), label, file }] }));
+    setAddingDocument(false);
+  };
   const setOtherAttachmentFile = (id, file) =>
     setDraft((d) => ({ ...d, otherAttachments: d.otherAttachments.map((a) => (a.id === id ? { ...a, file } : a)) }));
   const removeOtherAttachment = (id) =>
@@ -1776,7 +1782,7 @@ export default function EmployeeForm({
 
             <Stack gap={8}>
               <Text size="xs" c="dimmed" mt={-6}>
-                Anything else worth keeping on file — name it yourself and attach it.
+                Anything else worth keeping on file. Each one is named when it's added.
               </Text>
 
               {draft.otherAttachments.map((attachment) => (
@@ -1784,9 +1790,8 @@ export default function EmployeeForm({
                   key={attachment.id}
                   label={attachment.label}
                   file={attachment.file}
-                  onLabelChange={(label) => setOtherAttachmentLabel(attachment.id, label)}
                   onFileChange={(file) => setOtherAttachmentFile(attachment.id, file)}
-                  onRemove={() => removeOtherAttachment(attachment.id)}
+                  onRemove={() => setRemovingDocument(attachment)}
                 />
               ))}
 
@@ -1794,11 +1799,28 @@ export default function EmployeeForm({
                 variant="default"
                 size="compact-sm"
                 leftSection={<PlusIcon width={14} height={14} />}
-                onClick={addOtherAttachment}
+                onClick={() => setAddingDocument(true)}
                 style={{ alignSelf: 'flex-start' }}
               >
                 Add document
               </Button>
+
+              <AddDocumentModal
+                opened={addingDocument}
+                existingNames={draft.otherAttachments.map((a) => a.label)}
+                onAdd={addOtherAttachment}
+                onClose={() => setAddingDocument(false)}
+              />
+              <ConfirmDeleteModal
+                opened={removingDocument !== null}
+                title={`Delete ${removingDocument?.label.trim() || 'this document'}?`}
+                description="It's removed from this employee when you save the form."
+                onCancel={() => setRemovingDocument(null)}
+                onConfirm={() => {
+                  removeOtherAttachment(removingDocument.id);
+                  setRemovingDocument(null);
+                }}
+              />
             </Stack>
           </Stack>
         </Paper>
