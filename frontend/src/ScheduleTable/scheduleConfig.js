@@ -70,11 +70,11 @@ export const FOOTER_ROWS = [
 ];
 
 /**
- * Year choices for the schedule's Year dropdown: 10 years back through the
- * current year (so the list only grows as real years pass, never into the future).
+ * Year choices for the schedule's Year dropdown: 5 years back through 1 year ahead of the
+ * current year (so next year's schedules can be prepared ahead of time).
  * `anchorYear` lets tests / stories pin "today" instead of using the real clock.
  */
 export function buildYearOptions(anchorYear = new Date().getFullYear()) {
-  const years = Array.from({ length: 11 }, (_, i) => anchorYear - 10 + i);
+  const years = Array.from({ length: 7 }, (_, i) => anchorYear - 5 + i);
   return years.map((year) => ({ value: year, label: String(year) }));
 }

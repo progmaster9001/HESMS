@@ -7,7 +7,7 @@ import classes from './ShiftCodeManager.module.css';
 
 const periodLabels = Object.fromEntries(SHIFT_PERIODS.map((p) => [p.value, p.label]));
 
-export default function ShiftCodeTable({ shifts, departments, groups, onEdit, onDelete }) {
+export default function ShiftCodeTable({ shifts, departments, groups, onOpen }) {
   const mainDepartments = departments.filter((d) => !d.parentId);
   const groupLabels = Object.fromEntries(groups.map((g) => [g.value, g.label]));
 
@@ -16,14 +16,13 @@ export default function ShiftCodeTable({ shifts, departments, groups, onEdit, on
       <Table
         className={classes.table}
         withRowBorders={false}
-        style={{ minWidth: 'calc(var(--label-w) + var(--code-w) + var(--value-w) + var(--dept-w) + var(--actions-w))' }}
+        style={{ minWidth: 'calc(var(--label-w) + var(--code-w) + var(--value-w) + var(--dept-w))' }}
       >
         <colgroup>
           <col style={{ width: 'var(--label-w)' }} />
           <col style={{ width: 'var(--code-w)' }} />
           <col style={{ width: 'var(--value-w)' }} />
           <col style={{ width: 'var(--dept-w)' }} />
-          <col style={{ width: 'var(--actions-w)' }} />
         </colgroup>
 
         <Table.Thead>
@@ -32,14 +31,13 @@ export default function ShiftCodeTable({ shifts, departments, groups, onEdit, on
             <Table.Th>Code</Table.Th>
             <Table.Th title="Workload weight for this shift">Value</Table.Th>
             <Table.Th className={classes.headLabel}>Departments</Table.Th>
-            <Table.Th aria-label="Actions" />
           </Table.Tr>
         </Table.Thead>
 
         <Table.Tbody>
           {shifts.length === 0 && (
             <Table.Tr>
-              <Table.Td colSpan={5} className={classes.emptyCell}>
+              <Table.Td colSpan={4} className={classes.emptyCell}>
                 <div className={classes.empty}>
                   <SearchIcon width={22} height={22} />
                   <Text fw={600}>No shifts match</Text>
@@ -58,8 +56,7 @@ export default function ShiftCodeTable({ shifts, departments, groups, onEdit, on
               groupLabel={groupLabels[shift.group]}
               periodLabel={periodLabels[shift.period]}
               mainDepartments={mainDepartments}
-              onEdit={onEdit}
-              onDelete={onDelete}
+              onOpen={onOpen}
             />
           ))}
         </Table.Tbody>

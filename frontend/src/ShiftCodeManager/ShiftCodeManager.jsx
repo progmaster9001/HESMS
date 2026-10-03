@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Alert, Paper, Text } from '@mantine/core';
+import { Paper, Text } from '@mantine/core';
 import Modal from '../components/Modal';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { useDepartments } from '../hooks/useDepartments';
 import { createShiftCode, deleteShiftCode, updateShiftCode, useShiftCodes } from '../hooks/useShiftCodes';
 import { usePermissions } from '../Layout/PermissionsContext';
-import { getErrorMessage } from '../utils/apiErrors';
 import ShiftCodeForm from './ShiftCodeForm';
 import ShiftCodeTable from './ShiftCodeTable';
 import ShiftCodeToolbar from './ShiftCodeToolbar';
@@ -34,7 +33,6 @@ export default function ShiftCodeManager({ groups = [] }) {
 
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | shift id
-  const [deleteError, setDeleteError] = useState('');
 
   const shifts = shiftCodes.data;
   const visibleShifts = useMemo(() => {
@@ -56,13 +54,10 @@ export default function ShiftCodeManager({ groups = [] }) {
     close();
   };
 
-  const handleDelete = async (id) => {
-    setDeleteError('');
-    try {
-      await deleteShiftCode(id);
-    } catch (error) {
-      setDeleteError(getErrorMessage(error));
-    }
+  // Rejections propagate to ShiftCodeForm too, which shows them in the dialog.
+  const handleDelete = async () => {
+    await deleteShiftCode(editing);
+    close();
   };
 
   return (
@@ -83,18 +78,11 @@ export default function ShiftCodeManager({ groups = [] }) {
               onAdd={can.add ? () => setEditing('new') : undefined}
             />
 
-            {deleteError && (
-              <Alert color="red" variant="light" radius={0} withCloseButton onClose={() => setDeleteError('')}>
-                Unable to delete: {deleteError}
-              </Alert>
-            )}
-
             <ShiftCodeTable
               shifts={visibleShifts}
               departments={departments.data}
               groups={groups}
-              onEdit={can.edit ? setEditing : undefined}
-              onDelete={can.delete ? handleDelete : undefined}
+              onOpen={setEditing}
             />
           </Paper>
 
@@ -103,7 +91,7 @@ export default function ShiftCodeManager({ groups = [] }) {
             onClose={close}
             title={
               <Text component="span" fw={600} size="lg">
-                {editing === 'new' ? 'Add shift' : 'Edit shift'}
+                {editing === 'new' ? 'Add shift' : can.edit ? 'Edit shift' : 'Shift'}
               </Text>
             }
             size="lg"
@@ -119,7 +107,9 @@ export default function ShiftCodeManager({ groups = [] }) {
                 departments={departments.data}
                 groups={groups}
                 existingShifts={shifts}
+                readOnly={editing !== 'new' && !can.edit}
                 onSave={handleSave}
+                onDelete={editing !== 'new' && can.delete ? handleDelete : undefined}
                 onCancel={close}
               />
             )}

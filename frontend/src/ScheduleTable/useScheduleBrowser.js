@@ -34,7 +34,8 @@ export default function useScheduleBrowser({
   const yearParamRaw = searchParams.get('year');
   const parsedYear = yearParamRaw !== null ? Number(yearParamRaw) : undefined;
   const rawYear = parsedYear !== undefined && Number.isInteger(parsedYear) ? parsedYear : today.getFullYear();
-  const year = yearOptions.some((y) => y.value === rawYear) ? rawYear : yearOptions[yearOptions.length - 1].value;
+  // A year outside the offered range (an old bookmark, say) falls back to this year.
+  const year = yearOptions.some((y) => y.value === rawYear) ? rawYear : today.getFullYear();
   const setYear = (value) => setParam('year', value);
 
   const monthParamRaw = searchParams.get('month');

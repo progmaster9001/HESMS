@@ -59,7 +59,6 @@
   --code-w: 104px;
   --value-w: 84px;
   --dept-w: 360px;
-  --actions-w: 96px;
   --row-h: 60px;
   --head-h: 60px;
 
@@ -129,6 +128,17 @@
 
 .table tbody tr:hover {
   --row-bg: var(--hover);
+}
+
+/* Each shift row opens its dialog (edit / delete there). */
+.selectableRow {
+  cursor: pointer;
+}
+
+.selectableRow:focus-visible {
+  --row-bg: var(--hover);
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
 }
 
 .table tbody tr:last-child > * {
@@ -312,6 +322,12 @@
 .formFooter {
   padding-top: 16px;
   border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* Wraps the form's fields so they can be disabled together (view-only users) without changing the
+   layout: `display: contents` leaves each field a direct item of the form's Stack. */
+.fieldset {
+  display: contents;
 }
 
 @media (max-width: 36em) {
