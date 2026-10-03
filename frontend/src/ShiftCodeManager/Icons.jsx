@@ -118,6 +118,12 @@ export const ArrowRightIcon = (props) => (
   </svg>
 );
 
+export const ArrowDownIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M12 5v14M6 13l6 6 6-6" />
+  </svg>
+);
+
 export const SwapIcon = (props) => (
   <svg {...base} {...props}>
     <path d="M7 4v13M7 4 3 8M7 4l4 4M17 20V7M17 20l4-4M17 20l-4-4" />

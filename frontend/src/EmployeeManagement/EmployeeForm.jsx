@@ -5,6 +5,7 @@ import {
   Avatar,
   Badge,
   Button,
+  Chip,
   Divider,
   FileButton,
   Group,
@@ -18,7 +19,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import Modal from '../components/Modal';
-import { ArrowRightIcon, CheckCircleIcon, ClockIcon, PaperclipIcon, PlusIcon, SwapIcon, XIcon } from '../ShiftCodeManager/Icons';
+import { ArrowDownIcon, CheckCircleIcon, ClockIcon, PaperclipIcon, PlusIcon, SwapIcon, XIcon } from '../ShiftCodeManager/Icons';
 import AttachmentField from './AttachmentField';
 import CustomAttachmentRow from './CustomAttachmentRow';
 import EmployeeScheduleSummary from './EmployeeScheduleSummary';
@@ -1122,30 +1123,40 @@ export default function EmployeeForm({
                 </Button>
               </Group>
             ) : (
-              <Group align="flex-start" grow>
+              <Stack gap="sm">
                 <div>
-                  <Select
-                    label="Status"
-                    placeholder={statuses.length ? 'Choose a status' : 'No statuses yet'}
-                    variant="filled"
-                    data={statuses.map((s) => s.name)}
-                    value={draft.status || null}
-                    onChange={(value) => {
-                      const nextStatus = value ?? '';
-                      set({
-                        status: nextStatus,
-                        // A status that isn't assignable (e.g. Trainee) clears whatever Department
-                        // and Position were set, rather than leaving stale values behind that no
-                        // longer apply.
-                        ...(isStatusAssignable(statuses, nextStatus) ? {} : { departmentId: '', position: '' }),
-                      });
-                    }}
-                    disabled={statuses.length === 0}
-                    clearable
-                  />
+                  {/* Chips rather than a dropdown: this sits at the bottom of a long form, right above
+                      the pinned Save bar, where a dropdown has no room to open on a phone. Tapping the
+                      picked status again clears it. */}
+                  <Text size="sm" fw={500} mb={6}>
+                    Status
+                  </Text>
+                  <Group gap={8}>
+                    {statuses.map((s) => (
+                      <Chip
+                        key={s.id ?? s.name}
+                        checked={draft.status === s.name}
+                        color={getStatusColor(statuses, s.name)}
+                        variant="light"
+                        size="sm"
+                        onChange={() => {
+                          const nextStatus = draft.status === s.name ? '' : s.name;
+                          set({
+                            status: nextStatus,
+                            // A status that isn't assignable (e.g. Trainee) clears whatever Department
+                            // and Position were set, rather than leaving stale values behind that no
+                            // longer apply.
+                            ...(isStatusAssignable(statuses, nextStatus) ? {} : { departmentId: '', position: '' }),
+                          });
+                        }}
+                      >
+                        {s.name}
+                      </Chip>
+                    ))}
+                  </Group>
                   {statuses.length === 0 && (
-                    <Text size="xs" c="dimmed" mt={4}>
-                      Add one in the Status tab first.
+                    <Text size="xs" c="dimmed">
+                      No statuses yet. Add one in the Status tab first.
                     </Text>
                   )}
                 </div>
@@ -1161,7 +1172,7 @@ export default function EmployeeForm({
                     onChange={(e) => set({ statusDate: e.currentTarget.value })}
                   />
                 )}
-              </Group>
+              </Stack>
             )}
           </Stack>
         </Paper>
@@ -1312,11 +1323,10 @@ export default function EmployeeForm({
           }
           centered
           radius="lg"
-          size="lg"
         >
           <Stack gap="lg">
-            <Group align="center" gap="md" wrap="nowrap">
-              <Stack gap={8} style={{ flex: 1 }}>
+            <Stack gap="xs">
+              <Stack gap={8}>
                 <Text size="xs" fw={700} c="dimmed" tt="uppercase">
                   Current
                 </Text>
@@ -1343,10 +1353,10 @@ export default function EmployeeForm({
               </Stack>
 
               <div className={classes.compareArrow}>
-                <ArrowRightIcon width={16} height={16} />
+                <ArrowDownIcon width={16} height={16} />
               </div>
 
-              <Stack gap={8} style={{ flex: 1 }}>
+              <Stack gap={8}>
                 <Text size="xs" fw={700} c="teal" tt="uppercase">
                   New
                 </Text>
@@ -1376,7 +1386,7 @@ export default function EmployeeForm({
                   </Stack>
                 </Paper>
               </Stack>
-            </Group>
+            </Stack>
 
             <Group justify="flex-end" gap="xs">
               <Button variant="default" onClick={() => setTransferOpen(false)}>
@@ -1402,8 +1412,8 @@ export default function EmployeeForm({
           radius="lg"
         >
           <Stack gap="lg">
-            <Group align="center" gap="md" wrap="nowrap">
-              <Stack gap={8} style={{ flex: 1 }}>
+            <Stack gap="xs">
+              <Stack gap={8}>
                 <Text size="xs" fw={700} c="dimmed" tt="uppercase">
                   Current
                 </Text>
@@ -1415,10 +1425,10 @@ export default function EmployeeForm({
               </Stack>
 
               <div className={classes.compareArrow}>
-                <ArrowRightIcon width={16} height={16} />
+                <ArrowDownIcon width={16} height={16} />
               </div>
 
-              <Stack gap={8} style={{ flex: 1 }}>
+              <Stack gap={8}>
                 <Text size="xs" fw={700} c="teal" tt="uppercase">
                   New
                 </Text>
@@ -1444,7 +1454,7 @@ export default function EmployeeForm({
                   </Stack>
                 </Paper>
               </Stack>
-            </Group>
+            </Stack>
 
             {statusPick !== draft.status && (
               <Textarea
