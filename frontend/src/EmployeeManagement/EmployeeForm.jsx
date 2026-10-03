@@ -19,7 +19,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import Modal from '../components/Modal';
-import { ArrowDownIcon, CheckCircleIcon, ClockIcon, PaperclipIcon, PlusIcon, SwapIcon, XIcon } from '../ShiftCodeManager/Icons';
+import { ArrowDownIcon, ArrowRightIcon, CheckCircleIcon, ClockIcon, PaperclipIcon, PlusIcon, SwapIcon, XIcon } from '../ShiftCodeManager/Icons';
 import AddDocumentModal from './AddDocumentModal';
 import AttachmentField from './AttachmentField';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
@@ -151,6 +151,8 @@ export default function EmployeeForm({
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const setComplianceDoc = (key, file) => setDraft((d) => ({ ...d, complianceDocs: { ...d.complianceDocs, [key]: file } }));
   const idPictureUrl = useObjectUrl(draft.idPicture);
+  // The saved picture, for the before/after in the Review changes dialog.
+  const savedIdPictureUrl = useObjectUrl(employee?.idPicture ?? null);
 
   // Additional documents: added through a dialog (a required name, which also names the file and
   // can't be changed afterwards), and removed only after a confirmation.
@@ -507,6 +509,10 @@ export default function EmployeeForm({
   const complianceAttachedBefore = employee ? COMPLIANCE_DOCS.filter((d) => employee.complianceDocs?.[d.key]).length : 0;
   const otherAttachmentsBefore = employee?.otherAttachments?.length ?? 0;
   const otherAttachmentsNow = draft.otherAttachments.filter((a) => a.file || a.label.trim()).length;
+  const savedIdPicture = employee?.idPicture ?? null;
+  // A File is a picture picked this edit; otherwise it's the stored one (or none), compared by id.
+  const idPictureChanged =
+    Boolean(employee) && (draft.idPicture instanceof Blob || (draft.idPicture?.fileId ?? null) !== (savedIdPicture?.fileId ?? null));
   const nameChanged = Boolean(employee) && trimmedName !== employee.name;
   const idChanged = Boolean(employee) && draft.idNo.trim() !== employee.idNo;
   const sexChanged = Boolean(employee) && (draft.sex || '') !== (employee.sex || '');
@@ -531,6 +537,11 @@ export default function EmployeeForm({
   const changeSummary = !employee
     ? []
     : [
+        idPictureChanged && {
+          label: 'Profile picture',
+          detail: !draft.idPicture ? 'Removed' : savedIdPicture ? 'Replaced' : 'Added',
+          pictures: { before: savedIdPictureUrl, after: draft.idPicture ? idPictureUrl : null },
+        },
         nameChanged && { label: 'Name', detail: `${employee.name || 'None'} → ${trimmedName || 'None'}` },
         idChanged && { label: 'ID number', detail: `${employee.idNo || 'None'} → ${draft.idNo.trim() || 'None'}` },
         sexChanged && { label: 'Sex', detail: `${employee.sex || 'None'} → ${draft.sex || 'None'}` },
@@ -1692,6 +1703,17 @@ export default function EmployeeForm({
                       {change.label}
                     </Text>
                     <Text size="sm">{change.detail}</Text>
+                    {change.pictures && (
+                      <Group gap="sm" mt={6} wrap="nowrap">
+                        <Avatar src={change.pictures.before} size={56} radius="md" variant="light" alt="Before">
+                          <Text size="xs" c="dimmed">None</Text>
+                        </Avatar>
+                        <ArrowRightIcon width={16} height={16} />
+                        <Avatar src={change.pictures.after} size={56} radius="md" variant="light" alt="After">
+                          <Text size="xs" c="dimmed">None</Text>
+                        </Avatar>
+                      </Group>
+                    )}
                   </div>
                 ))}
               </Stack>
