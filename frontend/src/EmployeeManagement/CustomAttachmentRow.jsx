@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { ActionIcon, FileButton, Group, Text, Tooltip } from '@mantine/core';
 import { EyeIcon, PaperclipIcon, TrashIcon } from '../ShiftCodeManager/Icons';
+import DocumentViewerModal from './DocumentViewerModal';
 import { fileNamedAfter, formatFileSize } from './employeeUtils';
 import { useObjectUrl } from './useObjectUrl';
 
@@ -13,6 +15,7 @@ const ACCEPT = 'image/*,.pdf';
  */
 export default function CustomAttachmentRow({ label, file, onFileChange, onRemove }) {
   const url = useObjectUrl(file);
+  const [viewing, setViewing] = useState(false);
   const name = label.trim() || 'Untitled document';
 
   return (
@@ -30,7 +33,21 @@ export default function CustomAttachmentRow({ label, file, onFileChange, onRemov
       <Group gap={4} wrap="nowrap">
         {file && (
           <Tooltip label="View">
-            <ActionIcon component="a" href={url} target="_blank" rel="noreferrer" variant="subtle" color="gray" size="sm" aria-label={`View ${name}`}>
+            {/* Opens the in-app viewer; a link so it still works while the form is disabled. */}
+            <ActionIcon
+              component="a"
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              variant="subtle"
+              color="gray"
+              size="sm"
+              aria-label={`View ${name}`}
+              onClick={(event) => {
+                event.preventDefault();
+                setViewing(true);
+              }}
+            >
               <EyeIcon width={14} height={14} />
             </ActionIcon>
           </Tooltip>
@@ -52,6 +69,8 @@ export default function CustomAttachmentRow({ label, file, onFileChange, onRemov
           </ActionIcon>
         </Tooltip>
       </Group>
+
+      <DocumentViewerModal file={file} title={name} opened={viewing} onClose={() => setViewing(false)} />
     </Group>
   );
 }

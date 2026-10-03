@@ -28,7 +28,7 @@ export function buildQueryString(params = {}) {
   return text ? `?${text}` : '';
 }
 
-async function send(method, path, { params, body, signal } = {}) {
+async function send(method, path, { params, body, signal, asBlob = false } = {}) {
   const isForm = body instanceof FormData;
   let response;
   try {
@@ -52,6 +52,9 @@ async function send(method, path, { params, body, signal } = {}) {
     });
   }
 
+  // A file download: the raw body, as a Blob carrying the response's Content-Type.
+  if (asBlob && response.ok) return response.blob();
+
   const text = await response.text();
   let parsed = null;
   try {
@@ -70,6 +73,8 @@ export const apiClient = {
   post: (path, body, options) => send('POST', path, { ...options, body }),
   put: (path, body, options) => send('PUT', path, { ...options, body }),
   delete: (path, options) => send('DELETE', path, options),
+  /** GET a file's bytes as a Blob (errors still arrive as ApiErrors). */
+  getBlob: (path, options) => send('GET', path, { ...options, asBlob: true }),
   /** multipart/form-data upload of one file under `field`. */
   upload: (path, file, field = 'file', options) => {
     const form = new FormData();

@@ -24,6 +24,7 @@ import AddDocumentModal from './AddDocumentModal';
 import AttachmentField from './AttachmentField';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import CustomAttachmentRow from './CustomAttachmentRow';
+import DocumentViewerModal from './DocumentViewerModal';
 import EmployeeScheduleSummary from './EmployeeScheduleSummary';
 import { getEmployeeShiftMap, getLeaveCreditConsumedDates } from './employeeScheduleUtils';
 import { useObjectUrl } from './useObjectUrl';
@@ -729,16 +730,12 @@ export default function EmployeeForm({
           </Stack>
         </Group>
 
-        <Modal
-          opened={viewingIdPicture && Boolean(idPictureUrl)}
+        <DocumentViewerModal
+          file={draft.idPicture}
+          title="ID picture"
+          opened={viewingIdPicture}
           onClose={() => setViewingIdPicture(false)}
-          title={<Text fw={600}>ID picture</Text>}
-          centered
-          radius="lg"
-          size="lg"
-        >
-          <img src={idPictureUrl ?? undefined} alt={`${trimmedName || 'Employee'}'s ID picture`} className={classes.idPictureFull} />
-        </Modal>
+        />
         <ConfirmDeleteModal
           opened={removingIdPicture}
           title="Remove the ID picture?"

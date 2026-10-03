@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { ActionIcon, Button, FileButton, Group, Text, Tooltip } from '@mantine/core';
 import { CheckCircleIcon, CircleIcon, EyeIcon, PaperclipIcon, TrashIcon } from '../ShiftCodeManager/Icons';
+import DocumentViewerModal from './DocumentViewerModal';
 import { formatFileSize } from './employeeUtils';
 import { useObjectUrl } from './useObjectUrl';
 import classes from './AttachmentField.module.css';
@@ -15,6 +17,7 @@ const ACCEPT = 'image/*,.pdf';
  */
 export default function AttachmentField({ label, value, onChange }) {
   const url = useObjectUrl(value);
+  const [viewing, setViewing] = useState(false);
 
   return (
     <div className={`${classes.row} ${value ? classes.complete : ''}`}>
@@ -40,7 +43,22 @@ export default function AttachmentField({ label, value, onChange }) {
         <Group gap={4} wrap="nowrap">
           {value && (
             <Tooltip label="View">
-              <ActionIcon component="a" href={url} target="_blank" rel="noreferrer" variant="subtle" color="gray" size="sm">
+              {/* A link that opens the in-app viewer: unlike a button it still works while the form
+                  is disabled (a resigned employee), and middle-click still opens a tab. */}
+              <ActionIcon
+                component="a"
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                variant="subtle"
+                color="gray"
+                size="sm"
+                aria-label={`View ${label}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  setViewing(true);
+                }}
+              >
                 <EyeIcon width={14} height={14} />
               </ActionIcon>
             </Tooltip>
@@ -71,6 +89,8 @@ export default function AttachmentField({ label, value, onChange }) {
           )}
         </Group>
       </Group>
+
+      <DocumentViewerModal file={value} title={label} opened={viewing} onClose={() => setViewing(false)} />
     </div>
   );
 }
