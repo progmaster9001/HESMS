@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import { Button, Modal, Text, TextInput } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
+import { EmptyNote } from './HomeCard';
+import { HOME_LIST_LIMIT } from './homeConfig';
+import classes from './Home.module.css';
+
+/**
+ * A list of people that never takes over the page: it shows the first 10 and, when there are more,
+ * a "View all" button that opens a dialog with the whole list (searchable). Items come in already
+ * limited to the departments the signed-in user may see.
+ *
+ *   items       the full list
+ *   renderItem  (item) => a keyed element; used for both the card and the dialog
+ *   searchOf    (item) => the text the dialog's search matches against
+ *   title       the dialog's heading (the count is added)
+ *   subtitle    optional line under the heading
+ */
+export default function CappedList({ items, renderItem, searchOf, title, subtitle }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const fullScreen = useMediaQuery('(max-width: 48em)');
+
+  const needle = query.trim().toLowerCase();
+  const matches = needle ? items.filter((item) => searchOf(item).toLowerCase().includes(needle)) : items;
+  const close = () => {
+    setOpen(false);
+    setQuery('');
+  };
+
+  return (
+    <>
+      <div className={classes.compactList}>{items.slice(0, HOME_LIST_LIMIT).map(renderItem)}</div>
+
+      {items.length > HOME_LIST_LIMIT && (
+        <Button variant="light" size="compact-sm" fullWidth onClick={() => setOpen(true)}>
+          View all {items.length}
+        </Button>
+      )}
+
+      <Modal
+        opened={open}
+        onClose={close}
+        title={
+          <div>
+            <Text fw={700}>
+              {title} · {items.length}
+            </Text>
+            {subtitle && (
+              <Text size="xs" c="dimmed">
+                {subtitle}
+              </Text>
+            )}
+          </div>
+        }
+        size="lg"
+        radius="lg"
+        centered
+        fullScreen={fullScreen}
+        overlayProps={{ backgroundOpacity: 0.35, blur: 3 }}
+      >
+        <TextInput
+          aria-label={`Search ${title}`}
+          placeholder="Search name or position"
+          variant="filled"
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          mb="sm"
+        />
+        <div className={classes.dialogList}>
+          {matches.length === 0 ? <EmptyNote>No one matches that search.</EmptyNote> : matches.map(renderItem)}
+        </div>
+      </Modal>
+    </>
+  );
+}

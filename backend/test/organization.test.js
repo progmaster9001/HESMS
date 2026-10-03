@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { startTestApp } from './helpers.js';
+
+let ctx;
+let admin;
+const byName = async (path, name) => (await admin.get(path)).body.data.find((r) => r.name === name);
+
+before(async () => {
+  ctx = await startTestApp();
+});
+after(() => ctx.stop());
+beforeEach(async () => {
+  await ctx.reset();
+  admin = await ctx.signIn();
+});
+
+describe('departments', () => {
+  it('lists each main department followed by its sub-departments, with "" for no parent', async () => {
+    const names = (await admin.get('/api/departments')).body.data.map((d) => d.name);
+    assert.deepEqual(names.slice(2, 6), ['Nursing', 'ICU', 'ER', 'Ward']);
+    const nursing = await byName('/api/departments', 'Nursing');
+    assert.equal(nursing.parentId, '');
+  });
+
+  it('creates a sub-department right after its parent group', async () => {
+    const offices = await byName('/api/departments', 'Offices');
+    await admin.post('/api/departments').send({ name: 'Records', parentId: offices.id }).expect(201);
+    const names = (await admin.get('/api/departments')).body.data.map((d) => d.name);
+    assert.equal(names[names.indexOf('Offices') + 1], 'Records');
+  });
+
+  it('validates names (required, unique case-insensitively) and parents (one level only)', async () => {
+    assert.ok((await admin.post('/api/departments').send({ name: ' ' }).expect(422)).body.error.fields.name);
+    assert.equal((await admin.post('/api/departments').send({ name: 'nursing' }).expect(422)).body.error.fields.name, 'That name is already in the list.');
+    const icu = await byName('/api/departments', 'ICU');
+    assert.ok((await admin.post('/api/departments').send({ name: 'Sub-sub', parentId: icu.id }).expect(422)).body.error.fields.parentId);
+  });
+
+  it('refuses to delete a department still in use (409) and deletes an unused one (204)', async () => {
+    const nursing = await byName('/api/departments', 'Nursing');
+    const conflict = await admin.delete(`/api/departments/${nursing.id}`).expect(409);
+    assert.equal(conflict.body.error.code, 'CONFLICT');
+    const temp = (await admin.post('/api/departments').send({ name: 'Temporary' }).expect(201)).body.data;
+    await admin.delete(`/api/departments/${temp.id}`).expect(204);
+    await admin.delete(`/api/departments/${temp.id}`).expect(404);
+  });
+});
+
+describe('positions and statuses', () => {
+  it('renaming a position renames it on every employee holding it', async () => {
+    const staffNurse = await byName('/api/positions', 'Staff Nurse');
+    await admin.put(`/api/positions/${staffNurse.id}`).send({ ...staffNurse, name: 'Registered Nurse' }).expect(200);
+    assert.equal((await admin.get('/api/employees?search=Registered Nurse')).body.pagination.total, 6);
+    assert.equal((await admin.get('/api/employees?search=Staff Nurse')).body.pagination.total, 0);
+  });
+
+  it('refuses to delete a position or status that is still held, or a protected status', async () => {
+    const accountant = await byName('/api/positions', 'Accountant');
+    await admin.delete(`/api/positions/${accountant.id}`).expect(409);
+    const active = await byName('/api/statuses', 'Active');
+    assert.match((await admin.delete(`/api/statuses/${active.id}`).expect(409)).body.error.message, /built in/);
+    const trainee = await byName('/api/statuses', 'Trainee');
+    await admin.delete(`/api/statuses/${trainee.id}`).expect(204);
+  });
+
+  it('validates references and enums', async () => {
+    const res = await admin
+      .post('/api/positions')
+      .send({ name: 'Porter', departmentId: '64b7f0c2a1b2c3d4e5f60718', salaryClassificationId: 'bad' })
+      .expect(422);
+    assert.ok(res.body.error.fields.salaryClassificationId);
+    assert.ok((await admin.post('/api/statuses').send({ name: 'On Leave', color: 'neon' }).expect(422)).body.error.fields.color);
+  });
+
+  it('salary classifications validate amounts and refuse deletion while used', async () => {
+    assert.ok((await admin.post('/api/salary-classifications').send({ name: 'X', amount: -5 }).expect(422)).body.error.fields.amount);
+    const minimum = await byName('/api/salary-classifications', 'Minimum Salary');
+    await admin.delete(`/api/salary-classifications/${minimum.id}`).expect(409);
+  });
+});
+
+describe('shift codes', () => {
+  it('creates with a unique code, main departments only', async () => {
+    const nursing = await byName('/api/departments', 'Nursing');
+    const icu = await byName('/api/departments', 'ICU');
+    const shift = { name: 'Late shift', code: 'lt', background: '#ffffff', color: '#000000', group: 'present', period: 'pm', value: 1, ranges: [{ id: 'r1', start: '15:00', end: '23:00' }], departments: [nursing.id] };
+    const created = await admin.post('/api/shift-codes').send(shift).expect(201);
+    assert.equal(created.body.data.code, 'LT');
+    assert.equal((await admin.post('/api/shift-codes').send({ ...shift, code: 'am' }).expect(422)).body.error.fields.code, 'Code already in use');
+    assert.ok((await admin.post('/api/shift-codes').send({ ...shift, code: 'X1', departments: [icu.id] }).expect(422)).body.error.fields.departments);
+    const bad = await admin.post('/api/shift-codes').send({ ...shift, code: 'X2', group: 'nope', ranges: [{ id: 'r', start: '25:00', end: 'x' }] }).expect(422);
+    assert.ok(bad.body.error.fields.group && bad.body.error.fields['ranges.0.start']);
+  });
+});

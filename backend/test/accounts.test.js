@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { startTestApp } from './helpers.js';
+
+let ctx;
+let admin;
+
+before(async () => {
+  ctx = await startTestApp();
+});
+after(() => ctx.stop());
+beforeEach(async () => {
+  await ctx.reset();
+  admin = await ctx.signIn();
+});
+
+describe('authentication', () => {
+  it('signs in (username case-insensitive), reports the session, and signs out', async () => {
+    const agent = await ctx.signIn('ADMIN', 'admin123');
+    const me = await agent.get('/api/auth/me').expect(200);
+    assert.equal(me.body.data.username, 'admin');
+    assert.ok(!('passwordHash' in me.body.data) && !('password' in me.body.data));
+    await agent.post('/api/auth/logout').expect(204);
+    await agent.get('/api/auth/me').expect(401);
+    await agent.get('/api/employees').expect(401);
+  });
+
+  it('gives one generic message for a wrong username or password', async () => {
+    const wrongPassword = await ctx.request().post('/api/auth/login').send({ username: 'admin', password: 'x' }).expect(401);
+    const wrongUser = await ctx.request().post('/api/auth/login').send({ username: 'ghost', password: 'x' }).expect(401);
+    assert.equal(wrongPassword.body.error.message, wrongUser.body.error.message);
+    await ctx.request().post('/api/auth/login').send({ username: { $gt: '' }, password: { $gt: '' } }).expect(401);
+  });
+});
+
+describe('access matrix enforcement', () => {
+  it('blocks writes the role is not allowed, and allows them once ticked', async () => {
+    const user = await ctx.signIn('user');
+    await user.get('/api/departments').expect(200); // reads are open to signed-in users
+    const denied = await user.post('/api/departments').send({ name: 'Lab 2' }).expect(403);
+    assert.equal(denied.body.error.code, 'FORBIDDEN');
+    await user.get('/api/users').expect(403);
+
+    await admin.put('/api/access-matrix').send({ matrix: { User: { departments: { add: true } } } }).expect(200);
+    const matrix = (await admin.get('/api/access-matrix')).body.data;
+    assert.deepEqual(matrix.User.departments, { view: true, add: true, edit: false, delete: false }); // add implies view
+    await user.post('/api/departments').send({ name: 'Lab 2' }).expect(201);
+  });
+});
+
+describe('users', () => {
+  it('creates and updates without ever returning passwords; blank password keeps the old one', async () => {
+    const created = await admin.post('/api/users').send({ name: 'Nurse Joy', username: 'joy', password: 'secret1', role: 'User' }).expect(201);
+    assert.ok(!('passwordHash' in created.body.data));
+    await admin.put(`/api/users/${created.body.data.id}`).send({ ...created.body.data, name: 'Joy', password: '' }).expect(200);
+    await ctx.signIn('joy', 'secret1');
+    assert.ok((await admin.get('/api/users')).body.data.every((u) => !('passwordHash' in u)));
+  });
+
+  it('validates usernames, passwords, roles and uniqueness', async () => {
+    const res = await admin.post('/api/users').send({ name: '', username: 'bad name', password: '123', role: 'Ghost' }).expect(422);
+    for (const field of ['name', 'username', 'password']) assert.ok(res.body.error.fields[field], field);
+    const dup = await admin.post('/api/users').send({ name: 'X', username: 'ADMIN', password: 'secret1', role: 'User' }).expect(422);
+    assert.equal(dup.body.error.fields.username, 'That username is already taken.');
+  });
+
+  it('protects the last Admin and the signed-in account', async () => {
+    const users = (await admin.get('/api/users')).body.data;
+    const me = users.find((u) => u.username === 'admin');
+    await admin.delete(`/api/users/${me.id}`).expect(409);
+    const demote = await admin.put(`/api/users/${me.id}`).send({ ...me, password: '', role: 'User' }).expect(422);
+    assert.ok(demote.body.error.fields.role);
+  });
+});
+
+describe('roles', () => {
+  it('renames a role on its users and refuses to delete one in use or Admin', async () => {
+    await admin.put('/api/roles/User').send({ name: 'Staff' }).expect(200);
+    assert.ok((await admin.get('/api/users')).body.data.some((u) => u.role === 'Staff'));
+    assert.deepEqual((await admin.get('/api/roles')).body.data, ['Admin', 'Human Resource', 'Staff']);
+    await admin.delete('/api/roles/Staff').expect(409);
+    await admin.delete('/api/roles/Admin').expect(409);
+    assert.ok((await admin.post('/api/roles').send({ name: 'staff' }).expect(422)).body.error.fields.name);
+  });
+});
+
+describe('settings', () => {
+  it('stores organisation-wide settings for every client, with validation', async () => {
+    await admin.put('/api/settings/branding').send({ appName: 'Hofilena Hospital', logoImage: '' }).expect(200);
+    const anonymous = await ctx.request().get('/api/settings/branding').expect(200); // public: login page
+    assert.equal(anonymous.body.data.appName, 'Hofilena Hospital');
+    assert.ok((await admin.put('/api/settings/branding').send({ logoImage: 'javascript:alert(1)' }).expect(422)).body.error.fields.logoImage);
+
+    const print = await admin.put('/api/settings/print').send({ paper: 'folio', headerAlign: 'left', headerImageHeight: 30, showTitle: false, headerImage: '' }).expect(200);
+    assert.equal(print.body.data.paper, 'folio');
+    assert.ok((await admin.put('/api/settings/print').send({ paper: 'A0' }).expect(422)).body.error.fields.paper);
+
+    await admin.put('/api/settings/policy').send({ baseLeaveCredits: 3, workingDayThresholdPerPeriod: 12 }).expect(200);
+    assert.ok((await admin.put('/api/settings/policy').send({ baseLeaveCredits: -1, workingDayThresholdPerPeriod: 0 }).expect(422)).body.error.fields.baseLeaveCredits);
+  });
+});

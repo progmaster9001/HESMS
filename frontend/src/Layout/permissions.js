@@ -1,0 +1,124 @@
+import { ADMIN_ROLE } from '../constants/roles';
+import { departmentScopeIds } from '../ScheduleTable/scheduleUtils';
+import { NAV_SECTIONS, findNavMeta } from './navConfig';
+
+/**
+ * Privileges: what each role may do on each sidebar page. Nothing is pre-assigned — a role starts
+ * with no privileges at all and an admin ticks them in Users > Access matrix. Admin is the one
+ * exception: it always has everything (and can't be edited), so nobody can lock themselves out of
+ * the matrix itself.
+ *
+ * This only gates the UI — the backend must enforce the same rules (docs/API_CONTRACT.md), so it's a
+ * convenience layer, not real security.
+ *
+ * The matrix is `{ [role]: { [pageKey]: { view, add, edit, delete } } }`; a missing entry means
+ * "not allowed". Page keys are the nav keys from navConfig.js.
+ */
+
+export const ACTIONS = ['view', 'add', 'edit', 'delete'];
+export const ACTION_LABELS = { view: 'View', add: 'Add', edit: 'Edit', delete: 'Delete' };
+
+/** Home is the landing page: everyone signed in can open it, so it isn't a row in the Access matrix. */
+const ALWAYS_OPEN_PAGES = new Set(['home']);
+
+/** Pages with no records to add or remove — they can only be looked at or changed. */
+const VIEW_EDIT_ONLY = new Set(['print', 'employeesConfig', 'settings']);
+
+const actionsFor = (pageKey) => (VIEW_EDIT_ONLY.has(pageKey) ? ['view', 'edit'] : ACTIONS);
+
+/** Every sidebar page, grouped like the sidebar, with the actions that make sense for it. */
+export const PRIVILEGE_GROUPS = NAV_SECTIONS.filter((section) => !ALWAYS_OPEN_PAGES.has(section.key)).map((section) => ({
+  key: section.key,
+  label: section.label,
+  pages: (section.items ?? [section]).map((page) => ({
+    key: page.key,
+    path: page.path,
+    label: page.label,
+    actions: actionsFor(page.key),
+  })),
+}));
+
+const PRIVILEGE_PAGES = PRIVILEGE_GROUPS.flatMap((group) => group.pages);
+
+export const isAdmin = (role) => role === ADMIN_ROLE;
+
+/**
+ * Department scope: a user can be limited to specific departments (set on the Users page), so the
+ * employees, departments and schedules they can reach are only those inside them — what they may
+ * do there (view/add/edit/delete) is still the role's matrix. A user's `scope` is
+ * `{ limited: boolean, departmentIds: string[] }`. Picking a main department covers its
+ * sub-departments too; Admins and users who aren't limited see everything.
+ *
+ * Returns the Set of department ids the user can reach, or null for "no limit".
+ */
+export function allowedDepartmentIds(user, departments) {
+  if (!user || isAdmin(user.role) || !user.scope?.limited) return null;
+  const ids = new Set();
+  for (const id of user.scope.departmentIds ?? []) {
+    if (!departments.some((d) => d.id === id)) continue; // a department that's since been deleted
+    departmentScopeIds(departments, id).forEach((scoped) => ids.add(scoped));
+  }
+  return ids;
+}
+
+/**
+ * The departments to show a limited user: the ones in scope, plus the parent of any in-scope
+ * sub-department so it still has somewhere to hang (those parents are context only — not
+ * selectable, not editable). `scopeIds` null means no limit.
+ */
+export function visibleDepartments(departments, scopeIds) {
+  if (!scopeIds) return departments;
+  return departments.filter(
+    (d) => scopeIds.has(d.id) || departments.some((child) => child.parentId === d.id && scopeIds.has(child.id))
+  );
+}
+
+/** Whether `role` may do `action` ('view' | 'add' | 'edit' | 'delete') on the page `pageKey`. */
+export function can(matrix, role, pageKey, action) {
+  if (ALWAYS_OPEN_PAGES.has(pageKey)) return action === 'view';
+  if (isAdmin(role)) return true;
+  return Boolean(matrix[role]?.[pageKey]?.[action]);
+}
+
+/** Every action for one page, as `{ view, add, edit, delete }` booleans. */
+export function privilegesFor(matrix, role, pageKey) {
+  return Object.fromEntries(ACTIONS.map((action) => [action, can(matrix, role, pageKey, action)]));
+}
+
+/** Whether `role` may open `pathname` — the page it belongs to (e.g. /employees/emp-3 → Employees) must be viewable. */
+export function canAccessPath(matrix, role, pathname) {
+  const { leaf } = findNavMeta(pathname);
+  return Boolean(leaf) && can(matrix, role, leaf.key, 'view');
+}
+
+/** The sidebar for `role`: only viewable pages, and no group left empty. */
+export function navSectionsFor(matrix, role) {
+  return NAV_SECTIONS.map((section) =>
+    section.items ? { ...section, items: section.items.filter((item) => can(matrix, role, item.key, 'view')) } : section
+  ).filter((section) => (section.items ? section.items.length > 0 : can(matrix, role, section.key, 'view')));
+}
+
+/** Where to send someone who can't open the page they asked for; null if they can't open any. */
+export function firstAllowedPath(matrix, role) {
+  return NAV_SECTIONS.find((s) => ALWAYS_OPEN_PAGES.has(s.key))?.path ?? PRIVILEGE_PAGES.find((page) => can(matrix, role, page.key, 'view'))?.path ?? null;
+}
+
+/**
+ * A new matrix with one tick changed. Ticking add/edit/delete also ticks view (you can't change a
+ * page you can't open); unticking view clears the rest for the same reason.
+ */
+export function setPrivilege(matrix, role, pageKey, action, checked) {
+  const current = matrix[role]?.[pageKey] ?? {};
+  const next = { ...current, [action]: checked };
+  if (checked && action !== 'view') next.view = true;
+  if (!checked && action === 'view') ACTIONS.forEach((a) => (next[a] = false));
+  return { ...matrix, [role]: { ...matrix[role], [pageKey]: next } };
+}
+
+/** Ticks or clears every applicable action on a set of pages at once (a section's "all" toggle). */
+export function setPagePrivileges(matrix, role, pageKeys, checked) {
+  return pageKeys.reduce((acc, pageKey) => {
+    const page = PRIVILEGE_PAGES.find((p) => p.key === pageKey);
+    return page.actions.reduce((m, action) => setPrivilege(m, role, pageKey, action, checked), acc);
+  }, matrix);
+}

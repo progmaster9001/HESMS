@@ -1,0 +1,138 @@
+import { COMPLIANCE_DOC_KEYS, SEX_OPTIONS } from '../lib/domain.js';
+import { Checker } from '../lib/validation.js';
+import { Department, Employee, Position, Status } from '../models/index.js';
+import { isTaken } from '../services/common.js';
+import { existingFileIds } from '../services/fileService.js';
+
+/**
+ * Validates and cleans an employee body (create or update). Returns only known fields, each
+ * coerced to its type; field messages match the employee form's own (EmployeeForm.jsx), so a
+ * rejection reads the same as the instant client-side check.
+ *
+ * `name` is always rebuilt from the name parts — the client's copy is not trusted.
+ */
+
+const textEntry = (check, field, entry, keys) => {
+  const item = check.object(entry, field);
+  return Object.fromEntries(keys.map((key) => [key, check.string(item[key], `${field}.${key}`, { max: 1000 })]));
+};
+
+function readFile(check, value, field, fileIds) {
+  if (value === undefined || value === null || value === '') return null;
+  const item = check.object(value, field);
+  const fileId = check.id(item.fileId, field, { required: true, requiredMessage: 'Upload the file before saving.' });
+  if (fileId) fileIds.push([field, fileId]);
+  return {
+    fileId,
+    name: check.string(item.name, `${field}.name`, { required: true, max: 255 }),
+    size: check.number(item.size, `${field}.size`, { required: true, min: 0, max: 1e9, integer: true }),
+    type: check.string(item.type, `${field}.type`, { max: 120 }),
+  };
+}
+
+export async function validateEmployee(body, current) {
+  const check = new Checker();
+  const fileRefs = [];
+
+  const firstName = check.string(body.firstName, 'firstName', { required: true, max: 80, requiredMessage: 'Enter a first name' });
+  const middleName = check.string(body.middleName, 'middleName', { max: 80 });
+  const lastName = check.string(body.lastName, 'lastName', { required: true, max: 80, requiredMessage: 'Enter a last name' });
+  const idNo = check.string(body.idNo, 'idNo', { required: true, max: 40, requiredMessage: 'Enter an ID number' });
+  const status = check.string(body.status, 'status', { max: 60 });
+  const position = check.string(body.position, 'position', { max: 100 });
+  const dateOfBirth = check.date(body.dateOfBirth, 'dateOfBirth', { notFuture: true, futureMessage: "Date of birth can't be in the future" });
+  const dateHired = check.date(body.dateHired, 'dateHired');
+
+  const fields = {
+    idNo,
+    firstName,
+    middleName,
+    lastName,
+    name: [firstName, middleName, lastName].filter(Boolean).join(' '),
+    departmentId: check.id(body.departmentId, 'departmentId'),
+    previousDepartmentId: check.id(body.previousDepartmentId, 'previousDepartmentId'),
+    position,
+    sex: check.oneOf(body.sex ?? '', 'sex', SEX_OPTIONS, { fallback: '', message: 'Choose Male or Female.' }),
+    dateOfBirth,
+    address: check.string(body.address, 'address', { max: 300 }),
+    dateHired,
+    status,
+    statusDate: status
+      ? check.date(body.statusDate, 'statusDate', {
+          required: true,
+          requiredMessage: 'Enter the date this status took effect',
+          notFuture: true,
+        })
+      : check.date(body.statusDate, 'statusDate'),
+    licenseNumber: check.string(body.licenseNumber, 'licenseNumber', { max: 60 }),
+    licenseValidUntil: check.date(body.licenseValidUntil, 'licenseValidUntil'),
+    leaveCredits: check.number(body.leaveCredits, 'leaveCredits', { min: -1000, max: 1000, fallback: 0 }),
+    statusHistory: check
+      .array(body.statusHistory, 'statusHistory')
+      .map((e, i) => textEntry(check, `statusHistory.${i}`, e, ['id', 'date', 'fromStatus', 'toStatus', 'remarks', 'message'])),
+    positionHistory: check
+      .array(body.positionHistory, 'positionHistory')
+      .map((e, i) =>
+        textEntry(check, `positionHistory.${i}`, e, ['id', 'date', 'fromPosition', 'toPosition', 'fromDepartment', 'toDepartment', 'message'])
+      ),
+    licenseHistory: check
+      .array(body.licenseHistory, 'licenseHistory')
+      .map((e, i) =>
+        textEntry(check, `licenseHistory.${i}`, e, ['id', 'date', 'fromValidUntil', 'toValidUntil', 'licenseNumber', 'remarks'])
+      ),
+    leaveCreditHistory: check.array(body.leaveCreditHistory, 'leaveCreditHistory').map((e, i) => {
+      const item = check.object(e, `leaveCreditHistory.${i}`);
+      return {
+        id: check.string(item.id, `leaveCreditHistory.${i}.id`, { max: 100 }),
+        date: check.string(item.date, `leaveCreditHistory.${i}.date`, { max: 20 }),
+        delta: check.number(item.delta, `leaveCreditHistory.${i}.delta`, { required: true, min: -1000, max: 1000 }),
+        description: check.string(item.description, `leaveCreditHistory.${i}.description`, { max: 1000 }),
+      };
+    }),
+    idPicture: readFile(check, body.idPicture, 'idPicture', fileRefs),
+    complianceDocs: Object.fromEntries(
+      COMPLIANCE_DOC_KEYS.map((key) => [key, readFile(check, check.object(body.complianceDocs, 'complianceDocs')[key], `complianceDocs.${key}`, fileRefs)])
+    ),
+    otherAttachments: check.array(body.otherAttachments, 'otherAttachments', { max: 50 }).map((a, i) => {
+      const item = check.object(a, `otherAttachments.${i}`);
+      return {
+        id: check.string(item.id, `otherAttachments.${i}.id`, { max: 100 }),
+        label: check.string(item.label, `otherAttachments.${i}.label`, { max: 200 }),
+        file: readFile(check, item.file, `otherAttachments.${i}.file`, fileRefs),
+      };
+    }),
+  };
+
+  if (dateHired && dateOfBirth && dateHired < dateOfBirth) check.error('dateHired', "Can't be hired before they were born");
+  if (fields.statusDate && dateHired && fields.statusDate < dateHired) check.error('statusDate', "Can't be before their hire date");
+  check.done('Unable to save employee.');
+
+  // Rules that need the database.
+  if (await isTaken(Employee, 'idNo', idNo, { excludeId: current?._id })) check.error('idNo', 'ID number already in use');
+
+  const statusDoc = status ? await Status.findOne({ name: status }).lean() : null;
+  if (status && !statusDoc) check.error('status', 'That status no longer exists.');
+  // A status like "Trainee" isn't placed anywhere yet, so department/position are optional for it.
+  const needsDepartment = statusDoc ? statusDoc.assignablePositionDepartment !== false : true;
+
+  if (fields.departmentId) {
+    if (!(await Department.exists({ _id: fields.departmentId }))) check.error('departmentId', 'That department no longer exists');
+  } else if (needsDepartment) {
+    check.error('departmentId', 'Choose a department');
+  }
+  if (fields.previousDepartmentId && !(await Department.exists({ _id: fields.previousDepartmentId }))) fields.previousDepartmentId = null;
+
+  const positionDoc = position ? await Position.findOne({ name: position }).lean() : null;
+  if (position && !positionDoc) check.error('position', 'That position no longer exists.');
+  if (positionDoc?.requiresLicense) {
+    if (!fields.licenseNumber) check.error('licenseNumber', 'Enter the PRC license number');
+    if (!fields.licenseValidUntil) check.error('licenseValidUntil', 'Enter the validity date');
+  }
+
+  // Attachments must be files that were actually uploaded (POST /api/files).
+  const stored = await existingFileIds(fileRefs.map(([, id]) => id));
+  for (const [field, id] of fileRefs) if (!stored.has(id)) check.error(field, 'That file is no longer available — attach it again.');
+
+  check.done('Unable to save employee.');
+  return fields;
+}

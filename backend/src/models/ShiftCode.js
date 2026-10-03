@@ -1,0 +1,43 @@
+import mongoose from 'mongoose';
+import { SHIFT_GROUPS, SHIFT_PERIODS } from '../lib/domain.js';
+import { CASE_INSENSITIVE, apiJson } from '../lib/serialize.js';
+
+const { Schema } = mongoose;
+
+/** One time range of a shift, 'HH:mm'. `id` is the client's key for editing the list. */
+const rangeSchema = new Schema(
+  {
+    id: { type: String, required: true, maxlength: 60 },
+    start: { type: String, required: true },
+    end: { type: String, required: true },
+  },
+  { _id: false }
+);
+
+/**
+ * A code that can be put in a schedule cell (AM, PM, OFF, SL…). `group` is the Total column it
+ * counts toward, `period` the time of day, `value` its workload weight (0 = no work, 1 = a day,
+ * 1.5, 2 …). `departments` lists the MAIN departments it's offered to (their sub-departments
+ * inherit it). Shifts store the `code` string, not this document's id.
+ */
+const shiftCodeSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 100 },
+    code: { type: String, required: true, trim: true, maxlength: 12 },
+    background: { type: String, default: '#ffffff' },
+    color: { type: String, default: '#000000' },
+    group: { type: String, enum: SHIFT_GROUPS, default: '' },
+    period: { type: String, enum: SHIFT_PERIODS, default: '' },
+    isHoliday: { type: Boolean, default: false },
+    consumesLeaveCredit: { type: Boolean, default: false },
+    value: { type: Number, min: 0, max: 10, default: 1 },
+    ranges: { type: [rangeSchema], default: [] },
+    departments: [{ type: Schema.Types.ObjectId, ref: 'Department' }],
+  },
+  { timestamps: true }
+);
+
+shiftCodeSchema.index({ code: 1 }, { unique: true, collation: CASE_INSENSITIVE });
+shiftCodeSchema.plugin(apiJson);
+
+export const ShiftCode = mongoose.model('ShiftCode', shiftCodeSchema);

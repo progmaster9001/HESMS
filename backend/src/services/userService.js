@@ -1,0 +1,67 @@
+import bcrypt from 'bcryptjs';
+import { ADMIN_ROLE, MIN_PASSWORD_LENGTH, USERNAME_PATTERN } from '../lib/domain.js';
+import { conflict } from '../lib/httpErrors.js';
+import { Checker } from '../lib/validation.js';
+import { Department, Role, User } from '../models/index.js';
+import { findByIdOr404, isTaken } from './common.js';
+
+const BCRYPT_ROUNDS = 12;
+export const hashPassword = (password) => bcrypt.hash(password, BCRYPT_ROUNDS);
+
+export const listUsers = () => User.find().sort({ createdAt: 1, _id: 1 });
+
+const adminCount = () => User.countDocuments({ role: ADMIN_ROLE });
+
+async function validate(body, existing) {
+  const check = new Checker();
+  const name = check.string(body.name, 'name', { required: true, max: 120, requiredMessage: 'Enter a name.' });
+  const email = check.string(body.email, 'email', { max: 200 }).toLowerCase();
+  const username = check.string(body.username, 'username', { required: true, max: 60, requiredMessage: 'Enter a username.' });
+  // A new user needs a password; when editing, blank keeps the current one. Never trimmed.
+  const password = check.string(body.password, 'password', { max: 200, trim: false });
+  const role = check.string(body.role, 'role', { required: true, max: 60, requiredMessage: 'Choose a role.' });
+  const scope = check.object(body.scope, 'scope');
+  const limited = check.boolean(scope.limited, 'departments') && role !== ADMIN_ROLE; // Admins are never limited
+  const departmentIds = limited ? check.ids(scope.departmentIds, 'departments') : [];
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) check.error('email', 'Enter a valid email address.');
+  if (username && !USERNAME_PATTERN.test(username)) check.error('username', 'Use letters, numbers, dots, dashes or underscores only.');
+  if ((!existing || password !== '') && password.length < MIN_PASSWORD_LENGTH) {
+    check.error('password', `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+  }
+  if (limited && departmentIds.length === 0) check.error('departments', 'Choose at least one department.');
+  check.done('Unable to save user.');
+
+  const excludeId = existing?._id;
+  if (await isTaken(User, 'email', email, { excludeId })) check.error('email', 'That email is already in use.');
+  if (await isTaken(User, 'username', username, { excludeId })) check.error('username', 'That username is already taken.');
+  if (role !== ADMIN_ROLE && !(await Role.exists({ name: role }))) check.error('role', 'Choose a role.');
+  if (existing?.role === ADMIN_ROLE && role !== ADMIN_ROLE && (await adminCount()) <= 1) {
+    check.error('role', 'This is the only Admin — make someone else an Admin before changing this role.');
+  }
+  if (departmentIds.length > 0 && (await Department.countDocuments({ _id: { $in: departmentIds } })) !== departmentIds.length) {
+    check.error('departments', 'Some of those departments no longer exist.');
+  }
+  check.done('Unable to save user.');
+
+  const fields = { name, email, username, role, scope: { limited, departmentIds } };
+  if (password) fields.passwordHash = await hashPassword(password);
+  return fields;
+}
+
+export async function createUser(body) {
+  return User.create(await validate(body, null));
+}
+
+export async function updateUser(id, body) {
+  const user = await findByIdOr404(User, id, 'User');
+  user.set(await validate(body, user));
+  return user.save();
+}
+
+export async function deleteUser(id, currentUser) {
+  const user = await findByIdOr404(User, id, 'User');
+  if (String(user._id) === String(currentUser._id)) throw conflict("You can't delete the account you're signed in with.");
+  if (user.role === ADMIN_ROLE && (await adminCount()) <= 1) throw conflict("You can't delete the only Admin.");
+  await user.deleteOne();
+}

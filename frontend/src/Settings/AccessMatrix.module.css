@@ -1,0 +1,57 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+
+.root > :global(.mantine-ScrollArea-root) {
+  align-self: stretch;
+}
+
+.table {
+  min-width: 360px;
+}
+
+.cell {
+  width: 72px;
+  text-align: center;
+}
+
+.cell :global(.mantine-Checkbox-root),
+.cell :global(.mantine-Checkbox-body) {
+  justify-content: center;
+}
+
+.groupRow td {
+  padding-top: 14px;
+  background-color: var(--mantine-color-default-hover);
+}
+
+/* Stays at the bottom of the screen while the (long) table scrolls, so Save is always in reach. */
+.saveBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  align-self: stretch;
+  padding: 10px 0;
+  background-color: var(--mantine-color-body);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.saveStatus {
+  flex: 1;
+  min-width: 0;
+}
+
+.roleBar {
+  align-self: stretch;
+  justify-content: space-between;
+}
+
+.roleHint {
+  flex: 1;
+  min-width: 0;
+}

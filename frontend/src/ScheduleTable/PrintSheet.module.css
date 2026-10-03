@@ -1,0 +1,207 @@
+/* The sheet (paper only — header image & signatories live in PrintPage.module.css).
+   Fixed colors, no theme variables, so paper always comes out black on white.
+   --mm is 1 real millimetre here; PrintSettings' preview scales it down instead. */
+.sheet {
+  --mm: 1mm;
+
+  box-sizing: border-box;
+  width: 100%;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  font-size: 8pt;
+  line-height: 1.25;
+  color: #000;
+  background-color: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* When the table fits on one page, the signatories sit at the bottom of the page. */
+.sheet[data-pinned] {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--sheet-h, auto);
+}
+
+.sheet[data-pinned] .sheetFooter {
+  margin-top: auto;
+}
+
+.sheetFooter {
+  padding-top: 12mm;
+}
+
+.sheetTitle {
+  margin-bottom: 3mm;
+  text-align: center;
+}
+
+.sheetTitle h1 {
+  margin: 0;
+  font-size: 13pt;
+  font-weight: 700;
+}
+
+.sheetTitle p {
+  margin: 1mm 0 0;
+  font-size: 9pt;
+  color: #333;
+}
+
+/* ---------- table ---------- */
+.grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.grid th,
+.grid td {
+  padding: 0;
+  overflow: hidden;
+  text-align: center;
+  border: 0.25mm solid #000;
+}
+
+.grid thead {
+  display: table-header-group; /* repeat the header on every page */
+}
+
+.grid tfoot {
+  display: table-row-group; /* but print the summary rows only once */
+}
+
+.grid tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.grid th {
+  font-size: 7pt;
+  font-weight: 700;
+  background-color: #efefef;
+}
+
+.grid th.left {
+  padding: 0 1.5mm;
+  text-align: left;
+}
+
+.monthHead,
+.totalsHead {
+  height: 5.5mm;
+  font-size: 8pt;
+}
+
+.totalsHead {
+  background-color: #d9d9d9;
+}
+
+.dayHead {
+  height: 9mm;
+  vertical-align: middle;
+}
+
+.weekday {
+  display: block;
+  font-size: 5.5pt;
+  font-weight: 500;
+  color: #444;
+}
+
+.dayHead[data-weekend] {
+  color: #c92a2a;
+}
+
+.dayHead[data-weekend] .weekday {
+  color: #c92a2a;
+}
+
+.totalHead {
+  padding: 0 0.8mm;
+  font-size: 5.8pt;
+  line-height: 1.2;
+}
+
+.idCell {
+  font-size: 6.5pt;
+  color: #333;
+}
+
+.grid td.employeeCell {
+  height: 8mm;
+  padding: 0 1.5mm;
+  text-align: left;
+}
+
+.employeeName {
+  display: block;
+  overflow: hidden;
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.employeePosition {
+  display: block;
+  overflow: hidden;
+  font-size: 6pt;
+  color: #555;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.codeCell {
+  font-size: 6.5pt;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.codeCell[data-weekend],
+.footerCell[data-weekend] {
+  background-color: #f4f4f4;
+}
+
+.totalCell {
+  font-size: 8pt;
+  font-weight: 700;
+}
+
+.grid th.footerLabel {
+  height: 5.5mm;
+  padding: 0 2mm;
+  font-size: 7pt;
+  font-weight: 500;
+  text-align: right;
+  background-color: #f7f7f7;
+}
+
+.footerStrong .footerLabel {
+  font-weight: 700;
+}
+
+.footerCell {
+  font-size: 7pt;
+  color: #222;
+}
+
+.footerStrong .footerCell {
+  font-weight: 700;
+}
+
+.emptyRow {
+  height: 14mm;
+  color: #666;
+}
+
+/* Invisible on screen; the only thing visible once @media print applies. */
+.printRoot {
+  display: none;
+}
+
+@media print {
+  .printRoot {
+    display: block;
+  }
+}

@@ -1,0 +1,319 @@
+# HHESMS backend
+
+Express (Node.js) REST API with MongoDB for the Hospital Employee Scheduling & Management System.
+It is the persistent source of truth for the React frontend in `../frontend`, and implements the
+contract that frontend was built against (`../frontend/docs/API_CONTRACT.md`). Design decisions,
+models and relationships are in [`docs/DESIGN.md`](docs/DESIGN.md).
+
+```text
+React (Vite) ── HTTP/JSON + session cookie ──► Express (/api) ──► MongoDB
+```
+
+## Requirements
+
+* Node.js 20.12 or newer (developed on 24)
+* MongoDB 6 or newer. For local development, `npm run db:dev` runs a portable one with no install.
+
+## Installation
+
+```bash
+npm install
+cp .env.example .env    # then edit .env (see below)
+```
+
+`npm install` also downloads the official MongoDB server binary that `mongodb-memory-server` uses for
+`npm run db:dev` and the tests (once, into `node_modules/.cache`).
+
+## Environment variables
+
+All configuration comes from the environment. A local `.env` file is read if present, and real
+environment variables override it. The server refuses to start, and says why, if a required value is
+missing or invalid.
+
+| Variable | Required | Example | Purpose |
+| --- | --- | --- | --- |
+| `MONGODB_URI` | yes | `mongodb://127.0.0.1:27017/hhesms` | Connection string, including the database name |
+| `CLIENT_URL` | yes | `http://localhost:5173` | Browser origin(s) allowed to call the API with cookies (CORS), comma-separated |
+| `SESSION_SECRET` | yes | 48 random characters | Signs the session cookie; at least 32 characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
+| `PORT` | no | `5000` | Port to listen on (default 5000) |
+| `NODE_ENV` | no | `development` | `production` turns on secure cookies and blocks `seed --reset` |
+| `COOKIE_SECURE` | no | `true` | HTTPS-only session cookie (default: on in production) |
+| `TRUST_PROXY` | no | `1` | Number of reverse proxies in front of the API |
+| `LOG_LEVEL` | no | `info` | `error` / `warn` / `info` / `debug` |
+
+The frontend points at the API with `VITE_API_URL` (`frontend/.env.development` already contains
+`http://localhost:5000/api`).
+
+## Development
+
+Run these in three terminals:
+
+```bash
+npm run db:dev      # 1. portable MongoDB on 127.0.0.1:27017, data kept in .mongo-data/
+npm run seed        # 2. once: load the sample data into the empty database
+npm run dev         # 3. API on http://localhost:5000/api, restarts on file changes
+```
+
+Then, in `../frontend`, run `npm run dev` and open http://localhost:5173.
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Start the API (production) |
+| `npm run dev` | Start with automatic restart on file changes |
+| `npm run db:dev` | Portable local MongoDB (development only) |
+| `npm run seed` | Load sample data into an **empty** database |
+| `npm run seed -- --reset` | Wipe the app's data and reload the sample (refused when `NODE_ENV=production`) |
+| `npm run seed -- --stress=50` | Sample data plus 50 extra employees per department, with today's shifts (layout testing) |
+| `npm test` | API test suite against a throwaway in-memory MongoDB |
+
+### Database
+
+Any MongoDB 6+ works: a local install, Docker (`mongo:8`) or MongoDB Atlas. Set `MONGODB_URI`
+accordingly. Indexes are created and synchronised on startup. Sessions are stored in the `sessions`
+collection, and employee attachments in GridFS (`attachments.files` / `attachments.chunks`).
+
+If the database can't be reached, the server exits with a message naming the (credential-free) URI.
+`GET /api/health` reports the connection state at any time.
+
+### Seeding
+
+Seeding never happens automatically. `npm run seed` refuses to run if the database already has any
+application data, so it can't overwrite real records. The sample sign-in accounts are:
+
+| Username | Password | Role |
+| --- | --- | --- |
+| `admin` | `admin123` | Admin (all privileges) |
+| `hr` | `hr12345` | Human Resource (no privileges until ticked in Users › Access matrix) |
+| `user` | `user1234` | User (likewise) |
+
+**Change these passwords before any real use.**
+
+## Authentication and authorisation
+
+* `POST /api/auth/login` starts a server-side session, stored in MongoDB. Its id is kept in an HttpOnly,
+  `SameSite=Lax` cookie (`hhesms.sid`, 8 hours, extended by activity). Passwords are stored only as
+  bcrypt hashes and are never returned.
+* Every route except health, login/logout/me and `GET /settings/branding` requires a session.
+* **Reads** need only a session, because pages share reference data. **Writes** need the role's
+  privilege on the matching Access-matrix page. Admin always passes.
+* Users limited to some departments are enforced server-side. The employee list is filtered to their
+  departments, and any write to an employee, schedule, preset or department outside them returns 403.
+  The caller's identity and scope come only from the session, never from the request.
+
+| Page key (Access matrix) | Guards |
+| --- | --- |
+| `employees` | employees add/edit/delete; file uploads (add or edit) |
+| `departments`, `positions`, `salaries`, `status`, `shiftCodes` | that list's add/edit/delete |
+| `schedule` | create (add), save shifts (edit), delete (delete); presets (edit) |
+| `users` | users and roles (view/add/edit/delete); access matrix (edit) |
+| `employeesConfig` | `PUT /settings/policy` |
+| `settings` | `PUT /settings/branding` |
+| `print` | `PUT /settings/print` |
+
+## API reference
+
+Base URL: `http://localhost:<PORT>/api`. JSON in, JSON out.
+
+**Conventions**
+
+* Single record: `{ "data": {…} }`. List: `{ "data": […] }`. Paginated list:
+  `{ "data": […], "pagination": {…} }`.
+* Create → `201` with the record. Update → `200` with the record. Delete → `204` with no body.
+* Records have a string `id`. `_id`, `__v` and timestamps are never exposed. An empty reference is `""`.
+* Calendar dates are `YYYY-MM-DD` strings. Schedule `month` is 0-based, and `period` is `1` (days 1–15)
+  or `2` (16 to month end).
+* Request bodies are whitelisted: unknown fields (including `id`/`_id`) are ignored.
+
+**Errors** always look like this:
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Unable to save employee.", "fields": { "idNo": "ID number already in use" } } }
+```
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `BAD_REQUEST` | Malformed JSON, or invalid query parameters (with `fields`) |
+| 401 | `UNAUTHORIZED` | Not signed in or wrong credentials. Also returned for unknown routes before sign-in |
+| 403 | `FORBIDDEN` | The role lacks the privilege, or the record is outside the user's departments |
+| 404 | `NOT_FOUND` | Unknown id, or a malformed id; unknown route when signed in |
+| 409 | `CONFLICT` | Delete blocked by references, or a protected record |
+| 413 | `PAYLOAD_TOO_LARGE` | Body over 10 MB, or a file over 10 MB |
+| 422 | `VALIDATION_ERROR` | Field validation failed; always has `fields` |
+| 500 | `INTERNAL_ERROR` | Anything unexpected. Details are logged, never returned |
+
+Codes are deliberately generic: the frontend switches on them (e.g. `NOT_FOUND`), and the message names
+the resource.
+
+### Health
+
+| | |
+| --- | --- |
+| `GET /health` | Liveness and database state. `200 { "status": "ok", "database": "connected" }`, or `503 { "status": "degraded", "database": "disconnected" }`. Public. |
+
+### Auth
+
+| Method & URL | Body | Response | Errors |
+| --- | --- | --- | --- |
+| `POST /auth/login` | `{ username, password }` (username case-insensitive) | `200 { data: User }`; sets the session cookie | 401 (one generic message) |
+| `POST /auth/logout` | — | `204` | — |
+| `GET /auth/me` | — | `200 { data: User }` | 401 when signed out |
+
+### Employees
+
+| Method & URL | Purpose |
+| --- | --- |
+| `GET /employees` | Paginated, searched, filtered, sorted list |
+| `GET /employees/:id` | One employee |
+| `POST /employees` | Create |
+| `PUT /employees/:id` | Replace the editable fields |
+| `DELETE /employees/:id` | Delete, also deleting their shifts and attachments and removing them from schedule/preset rosters |
+
+`GET /employees` query parameters (all optional; anything invalid returns 400):
+
+| Param | Meaning |
+| --- | --- |
+| `page` | Integer ≥ 1 (default 1) |
+| `limit` | Integer ≥ 1 (default 20; values above 100 are clamped to 100) |
+| `search` | Case-insensitive substring of name, ID number, position or address |
+| `department` | Department id; a main department includes its sub-departments |
+| `status` | Status name |
+| `departmentIds` | Comma-separated department ids to narrow to (intersected with the user's scope) |
+| `sortBy` | `name`, `lastName`, `idNo`, `position`, `status`, `dateHired`, `dateOfBirth`, `createdAt` (default) |
+| `sortOrder` | `asc` (default) or `desc` |
+
+Response: `{ data: Employee[], pagination: { page, limit, total, totalPages, hasNextPage, hasPreviousPage } }`.
+Pagination, filtering and sorting all run in MongoDB.
+
+**Employee body** (create/update):
+
+| Field | Rules |
+| --- | --- |
+| `firstName`, `lastName` | Required, ≤ 80 characters |
+| `middleName` | ≤ 80 |
+| `idNo` | Required, ≤ 40, unique (case-insensitive) |
+| `departmentId` | Existing department; required unless the status is not "assignable" (e.g. Trainee) |
+| `position` | Name of an existing position, or `""`. If the position requires a license, `licenseNumber` and `licenseValidUntil` are required |
+| `status` | Name of an existing status, or `""`. If set, `statusDate` is required and not in the future |
+| `sex` | `""`, `Male` or `Female` |
+| `dateOfBirth`, `dateHired`, `statusDate`, `licenseValidUntil` | `YYYY-MM-DD`. Birth date not in the future; hire date not before birth; status date not before hire |
+| `address` | ≤ 300 |
+| `leaveCredits` | Number |
+| `statusHistory`, `positionHistory`, `licenseHistory`, `leaveCreditHistory` | Arrays of the history entries the form builds |
+| `idPicture`, `complianceDocs.<key>`, `otherAttachments[].file` | `null`, or a stored file `{ fileId, name, size, type }` from `POST /files` |
+
+`name` is always rebuilt from the name parts. Replaced or removed attachments are deleted from storage.
+
+### Files (employee attachments)
+
+| Method & URL | Purpose | Notes |
+| --- | --- | --- |
+| `POST /files` | Upload one file (`multipart/form-data`, field `file`) | Images or PDF, ≤ 10 MB. `201 { data: { fileId, name, size, type } }`. 422 for other types; needs `employees` add or edit |
+| `GET /files/:id` | View or download a stored file | Served sandboxed (no scripts). 404 if unknown |
+
+### Departments, positions, salary classifications, statuses, shift codes
+
+Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. The paths are
+`/departments`, `/positions`, `/salary-classifications`, `/statuses` and `/shift-codes`.
+
+| Resource | Body | Notable rules |
+| --- | --- | --- |
+| Department | `{ name, parentId }` | Unique name. Parent must be a main department. A department with sub-departments can't become one. Listed with each main department followed by its subs. **Delete → 409** while it has employees, sub-departments, positions or schedules. On delete it is removed from shift codes and user scopes, and its presets are deleted |
+| Position | `{ name, suffix, requiresLicense, canSign, departmentId, salaryClassificationId }` | Unique name. **Rename cascades** to employees. Delete → 409 while held |
+| Salary classification | `{ name, amount ≥ 0 }` | Unique name. Delete → 409 while positions use it |
+| Status | `{ name, color, includedInScheduling, assignablePositionDepartment }` | Unique name; `color` from the palette. **Rename cascades** to employees. Delete → 409 for `Active`/`Resigned`, or while held |
+| Shift code | `{ name, code, background, color, group, period, isHoliday, consumesLeaveCredit, value, ranges[{id,start,end}], departments[] }` | `code` is unique (case-insensitive) and stored uppercase. `departments` must be main departments; times are `HH:mm`. Recorded shifts keep their code if it is deleted |
+
+### Schedules, shifts, presets
+
+| Method & URL | Purpose / body | Rules and errors |
+| --- | --- | --- |
+| `GET /schedules?year&month&period&departmentId` | List (filters optional) | 400 for invalid filters |
+| `GET /schedules/:id` | One schedule | 404 |
+| `POST /schedules` | `{ departmentId, year, month, period, name, employeeIds, signatoryIds, resetShiftsFor }` | 422 if: `name` is taken **in the same period** (other periods may reuse it); the roster is empty or has employees who aren't the department's schedulable staff; someone is already on another schedule this period; more than 2 signatories, or a signatory outside the department or not in a signing position. `resetShiftsFor` clears those candidates' leftover shifts in the period, but never another schedule's roster |
+| `PUT /schedules/:id/shifts` | `{ shifts: [{ employeeId, date, code }] }`; replaces the roster's shifts within the period | 422 if a shift is outside the period or roster, has an unknown code, duplicates an employee/day, or **would exceed someone's leave credits** |
+| `DELETE /schedules/:id` | Delete; also clears the roster's shifts in that period | 404 |
+| `GET /shifts?from&to&employeeId` | `{ data: [{ employeeId, date, code }] }` | 400 for invalid filters |
+| `GET /presets`, `POST /presets`, `PUT /presets/:id`, `DELETE /presets/:id` | `{ name, departmentId, employeeIds, signatoryIds }` | Name required; at least one employee, all from the department |
+
+### Users, roles, access matrix
+
+| Method & URL | Purpose / body | Rules and errors |
+| --- | --- | --- |
+| `GET /users` | List (never includes passwords) | Needs `users` view |
+| `POST /users` | `{ name, email, username, password, role, scope: { limited, departmentIds } }` | Unique username/email; username uses letters, digits, `.`, `-`, `_`; password ≥ 6; existing role; a limited user needs ≥ 1 department |
+| `PUT /users/:id` | Same body; a blank `password` keeps the current one | 422 if it would demote the only Admin |
+| `DELETE /users/:id` | Delete | 409 for yourself or the only Admin |
+| `GET /roles` | `["Admin", …]` | — |
+| `POST /roles` | `{ name }` | 422 for a duplicate |
+| `PUT /roles/:name` | `{ name }`; renames, cascading to users | 409 for Admin |
+| `DELETE /roles/:name` | Delete | 409 for Admin or while users hold it |
+| `GET /access-matrix` | `{ data: { [role]: { [pageKey]: { view, add, edit, delete } } } }` | Every signed-in user (pages need their own privileges) |
+| `PUT /access-matrix` | `{ matrix }`; replaces it | Unknown pages/actions are dropped; add/edit/delete imply view; Admin's row is ignored |
+
+### Settings (organisation-wide, the same for every client)
+
+| Method & URL | Body | Rules |
+| --- | --- | --- |
+| `GET`/`PUT /settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod }` | 0–365; 0.5–31 |
+| `GET`/`PUT /settings/branding` | `{ logoImage, appName }` | **GET is public** (the login page shows it). `logoImage` is `""` or an image data URL |
+| `GET`/`PUT /settings/print` | `{ headerImage, headerAlign, headerImageHeight, showTitle, paper }` | `headerAlign` ∈ left/center/right; `paper` ∈ a4/letter/folio/legal |
+
+## Testing
+
+```bash
+npm test
+```
+
+51 tests (`node:test` + supertest), each file against its own throwaway in-memory MongoDB, cover:
+
+* employees: CRUD, search, filters, pagination, sorting, validation, duplicates, invalid ids and
+  operator injection;
+* attachments;
+* department scope;
+* reference lists: their cascades and delete conflicts;
+* schedules: per-period names, double-booking, rosters, leave credits;
+* presets;
+* auth, the access matrix, users, roles and settings;
+* app behaviour: health, malformed and oversized bodies, CORS, database failures that must not leak
+  details, and no Mongo internals in responses.
+
+## Project layout
+
+```text
+src/
+  app.js            Express app (middleware, routes, error handling) — no listening
+  server.js         config check → DB connect → listen → graceful shutdown
+  config/           env.js (env loading/validation), database.js
+  routes/index.js   every route with its auth/permission guards
+  controllers/      HTTP ↔ service translation
+  services/         business rules and database work
+  validators/       employee body validation (the others validate inside their service)
+  models/           Mongoose schemas and indexes
+  middleware/       auth, request logging, central error handler
+  lib/              errors, logger, pagination, validation helpers, JSON serialisation, domain enums
+  seed/             sample data and seedDatabase()
+scripts/            seed.js (npm run seed), devDatabase.js (npm run db:dev)
+test/               API tests
+```
+
+## Logging
+
+The server logs one line per request (method, path, status, duration), plus startup, database
+connection changes and unexpected errors with their stack. It never logs query strings, request bodies,
+passwords, session ids or credentials, and connection strings are logged with credentials removed.
+
+## Known limitations / next steps
+
+* **`/shifts` and `/schedules` aren't paginated.** The frontend derives leave balances and dashboard
+  stats from complete data. The date-range and period filters are the scaling path, together with
+  server-side dashboard and leave-balance endpoints.
+* **Employees reference positions and statuses by name** (the existing frontend contract). Integrity
+  is kept by validation, blocked deletes and cascading renames. Moving to ids would remove the cascades.
+* **No multi-document transactions.** These need a replica set. Cascades are ordered so a partial failure
+  never leaves dangling references, but they aren't atomic.
+* **Orphaned uploads.** Files uploaded for a form that was then cancelled stay in GridFS. A periodic
+  cleanup of unreferenced files would remove them.
+* **Login attempts aren't rate-limited.** Add `express-rate-limit` on `/auth/login` before exposing the
+  API publicly.
+* **Reads aren't scoped** by the access matrix or department scope (writes are). The frontend hides
+  what users can't open.

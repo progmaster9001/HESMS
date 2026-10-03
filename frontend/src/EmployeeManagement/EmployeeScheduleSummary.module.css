@@ -1,0 +1,125 @@
+/* Doesn't stretch to fill the column's cross-axis width beyond its own content — that's the
+   parent .scheduleColumn's job, in EmployeeForm.module.css. Not sticky: with Leave credits
+   stacked right below it in the same column, a sticky Workload card ended up overlapping or
+   racing that content awkwardly as the form scrolled.
+
+   Own border (no Mantine `withBorder`) so the left edge can carry a colored accent — same
+   pattern as .statusCard in EmployeeForm.module.css — that flips from teal to orange the moment
+   this period goes over its working-day limit, so the card itself signals "look here" before
+   anyone reads a single number. */
+.card {
+  align-self: flex-start;
+  border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--mantine-color-default-border));
+  border-left: 4px solid var(--accent-color);
+  background-color: var(--mantine-color-body);
+  transition: border-color var(--motion-duration-base, 200ms) var(--motion-ease-standard, ease);
+}
+
+.headerIcon {
+  color: var(--accent-color);
+  flex-shrink: 0;
+}
+
+/* "Trailing 30 days" doesn't fit a third of this card's width once the card itself is narrow
+   (a mobile viewport, or .scheduleColumn's own narrow-sidebar width) — Mantine's label is
+   `white-space: nowrap` by default, which just spills the text past its segment instead of
+   shrinking. Letting it wrap to two lines keeps every label fully visible within the card. */
+.windowToggle :global(.mantine-SegmentedControl-label) {
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* ==================================================================
+   Working-days gauge — a ring instead of a bare number, since this is
+   the one figure that decides whether the employee is over the limit.
+=================================================================== */
+.gauge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gaugeTrack {
+  stroke: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+}
+
+.gaugeValueRing {
+  transition: stroke-dashoffset var(--motion-duration-base, 200ms) var(--motion-ease-standard, ease), stroke var(--motion-duration-fast, 120ms) linear;
+}
+
+.gaugeCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.gaugeValue {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gaugeLabel {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* The plain-number fallback for the trailing-30/custom-range views, which have no threshold to
+   gauge against — still sized to read as the card's headline figure, just without the ring. */
+.plainValue {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* ==================================================================
+   AM/PM/Night proportion bar
+=================================================================== */
+.splitBar {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.splitSegment {
+  height: 100%;
+}
+
+.splitEmpty {
+  width: 100%;
+  height: 100%;
+}
+
+/* ==================================================================
+   Tally pills — incentives used, unpaid leave, holiday duty
+=================================================================== */
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--pill-color) 12%, var(--mantine-color-body));
+  border: 1px solid color-mix(in srgb, var(--pill-color) 30%, transparent);
+}
+
+.pillDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--pill-color);
+  flex-shrink: 0;
+}

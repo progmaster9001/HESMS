@@ -1,0 +1,41 @@
+/*
+ * Global layout tokens for the app's recurring "page card" — the pattern every top-level page
+ * (Employees, Schedule Table, Shift Codes, Print Settings, an employee's own page) uses: a
+ * Paper with a sticky toolbar (title + actions) above a scrollable body. Before these existed,
+ * each page's CSS module hardcoded its own slightly-different padding (22px/24px/18px in one,
+ * 20px/24px in another, a couple missing the sticky treatment entirely) — small drifts that
+ * added up to the app feeling slightly inconsistent from page to page. Any page's CSS module
+ * should reference these instead of hardcoding its own numbers.
+ *
+ * Spacing inside individual components (cards, form fields, button groups) already goes through
+ * Mantine's own spacing props (`p="md"`, `gap="sm"`, etc.) and its generated
+ * `--mantine-spacing-*` variables — these tokens are specifically for the page-chrome shell,
+ * which sits a layer above that and was never part of the theme.
+ */
+:root {
+  --app-page-padding-x: 24px;
+  --app-page-padding-top: 22px;
+  --app-page-padding-bottom: 18px;
+  --app-toolbar-gap: 16px 32px;
+  --app-content-padding-top: 4px;
+  --app-content-padding-bottom: 28px;
+
+  /* A more generous variant of the content padding above, specifically for the pages whose
+     content IS a form/list rather than a dense table (an employee's own page, and the
+     Departments/Positions/Salaries/Status/Configuration views) — these read better with a bit
+     more breathing room around their fields and cards than the tighter table-adjacent default. */
+  --app-form-content-padding-x: 32px;
+  --app-form-content-padding-top: 20px;
+  --app-form-content-padding-bottom: 32px;
+
+  /* The app shell's own canvas, a shade off-white so a page's white Paper cards read as
+     distinct surfaces sitting on top of it rather than blending into the background. */
+  --app-shell-bg: #f4f6f7;
+}
+
+/* Dark mode swaps the same token. (Declared per scheme rather than with light-dark() because a
+   light-dark() inside a custom property can resolve before the scheme is known and get stuck on
+   its light value.) */
+:root[data-mantine-color-scheme='dark'] {
+  --app-shell-bg: var(--mantine-color-dark-8);
+}

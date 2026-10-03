@@ -1,0 +1,127 @@
+import { Anchor, Badge, Button, Group, Text, Title } from '@mantine/core';
+import classes from './ScheduleTable.module.css';
+
+const PrinterIcon = (props) => (
+  <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+       strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
+    <path d="M6 9V2h12v7" />
+    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+    <path d="M6 14h12v8H6z" />
+  </svg>
+);
+
+/**
+ * Department, year, month and period are all fixed once you land here (set by the schedule
+ * browser) — there's nothing to pick in this toolbar anymore, just the current schedule's
+ * name/range plus its actions.
+ */
+export default function ScheduleToolbar({
+  department,
+  scheduleName,
+  rangeLabel,
+  employeeCount,
+  isConfigured,
+  isSaved,
+  isSaving = false,
+  isDirty = false,
+  locked,
+  canEdit = true,
+  canDelete = true,
+  onClearShifts,
+  onDiscard,
+  onSave,
+  onDelete,
+  onPrint,
+  onBack,
+}) {
+  return (
+    <div className={classes.toolbar}>
+      <div className={classes.toolbarTop}>
+        {onBack && (
+          <Anchor component="button" type="button" size="sm" c="dimmed" onClick={onBack}>
+            ← Back to schedules
+          </Anchor>
+        )}
+
+        {/* Delete and Discard changes sit to the left of Save, and Save is the right-most button on the page. */}
+        <Group gap="sm" wrap="nowrap" className={classes.mainActions}>
+          {canDelete && (
+            <Button
+              variant="outline"
+              color="red"
+              onClick={onDelete}
+              disabled={!isConfigured || locked}
+              title={locked ? 'This month is locked' : undefined}
+            >
+              Delete
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              variant="default"
+              onClick={onDiscard}
+              disabled={!isConfigured || !isDirty || isSaving || locked}
+              title={
+                locked ? 'This month is locked' : !isDirty ? 'No unsaved changes to discard' : 'Revert to the last saved shifts'
+              }
+            >
+              Discard changes
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              onClick={onSave}
+              loading={isSaving}
+              disabled={!isConfigured || isSaved || locked}
+              title={locked ? 'This month is locked' : undefined}
+            >
+              Save
+            </Button>
+          )}
+        </Group>
+      </div>
+
+      <div className={classes.toolbarBottom}>
+        <div>
+          <Group gap="sm" align="center">
+            <Title order={2} className={classes.title}>
+              {scheduleName || department?.name || 'No department selected'}
+            </Title>
+            {isConfigured && (
+              <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
+                {employeeCount} {employeeCount === 1 ? 'employee' : 'employees'}
+              </Badge>
+            )}
+          </Group>
+          <Text size="sm" c="dimmed" mt={2}>
+            {scheduleName && department ? `${department.name} · ` : ''}
+            {rangeLabel}
+          </Text>
+        </div>
+
+        <Group gap="sm" align="center">
+          {canEdit && (
+            <Button
+              variant="subtle"
+              color="gray"
+              onClick={onClearShifts}
+              disabled={!isConfigured || locked}
+              title={locked ? 'This month is locked' : undefined}
+            >
+              Clear shown shifts
+            </Button>
+          )}
+          <Button
+            variant="default"
+            leftSection={<PrinterIcon />}
+            onClick={onPrint}
+            disabled={!isConfigured || !isSaved}
+            title={isConfigured && !isSaved ? 'Save this schedule before printing' : undefined}
+          >
+            Print
+          </Button>
+        </Group>
+      </div>
+    </div>
+  );
+}

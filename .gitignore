@@ -1,0 +1,23 @@
+# Dependencies and build output (frontend/ and backend/ also have their own .gitignore)
+node_modules/
+dist/
+
+# Secrets and local environment overrides — never commit these
+.env
+.env.*
+!.env.example
+!frontend/.env.development
+
+# Local development database (npm run db:dev)
+.mongo-data/
+
+# Logs, OS and editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Claude Code machine-local settings
+.claude/settings.local.json

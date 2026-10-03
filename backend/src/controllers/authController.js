@@ -1,0 +1,32 @@
+import { logger } from '../lib/logger.js';
+import { User } from '../models/index.js';
+import { verifyCredentials } from '../services/authService.js';
+
+const regenerate = (req) => new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
+const destroy = (req) => new Promise((resolve) => req.session.destroy(() => resolve()));
+
+/** POST /auth/login — starts a fresh session (new id, so a pre-login session id can't be fixated). */
+export async function login(req, res) {
+  const user = await verifyCredentials(req.body?.username, req.body?.password);
+  await regenerate(req);
+  req.session.userId = String(user._id);
+  logger.info(`User ${user._id} signed in`);
+  res.json({ data: user });
+}
+
+/** POST /auth/logout — always succeeds, signed in or not. */
+export async function logout(req, res) {
+  await destroy(req);
+  res.clearCookie(req.app.get('sessionCookieName'));
+  res.status(204).end();
+}
+
+/** GET /auth/me — the signed-in user, or 401 (the frontend treats that as "signed out"). */
+export async function me(req, res) {
+  const user = req.session?.userId ? await User.findById(req.session.userId) : null;
+  if (!user) {
+    if (req.session?.userId) await destroy(req);
+    return res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Please sign in.' } });
+  }
+  res.json({ data: user });
+}

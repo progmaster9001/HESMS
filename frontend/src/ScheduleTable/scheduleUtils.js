@@ -1,0 +1,303 @@
+import { FOOTER_ROWS, MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
+import { MAX_EMPLOYEE_SIGNATORIES, MEDICAL_DIRECTOR, MEDICAL_DIRECTOR_LABEL, SIGNATORY_LABELS } from './printUtilsProperties';
+
+/* ---------- small helpers ---------- */
+
+export const cx = (...names) => names.filter(Boolean).join(' ');
+
+/** Zero is shown as a bullet, like the template. */
+export const formatCount = (n) => (n === 0 ? '•' : n);
+
+/** Sets --tone, which the CSS uses to tint a Total column (dot, header and cell wash). */
+export const toneVars = (color) => ({ '--tone': `var(--mantine-color-${color}-6)` });
+
+/**
+ * The department ids a schedule (or preset) for `departmentId` covers: just itself for a
+ * sub-department, but a main department also covers all of its sub-departments ("whole department").
+ */
+export const departmentScopeIds = (departments, departmentId) => [
+  departmentId,
+  ...departments.filter((d) => d.parentId === departmentId).map((d) => d.id),
+];
+
+/* ---------- people ---------- */
+
+const AVATAR_COLORS = ['teal', 'indigo', 'grape', 'orange', 'cyan', 'pink', 'lime', 'violet', 'blue', 'red'];
+
+/** 'Ana Reyes' -> 'AR' */
+export function getInitials(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  const first = parts[0][0];
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  return (first + last).toUpperCase();
+}
+
+/** Same name -> same color, so avatars stay stable between renders. */
+export function avatarColor(name = '') {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
+/**
+ * The position `employee` held as of `dateKey` ('YYYY-MM-DD'), reconstructed from their
+ * position/department change log. Callers pass the *last* day of whatever stretch they're
+ * labeling (a schedule row, a print sheet), not the first — a transfer recorded partway through a
+ * period should still flip the whole period over to the new position, not just part of it. Only a
+ * period that ends entirely before the transfer stays showing the old one. Falls back to their
+ * current position when there's no history, or none of it reaches back that far.
+ */
+export function positionAsOf(employee, dateKey) {
+  for (const entry of employee.positionHistory ?? []) {
+    if (entry.date > dateKey) return entry.fromPosition || employee.position;
+  }
+  return employee.position;
+}
+
+/* ---------- shift code helpers ---------- */
+
+/** { AM: {...shift}, PM: {...} } for quick lookups by code. */
+export const indexByCode = (shiftCodes) => Object.fromEntries(shiftCodes.map((s) => [s.code, s]));
+
+/** Codes (in list order) that count toward a Total column. */
+export const getColumnCodes = (col, shiftCodes) =>
+  shiftCodes.filter((s) => col.groups.includes(s.group)).map((s) => s.code);
+
+/** Header text for a Total column, e.g. "Phy. OFF (SHO, RO, AB)". */
+export const headerText = (col, codes = []) =>
+  col.showCodes && codes.length ? `${col.label} (${codes.join(', ')})` : col.label;
+
+/* ---------- dates ---------- */
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const pad = (n) => String(n).padStart(2, '0');
+
+export const getDaysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
+export const toDateKey = (year, month, day) => `${year}-${pad(month + 1)}-${pad(day)}`;
+
+/** Period 1 = days 1-15, period 2 = day 16 to the last day of the month. */
+export function getPeriodRange(year, month, period) {
+  return period === 2
+    ? { start: 16, end: getDaysInMonth(year, month) }
+    : { start: 1, end: 15 };
+}
+
+/** Builds the visible day columns for the selected period. */
+export function buildDays(year, month, period) {
+  const { start, end } = getPeriodRange(year, month, period);
+  const now = new Date();
+  const todayKey = toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+  return Array.from({ length: end - start + 1 }, (_, i) => {
+    const day = start + i;
+    const weekday = new Date(year, month, day).getDay();
+    const key = toDateKey(year, month, day);
+    return {
+      day,
+      key,
+      label: String(day),
+      weekday: WEEKDAYS[weekday],
+      isWeekend: weekday === 0 || weekday === 6,
+      isToday: key === todayKey,
+    };
+  });
+}
+
+/* ---------- totals ---------- */
+
+/**
+ * One employee's shifts ({ dateKey: code }) -> value for every colored "Total" column. A
+ * `weighted` column (Phy. Pres) sums each day's shift `value` instead of counting it as 1.
+ */
+export function computeRowTotals(employeeShifts, days, shiftByCode) {
+  const totals = Object.fromEntries(TOTAL_COLUMNS.map((col) => [col.key, 0]));
+
+  for (const d of days) {
+    const shift = shiftByCode[employeeShifts[d.key]];
+    if (!shift?.group) continue;
+    for (const col of TOTAL_COLUMNS) {
+      if (!col.groups.includes(shift.group)) continue;
+      totals[col.key] += col.weighted ? (shift.value ?? 1) : 1;
+    }
+  }
+
+  return totals;
+}
+
+const matchesFooterRow = (row, code, shiftByCode) => {
+  if (!code) return false;
+  const shift = shiftByCode[code];
+  if (row.periods) return row.periods.includes(shift?.period);
+  if (row.codes) return row.codes.includes(code);
+  return row.groups.includes(shift?.group);
+};
+
+/** For each footer row: one count per visible day. `shifts` is { employeeId: { dateKey: code } }. */
+export function computeFooterTotals(employees, shifts, days, shiftByCode) {
+  return Object.fromEntries(
+    FOOTER_ROWS.map((row) => [
+      row.key,
+      days.map((d) => employees.filter((e) => matchesFooterRow(row, shifts[e.id]?.[d.key], shiftByCode)).length),
+    ])
+  );
+}
+
+/** Sum of every colored column across all employees. */
+export function computeColumnTotals(employees, rowTotals) {
+  return Object.fromEntries(
+    TOTAL_COLUMNS.map((col) => [
+      col.key,
+      employees.reduce((total, e) => total + (rowTotals[e.id]?.[col.key] ?? 0), 0),
+    ])
+  );
+}
+
+/* ---------- schedule browser ---------- */
+
+/** True if any of the given employees has a non-empty shift code on any date within the period's range. */
+export function periodHasShifts(employeeIds, shifts, year, month, period) {
+  const { start, end } = getPeriodRange(year, month, period);
+  for (const employeeId of employeeIds) {
+    const employeeShifts = shifts[employeeId];
+    if (!employeeShifts) continue;
+    for (let day = start; day <= end; day++) {
+      if (employeeShifts[toDateKey(year, month, day)]) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Every schedule record for this period (any department) — there can be several, even for the
+ * same department (e.g. a "Day Crew" and a "Night Crew" both covering Nursing's 1–15 period),
+ * each with its own independent roster. Deliberately not scoped to one department: a "whole
+ * department" schedule (e.g. Nursing) also rosters its sub-departments' staff (ICU, ER…), so
+ * someone's double-booking has to be checked against every schedule that period, not just ones
+ * filed under their own department. Order is whatever `schedules` iterates in (creation order).
+ */
+export function schedulesForPeriod(schedules, year, month, period) {
+  return Object.values(schedules).filter((s) => s.year === year && s.month === month && s.period === period);
+}
+
+/**
+ * The one schedule (if any) for this period that already has `employeeId` in its roster — used
+ * to tag a candidate in CreateScheduleForm as already spoken for, and by whom.
+ */
+export function scheduleContaining(schedules, year, month, period, employeeId) {
+  return schedulesForPeriod(schedules, year, month, period).find((s) => s.employeeIds.includes(employeeId));
+}
+
+/**
+ * Every employee id already claimed by some schedule this period — the pool a *new* schedule's
+ * candidates must exclude, so nobody ends up double-booked across two concurrent schedules.
+ */
+export function assignedElsewhereIds(schedules, year, month, period) {
+  const ids = new Set();
+  schedulesForPeriod(schedules, year, month, period).forEach((s) => s.employeeIds.forEach((id) => ids.add(id)));
+  return ids;
+}
+
+/**
+ * Rows for one period of the schedule browser: one per schedule record created for that period,
+ * whether or not it has any shifts assigned yet (a freshly created, still-empty schedule shows
+ * zeroes). Each row aggregates the same numbers its own table shows (AM/PM/Night shift counts, plus the colored Total columns —
+ * Phy. Pres, Phy. OFF, Incentive, Unpaid Leave, On Call Duty, Total Working Days), summed across
+ * every employee in that schedule's own roster and every day in the period.
+ */
+export function buildPeriodScheduleRows(schedules, departments, employees, shifts, shiftCodes, year, month, period) {
+  const shiftByCode = indexByCode(shiftCodes);
+  const days = buildDays(year, month, period);
+  const sum = (values) => values.reduce((total, n) => total + n, 0);
+
+  return Object.values(schedules)
+    .filter((s) => s.year === year && s.month === month && s.period === period)
+    .map((schedule) => {
+      const scheduleEmployees = employees.filter((e) => schedule.employeeIds.includes(e.id));
+      if (scheduleEmployees.length === 0) return null;
+
+      const rowTotals = Object.fromEntries(
+        scheduleEmployees.map((e) => [e.id, computeRowTotals(shifts[e.id] ?? {}, days, shiftByCode)])
+      );
+      const footerTotals = computeFooterTotals(scheduleEmployees, shifts, days, shiftByCode);
+
+      return {
+        schedule,
+        department: departments.find((d) => d.id === schedule.departmentId),
+        employeeCount: scheduleEmployees.length,
+        am: sum(footerTotals.am),
+        pm: sum(footerTotals.pm),
+        night: sum(footerTotals.night),
+        ...computeColumnTotals(scheduleEmployees, rowTotals),
+      };
+    })
+    .filter(Boolean);
+}
+
+/** The suffix (e.g. "RN") of the position called `positionName`, or '' when it has none. */
+export const suffixOf = (positions, positionName) => positions.find((p) => p.name === positionName)?.suffix ?? '';
+
+/** "Jasmine Alcantara, RN" — the name followed by its suffix, or just the name when there isn't one. */
+export const withSuffix = (name, suffix) => (suffix ? `${name}, ${suffix}` : name);
+
+/** Whether this employee's (current) position is marked as one whose holders can be picked as a signatory. */
+export const isSignatoryEligible = (positions, employee) =>
+  Boolean(positions.find((p) => p.name === employee.position)?.canSign);
+
+/**
+ * The signature lines to print for a schedule: the (up to two) employees chosen as signatories —
+ * by id, in order, skipping anyone who's since been deleted — each with their name and position as
+ * of `asOfDateKey` (the name followed by that position's suffix, e.g. "Jasmine Alcantara, RN"), then
+ * the constant Medical Director last. See printUtilsProperties.js.
+ */
+export function buildSignatories(employees, signatoryIds = [], asOfDateKey, positions = []) {
+  const chosen = signatoryIds
+    .map((id) => employees.find((e) => e.id === id))
+    .filter(Boolean)
+    .slice(0, MAX_EMPLOYEE_SIGNATORIES)
+    .map((employee, index) => {
+      const title = positionAsOf(employee, asOfDateKey) || employee.position || '';
+      return {
+        id: employee.id,
+        label: SIGNATORY_LABELS[index],
+        name: withSuffix(employee.name, suffixOf(positions, title)),
+        title,
+      };
+    });
+  return [...chosen, { ...MEDICAL_DIRECTOR, label: MEDICAL_DIRECTOR_LABEL }];
+}
+
+/**
+ * The same "schedule view" shape useSchedule.js builds for one schedule record — a pure function
+ * of explicit inputs rather than the URL, so it can be computed (e.g. for printing) without
+ * navigating to the table first. See useSchedule.js for the stateful version of this (adds
+ * URL-param reading and the draft/save workflow on top). `employees` is scoped to exactly
+ * `schedule.employeeIds` — there's no department-match fallback; a schedule's roster is always
+ * whoever was explicitly chosen for it when it was created (see CreateScheduleForm.jsx).
+ */
+export function buildScheduleView({ schedule, departments, employees: allEmployees, shiftCodes, shifts }) {
+  const department = departments.find((d) => d.id === schedule.departmentId);
+  const employees = allEmployees.filter((e) => schedule.employeeIds.includes(e.id));
+  const { year, month, period } = schedule;
+  const shiftByCode = indexByCode(shiftCodes);
+  const effectiveDepartmentId = department?.parentId || department?.id;
+  const departmentShiftCodes = shiftCodes.filter((s) => s.departments.includes(effectiveDepartmentId));
+  const columnHeaders = Object.fromEntries(
+    TOTAL_COLUMNS.map((col) => [col.key, headerText(col, getColumnCodes(col, departmentShiftCodes))])
+  );
+
+  const days = buildDays(year, month, period);
+  const rowTotals = Object.fromEntries(
+    employees.map((e) => [e.id, computeRowTotals(shifts[e.id] ?? {}, days, shiftByCode)])
+  );
+  const footerTotals = computeFooterTotals(employees, shifts, days, shiftByCode);
+  const columnTotals = computeColumnTotals(employees, rowTotals);
+
+  return {
+    department, year, month, period,
+    daysInMonth: getDaysInMonth(year, month),
+    monthLabel: `${MONTHS[month]} ${year}`,
+    days, employees, shifts, shiftByCode, departmentShiftCodes, columnHeaders,
+    rowTotals, footerTotals, columnTotals,
+  };
+}

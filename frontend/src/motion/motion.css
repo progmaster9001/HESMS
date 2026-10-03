@@ -1,0 +1,25 @@
+/*
+ * Global motion tokens, mirroring motion.js's DURATION/EASE in milliseconds
+ * (plain CSS transitions use ms, not seconds). Any component's CSS module can
+ * reference these instead of hardcoding its own duration/easing.
+ *
+ * The single reduced-motion override below is the one place that disables
+ * every CSS transition in the app for users who've asked for reduced motion —
+ * it supersedes what used to be scattered, inconsistent per-file overrides.
+ */
+:root {
+  --motion-duration-fast: 120ms;
+  --motion-duration-base: 180ms;
+  --motion-duration-slow: 260ms;
+  --motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --motion-ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-fast: 0ms;
+    --motion-duration-base: 0ms;
+    --motion-duration-slow: 0ms;
+  }
+}

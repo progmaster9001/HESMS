@@ -1,0 +1,297 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ActionIcon, Button, Group, Modal, Table, Text, Title, Tooltip } from '@mantine/core';
+import { motion } from 'framer-motion';
+import { listContainerVariants, listItemVariants } from '../motion/motion';
+import DataState from '../components/DataState';
+import { combineResources } from '../hooks/resourceStore';
+import { useDepartments } from '../hooks/useDepartments';
+import { useEmployeeDirectory } from '../hooks/useEmployees';
+import { usePositions } from '../hooks/usePositions';
+import { deletePreset, savePreset, usePresets } from '../hooks/usePresets';
+import { createSchedule, useSchedules, useShifts } from '../hooks/useSchedules';
+import { useShiftCodes } from '../hooks/useShiftCodes';
+import { useStatuses } from '../hooks/useStatuses';
+import CreateScheduleForm from './CreateScheduleForm';
+import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
+import { visibleDepartments } from '../Layout/permissions';
+import PresetsDialog from './PresetsDialog';
+import ScheduleBrowserNav from './ScheduleBrowserNav';
+import useScheduleBrowser from './useScheduleBrowser';
+import classes from './ScheduleBrowser.module.css';
+
+// motion.create(...) once per file (module scope), not per render — it wraps Mantine's own
+// Table.Tbody/Table.Tr so their internal useTableContext()-driven classes/attributes stay
+// intact, while giving Framer Motion the DOM ref it needs to animate.
+const MotionTbody = motion.create(Table.Tbody);
+const MotionTr = motion.create(Table.Tr);
+
+const ViewIcon = (props) => (
+  <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+       strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const METRIC_COLUMNS = [
+  { key: 'am', label: 'Total AM Shift' },
+  { key: 'pm', label: 'Total PM Shift' },
+  { key: 'night', label: 'Total Night Shift' },
+  { key: 'present', label: 'Phy. Pres' },
+  { key: 'phyOff', label: 'Phy. OFF' },
+  { key: 'incentive', label: 'Incen.' },
+  { key: 'unpaid', label: 'Unpaid Leave' },
+  { key: 'onCall', label: 'On Call Duty' },
+  { key: 'workDays', label: 'Total Working Days' },
+];
+
+/**
+ * Landing page for Shift Management > Schedule: pick a year/month from the side panel, see
+ * which schedules already have shifts assigned that month, and jump into one's table
+ * (`/schedule/table?schedule=<id>`) or create a new one via a dialog.
+ *
+ * A department/period can have more than one schedule at once (e.g. Nursing's 1–15 period could
+ * have both a "Day Crew" and a "Night Crew", each with its own roster) — every schedule gets its
+ * own row here and its own id, rather than departments being the unit shown. A schedule gets a
+ * row as soon as it's created, even before any shifts are assigned (its totals are derived live
+ * from `shifts`, the same flat map the table itself edits). Each row summarizes that schedule the
+ * same way its own table's footer does.
+ *
+ * Creating a schedule here (see createSchedule below) is one API call (POST /schedules): it records
+ * the department, year, month, period, name and exactly who's in it, the server assigns its id,
+ * and clears out whatever shift data already existed for every candidate the dialog considered,
+ * so a newly "created" schedule genuinely starts blank. It then opens that schedule's
+ * (still-empty) table.
+ *
+ * Each row's view button opens the same table a row click does — it's just an explicit,
+ * always-visible way to get there.
+ *
+ * Everything shown comes from the data layer (src/hooks/):
+ *   <ScheduleBrowser />
+ */
+export default function ScheduleBrowser() {
+  const departments = useDepartments();
+  const employees = useEmployeeDirectory();
+  const positions = usePositions();
+  const statuses = useStatuses();
+  const shiftCodes = useShiftCodes();
+  const shifts = useShifts();
+  const schedules = useSchedules();
+  const presets = usePresets();
+
+  return (
+    <DataState
+      state={combineResources(departments, employees, positions, statuses, shiftCodes, shifts, schedules, presets)}
+      loadingLabel="Loading schedules…"
+      errorTitle="Unable to load schedules."
+      card
+    >
+      {() => (
+        <ScheduleBrowserView
+          departments={departments.data}
+          employees={employees.data}
+          positions={positions.data}
+          statuses={statuses.data}
+          shiftCodes={shiftCodes.data}
+          shifts={shifts.data}
+          schedules={schedules.data}
+          presets={presets.data}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function ScheduleBrowserView({ departments, employees, positions, statuses, shiftCodes, shifts, schedules, presets }) {
+  const navigate = useNavigate();
+  // Schedule privileges (Users > Access matrix): Create Schedule needs Add, managing Presets needs Edit.
+  const can = usePermissions('schedule');
+  // A user limited to certain departments (Users page) only sees those departments' schedules and
+  // presets, and can only create new ones for them. Exclusivity checks (who's already in another
+  // schedule) still look at every schedule, so Create Schedule gets the full list.
+  const scope = useDepartmentScope();
+  const scopedDepartments = useMemo(() => visibleDepartments(departments, scope.ids), [departments, scope.ids]);
+  const inScope = (record) => scope.allows(record.departmentId);
+  const scopedSchedules = useMemo(
+    () => (scope.limited ? Object.fromEntries(Object.entries(schedules).filter(([, s]) => scope.allows(s.departmentId))) : schedules),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [schedules, scope.ids]
+  );
+  const scopedPresets = useMemo(
+    () => (scope.limited ? Object.fromEntries(Object.entries(presets).filter(([, p]) => inScope(p))) : presets),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [presets, scope.ids]
+  );
+  const browser = useScheduleBrowser({ departments, employees, shifts, shiftCodes, schedules: scopedSchedules });
+  const [creating, setCreating] = useState(false);
+  const [managingPresets, setManagingPresets] = useState(false);
+  // The dialog only needs to be wide once it actually has a second column (the employee picker)
+  // to show — staying at its normal size for the handful of fields shown before a department is
+  // chosen keeps it from looming over the page for no reason.
+  const [showingEmployees, setShowingEmployees] = useState(false);
+  const openCreate = () => {
+    setShowingEmployees(false);
+    setCreating(true);
+  };
+
+  // A schedule filed under a sub-department (e.g. ICU) is shown under its main department
+  // (Nursing) here — the list is grouped by the main departments people think in.
+  const mainDepartmentName = (department) =>
+    (department?.parentId ? departments.find((d) => d.id === department.parentId) : department)?.name;
+
+  const goToTable = (scheduleId) => navigate(`/schedule/table?schedule=${scheduleId}`);
+
+  // What Create Schedule actually persists (see CreateScheduleForm): a new schedule record — plus
+  // clearing any pre-existing shift data for every candidate the dialog considered
+  // (`resetShiftsFor`), so this schedule genuinely starts fresh rather than reusing whatever was
+  // there before. The form already excludes anyone in another schedule for this period, and the
+  // API rejects a double-booking anyway. Rejections propagate to the form, which shows them.
+  const handleCreateSchedule = async ({ candidateIds, ...schedule }) => {
+    const department = departments.find((d) => d.id === schedule.departmentId);
+    const created = await createSchedule({
+      ...schedule,
+      name: schedule.name || department?.name || 'Schedule',
+      resetShiftsFor: candidateIds,
+    });
+    setCreating(false);
+    goToTable(created.id);
+  };
+
+  return (
+    <div className={classes.layout}>
+      <ScheduleBrowserNav
+        year={browser.year}
+        month={browser.month}
+        yearOptions={browser.yearOptions}
+        onYearChange={browser.setYear}
+        onMonthChange={browser.setMonth}
+      />
+
+      <div className={classes.content}>
+        <div className={classes.pageHeader}>
+          <Title order={2} className={classes.title}>
+            {browser.monthLabel}
+          </Title>
+          <Group gap="sm">
+            {can.edit && (
+              <Button variant="default" onClick={() => setManagingPresets(true)}>
+                Preset
+              </Button>
+            )}
+            {can.add && <Button onClick={openCreate}>+ Create Schedule</Button>}
+          </Group>
+        </div>
+
+        {browser.periods.map(({ period, label, rows }) => (
+          <div key={period} className={classes.periodSection}>
+            <Text fw={600} size="sm" className={classes.periodTitle}>
+              Period {period} · Days {label}
+            </Text>
+
+            {rows.length === 0 ? (
+              <Text size="sm" c="dimmed" className={classes.periodEmpty}>
+                No schedules yet for this period.
+              </Text>
+            ) : (
+              <div className={classes.tableScroll}>
+                <Table className={classes.table} withRowBorders={false}>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Schedule</Table.Th>
+                      {METRIC_COLUMNS.map((col) => (
+                        <Table.Th key={col.key}>{col.label}</Table.Th>
+                      ))}
+                      <Table.Th />
+                    </Table.Tr>
+                  </Table.Thead>
+                  <MotionTbody variants={listContainerVariants} initial="hidden" animate="visible">
+                    {rows.map((row) => (
+                      <MotionTr
+                        key={row.schedule.id}
+                        variants={listItemVariants}
+                        className={classes.row}
+                        onClick={() => goToTable(row.schedule.id)}
+                      >
+                        <Table.Td className={classes.deptCell}>
+                          {row.schedule.name}{' '}
+                          <Text span c="dimmed" size="sm">
+                            ({mainDepartmentName(row.department)} · {row.employeeCount})
+                          </Text>
+                        </Table.Td>
+                        {METRIC_COLUMNS.map((col) => (
+                          <Table.Td key={col.key}>{row[col.key]}</Table.Td>
+                        ))}
+                        <Table.Td>
+                          <Tooltip label="View schedule" position="left" withArrow openDelay={300}>
+                            <ActionIcon
+                              variant="subtle"
+                              color="gray"
+                              aria-label="View schedule"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                goToTable(row.schedule.id);
+                              }}
+                            >
+                              <ViewIcon />
+                            </ActionIcon>
+                          </Tooltip>
+                        </Table.Td>
+                      </MotionTr>
+                    ))}
+                  </MotionTbody>
+                </Table>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <Modal
+        opened={creating}
+        onClose={() => setCreating(false)}
+        title={
+          <Text component="span" fw={600} size="lg">
+            Create schedule
+          </Text>
+        }
+        size={showingEmployees ? '95vw' : 'lg'}
+        classNames={showingEmployees ? { content: classes.tallContent, body: classes.tallBody } : undefined}
+        radius="lg"
+        padding="xl"
+        centered
+        overlayProps={{ backgroundOpacity: 0.35, blur: 3 }}
+      >
+        {creating && (
+          <CreateScheduleForm
+            departments={scopedDepartments}
+            selectableIds={scope.ids}
+            employees={employees}
+            positions={positions}
+            statuses={statuses}
+            schedules={schedules}
+            presets={scopedPresets}
+            initialYear={browser.year}
+            initialMonth={browser.month}
+            onSave={handleCreateSchedule}
+            onCancel={() => setCreating(false)}
+            onShowEmployeesChange={setShowingEmployees}
+          />
+        )}
+      </Modal>
+
+      <PresetsDialog
+        opened={managingPresets}
+        onClose={() => setManagingPresets(false)}
+        departments={scopedDepartments}
+        selectableIds={scope.ids}
+        employees={employees}
+        positions={positions}
+        statuses={statuses}
+        presets={presets}
+        onSavePreset={savePreset}
+        onDeletePreset={deletePreset}
+      />
+    </div>
+  );
+}

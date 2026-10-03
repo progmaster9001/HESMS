@@ -1,0 +1,206 @@
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ActionIcon, Alert, Avatar, Badge, Button, Group, Paper, Text, Title } from '@mantine/core';
+import { useState } from 'react';
+import DataState from '../components/DataState';
+import { combineResources } from '../hooks/resourceStore';
+import { useDepartments } from '../hooks/useDepartments';
+import { deleteEmployee, updateEmployee, useEmployee, useEmployeeDirectory } from '../hooks/useEmployees';
+import { usePositions } from '../hooks/usePositions';
+import { useSalaryClassifications } from '../hooks/useSalaryClassifications';
+import { useShifts } from '../hooks/useSchedules';
+import { usePolicySettings } from '../hooks/useSettings';
+import { useShiftCodes } from '../hooks/useShiftCodes';
+import { useStatuses } from '../hooks/useStatuses';
+import useAsyncAction from '../hooks/useAsyncAction';
+import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
+import { avatarColor, getInitials } from '../ScheduleTable/scheduleUtils';
+import { getErrorMessage } from '../utils/apiErrors';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
+import EmployeeForm from './EmployeeForm';
+import classes from './EmployeeDetail.module.css';
+
+const ArrowLeftIcon = (props) => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+       strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
+    <path d="M19 12H5M12 19l-7-7 7-7" />
+  </svg>
+);
+
+/**
+ * One employee, at /employees/:employeeId — editing and deleting both happen here. The Employees
+ * list (EmployeeList) only adds new employees and links rows to this page.
+ *
+ * The employee is fetched by id (GET /employees/:id); the form also needs the lists it picks from,
+ * the leave policy, the shifts behind its schedule summary / leave-credit history, and the roster
+ * for its duplicate-ID check. Everything loads through the data layer, then:
+ *
+ *   <Route path="/employees/:employeeId" element={<EmployeeDetail />} />
+ */
+export default function EmployeeDetail() {
+  const { employeeId } = useParams();
+  const employee = useEmployee(employeeId);
+  const departments = useDepartments();
+  const positions = usePositions();
+  const salaryClassifications = useSalaryClassifications();
+  const statuses = useStatuses();
+  const policy = usePolicySettings();
+  const shifts = useShifts();
+  const shiftCodes = useShiftCodes();
+  const directory = useEmployeeDirectory();
+
+  return (
+    <DataState
+      state={combineResources(employee, departments, positions, salaryClassifications, statuses, policy, shifts, shiftCodes, directory)}
+      loadingLabel="Loading employee…"
+      errorTitle="Unable to load this employee."
+      card
+    >
+      {() => (
+        <EmployeeDetailView
+          employee={employee.data}
+          departments={departments.data}
+          positions={positions.data}
+          salaryClassifications={salaryClassifications.data}
+          statuses={statuses.data}
+          policy={policy.data}
+          shifts={shifts.data}
+          shiftCodes={shiftCodes.data}
+          employees={directory.data}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function EmployeeDetailView({ employee, departments, positions, salaryClassifications, statuses, policy, shifts, shiftCodes, employees }) {
+  const navigate = useNavigate();
+  // Employees privileges (Users > Access matrix): without Edit the form is read-only, without
+  // Delete there's no Delete button.
+  const can = usePermissions('employees');
+  const scope = useDepartmentScope();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const remove = useAsyncAction();
+
+  // A user limited to certain departments (Users page) can only open employees inside them — even
+  // by typing the URL. They're also only offered those departments on the form (no transferring
+  // someone out of reach).
+  if (employee && !scope.allows(employee.departmentId)) {
+    return (
+      <Paper withBorder radius="lg" shadow="xs" p="xl" className={classes.notFound}>
+        <Text fw={600}>You don&apos;t have access to this employee</Text>
+        <Text size="sm" c="dimmed" mb="md">
+          They belong to a department you&apos;re not set up to work with.
+        </Text>
+        <Button component={Link} to="/employees" variant="light">
+          Back to employees
+        </Button>
+      </Paper>
+    );
+  }
+
+  if (!employee) {
+    return (
+      <Paper withBorder radius="lg" shadow="xs" p="xl" className={classes.notFound}>
+        <Text fw={600}>Employee not found</Text>
+        <Text size="sm" c="dimmed" mb="md">
+          It may have already been deleted.
+        </Text>
+        <Button component={Link} to="/employees" variant="light">
+          Back to employees
+        </Button>
+      </Paper>
+    );
+  }
+
+  // Rejections propagate to EmployeeForm, which shows them on the form.
+  const handleSave = async (updated) => {
+    await updateEmployee(employee.id, updated);
+    navigate('/employees');
+  };
+
+  const handleDelete = async () => {
+    setConfirmingDelete(false);
+    const failure = await remove.run(() => deleteEmployee(employee.id));
+    if (!failure) navigate('/employees');
+  };
+
+  return (
+    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
+      <div className={classes.toolbar}>
+        <Group gap="sm" wrap="nowrap" className={classes.identity}>
+          <ActionIcon
+            component={Link}
+            to="/employees"
+            variant="subtle"
+            color="gray"
+            aria-label="Back to employees"
+          >
+            <ArrowLeftIcon />
+          </ActionIcon>
+          <Avatar size={40} radius="xl" variant="light" color={avatarColor(employee.name)} className={classes.avatar}>
+            {getInitials(employee.name)}
+          </Avatar>
+          <div className={classes.nameBlock}>
+            <Title order={2} className={classes.title}>
+              {employee.name || 'Untitled'}
+            </Title>
+            <Group gap={6}>
+              <Text size="sm" c="dimmed">
+                {employee.position || 'No position'} · {employee.idNo}
+              </Text>
+              {employee.status && (
+                <Badge variant="light" size="sm" radius="sm" tt="none">
+                  {employee.status}
+                </Badge>
+              )}
+            </Group>
+          </div>
+        </Group>
+
+        {can.delete && (
+          <Button
+            variant="light"
+            color="red"
+            className={classes.deleteButton}
+            loading={remove.pending}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            Delete employee
+          </Button>
+        )}
+      </div>
+
+      {remove.error && (
+        <Alert color="red" variant="light" radius={0} withCloseButton onClose={remove.reset} role="alert">
+          Unable to delete: {getErrorMessage(remove.error)}
+        </Alert>
+      )}
+
+      <ConfirmDeleteModal
+        opened={confirmingDelete}
+        title={`Delete ${employee.name || 'this employee'}?`}
+        description="This can't be undone, and removes them from the schedule too."
+        onCancel={() => setConfirmingDelete(false)}
+        onConfirm={handleDelete}
+      />
+
+      <div className={classes.body}>
+        <EmployeeForm
+          employee={employee}
+          departments={scope.limited ? departments.filter((d) => scope.allows(d.id)) : departments}
+          positions={positions}
+          salaryClassifications={salaryClassifications}
+          statuses={statuses}
+          baseLeaveCredits={policy.baseLeaveCredits}
+          shifts={shifts}
+          shiftCodes={shiftCodes}
+          workingDayThresholdPerPeriod={policy.workingDayThresholdPerPeriod}
+          existingEmployees={employees}
+          readOnly={!can.edit}
+          onSave={handleSave}
+          onCancel={() => navigate('/employees')}
+        />
+      </div>
+    </Paper>
+  );
+}

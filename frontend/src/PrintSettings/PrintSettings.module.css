@@ -1,0 +1,123 @@
+.card {
+  background-color: var(--mantine-color-body);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-toolbar-gap);
+  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-page-padding-bottom);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--mantine-color-body);
+  border-top-left-radius: var(--mantine-radius-lg);
+  border-top-right-radius: var(--mantine-radius-lg);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* Pinned to the toolbar's right edge — even once .toolbar wraps it onto a line of its
+   own (a narrow container, or mobile), an auto margin still pushes it flush right instead
+   of leaving it at the start of that line, which is where a lone flex-wrap item would
+   otherwise fall back to. */
+.toolbarAction {
+  margin-left: auto;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 28px;
+  padding: var(--app-content-padding-top) var(--app-page-padding-x) var(--app-content-padding-bottom);
+}
+
+@media (max-width: 62em) {
+  .body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form {
+  min-width: 0;
+}
+
+.sectionBody {
+  margin-top: 10px;
+}
+
+
+/* ---------- preview: a scaled-down mock of the real page ---------- */
+.previewPane {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px;
+  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 12%, var(--mantine-color-body));
+  border-radius: var(--mantine-radius-md);
+}
+
+.previewScale {
+  width: 100%;
+  max-width: 820px;
+  /* lets .previewPage compute --mm from the REAL rendered width below,
+     via cqw, instead of a fixed px-per-mm constant */
+  container-type: inline-size;
+}
+
+.previewPage {
+  /* 100cqw = the full width of .previewScale; dividing by the paper's
+     width in mm gives "how many px is 1mm", scaling with the container
+     instead of staying fixed. --paper-w is set inline per paper size. */
+  --mm: calc(100cqw / var(--paper-w, 297));
+
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(10 * var(--mm));
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  color: #000;
+  background-color: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
+}
+
+.previewTitle {
+  margin-bottom: calc(3 * var(--mm));
+  text-align: center;
+}
+
+.previewTitleMain {
+  font-size: calc(4.6 * var(--mm));
+  font-weight: 700;
+}
+
+.previewTitleSub {
+  margin-top: calc(1 * var(--mm));
+  font-size: calc(3.2 * var(--mm));
+  color: #333;
+}
+
+.previewTable {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(60 * var(--mm));
+  font-size: calc(3.4 * var(--mm));
+  color: #9a9a9a;
+  background-color: #f4f4f4;
+  background-image: repeating-linear-gradient(
+    45deg,
+    #ececec,
+    #ececec 10px,
+    #f4f4f4 10px,
+    #f4f4f4 20px
+  );
+  border: 1px dashed #cfcfcf;
+}
+
+.previewSpacer {
+  height: calc(12 * var(--mm));
+}

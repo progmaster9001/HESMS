@@ -1,0 +1,73 @@
+/* Header image + signatories.
+   Fixed colors (no theme variables) so paper is always black on white.
+   Every length is a multiple of --mm (1mm on paper, scaled in the preview). */
+
+.header {
+  display: flex;
+  margin-bottom: calc(4 * var(--mm));
+}
+
+.headerImage {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.headerPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 60%;
+  font-size: calc(3.2 * var(--mm));
+  color: #9a9a9a;
+  border: 1px dashed #c4c4c4;
+}
+
+.signatories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--mm)) calc(14 * var(--mm));
+  align-items: flex-end;
+  justify-content: center;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.signatory {
+  width: calc(56 * var(--mm));
+  font-size: calc(3 * var(--mm));
+  line-height: 1.25;
+}
+
+.label {
+  color: #222;
+  text-align: left;
+}
+
+/* The full name sits on the underline, in the room left for the handwritten signature. */
+.name {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(15 * var(--mm));
+  padding-bottom: calc(0.5 * var(--mm));
+  font-weight: 700;
+  text-align: center;
+  border-bottom: max(1px, calc(0.3 * var(--mm))) solid #000;
+}
+
+/* The position goes under the underline. */
+.title {
+  padding-top: calc(1 * var(--mm));
+  min-height: calc(3.5 * var(--mm));
+  text-align: center;
+  font-size: calc(2.65 * var(--mm));
+  color: #333;
+}
+
+.hint {
+  font-weight: 400;
+  color: #b3b3b3;
+}

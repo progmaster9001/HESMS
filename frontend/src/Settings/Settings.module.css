@@ -1,0 +1,69 @@
+.card {
+  background-color: var(--mantine-color-body);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-toolbar-gap);
+  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-page-padding-bottom);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--mantine-color-body);
+  border-top-left-radius: var(--mantine-radius-lg);
+  border-top-right-radius: var(--mantine-radius-lg);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.title {
+  letter-spacing: -0.01em;
+}
+
+.body {
+  max-width: 640px;
+  padding: var(--app-form-content-padding-top) var(--app-form-content-padding-x) var(--app-form-content-padding-bottom);
+}
+
+/* A fixed square, bigger than the sidebar's own 44px logo box so there's room to actually judge
+   an upload before it's shrunk down — but still constrained the same way (object-fit: contain
+   in .logoPreviewImage), so what's previewed here is proportioned the same as what shows up
+   there, just easier to see. */
+.logoPreview {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.logoPreview[data-empty] {
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
+
+.logoPreviewImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* On a phone this page is the page itself, not an inset card: no border, rounded corners or shadow
+   (the gutter around it is removed in AppLayout). */
+@media (max-width: 48em) {
+  .card.card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .toolbar {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}

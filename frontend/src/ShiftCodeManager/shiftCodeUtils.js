@@ -1,0 +1,118 @@
+/* ---------- defaults & color swatches (taken from the sheet) ---------- */
+
+export const DEFAULT_BACKGROUND = '#ffffff';
+export const DEFAULT_FONT_COLOR = '#000000';
+
+export const BACKGROUND_SWATCHES = [
+  '#c6e0b4', '#bdd7ee', '#ffe699', '#f4b183', '#d9a0dc', '#bfbfbf', '#ff0000',
+  '#99ffcc', '#00b0f0', '#ffff00', '#92d050', '#00b050', '#ffffff', '#000000',
+];
+
+export const FONT_SWATCHES = [
+  '#000000', '#ffffff', '#ff0000', '#c55a11', '#0070c0', '#00b050', '#7030a0', '#1f3864',
+];
+
+/* ---------- ids & blank objects ---------- */
+
+export const cx = (...names) => names.filter(Boolean).join(' ');
+
+let counter = 0;
+export const createId = () => `id-${Date.now().toString(36)}-${counter++}`;
+
+/** A time range row. Times are 'HH:mm' strings (what <input type="time"> uses). */
+export const makeRange = (start = '', end = '') => ({ id: createId(), start, end });
+
+export const DEFAULT_SHIFT_VALUE = 1;
+
+export const newShiftDraft = () => ({
+  id: createId(),
+  name: '',
+  code: '',
+  background: DEFAULT_BACKGROUND,
+  color: DEFAULT_FONT_COLOR,
+  group: '', // which schedule Total column this code counts toward ('' = not counted)
+  period: '', // time of day this shift represents: 'am' | 'day' | 'pm' | 'night' | '' (none)
+  isHoliday: false, // whether this code represents a holiday (duty on one, or the holiday off)
+  consumesLeaveCredit: false, // whether being assigned this code deducts one of the employee's leave credits
+  value: DEFAULT_SHIFT_VALUE, // workload weight: 0.5, 1, 1.5, 2, ...
+  ranges: [],
+  departments: [],
+});
+
+/* ---------- time formatting ---------- */
+
+/** '06:00' -> '6AM', '17:30' -> '5:30PM' (same style as the sheet). */
+export function formatTime(value) {
+  if (!value) return '';
+  const [h, m] = value.split(':').map(Number);
+  const hour = h % 12 || 12;
+  const minutes = m ? `:${String(m).padStart(2, '0')}` : '';
+  return `${hour}${minutes}${h >= 12 ? 'PM' : 'AM'}`;
+}
+
+export const formatRange = (range) => `${formatTime(range.start)}–${formatTime(range.end)}`;
+
+const toMinutes = (time) => {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+};
+
+/** Length of a range in hours. Overnight ranges (10PM–6AM) wrap past midnight. */
+export function rangeDuration(range) {
+  let diff = toMinutes(range.end) - toMinutes(range.start);
+  if (diff <= 0) diff += 24 * 60;
+  return diff / 60;
+}
+
+export const formatDuration = (hours) => `${Number.isInteger(hours) ? hours : hours.toFixed(1)}h`;
+
+/* ---------- validation ---------- */
+
+/** Returns { name?, code?, ranges: { [rangeId]: message } }. Fully empty range rows are ignored. */
+export function validateShift(draft, existingShifts) {
+  const errors = { ranges: {} };
+  const code = draft.code.trim();
+
+  if (!draft.name.trim()) errors.name = 'Enter a shift name';
+
+  if (!code) errors.code = 'Enter a code';
+  else if (/\s/.test(code)) errors.code = 'No spaces allowed';
+  else if (existingShifts.some((s) => s.id !== draft.id && s.code.toLowerCase() === code.toLowerCase())) {
+    errors.code = 'Code already in use';
+  }
+
+  for (const range of draft.ranges) {
+    if (!range.start && !range.end) continue;
+    if (!range.start || !range.end) errors.ranges[range.id] = 'Set both a start and an end time';
+    else if (range.start === range.end) errors.ranges[range.id] = "Start and end can't be the same";
+  }
+
+  return errors;
+}
+
+export const hasErrors = (errors) =>
+  Boolean(errors.name || errors.code || Object.keys(errors.ranges).length);
+
+export const cleanRanges = (ranges) => ranges.filter((r) => r.start || r.end);
+
+/* ---------- integration helper ---------- */
+
+/**
+ * The shifts assigned to one department, e.g. to feed a schedule's code picker. Shifts are only
+ * ever assigned to a main department, so a sub-department (has a `parentId`) rolls up to its
+ * parent's shifts automatically.
+ */
+export function getDepartmentShifts(shifts, department) {
+  const effectiveId = department?.parentId || department?.id;
+  return shifts
+    .filter((s) => s.departments.includes(effectiveId))
+    .map(({ code, name, background, color, group, value, ranges }) => ({
+      code,
+      label: name,
+      background,
+      color,
+      group,
+      value,
+      ranges,
+    }));
+}

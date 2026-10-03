@@ -1,0 +1,111 @@
+.shell {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--app-shell-bg);
+}
+
+/*
+ * The sidebar is position:fixed (see Sidebar.module.css), so it's taken out
+ * of flow — .content needs a matching left margin or the page would sit
+ * underneath it. It grows from the rail's width to the sidebar's full width
+ * when the sidebar expands on hover, so the page reflows in step with it
+ * instead of the sidebar overlaying it. data-offset is only set on desktop
+ * (on mobile the sidebar lives in a Drawer instead, so no offset is needed).
+ * The two widths below must be kept in sync with --sidebar-w / --rail-w in
+ * Sidebar.module.css.
+ */
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  transition: margin-left var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.content[data-offset='rail'] {
+  margin-left: 68px;
+}
+
+.content[data-offset='full'] {
+  margin-left: 250px;
+}
+
+.mobileBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 14px;
+  background-color: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.mobileTitle {
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* On desktop, the sidebar rail/width IS the page's left gutter, and every page's own card sits
+   flush against the rest of .main with no gutter of its own — its rounded corners read fine
+   against .shell's background either way. On mobile the sidebar's gone (a Drawer instead), so
+   .main runs edge to edge with the viewport — without a gutter here, a card's rounded corners
+   sit exactly on the screen edge and just disappear, and its sticky toolbar looks glued to the
+   status bar. A small padding here fixes both, for every page at once. */
+@media (max-width: 48em) {
+  .main {
+    padding: 10px;
+  }
+
+  /* Pages that run edge to edge on a phone (see AppLayout.jsx) get no gutter at all. */
+  .main[data-bleed] {
+    padding: 0;
+    background-color: var(--mantine-color-body); /* a short page doesn't end in a grey strip */
+  }
+}
+
+/* Desktop only: the page is centred at a readable width (its content never filled more than that
+   anyway) with extra space around it and inside it, on the plain page background rather than as a
+   bordered card. The inner spacing is the shared page tokens, bumped for this subtree. The page's
+   container is the animated wrapper's only child. */
+@media (min-width: 48.0625em) {
+  .main[data-centered] {
+    --app-page-padding-x: 32px;
+    --app-page-padding-top: 28px;
+    --app-page-padding-bottom: 22px;
+    --app-form-content-padding-x: 40px;
+    --app-form-content-padding-top: 26px;
+    --app-form-content-padding-bottom: 40px;
+
+    padding: 32px;
+    background-color: var(--mantine-color-body);
+  }
+
+  .main[data-centered] > div {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .main[data-centered] > div > * {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* Shown instead of the page when the current role has no viewable pages at all. */
+.noAccess {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+  padding: 32px 24px;
+}

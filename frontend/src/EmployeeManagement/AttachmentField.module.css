@@ -1,0 +1,34 @@
+.row {
+  padding: 4px 8px;
+  border-radius: var(--mantine-radius-sm);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.row.complete {
+  background-color: color-mix(in srgb, var(--mantine-color-green-6) 7%, transparent);
+}
+
+/* One line with an ellipsis on a narrow fixed-width row; on a phone the row is full width, so the
+   label may wrap instead of being cut. */
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 48em) {
+  .label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.checkIcon {
+  flex-shrink: 0;
+  color: var(--mantine-color-green-6);
+}
+
+.circleIcon {
+  flex-shrink: 0;
+  color: var(--mantine-color-gray-4);
+}

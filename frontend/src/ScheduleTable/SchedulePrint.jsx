@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { getSheetSize } from './printUtilsProperties';
+import PrintSheet from './PrintSheet';
+import { buildPrintCss } from './printUtils';
+import classes from './PrintSheet.module.css';
+
+/**
+ * Renders the schedule's print sheet into a portal and calls window.print()
+ * immediately — no dialog. Mount it once and call `requestPrint()` (e.g. from
+ * the toolbar's Print button); it disappears again as soon as printing ends.
+ *
+ * <SchedulePrint schedule={schedule} rangeLabel={rangeLabel} settings={print.settings} signatories={signatories}
+ *                requestId={requestId} />
+ * Bump `requestId` (e.g. a counter) each time you want it to print again.
+ */
+export default function SchedulePrint({ schedule, rangeLabel, settings, signatories, positions, requestId }) {
+  const [printing, setPrinting] = useState(false);
+
+  // a change in requestId means "print now"
+  useEffect(() => {
+    if (requestId) setPrinting(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestId]);
+
+  useEffect(() => {
+    if (!printing) return undefined;
+
+    let cancelled = false;
+    const finish = () => setPrinting(false);
+    window.addEventListener('afterprint', finish);
+
+    const run = async () => {
+      // make sure the header image is decoded before the browser takes its snapshot
+      const images = Array.from(document.querySelectorAll('[data-print-root] img'));
+      await Promise.all(images.map((img) => (img.decode ? img.decode().catch(() => undefined) : undefined)));
+      if (!cancelled) window.print();
+    };
+    const frame = requestAnimationFrame(run);
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('afterprint', finish);
+    };
+  }, [printing]);
+
+  if (!printing) return null;
+
+  const size = getSheetSize(settings.paper);
+
+  return createPortal(
+    <div data-print-root className={classes.printRoot} style={{ '--sheet-h': `${size.height}mm` }}>
+      <style>{buildPrintCss(settings.paper)}</style>
+      <PrintSheet schedule={schedule} rangeLabel={rangeLabel} settings={settings} signatories={signatories} positions={positions} />
+    </div>,
+    document.body
+  );
+}

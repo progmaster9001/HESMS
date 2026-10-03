@@ -1,0 +1,264 @@
+import { badRequest, validationError } from '../lib/httpErrors.js';
+import { Checker, isObjectId, isValidDate } from '../lib/validation.js';
+import { Department, Employee, Position, Preset, Schedule, Shift, ShiftCode, Status } from '../models/index.js';
+import { assertInScope, findByIdOr404, isTaken } from './common.js';
+
+/**
+ * Schedules (a department's roster for one half-month period) and the shifts assigned within
+ * them. Rules enforced here — the frontend checks most of them too, but only these are binding:
+ *   - a schedule name is unique within its period (other periods may reuse it)
+ *   - an employee is on at most one schedule per period
+ *   - a roster holds only the department's (or its sub-departments') schedulable employees
+ *   - up to two signatories, from the roster's department, in a position that can sign
+ *   - shifts stay inside the schedule's period and roster, use existing codes, and never push
+ *     anyone past their leave credits
+ */
+
+const pad = (n) => String(n).padStart(2, '0');
+const daysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
+
+/** First and last calendar date of a period: 1 = days 1–15, 2 = 16–end of month. */
+export function periodRange({ year, month, period }) {
+  const start = period === 2 ? 16 : 1;
+  const end = period === 2 ? daysInMonth(year, month) : 15;
+  return { from: `${year}-${pad(month + 1)}-${pad(start)}`, to: `${year}-${pad(month + 1)}-${pad(end)}` };
+}
+
+const periodKey = (s) => ({ year: s.year, month: s.month, period: s.period });
+
+/** Department ids a schedule/preset for `departmentId` covers: itself plus its sub-departments. */
+async function departmentFamily(departmentId) {
+  const subs = await Department.find({ parentId: departmentId }, { _id: 1 }).lean();
+  return [String(departmentId), ...subs.map((d) => String(d._id))];
+}
+
+/* ---------- shifts ---------- */
+
+/** GET /shifts — flat entries, optionally limited to a date range and/or one employee. */
+export async function listShifts(query) {
+  const fields = {};
+  const filter = {};
+  for (const key of ['from', 'to']) {
+    if (query[key] === undefined) continue;
+    if (!isValidDate(query[key])) fields[key] = 'Must be a date as YYYY-MM-DD.';
+    else filter.date = { ...filter.date, [key === 'from' ? '$gte' : '$lte']: query[key] };
+  }
+  if (query.employeeId !== undefined) {
+    if (!isObjectId(query.employeeId)) fields.employeeId = 'Must be an employee id.';
+    else filter.employeeId = query.employeeId;
+  }
+  if (Object.keys(fields).length > 0) throw badRequest('Invalid shift filters.', fields);
+
+  const shifts = await Shift.find(filter, { employeeId: 1, date: 1, code: 1 }).sort({ date: 1, employeeId: 1 }).lean();
+  return shifts.map((s) => ({ employeeId: String(s.employeeId), date: s.date, code: s.code }));
+}
+
+/* ---------- schedules ---------- */
+
+export async function listSchedules(query) {
+  const filter = {};
+  const fields = {};
+  for (const [key, min, max] of [['year', 2000, 2100], ['month', 0, 11], ['period', 1, 2]]) {
+    if (query[key] === undefined) continue;
+    const n = /^\d+$/.test(String(query[key])) ? Number(query[key]) : NaN;
+    if (!(n >= min && n <= max)) fields[key] = `Must be a whole number from ${min} to ${max}.`;
+    else filter[key] = n;
+  }
+  if (query.departmentId !== undefined) {
+    if (!isObjectId(query.departmentId)) fields.departmentId = 'Must be a department id.';
+    else filter.departmentId = query.departmentId;
+  }
+  if (Object.keys(fields).length > 0) throw badRequest('Invalid schedule filters.', fields);
+  return Schedule.find(filter).sort({ createdAt: 1, _id: 1 });
+}
+
+export const getSchedule = (id) => findByIdOr404(Schedule, id, 'Schedule');
+
+/** Members of the department family who may be scheduled (their status allows it). */
+async function schedulableMembers(departmentId) {
+  const family = await departmentFamily(departmentId);
+  const excludedStatuses = (await Status.find({ includedInScheduling: false }, { name: 1 }).lean()).map((s) => s.name);
+  const members = await Employee.find(
+    { departmentId: { $in: family }, status: { $nin: excludedStatuses } },
+    { _id: 1, name: 1, position: 1 }
+  ).lean();
+  return new Map(members.map((e) => [String(e._id), e]));
+}
+
+/** Signatories: at most two roster-department members whose position can sign. */
+async function checkSignatories(check, signatoryIds, members) {
+  if (signatoryIds.length > 2) return check.error('signatoryIds', 'Choose at most two signatories.');
+  const signing = new Set((await Position.find({ canSign: true }, { name: 1 }).lean()).map((p) => p.name));
+  for (const id of signatoryIds) {
+    const member = members.get(id);
+    if (!member || !signing.has(member.position)) {
+      return check.error('signatoryIds', 'Signatories must be from this department and in a position that can sign.');
+    }
+  }
+}
+
+export async function createSchedule(body, scope) {
+  const check = new Checker();
+  const departmentId = check.id(body.departmentId, 'departmentId', { required: true, requiredMessage: 'Choose a department' });
+  const year = check.number(body.year, 'year', { required: true, integer: true, min: 2000, max: 2100 });
+  const month = check.number(body.month, 'month', { required: true, integer: true, min: 0, max: 11 });
+  const period = check.oneOf(body.period, 'period', [1, 2], { fallback: 1, message: 'Choose period 1 or 2.' });
+  let name = check.string(body.name, 'name', { max: 120 });
+  const employeeIds = check.ids(body.employeeIds, 'employeeIds');
+  const signatoryIds = check.ids(body.signatoryIds, 'signatoryIds');
+  const resetShiftsFor = check.ids(body.resetShiftsFor, 'resetShiftsFor');
+  check.done('Unable to create schedule.');
+
+  const department = await Department.findById(departmentId).lean();
+  if (!department) throw validationError({ departmentId: 'Choose a department' }, 'Unable to create schedule.');
+  assertInScope(scope, departmentId, 'You can only create schedules for your assigned departments.');
+  name ||= department.name;
+
+  const members = await schedulableMembers(departmentId);
+  const othersThisPeriod = await Schedule.find({ year, month, period }, { employeeIds: 1 }).lean();
+  const takenElsewhere = new Set(othersThisPeriod.flatMap((s) => s.employeeIds.map(String)));
+
+  if (await isTaken(Schedule, 'name', name, { extra: { year, month, period } })) {
+    check.error('name', `A schedule named "${name}" already exists in this period — enter a different name.`);
+  }
+  if (employeeIds.length === 0) check.error('employeeIds', 'Choose at least one employee.');
+  else if (employeeIds.some((id) => !members.has(id))) check.error('employeeIds', "Only this department's schedulable employees can be on its schedule.");
+  else if (employeeIds.some((id) => takenElsewhere.has(id))) check.error('employeeIds', 'Some of these employees are already in another schedule for this period.');
+  await checkSignatories(check, signatoryIds, members);
+  check.done('Unable to create schedule.');
+
+  const schedule = await Schedule.create({ departmentId, year, month, period, name, employeeIds, signatoryIds });
+
+  // A new schedule starts blank: clear the period's leftover shifts for every candidate the
+  // dialog considered — but only this department's members who aren't on another schedule
+  // this period (never someone else's roster).
+  const resettable = resetShiftsFor.filter((id) => members.has(id) && !takenElsewhere.has(id));
+  if (resettable.length > 0) {
+    const { from, to } = periodRange({ year, month, period });
+    await Shift.deleteMany({ employeeId: { $in: resettable }, date: { $gte: from, $lte: to } });
+  }
+  return schedule;
+}
+
+/** Names of roster employees whose leave-consuming shifts would exceed their credits. */
+async function leaveCreditOverages(roster, entries, range) {
+  const consuming = (await ShiftCode.find({ consumesLeaveCredit: true }, { code: 1 }).lean()).map((s) => s.code);
+  if (consuming.length === 0) return [];
+  const consumingSet = new Set(consuming);
+
+  const used = new Map();
+  const outside = await Shift.aggregate([
+    { $match: { employeeId: { $in: roster }, code: { $in: consuming }, $or: [{ date: { $lt: range.from } }, { date: { $gt: range.to } }] } },
+    { $group: { _id: '$employeeId', count: { $sum: 1 } } },
+  ]);
+  outside.forEach(({ _id, count }) => used.set(String(_id), count));
+  entries.forEach((e) => consumingSet.has(e.code) && used.set(e.employeeId, (used.get(e.employeeId) ?? 0) + 1));
+
+  const employees = await Employee.find({ _id: { $in: [...used.keys()] } }, { name: 1, leaveCredits: 1 }).lean();
+  return employees
+    .map((e) => ({ name: e.name, over: (used.get(String(e._id)) ?? 0) - (e.leaveCredits ?? 0) }))
+    .filter((e) => e.over > 0);
+}
+
+/** PUT /schedules/:id/shifts — replaces every shift of the roster within the schedule's period. */
+export async function saveScheduleShifts(id, body, scope) {
+  const schedule = await getSchedule(id);
+  assertInScope(scope, schedule.departmentId, 'This schedule belongs to a department you are not assigned to.');
+
+  const range = periodRange(periodKey(schedule));
+  const roster = new Set(schedule.employeeIds.map(String));
+  const knownCodes = new Set((await ShiftCode.find({}, { code: 1 }).lean()).map((s) => s.code));
+
+  const check = new Checker();
+  const seen = new Set();
+  const entries = check.array(body.shifts, 'shifts', { max: Math.max(roster.size, 1) * 16 }).map((raw, i) => {
+    const item = check.object(raw, `shifts.${i}`);
+    const entry = {
+      employeeId: check.id(item.employeeId, `shifts.${i}.employeeId`, { required: true }),
+      date: check.date(item.date, `shifts.${i}.date`, { required: true }),
+      code: check.string(item.code, `shifts.${i}.code`, { required: true, max: 12 }),
+    };
+    const key = `${entry.employeeId}|${entry.date}`;
+    if (entry.employeeId && !roster.has(entry.employeeId)) check.error('shifts', 'A shift is for someone who is not on this schedule.');
+    else if (entry.date && (entry.date < range.from || entry.date > range.to)) check.error('shifts', `Shifts must fall within ${range.from} – ${range.to}.`);
+    else if (entry.code && !knownCodes.has(entry.code)) check.error('shifts', `"${entry.code}" is not a shift code.`);
+    else if (seen.has(key)) check.error('shifts', 'Each employee can have only one shift per day.');
+    seen.add(key);
+    return entry;
+  });
+  check.done('Unable to save schedule.');
+
+  const overages = await leaveCreditOverages(schedule.employeeIds, entries, range);
+  if (overages.length > 0) {
+    const who = overages.map((e) => `${e.name} (${e.over} over)`).join(', ');
+    throw validationError({ shifts: `Not enough leave credits: ${who}.` }, `Leave credits exceeded: ${who}.`);
+  }
+
+  // Upsert the new set first, then remove whatever the roster had in the period that isn't in it,
+  // so a failure part-way never leaves the period emptier than either version.
+  if (entries.length > 0) {
+    await Shift.bulkWrite(
+      entries.map((e) => ({
+        updateOne: { filter: { employeeId: e.employeeId, date: e.date }, update: { $set: { code: e.code } }, upsert: true },
+      })),
+      { ordered: false }
+    );
+  }
+  const keep = entries.map((e) => ({ employeeId: e.employeeId, date: e.date }));
+  await Shift.deleteMany({
+    employeeId: { $in: schedule.employeeIds },
+    date: { $gte: range.from, $lte: range.to },
+    ...(keep.length > 0 && { $nor: keep }),
+  });
+  return entries;
+}
+
+/** Deletes the schedule and clears its roster's shifts within its period. */
+export async function deleteSchedule(id, scope) {
+  const schedule = await getSchedule(id);
+  assertInScope(scope, schedule.departmentId, 'This schedule belongs to a department you are not assigned to.');
+  const range = periodRange(periodKey(schedule));
+  await Shift.deleteMany({ employeeId: { $in: schedule.employeeIds }, date: { $gte: range.from, $lte: range.to } });
+  await schedule.deleteOne();
+}
+
+/* ---------- presets ---------- */
+
+export const listPresets = () => Preset.find().sort({ createdAt: 1, _id: 1 });
+
+async function validatePreset(body, scope) {
+  const check = new Checker();
+  const fields = {
+    name: check.string(body.name, 'name', { required: true, max: 120, requiredMessage: 'Enter a preset name.' }),
+    departmentId: check.id(body.departmentId, 'departmentId', { required: true, requiredMessage: 'Choose a department.' }),
+    employeeIds: check.ids(body.employeeIds, 'employeeIds'),
+    signatoryIds: check.ids(body.signatoryIds, 'signatoryIds'),
+  };
+  check.done('Unable to save preset.');
+  if (!(await Department.exists({ _id: fields.departmentId }))) throw validationError({ departmentId: 'Choose a department.' }, 'Unable to save preset.');
+  assertInScope(scope, fields.departmentId, 'You can only save presets for your assigned departments.');
+
+  const members = await schedulableMembers(fields.departmentId);
+  if (fields.employeeIds.length === 0) check.error('employeeIds', 'Choose at least one employee.');
+  else if (fields.employeeIds.some((id) => !members.has(id))) check.error('employeeIds', "Only this department's schedulable employees can be in its preset.");
+  await checkSignatories(check, fields.signatoryIds, members);
+  check.done('Unable to save preset.');
+  return fields;
+}
+
+export async function createPreset(body, scope) {
+  return Preset.create(await validatePreset(body, scope));
+}
+
+export async function updatePreset(id, body, scope) {
+  const preset = await findByIdOr404(Preset, id, 'Preset');
+  assertInScope(scope, preset.departmentId, 'This preset belongs to a department you are not assigned to.');
+  preset.set(await validatePreset(body, scope));
+  return preset.save();
+}
+
+export async function deletePreset(id, scope) {
+  const preset = await findByIdOr404(Preset, id, 'Preset');
+  assertInScope(scope, preset.departmentId, 'This preset belongs to a department you are not assigned to.');
+  await preset.deleteOne();
+}

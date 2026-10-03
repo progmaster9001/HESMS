@@ -1,0 +1,30 @@
+import mongoose from 'mongoose';
+import { CASE_INSENSITIVE, apiJson } from '../lib/serialize.js';
+
+const { Schema } = mongoose;
+
+/**
+ * A roster for one department and one half-month period: `month` is 0-based (0 = January),
+ * `period` is 1 (days 1–15) or 2 (16–end). Several schedules can share a department/period, but
+ * never an employee, and names are unique within a period (other periods may reuse a name).
+ * The shift codes themselves live in the `shifts` collection, one document per employee per day.
+ */
+const scheduleSchema = new Schema(
+  {
+    departmentId: { type: Schema.Types.ObjectId, ref: 'Department', required: true },
+    year: { type: Number, required: true, min: 2000, max: 2100 },
+    month: { type: Number, required: true, min: 0, max: 11 },
+    period: { type: Number, required: true, enum: [1, 2] },
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    employeeIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
+    signatoryIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
+  },
+  { timestamps: true }
+);
+
+scheduleSchema.index({ year: 1, month: 1, period: 1, name: 1 }, { unique: true, collation: CASE_INSENSITIVE });
+scheduleSchema.index({ departmentId: 1 });
+scheduleSchema.index({ employeeIds: 1 });
+scheduleSchema.plugin(apiJson, { blankRefs: ['departmentId'] });
+
+export const Schedule = mongoose.model('Schedule', scheduleSchema);

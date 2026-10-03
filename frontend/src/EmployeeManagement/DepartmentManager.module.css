@@ -1,0 +1,133 @@
+.wrap {
+  max-width: 640px;
+}
+
+/* Description on the left, "Add department" pinned to the right — even once they wrap onto
+   separate lines (a narrow container, or mobile), the button's auto margin keeps it flush
+   right instead of falling back to the start of its own line. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.headerText {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.headerAction {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* ==================================================================
+   One main department — a self-contained card so its rolled-up headcount,
+   status breakdown and sub-departments all read as one unit instead of a
+   bare row of text.
+=================================================================== */
+.deptCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.deptHead,
+.subHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deptActions {
+  flex-shrink: 0;
+}
+
+/* ==================================================================
+   Status breakdown: a proportion bar plus a count pill per status — same
+   visual language as the Workload card's AM/PM/Night split, so a headcount
+   reads as "who", not just "how many".
+=================================================================== */
+.statusBar {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.statusSegment {
+  height: 100%;
+}
+
+.statusLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.statusPill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--pill-color) 12%, var(--mantine-color-body));
+  border: 1px solid color-mix(in srgb, var(--pill-color) 30%, transparent);
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background-color: var(--pill-color);
+}
+
+/* ==================================================================
+   Sub-departments — nested under their main department's card, connected
+   by a rail so the "belongs to" relationship reads at a glance.
+=================================================================== */
+.subList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0 0 16px;
+  margin-top: 2px;
+  border-top: 1px dashed var(--mantine-color-default-border);
+}
+
+.subCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-left: 3px solid var(--mantine-color-gray-4);
+  border-radius: var(--mantine-radius-sm);
+  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 4%, var(--mantine-color-body));
+}
+
+/* The departments are plain sections of the page rather than bordered cards: each main department is
+   set apart by a divider, and its sub-departments keep just their left rail. */
+.deptCard {
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-radius: 0;
+}
+
+.subCard {
+  padding: 6px 0 6px 12px;
+  border: 0;
+  border-left: 3px solid var(--mantine-color-gray-4);
+  border-radius: 0;
+  background-color: transparent;
+}

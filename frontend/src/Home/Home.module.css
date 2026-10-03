@@ -1,0 +1,331 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-content-padding-bottom);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.greeting {
+  letter-spacing: -0.01em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Two balanced columns that sit snug against each other (see Home.jsx's balanceColumns): cards are
+   dealt into whichever column is currently shorter, so neither ends with a big empty patch under
+   it. Below ~990px the columns dissolve (display: contents) into one stack, with the cards in
+   their natural order (each slot's inline `order`). */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.slot {
+  min-width: 0;
+}
+
+@media (max-width: 62em) {
+  .grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch; /* every card full width — the two-column grid's \`start\` would shrink them */
+  }
+
+  .column {
+    display: contents;
+  }
+}
+
+@media (max-width: 48em) {
+  .page {
+    padding: 4px 2px 20px;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px 20px;
+  background-color: var(--mantine-color-body);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bigCount {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.bigNumber {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--mantine-primary-color-filled);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+
+.groupHead {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 2px;
+}
+
+.personText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.personName {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personSub {
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--mantine-color-dimmed);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.personLink:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  padding: 8px 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background-color: var(--mantine-color-default-hover);
+  border-radius: var(--mantine-radius-md);
+}
+
+.tileNumber {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.tileLabel {
+  font-size: 12px;
+  /* A touch stronger than "dimmed" in dark mode, where dimmed text on a tile fell just under 3:1. */
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+}
+
+.section + .section {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.compactList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.barRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.barLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* ---------- charts ---------- */
+
+/* Series colors for every chart on Home, as roles. Light and dark values are the same hues stepped for
+   each surface (the blue / orange / violet set was run through the palette validator in both modes). */
+.page {
+  --viz-teal: var(--mantine-primary-color-filled);
+  --viz-blue: #2a78d6;
+  --viz-aqua: #1baf7a;
+  --viz-orange: #eb6834;
+  --viz-violet: #4a3aa7;
+  --viz-muted: #b3b1a8;
+  /* Status colors — reserved for good / warning / critical, always shown with a text label. */
+  --viz-good: #0ca30c;
+  --viz-warning: #fab219;
+  --viz-critical: #d03b3b;
+}
+
+.chart {
+  min-width: 0;
+}
+
+.chartTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.donutRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.legendList {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 140px;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.legendDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legendLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legendValue {
+  font-weight: 600;
+}
+
+.chartKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-top: 8px;
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+
+.chartKeyItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The "View all on duty" dialog: everyone working today, scrolling inside the dialog. */
+.dialogList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+@media (max-width: 48em) {
+  .dialogList {
+    max-height: none;
+  }
+}
+
+.tabsScroll {
+  overflow-x: auto;
+}
+
+/* The same series colors stepped for the dark surface (validated in both modes). */
+:global(:root[data-mantine-color-scheme='dark']) .page {
+  --viz-blue: #3987e5;
+  --viz-aqua: #199e70;
+  --viz-orange: #d95926;
+  --viz-violet: #9085e9;
+  --viz-muted: #6a6963;
+}

@@ -1,0 +1,499 @@
+import { useState } from 'react';
+import {
+  ActionIcon,
+  Alert,
+  Badge,
+  Button,
+  Group,
+  Modal,
+  Paper,
+  PasswordInput,
+  SegmentedControl,
+  Select,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+  Title,
+  Tooltip,
+} from '@mantine/core';
+import DataState from '../components/DataState';
+import { combineResources } from '../hooks/resourceStore';
+import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
+import { PlusIcon } from '../ShiftCodeManager/Icons';
+import { usePermissions } from '../Layout/PermissionsContext';
+import { MIN_PASSWORD_LENGTH, USERNAME_PATTERN } from '../constants/auth';
+import { ADMIN_ROLE } from '../constants/roles';
+import {
+  createRole,
+  deleteRole,
+  renameRole,
+  updateAccessMatrix,
+  useAccessMatrix,
+  useRoles,
+} from '../hooks/useAccessControl';
+import { useDepartments } from '../hooks/useDepartments';
+import { createUser, deleteUser, updateUser, useUsers } from '../hooks/useUsers';
+import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
+import AccessMatrix from './AccessMatrix';
+import DepartmentChecklist from './DepartmentChecklist';
+import classes from './UserManagement.module.css';
+
+// Admin is always teal; every other role takes the next color in this list, by its place in the roles list.
+const ROLE_PALETTE = ['violet', 'blue', 'orange', 'grape', 'cyan', 'pink', 'lime', 'indigo'];
+
+/**
+ * Users — its own top-level page, not nested under Settings: app accounts that can sign in and
+ * use this app, distinct from Employees (Employee Management), who are the hospital staff being
+ * scheduled, not people who sign in here. Each user has a username and password for the login page
+ * (kept in memory as plain text — a demo-grade gate, not real security) plus a role. The "Users"
+ * tab is the roster; the "Access matrix" tab (see AccessMatrix.jsx) is where what each role may do
+ * is ticked. The email is optional. When editing a user, leaving the password blank keeps their current one.
+ *
+ * What the acting user can do here follows their own privileges for this page (Add user, the ✎
+ * and ✕ buttons, and ticking the matrix). The last Admin can't be deleted or demoted, since
+ * Admin is the one role that always has full access — without one, nobody could reach this page to
+ * fix the matrix. You also can't delete the account you're signed in with.
+ *
+ * A user can also be limited to specific departments ("Limit to specific departments" in the user
+ * form): they then only see — and can only view/add/edit/delete, per their role — the employees,
+ * departments and schedules inside the departments ticked for them. Admins are never limited. See
+ * permissions.js's allowedDepartmentIds.
+ *
+ * Users, roles, the access matrix and departments all come from the data layer (src/hooks/);
+ * every change is an API call — passwords are only ever sent, never read back.
+ *
+ *   <UserManagement currentUserId={id} />
+ */
+export default function UserManagement({ currentUserId }) {
+  const users = useUsers();
+  const roles = useRoles();
+  const accessMatrix = useAccessMatrix();
+  const departments = useDepartments();
+
+  return (
+    <DataState
+      state={combineResources(users, roles, accessMatrix, departments)}
+      loadingLabel="Loading users…"
+      errorTitle="Unable to load users."
+      card
+    >
+      {() => (
+        <UserManagementView
+          users={users.data}
+          currentUserId={currentUserId}
+          departments={departments.data}
+          roles={roles.data}
+          accessMatrix={accessMatrix.data}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function UserManagementView({ users, currentUserId, departments, roles, accessMatrix }) {
+  const can = usePermissions('users');
+  // New users start on the last role (the least privileged one is usually listed last); falls back
+  // to Admin only if it's the sole role left.
+  const defaultRole = roles[roles.length - 1] ?? ADMIN_ROLE;
+  const roleColor = (r) => (r === ADMIN_ROLE ? 'teal' : ROLE_PALETTE[Math.max(0, roles.indexOf(r)) % ROLE_PALETTE.length]);
+  const [tab, setTab] = useState('users');
+  // The Access matrix holds its ticks as a draft until saved; this knows when there are some, so
+  // leaving the tab can ask first instead of silently throwing them away.
+  const [matrixDirty, setMatrixDirty] = useState(false);
+  const [leavingMatrix, setLeavingMatrix] = useState(false);
+  const [editing, setEditing] = useState(null); // null | { id: null } (add) | { id } (edit)
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState(defaultRole);
+  // Department limit: off = sees everything; on = only the ticked departments (and their subs).
+  const [limited, setLimited] = useState(false);
+  const [departmentIds, setDepartmentIds] = useState([]);
+  // Per-field messages — { name, email, username, password, role }; only failing fields are set.
+  const [errors, setErrors] = useState({});
+  // A save failure that isn't about one field (network, server error), shown above the buttons.
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+
+  const clearError = (field) => {
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  // Role changes keep everything that refers to a role by name in step — renaming moves its users
+  // and its ticked privileges to the new name, deleting drops its privileges — all server-side
+  // (see hooks/useAccessControl.js). Each returns a promise AccessMatrix awaits for its errors.
+  const adminCount = users.filter((u) => u.role === ADMIN_ROLE).length;
+  const isLastAdmin = (user) => user.role === ADMIN_ROLE && adminCount <= 1;
+  const isSelf = (user) => user.id === currentUserId;
+
+  const isDuplicateEmail = (value, ignoreId) =>
+    users.some((u) => u.id !== ignoreId && u.email && u.email.toLowerCase() === value.toLowerCase());
+  const isDuplicateUsername = (value, ignoreId) =>
+    users.some((u) => u.id !== ignoreId && u.username?.toLowerCase() === value.toLowerCase());
+
+  const openAdd = () => {
+    setEditing({ id: null });
+    setName('');
+    setEmail('');
+    setUsername('');
+    setPassword('');
+    setRole(defaultRole);
+    setLimited(false);
+    setDepartmentIds([]);
+    setErrors({});
+    setFormError('');
+  };
+
+  const openEdit = (user) => {
+    setEditing({ id: user.id });
+    setName(user.name);
+    setEmail(user.email ?? '');
+    setUsername(user.username ?? '');
+    setPassword('');
+    setRole(user.role);
+    setLimited(Boolean(user.scope?.limited));
+    // Drop ids of departments that have since been deleted.
+    setDepartmentIds((user.scope?.departmentIds ?? []).filter((id) => departments.some((d) => d.id === id)));
+    setErrors({});
+    setFormError('');
+  };
+
+  const closeModal = () => setEditing(null);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedUsername = username.trim();
+    const existing = editing.id !== null ? users.find((u) => u.id === editing.id) : null;
+    // A new user needs a password; when editing, blank means "keep the current one".
+    const needsPassword = !existing || password !== '';
+
+    const next = {};
+    if (!trimmedName) next.name = 'Enter a name.';
+    // Email is optional — only checked for duplicates when one is given.
+    if (trimmedEmail && isDuplicateEmail(trimmedEmail, editing.id)) next.email = 'That email is already in use.';
+    if (!trimmedUsername) next.username = 'Enter a username.';
+    else if (!USERNAME_PATTERN.test(trimmedUsername)) next.username = 'Use letters, numbers, dots, dashes or underscores only.';
+    else if (isDuplicateUsername(trimmedUsername, editing.id)) next.username = 'That username is already taken.';
+    if (needsPassword && password.length < MIN_PASSWORD_LENGTH) {
+      next.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+    }
+    if (existing && isLastAdmin(existing) && role !== ADMIN_ROLE) {
+      next.role = 'This is the only Admin — make someone else an Admin before changing this role.';
+    }
+    const isLimited = limited && role !== ADMIN_ROLE; // Admins are never limited
+    if (isLimited && departmentIds.length === 0) next.departments = 'Choose at least one department.';
+    if (Object.keys(next).length > 0) {
+      setErrors(next);
+      return;
+    }
+
+    const fields = {
+      name: trimmedName,
+      email: trimmedEmail,
+      username: trimmedUsername,
+      role,
+      scope: { limited: isLimited, departmentIds: isLimited ? departmentIds : [] },
+    };
+    // The checks above are instant feedback; the API re-validates and may still reject (e.g. a
+    // username someone else took meanwhile) — its field messages land on the same inputs.
+    setSaving(true);
+    setFormError('');
+    try {
+      if (!existing) await createUser({ ...fields, password });
+      else await updateUser(editing.id, { ...fields, password }); // blank password = keep current
+      setEditing(null);
+    } catch (error) {
+      const serverFields = getFieldErrors(error);
+      setErrors(serverFields);
+      if (Object.keys(serverFields).length === 0) setFormError(getErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    const target = deleting;
+    setDeleting(null);
+    setDeleteError('');
+    try {
+      await deleteUser(target.id);
+    } catch (error) {
+      setDeleteError(`Unable to delete ${target.name}: ${getErrorMessage(error)}`);
+    }
+  };
+
+  const deleteTooltip = (user) => {
+    if (isSelf(user)) return "Can't delete the account you're signed in with";
+    if (isLastAdmin(user)) return "Can't delete the only Admin";
+    return `Delete ${user.name}`;
+  };
+
+  return (
+    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
+      <div className={classes.toolbar}>
+        <div>
+          <Title order={2} className={classes.title}>
+            Users
+          </Title>
+          <Text size="sm" c="dimmed" mt={2}>
+            {tab === 'users' ? 'Who can sign in and use this app.' : 'What each role is allowed to do, page by page.'}
+          </Text>
+        </div>
+        {tab === 'users' && can.add && (
+          <Button leftSection={<PlusIcon width={14} height={14} />} onClick={openAdd}>
+            Add user
+          </Button>
+        )}
+      </div>
+
+      <div className={classes.body}>
+        <SegmentedControl
+          mb="md"
+          data={[
+            { value: 'users', label: 'Users' },
+            { value: 'matrix', label: 'Access matrix' },
+          ]}
+          value={tab}
+          onChange={(value) => {
+            if (tab === 'matrix' && value !== 'matrix' && matrixDirty) setLeavingMatrix(true);
+            else setTab(value);
+          }}
+        />
+
+        {tab === 'matrix' ? (
+          <AccessMatrix
+            roles={roles}
+            matrix={accessMatrix}
+            onChange={updateAccessMatrix}
+            usageCount={(r) => users.filter((u) => u.role === r).length}
+            onAddRole={createRole}
+            onRenameRole={renameRole}
+            onDeleteRole={deleteRole}
+            onDirtyChange={setMatrixDirty}
+            canEdit={can.edit}
+            canAdd={can.add}
+            canDelete={can.delete}
+          />
+        ) : users.length === 0 ? (
+          <Text size="sm" c="dimmed">
+            Nothing here yet.
+          </Text>
+        ) : (
+          <Stack gap={6}>
+            {deleteError && (
+              <Alert color="red" variant="light" radius="md" withCloseButton onClose={() => setDeleteError('')} role="alert">
+                {deleteError}
+              </Alert>
+            )}
+            {users.map((user) => (
+              <div key={user.id} className={classes.row}>
+                <div className={classes.info}>
+                  <Text size="sm" fw={500} truncate>
+                    {user.name}
+                  </Text>
+                  <Text size="xs" c="dimmed" truncate>
+                    @{user.username}
+                    {user.email ? ` · ${user.email}` : ''}
+                  </Text>
+                </div>
+                {user.scope?.limited && user.role !== ADMIN_ROLE && (
+                  <Tooltip
+                    withArrow
+                    multiline
+                    maw={260}
+                    label={`Only: ${user.scope.departmentIds
+                      .map((id) => departments.find((d) => d.id === id)?.name)
+                      .filter(Boolean)
+                      .join(', ') || 'no departments'}`}
+                  >
+                    <Badge variant="outline" color="gray" size="sm" radius="sm" tt="none">
+                      Limited · {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length}{' '}
+                      {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length === 1
+                        ? 'department'
+                        : 'departments'}
+                    </Badge>
+                  </Tooltip>
+                )}
+                <Badge variant="light" color={roleColor(user.role)} size="sm" radius="sm" tt="none">
+                  {user.role}
+                </Badge>
+                <Group gap={2} wrap="nowrap">
+                  {can.edit && (
+                    <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${user.name}`} onClick={() => openEdit(user)}>
+                      ✎
+                    </ActionIcon>
+                  )}
+                  {can.delete && (
+                    <Tooltip label={deleteTooltip(user)} position="left" withArrow>
+                      <ActionIcon
+                        variant="subtle"
+                        color="red"
+                        aria-label={`Delete ${user.name}`}
+                        disabled={isLastAdmin(user) || isSelf(user)}
+                        data-disabled={isLastAdmin(user) || isSelf(user) || undefined}
+                        onClick={() => setDeleting(user)}
+                      >
+                        ✕
+                      </ActionIcon>
+                    </Tooltip>
+                  )}
+                </Group>
+              </div>
+            ))}
+          </Stack>
+        )}
+      </div>
+
+      <Modal
+        opened={editing !== null}
+        onClose={closeModal}
+        title={<Text fw={600}>{editing?.id === null ? 'Add user' : 'Edit user'}</Text>}
+        centered
+        radius="lg"
+      >
+        <form onSubmit={handleSubmit} noValidate>
+          <Stack gap="sm">
+            <TextInput
+              label="Name"
+              variant="filled"
+              data-autofocus
+              value={name}
+              error={errors.name}
+              onChange={(e) => {
+                setName(e.currentTarget.value);
+                clearError('name');
+              }}
+            />
+            <TextInput
+              label="Email (optional)"
+              type="email"
+              variant="filled"
+              value={email}
+              error={errors.email}
+              onChange={(e) => {
+                setEmail(e.currentTarget.value);
+                clearError('email');
+              }}
+            />
+            <TextInput
+              label="Username"
+              description="What they type on the login page."
+              variant="filled"
+              autoComplete="off"
+              value={username}
+              error={errors.username}
+              onChange={(e) => {
+                setUsername(e.currentTarget.value);
+                clearError('username');
+              }}
+            />
+            <PasswordInput
+              label="Password"
+              description={editing?.id === null ? `At least ${MIN_PASSWORD_LENGTH} characters.` : 'Leave blank to keep the current password.'}
+              variant="filled"
+              autoComplete="new-password"
+              value={password}
+              error={errors.password}
+              onChange={(e) => {
+                setPassword(e.currentTarget.value);
+                clearError('password');
+              }}
+            />
+            <Select
+              label="Role"
+              description="What this role can do is set in the Access matrix tab."
+              variant="filled"
+              data={roles}
+              value={role}
+              error={errors.role}
+              onChange={(value) => {
+                setRole(value ?? defaultRole);
+                clearError('role');
+              }}
+              allowDeselect={false}
+            />
+
+            {/* Admins always see everything, so there's nothing to limit for them. */}
+            {role !== ADMIN_ROLE && (
+              <Stack gap="xs">
+                <Switch
+                  label="Limit to specific departments"
+                  description="Only the employees, departments and schedules in the departments you tick — what they can do there still follows their role."
+                  checked={limited}
+                  onChange={(e) => {
+                    setLimited(e.currentTarget.checked);
+                    clearError('departments');
+                  }}
+                />
+                {limited && (
+                  <DepartmentChecklist
+                    departments={departments}
+                    value={departmentIds}
+                    onChange={(ids) => {
+                      setDepartmentIds(ids);
+                      clearError('departments');
+                    }}
+                    error={errors.departments}
+                  />
+                )}
+              </Stack>
+            )}
+          </Stack>
+          {formError && (
+            <Alert color="red" variant="light" radius="md" mt="md" role="alert">
+              {formError}
+            </Alert>
+          )}
+          <Group justify="flex-end" gap="xs" mt="md">
+            <Button variant="default" onClick={closeModal}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={saving}>
+              Save
+            </Button>
+          </Group>
+        </form>
+      </Modal>
+
+      <Modal
+        opened={leavingMatrix}
+        onClose={() => setLeavingMatrix(false)}
+        title={<Text fw={600}>Discard unsaved changes?</Text>}
+        centered
+        radius="lg"
+        size="sm"
+      >
+        <Text size="sm" c="dimmed" mb="md">
+          You ticked privileges in the Access matrix but haven&apos;t saved them. Leaving now throws those changes away.
+        </Text>
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" onClick={() => setLeavingMatrix(false)}>
+            Keep editing
+          </Button>
+          <Button
+            color="red"
+            onClick={() => {
+              setLeavingMatrix(false);
+              setTab('users');
+            }}
+          >
+            Discard
+          </Button>
+        </Group>
+      </Modal>
+
+      <ConfirmDeleteModal
+        opened={deleting !== null}
+        title={`Delete ${deleting?.name ?? ''}?`}
+        onCancel={() => setDeleting(null)}
+        onConfirm={confirmDelete}
+      />
+    </Paper>
+  );
+}

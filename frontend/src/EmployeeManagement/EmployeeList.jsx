@@ -1,0 +1,490 @@
+import { useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Alert, Avatar, Badge, Box, Button, Group, Modal, Pagination, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import { useDebouncedValue } from '@mantine/hooks';
+import { motion } from 'framer-motion';
+import { DEFAULT_PAGE_SIZE } from '../api/pagination';
+import DataState from '../components/DataState';
+import { combineResources } from '../hooks/resourceStore';
+import { useDepartments } from '../hooks/useDepartments';
+import { createEmployee, useEmployeeDirectory, useEmployees } from '../hooks/useEmployees';
+import { usePositions } from '../hooks/usePositions';
+import { useSalaryClassifications } from '../hooks/useSalaryClassifications';
+import { usePolicySettings } from '../hooks/useSettings';
+import { useStatuses } from '../hooks/useStatuses';
+import { useDepartmentScope } from '../Layout/PermissionsContext';
+import { listContainerVariants, listItemVariants } from '../motion/motion';
+import { avatarColor, getInitials } from '../ScheduleTable/scheduleUtils';
+import { PlusIcon, SearchIcon } from '../ShiftCodeManager/Icons';
+import { getErrorMessage } from '../utils/apiErrors';
+import EmployeeForm from './EmployeeForm';
+import {
+  calculateAge,
+  departmentSelectData,
+  employmentType,
+  formatDate,
+  getLicenseStatus,
+  getStatusColor,
+} from './employeeUtils';
+import classes from './EmployeeManagement.module.css';
+
+// motion.create(...) once per file (module scope) — wraps Mantine's own Table.Tbody/Table.Tr
+// so their internal useTableContext()-driven classes/attributes stay intact, while giving
+// Framer Motion the DOM ref it needs to animate.
+const MotionTbody = motion.create(Table.Tbody);
+const MotionTr = motion.create(Table.Tr);
+
+const COLUMN_COUNT = 12;
+
+/**
+ * The Employees list (`/employees`): searched, filtered and **paginated by the API** — only the
+ * current page is ever downloaded (see hooks/useEmployees.js and the pagination contract in
+ * docs/API_CONTRACT.md). Search, department, status and page all live in the URL
+ * (?q=&department=&status=&page=), so a filtered page can be bookmarked, shared or restored with
+ * the browser's back button.
+ *
+ * This page only ADDS employees (the modal below); clicking a row navigates to /employees/:id (see
+ * EmployeeDetail.jsx), which is where editing and deleting happen.
+ */
+export default function EmployeeList({ can }) {
+  const departments = useDepartments();
+  const positions = usePositions();
+  const statuses = useStatuses();
+
+  return (
+    <DataState
+      state={combineResources(departments, positions, statuses)}
+      loadingLabel="Loading employees…"
+      errorTitle="Unable to load employees."
+    >
+      {() => <EmployeeListView can={can} departments={departments.data} positions={positions.data} statuses={statuses.data} />}
+    </DataState>
+  );
+}
+
+function EmployeeListView({ can, departments, positions, statuses }) {
+  const navigate = useNavigate();
+
+  // UI state, owned by the URL — `replace: true` swaps it in place instead of pushing a history
+  // entry on every keystroke. Changing any filter returns to page 1.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get('q') ?? '';
+  const departmentFilter = searchParams.get('department') ?? 'all';
+  const statusFilter = searchParams.get('status') ?? 'all';
+  const page = Math.max(1, Number(searchParams.get('page')) || 1);
+
+  const setParam = (key, value, { resetPage = true } = {}) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        value && value !== 'all' ? next.set(key, String(value)) : next.delete(key);
+        if (resetPage) next.delete('page');
+        return next;
+      },
+      { replace: true }
+    );
+  };
+  const setPage = (value) => setParam('page', value > 1 ? value : '', { resetPage: false });
+
+  const [adding, setAdding] = useState(false);
+
+  // A user limited to certain departments (Users page) only sees — and can only add to — those
+  // departments' employees. The list is narrowed by the API (the backend must enforce it too).
+  const scope = useDepartmentScope();
+  const scopedDepartments = useMemo(
+    () => (scope.limited ? departments.filter((d) => scope.allows(d.id)) : departments),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [departments, scope.ids]
+  );
+
+  // Server data: one page. Typing is debounced so a search isn't a request per keystroke.
+  const [debouncedSearch] = useDebouncedValue(search, 300);
+  const employees = useEmployees({
+    page,
+    limit: DEFAULT_PAGE_SIZE,
+    search: debouncedSearch,
+    department: departmentFilter,
+    status: statusFilter,
+    departmentIds: scope.limited ? [...scope.ids] : undefined,
+  });
+  const { pagination } = employees;
+  const rows = employees.data;
+  const firstLoad = employees.isLoading && employees.pagination.total === 0 && rows.length === 0;
+  const filtered = Boolean(search.trim()) || departmentFilter !== 'all' || statusFilter !== 'all';
+
+  const departmentById = useMemo(() => Object.fromEntries(departments.map((d) => [d.id, d])), [departments]);
+  const positionByName = useMemo(() => Object.fromEntries(positions.map((p) => [p.name, p])), [positions]);
+
+  const departmentOptions = [{ value: 'all', label: 'All departments' }, ...departmentSelectData(scopedDepartments)];
+  const statusOptions = [{ value: 'all', label: 'All statuses' }, ...statuses.map((s) => ({ value: s.name, label: s.name }))];
+
+  const rangeStart = pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
+  const rangeEnd = Math.min(pagination.page * pagination.limit, pagination.total);
+
+  const messageRow = (node) => (
+    <Table.Tr>
+      <Table.Td colSpan={COLUMN_COUNT} className={classes.emptyCell}>
+        {node}
+      </Table.Td>
+    </Table.Tr>
+  );
+
+  let stateRow = null;
+  if (firstLoad) {
+    stateRow = messageRow(
+      <div className={classes.empty} role="status">
+        <Text size="sm">Loading employees…</Text>
+      </div>
+    );
+  } else if (employees.error) {
+    stateRow = messageRow(
+      <Alert color="red" variant="light" radius="md" title="Unable to load employees." role="alert" maw={480} mx="auto">
+        <Stack gap="xs" align="flex-start">
+          <Text size="sm">{getErrorMessage(employees.error)}</Text>
+          <Button size="compact-sm" variant="light" color="red" onClick={employees.reload}>
+            Try again
+          </Button>
+        </Stack>
+      </Alert>
+    );
+  } else if (!employees.isLoading && rows.length === 0) {
+    stateRow = messageRow(
+      <div className={classes.empty}>
+        <SearchIcon width={22} height={22} />
+        {pagination.total > 0 ? (
+          <>
+            <Text fw={600}>Nothing on this page</Text>
+            <Button size="compact-sm" variant="light" onClick={() => setPage(1)}>
+              Go to the first page
+            </Button>
+          </>
+        ) : filtered ? (
+          <>
+            <Text fw={600}>No employees match</Text>
+            <Text size="sm" c="dimmed">
+              Try a different search or department, or add a new employee.
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text fw={600}>No employees found.</Text>
+            <Text size="sm" c="dimmed">
+              Add the first employee to get started.
+            </Text>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className={classes.toolbar}>
+        <div>
+          <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
+            {firstLoad ? 'Loading…' : `${pagination.total} ${filtered ? 'matching' : 'employees'}`}
+          </Badge>
+          <Text size="sm" c="dimmed" mt={4}>
+            Everyone who can appear in a department&apos;s schedule.
+          </Text>
+        </div>
+
+        {/* One row on a wide screen; on a phone it folds into two (search + Add, then the two filters)
+            — see .filters in EmployeeManagement.module.css. */}
+        <div className={classes.filters} data-no-add={!can.add || undefined}>
+          <TextInput
+            aria-label="Search employees"
+            placeholder="Search name, ID, position or address"
+            variant="filled"
+            leftSection={<SearchIcon />}
+            value={search}
+            onChange={(e) => setParam('q', e.currentTarget.value)}
+            className={classes.searchField}
+          />
+          <Select
+            aria-label="Filter by department"
+            variant="filled"
+            data={departmentOptions}
+            value={departmentFilter}
+            onChange={(value) => value !== null && setParam('department', value)}
+            allowDeselect={false}
+            className={classes.departmentField}
+          />
+          <Select
+            aria-label="Filter by status"
+            variant="filled"
+            data={statusOptions}
+            value={statusFilter}
+            onChange={(value) => value !== null && setParam('status', value)}
+            allowDeselect={false}
+            className={classes.statusField}
+          />
+          {can.add && (
+            <Button
+              leftSection={<PlusIcon />}
+              onClick={() => setAdding(true)}
+              disabled={scopedDepartments.length === 0}
+              className={classes.addButton}
+            >
+              <span>
+                Add<span className={classes.addLong}> employee</span>
+              </span>
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <Box className={classes.scroller}>
+        <Table
+          className={classes.table}
+          withRowBorders={false}
+          data-loading={(employees.isLoading && !firstLoad) || undefined}
+          aria-busy={employees.isLoading}
+        >
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th className={classes.stickyEmployee}>Employee</Table.Th>
+              <Table.Th>ID</Table.Th>
+              <Table.Th>Sex</Table.Th>
+              <Table.Th>Date of birth</Table.Th>
+              <Table.Th>Age</Table.Th>
+              <Table.Th>Position</Table.Th>
+              <Table.Th>License No.</Table.Th>
+              <Table.Th>Department</Table.Th>
+              <Table.Th>Date hired</Table.Th>
+              <Table.Th>Employment</Table.Th>
+              <Table.Th>Status</Table.Th>
+              <Table.Th className={classes.headLeft}>Address</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+
+          {stateRow ? (
+            <Table.Tbody>{stateRow}</Table.Tbody>
+          ) : (
+            <MotionTbody key={`${pagination.page}`} variants={listContainerVariants} initial="hidden" animate="visible">
+              {rows.map((employee) => (
+                <EmployeeRow
+                  key={employee.id}
+                  employee={employee}
+                  position={positionByName[employee.position]}
+                  departmentById={departmentById}
+                  statuses={statuses}
+                  onOpen={() => navigate(`/employees/${employee.id}`)}
+                />
+              ))}
+            </MotionTbody>
+          )}
+        </Table>
+      </Box>
+
+      {pagination.total > 0 && (
+        <div className={classes.paginationBar}>
+          <Text size="sm" c="dimmed">
+            Showing {rangeStart}–{rangeEnd} of {pagination.total}
+          </Text>
+          {pagination.totalPages > 1 && (
+            <Pagination
+              size="sm"
+              total={pagination.totalPages}
+              value={Math.min(page, pagination.totalPages)}
+              onChange={setPage}
+              getControlProps={(control) => ({ 'aria-label': `${control} page` })}
+            />
+          )}
+        </div>
+      )}
+
+      <Modal
+        opened={adding}
+        onClose={() => setAdding(false)}
+        title={
+          <Text component="span" fw={600} size="lg">
+            Add employee
+          </Text>
+        }
+        size="xl"
+        radius="lg"
+        padding="xl"
+        centered
+        overlayProps={{ backgroundOpacity: 0.35, blur: 3 }}
+      >
+        {adding && (
+          <AddEmployee
+            departments={scopedDepartments}
+            positions={positions}
+            statuses={statuses}
+            onDone={() => setAdding(false)}
+          />
+        )}
+      </Modal>
+    </>
+  );
+}
+
+/**
+ * The Add form, with what only it needs: the full roster (to suggest the next free ID number and
+ * flag a duplicate as you type — the API re-checks on save), salary tiers and the leave policy.
+ */
+function AddEmployee({ departments, positions, statuses, onDone }) {
+  const directory = useEmployeeDirectory();
+  const salaryClassifications = useSalaryClassifications();
+  const policy = usePolicySettings();
+
+  return (
+    <DataState state={combineResources(directory, salaryClassifications, policy)} loadingLabel="Preparing the form…">
+      {() => (
+        <EmployeeForm
+          departments={departments}
+          positions={positions}
+          salaryClassifications={salaryClassifications.data}
+          statuses={statuses}
+          baseLeaveCredits={policy.data.baseLeaveCredits}
+          shifts={{}}
+          shiftCodes={[]}
+          workingDayThresholdPerPeriod={policy.data.workingDayThresholdPerPeriod}
+          existingEmployees={directory.data}
+          onSave={async (employee) => {
+            await createEmployee(employee);
+            onDone();
+          }}
+          onCancel={onDone}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function EmployeeRow({ employee, position, departmentById, statuses, onOpen }) {
+  const age = calculateAge(employee.dateOfBirth);
+  const empType = employmentType(employee.dateHired);
+  const department = departmentById[employee.departmentId];
+  const licenseStatus = getLicenseStatus(employee.licenseValidUntil);
+  const dash = (
+    <Text size="sm" c="dimmed">
+      —
+    </Text>
+  );
+
+  return (
+    <MotionTr
+      variants={listItemVariants}
+      className={classes.employeeRow}
+      tabIndex={0}
+      role="link"
+      aria-label={`View ${employee.name || 'this employee'}`}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+    >
+      <Table.Td className={classes.stickyEmployee}>
+        <div className={classes.employee}>
+          <Avatar size={32} radius="xl" variant="light" color={avatarColor(employee.name)}>
+            {getInitials(employee.name)}
+          </Avatar>
+          <Text size="sm" fw={600} truncate>
+            {employee.name || 'Untitled'}
+          </Text>
+        </div>
+      </Table.Td>
+      <Table.Td>
+        <Text size="sm" c="dimmed">
+          {employee.idNo}
+        </Text>
+      </Table.Td>
+      <Table.Td>
+        <Text size="sm">{employee.sex || '—'}</Text>
+      </Table.Td>
+      <Table.Td>
+        <Text size="sm">{formatDate(employee.dateOfBirth) || '—'}</Text>
+      </Table.Td>
+      <Table.Td>
+        <Text size="sm">{age === null ? '—' : age}</Text>
+      </Table.Td>
+      <Table.Td>
+        <Group gap={6} wrap="nowrap">
+          <Text size="sm" truncate>
+            {employee.position || '—'}
+          </Text>
+          {position?.suffix && (
+            <Badge variant="outline" color="gray" size="xs" radius="sm" tt="none">
+              {position.suffix}
+            </Badge>
+          )}
+        </Group>
+      </Table.Td>
+      <Table.Td>
+        {position?.requiresLicense ? (
+          <Group gap={6} wrap="nowrap" justify="center">
+            {employee.licenseNumber ? (
+              <Text size="sm">{employee.licenseNumber}</Text>
+            ) : (
+              <Badge variant="light" color="red" size="xs" radius="sm" tt="none">
+                Missing
+              </Badge>
+            )}
+            {licenseStatus && licenseStatus.key !== 'valid' && (
+              <Badge variant="dot" color={licenseStatus.color} size="xs" radius="sm" tt="none">
+                {licenseStatus.label}
+              </Badge>
+            )}
+          </Group>
+        ) : (
+          dash
+        )}
+      </Table.Td>
+      <Table.Td>
+        {department ? (
+          <Stack gap={2} align="center">
+            <Badge variant="light" color="gray" radius="sm" tt="none">
+              {department.name}
+            </Badge>
+            {department.parentId && (
+              <Text size="xs" c="dimmed">
+                {departmentById[department.parentId]?.name}
+              </Text>
+            )}
+          </Stack>
+        ) : (
+          dash
+        )}
+      </Table.Td>
+      <Table.Td>
+        <Text size="sm">{formatDate(employee.dateHired) || '—'}</Text>
+      </Table.Td>
+      <Table.Td>
+        {empType ? (
+          <Badge variant="light" color={empType === 'Regular' ? 'blue' : 'orange'} size="sm" radius="sm" tt="none">
+            {empType}
+          </Badge>
+        ) : (
+          dash
+        )}
+      </Table.Td>
+      <Table.Td>
+        {employee.status ? (
+          <Stack gap={2} align="center">
+            <Badge variant="light" color={getStatusColor(statuses, employee.status)} radius="sm" tt="none">
+              {employee.status}
+            </Badge>
+            {employee.statusDate && (
+              <Text size="xs" c="dimmed">
+                {formatDate(employee.statusDate)}
+              </Text>
+            )}
+          </Stack>
+        ) : (
+          dash
+        )}
+      </Table.Td>
+      <Table.Td className={classes.addressCell}>
+        <Text size="sm" c="dimmed" truncate title={employee.address || undefined}>
+          {employee.address || '—'}
+        </Text>
+      </Table.Td>
+    </MotionTr>
+  );
+}

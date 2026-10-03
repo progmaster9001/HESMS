@@ -1,0 +1,85 @@
+import mongoose from 'mongoose';
+import { COMPLIANCE_DOC_KEYS, SEX_OPTIONS } from '../lib/domain.js';
+import { CASE_INSENSITIVE, apiJson } from '../lib/serialize.js';
+
+const { Schema } = mongoose;
+
+/** A stored attachment (GridFS file) — what replaces a browser File once uploaded. */
+const fileSchema = new Schema(
+  {
+    fileId: { type: Schema.Types.ObjectId, required: true },
+    name: { type: String, required: true, maxlength: 255 },
+    size: { type: Number, min: 0, required: true },
+    type: { type: String, maxlength: 120, default: '' },
+  },
+  { _id: false }
+);
+
+// History entries are created by the client (each with its own string id), oldest first, and are
+// owned by the employee — embedded rather than separate collections.
+const statusHistorySchema = new Schema(
+  { id: String, date: String, fromStatus: String, toStatus: String, remarks: String, message: String },
+  { _id: false }
+);
+const positionHistorySchema = new Schema(
+  { id: String, date: String, fromPosition: String, toPosition: String, fromDepartment: String, toDepartment: String, message: String },
+  { _id: false }
+);
+const licenseHistorySchema = new Schema(
+  { id: String, date: String, fromValidUntil: String, toValidUntil: String, licenseNumber: String, remarks: String },
+  { _id: false }
+);
+const leaveCreditEntrySchema = new Schema({ id: String, date: String, delta: Number, description: String }, { _id: false });
+const otherAttachmentSchema = new Schema({ id: String, label: String, file: { type: fileSchema, default: null } }, { _id: false });
+
+const complianceDocsSchema = new Schema(
+  Object.fromEntries(COMPLIANCE_DOC_KEYS.map((key) => [key, { type: fileSchema, default: null }])),
+  { _id: false }
+);
+
+/**
+ * A member of hospital staff (who gets scheduled) — distinct from a User, who signs in.
+ *
+ * `position` and `status` hold the position's/status's NAME, not its id: that's the contract the
+ * frontend was built on. Integrity is kept server-side instead — names are validated on save,
+ * renames cascade, and a position/status can't be deleted while held (see docs/DESIGN.md).
+ * Dates are calendar dates as 'YYYY-MM-DD' strings.
+ */
+const employeeSchema = new Schema(
+  {
+    idNo: { type: String, required: true, trim: true, maxlength: 40 },
+    firstName: { type: String, required: true, trim: true, maxlength: 80 },
+    middleName: { type: String, trim: true, maxlength: 80, default: '' },
+    lastName: { type: String, required: true, trim: true, maxlength: 80 },
+    name: { type: String, trim: true, maxlength: 250, default: '' },
+    departmentId: { type: Schema.Types.ObjectId, ref: 'Department', default: null },
+    previousDepartmentId: { type: Schema.Types.ObjectId, ref: 'Department', default: null },
+    position: { type: String, trim: true, maxlength: 100, default: '' },
+    sex: { type: String, enum: SEX_OPTIONS, default: '' },
+    dateOfBirth: { type: String, default: '' },
+    address: { type: String, trim: true, maxlength: 300, default: '' },
+    dateHired: { type: String, default: '' },
+    status: { type: String, trim: true, maxlength: 60, default: '' },
+    statusDate: { type: String, default: '' },
+    licenseNumber: { type: String, trim: true, maxlength: 60, default: '' },
+    licenseValidUntil: { type: String, default: '' },
+    leaveCredits: { type: Number, default: 0 },
+    statusHistory: { type: [statusHistorySchema], default: [] },
+    positionHistory: { type: [positionHistorySchema], default: [] },
+    licenseHistory: { type: [licenseHistorySchema], default: [] },
+    leaveCreditHistory: { type: [leaveCreditEntrySchema], default: [] },
+    idPicture: { type: fileSchema, default: null },
+    complianceDocs: { type: complianceDocsSchema, default: () => ({}) },
+    otherAttachments: { type: [otherAttachmentSchema], default: [] },
+  },
+  { timestamps: true }
+);
+
+employeeSchema.index({ idNo: 1 }, { unique: true, collation: CASE_INSENSITIVE });
+employeeSchema.index({ departmentId: 1 });
+employeeSchema.index({ status: 1 });
+employeeSchema.index({ position: 1 });
+employeeSchema.index({ createdAt: 1, _id: 1 });
+employeeSchema.plugin(apiJson, { blankRefs: ['departmentId', 'previousDepartmentId'] });
+
+export const Employee = mongoose.model('Employee', employeeSchema);

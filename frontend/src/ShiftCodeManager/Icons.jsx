@@ -1,0 +1,125 @@
+/** Tiny inline icons (no icon package needed). They inherit the text color. */
+const base = {
+  width: 16,
+  height: 16,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+};
+
+export const SearchIcon = (props) => (
+  <svg {...base} {...props}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);
+
+export const PlusIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const PencilIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+    <path d="m15 5 4 4" />
+  </svg>
+);
+
+export const TrashIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M3 6h18" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    <path d="M10 11v6M14 11v6" />
+  </svg>
+);
+
+export const ClockIcon = (props) => (
+  <svg {...base} {...props}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 6v6l4 2" />
+  </svg>
+);
+
+export const XIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </svg>
+);
+
+export const PaperclipIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M21.44 11.05 12.25 20.24a5 5 0 0 1-7.07-7.07l9.19-9.19a3.5 3.5 0 0 1 4.95 4.95l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+  </svg>
+);
+
+export const EyeIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+export const CheckCircleIcon = (props) => (
+  <svg {...base} {...props}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8.5 12.3 2.3 2.3 4.7-4.7" />
+  </svg>
+);
+
+export const CircleIcon = (props) => (
+  <svg {...base} {...props}>
+    <circle cx="12" cy="12" r="9" />
+  </svg>
+);
+
+export const SunIcon = (props) => (
+  <svg {...base} {...props}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+  </svg>
+);
+
+export const SunriseIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M17 18a5 5 0 0 0-10 0" />
+    <path d="M12 9V2M8.5 5.5 12 2l3.5 3.5M4.2 10.2l1.4 1.4M19.8 10.2l-1.4 1.4M2 18h20M2 22h20" />
+  </svg>
+);
+
+export const SunsetIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M17 18a5 5 0 0 0-10 0" />
+    <path d="M12 9V2M4.2 10.2l1.4 1.4M19.8 10.2l-1.4 1.4M2 18h20M2 22h20" />
+  </svg>
+);
+
+export const MoonIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" />
+  </svg>
+);
+
+export const ActivityIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M3 12h4l2-7 4 14 2-7h6" />
+  </svg>
+);
+
+export const ArrowRightIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
+export const SwapIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M7 4v13M7 4 3 8M7 4l4 4M17 20V7M17 20l4-4M17 20l-4-4" />
+  </svg>
+);

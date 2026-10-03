@@ -1,0 +1,8 @@
+.box {
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
+}
+
+.alert {
+  max-width: 560px;
+  margin-inline: auto;
+}

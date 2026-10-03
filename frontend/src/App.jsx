@@ -1,0 +1,122 @@
+import { useMemo } from 'react';
+import { MantineProvider, createTheme } from '@mantine/core';
+import { MotionConfig } from 'framer-motion';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import '@mantine/core/styles.css';
+import '@mantine/charts/styles.css';
+import './motion/motion.css';
+import './theme/tokens.css';
+import { defaultTransition, menuTransitionProps, modalTransitionProps } from './motion/motion';
+import DataState from './components/DataState';
+import { combineResources } from './hooks/resourceStore';
+import { useAccessMatrix } from './hooks/useAccessControl';
+import { useDepartments } from './hooks/useDepartments';
+import { logout, useSession } from './hooks/useSession';
+import { useBrandingSettings } from './hooks/useSettings';
+import AppLayout from './Layout/AppLayout';
+import { DEFAULT_PATH } from './Layout/navConfig';
+import { PermissionsProvider } from './Layout/PermissionsContext';
+import { allowedDepartmentIds } from './Layout/permissions';
+import ScheduleTable from './ScheduleTable/ScheduleTable';
+import ScheduleBrowser from './ScheduleTable/ScheduleBrowser';
+import { COUNT_GROUPS } from './ScheduleTable/scheduleConfig';
+import ShiftCodeManager from './ShiftCodeManager/ShiftCodeManager';
+import PrintSettings from './PrintSettings/PrintSettings';
+import EmployeeManagement from './EmployeeManagement/EmployeeManagement';
+import EmployeeDetail from './EmployeeManagement/EmployeeDetail';
+import Home from './Home/Home';
+import Login from './Login/Login';
+import Settings from './Settings/Settings';
+import UserManagement from './Settings/UserManagement';
+
+// One place for the look of the whole app: teal accent, softer corners, system UI font.
+// Modal/Drawer/Menu transitions are centralized here too (see src/motion/motion.js) — every
+// existing modal in the app picks these up automatically, with no per-component changes.
+const theme = createTheme({
+  primaryColor: 'teal',
+  defaultRadius: 'md',
+  fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+  headings: {
+    fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+    fontWeight: '600',
+  },
+  components: {
+    Modal: { defaultProps: { transitionProps: modalTransitionProps } },
+    Drawer: { defaultProps: { transitionProps: modalTransitionProps } },
+    Menu: { defaultProps: { transitionProps: menuTransitionProps } },
+  },
+});
+
+const EMPLOYEE_MANAGEMENT_PATHS = ['/employees', '/departments', '/positions', '/salaries', '/status', '/employees-config'];
+
+function App() {
+  return (
+    <MantineProvider theme={theme} defaultColorScheme="light">
+      <MotionConfig reducedMotion="user" transition={defaultTransition}>
+        <BrowserRouter>
+          <SessionGate />
+        </BrowserRouter>
+      </MotionConfig>
+    </MantineProvider>
+  );
+}
+
+/**
+ * Restores the session (GET /auth/me) before anything else, then shows either the login page or
+ * the app. No application data lives here any more — every page loads what it needs through the
+ * hooks in src/hooks/ (see docs/ARCHITECTURE.md).
+ */
+function SessionGate() {
+  const session = useSession();
+  const branding = useBrandingSettings();
+  const { logoImage, appName } = branding.settings;
+
+  return (
+    <DataState state={session} loadingLabel="Signing you in…" errorTitle="Unable to reach the server.">
+      {() =>
+        session.data ? (
+          <SignedInApp currentUser={session.data} logoImage={logoImage} appName={appName} />
+        ) : (
+          <Login logoImage={logoImage} appName={appName} />
+        )
+      }
+    </DataState>
+  );
+}
+
+function SignedInApp({ currentUser, logoImage, appName }) {
+  // What each role may do (Users > Access matrix) and the departments the signed-in user is
+  // limited to (null = no limit — see permissions.js) are needed by every page.
+  const accessMatrix = useAccessMatrix();
+  const departments = useDepartments();
+  const scopeIds = useMemo(() => allowedDepartmentIds(currentUser, departments.data), [currentUser, departments.data]);
+
+  return (
+    <DataState state={combineResources(accessMatrix, departments)} loadingLabel="Loading…" errorTitle="Unable to load the app.">
+      {() => (
+        <PermissionsProvider value={{ matrix: accessMatrix.data, role: currentUser.role, scopeIds }}>
+          <Routes>
+            <Route element={<AppLayout logoImage={logoImage} appName={appName} currentUser={currentUser} onLogout={logout} />}>
+              <Route path="/" element={<Navigate to={DEFAULT_PATH} replace />} />
+              <Route path="/home" element={<Home currentUser={currentUser} />} />
+              <Route path="/schedule" element={<ScheduleBrowser />} />
+              <Route path="/schedule/table" element={<ScheduleTable />} />
+              <Route path="/print-settings" element={<PrintSettings />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/users" element={<UserManagement currentUserId={currentUser.id} />} />
+              <Route path="/shift-codes" element={<ShiftCodeManager groups={COUNT_GROUPS} />} />
+              {EMPLOYEE_MANAGEMENT_PATHS.map((path) => (
+                <Route key={path} path={path} element={<EmployeeManagement view={path.slice(1)} />} />
+              ))}
+              <Route path="/employees/:employeeId" element={<EmployeeDetail />} />
+              {/* Unknown URL under the app shell: send them somewhere real instead of a blank page. */}
+              <Route path="*" element={<Navigate to={DEFAULT_PATH} replace />} />
+            </Route>
+          </Routes>
+        </PermissionsProvider>
+      )}
+    </DataState>
+  );
+}
+
+export default App;

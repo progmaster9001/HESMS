@@ -1,0 +1,83 @@
+import { Alert, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core';
+import { motion } from 'framer-motion';
+import { combineResources } from '../hooks/resourceStore';
+import { fadeVariants } from '../motion/motion';
+import { getErrorMessage } from '../utils/apiErrors';
+import classes from './DataState.module.css';
+
+/**
+ * The four states of a data-driven screen in one place — Loading, Error, Empty, Success:
+ *
+ *   <DataState state={combineResources(departments, employees)} loadingLabel="Loading employees…"
+ *              errorTitle="Unable to load employees." isEmpty={employees.data.length === 0}
+ *              emptyLabel="No employees found.">
+ *     {() => <EmployeeTable ... />}
+ *   </DataState>
+ *
+ * `children` is a function so nothing that reads the data runs before the data exists. `card`
+ * wraps the loading/error/empty states in the same bordered card the app's pages use.
+ */
+export default function DataState({
+  state,
+  loadingLabel = 'Loading…',
+  errorTitle = 'Unable to load data.',
+  isEmpty = false,
+  emptyLabel = 'Nothing here yet.',
+  card = false,
+  children,
+}) {
+  // A single hook result goes through the same rules as several (see combineResources).
+  const { isLoading, error, reload } = 'status' in state ? combineResources(state) : state;
+
+  let fallback = null;
+  if (isLoading) {
+    fallback = (
+      <Group gap="sm" justify="center" className={classes.box} role="status" aria-live="polite">
+        <Loader size="sm" />
+        <Text size="sm" c="dimmed">
+          {loadingLabel}
+        </Text>
+      </Group>
+    );
+  } else if (error) {
+    fallback = (
+      <div className={classes.box}>
+        <Alert color="red" variant="light" radius="md" title={errorTitle} role="alert" className={classes.alert}>
+          <Stack gap="xs" align="flex-start">
+            <Text size="sm">{getErrorMessage(error)}</Text>
+            {reload && (
+              <Button size="compact-sm" variant="light" color="red" onClick={reload}>
+                Try again
+              </Button>
+            )}
+          </Stack>
+        </Alert>
+      </div>
+    );
+  } else if (isEmpty) {
+    fallback = (
+      <Text size="sm" c="dimmed" ta="center" className={classes.box}>
+        {emptyLabel}
+      </Text>
+    );
+  }
+
+  const wrap = (node) =>
+    card ? (
+      <Paper withBorder radius="lg" shadow="xs">
+        {node}
+      </Paper>
+    ) : (
+      node
+    );
+
+  if (fallback) return wrap(fallback);
+
+  // The content fades in, but is never held back waiting for the loader's exit animation (which
+  // wouldn't run at all in a background tab).
+  return (
+    <motion.div variants={fadeVariants} initial="initial" animate="animate">
+      {children()}
+    </motion.div>
+  );
+}

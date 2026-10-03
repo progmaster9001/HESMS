@@ -1,0 +1,189 @@
+/* On a wide screen the dialog gets a fixed height (see .tallContent in ScheduleBrowser.module.css)
+   and the form fills it, so the employee list stretches to the dialog's full height instead of
+   stopping at a fixed number of rows. Below that width the columns wrap and the dialog just
+   scrolls, so the list falls back to its own capped height (.candidateScroll's default). */
+.candidateScroll {
+  max-height: 320px;
+  margin-top: 4px;
+  padding-right: 6px;
+  overflow-y: auto;
+}
+
+@media (min-width: 62em) {
+  .form,
+  .formStack {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Single non-wrapping row here, so the columns take exactly the dialog's remaining height (a
+     wrapping row instead sizes itself to its tallest column, which would push the list past the
+     dialog's bottom when the window is short). Doubled selector to beat Mantine's Group wrap. */
+  .columns.columns {
+    flex: 1;
+    flex-wrap: nowrap;
+    min-height: 0;
+  }
+
+  .formColumn {
+    overflow-y: auto;
+  }
+
+  .employeeColumn {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .candidateScroll {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+/* Left column (department/name/month/year/period) — a fixed-ish width while it shares a row
+   with .employeeColumn, same flex-wrap-by-container-width convention as EmployeeForm.module.css,
+   so a very wide dialog doesn't just stretch a handful of short inputs edge to edge. */
+.formColumn {
+  flex: 1 1 320px;
+  max-width: 420px;
+  min-width: 0;
+}
+
+/* Right column (the employee picker) — grows to fill whatever width the dialog actually has,
+   which is the point of widening it: more room to read each candidate's name/position/status
+   without truncating, not just empty space beside a narrow form. */
+.employeeColumn {
+  flex: 2 1 380px;
+  min-width: 0;
+}
+
+/* One row per candidate employee — the whole row (not just the checkbox) toggles selection,
+   since the label wraps everything in it. */
+.candidateRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm);
+  cursor: pointer;
+}
+
+.candidateRow:hover {
+  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 6%, transparent);
+}
+
+/* Already assigned: the checkbox is disabled (can't be unchecked), so the row stops looking
+   clickable too, rather than inviting a click that silently does nothing. */
+.candidateRow[data-disabled] {
+  cursor: default;
+}
+
+.candidateRow[data-disabled]:hover {
+  background-color: transparent;
+}
+
+.candidateAvatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--avatar-color);
+  background-color: color-mix(in srgb, var(--avatar-color) 15%, transparent);
+  border-radius: 999px;
+}
+
+.candidateText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Department picker (DepartmentPicker in CreateScheduleForm.jsx): a bordered tree — each main
+   department a bold row, its sub-departments nested beneath on a connecting rail. */
+.deptTree {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-body);
+}
+
+.deptGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.deptRowMain,
+.deptRowSub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: var(--mantine-radius-sm);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.deptRowMain[data-disabled],
+.deptRowSub[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.deptRowMain {
+  padding: 8px 10px;
+  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 7%, transparent);
+}
+
+.deptRowSub {
+  padding: 5px 10px;
+}
+
+.deptRowMain:hover,
+.deptRowSub:hover {
+  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 12%, transparent);
+}
+
+.deptRowMain[data-selected],
+.deptRowSub[data-selected] {
+  background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+}
+
+.deptRowMain:focus-visible,
+.deptRowSub:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+/* Rail down the left of a main department's sub-departments, with a small tick into each one. */
+.deptSubList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--mantine-color-default-border);
+}
+
+.deptSubList > .deptRowSub {
+  position: relative;
+}
+
+.deptSubList > .deptRowSub::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -12px;
+  width: 10px;
+  border-top: 2px solid var(--mantine-color-default-border);
+}

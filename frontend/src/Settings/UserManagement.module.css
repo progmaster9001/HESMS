@@ -1,0 +1,72 @@
+.card {
+  background-color: var(--mantine-color-body);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-toolbar-gap);
+  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-page-padding-bottom);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--mantine-color-body);
+  border-top-left-radius: var(--mantine-radius-lg);
+  border-top-right-radius: var(--mantine-radius-lg);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.title {
+  letter-spacing: -0.01em;
+}
+
+.body {
+  max-width: 640px;
+  padding: var(--app-form-content-padding-top) var(--app-form-content-padding-x) var(--app-form-content-padding-bottom);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.row + .row {
+  margin-top: 6px;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+/* On a phone this page is the page itself, not an inset card: no border, rounded corners or shadow
+   (the gutter around it is removed in AppLayout). */
+@media (max-width: 48em) {
+  .card.card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .toolbar {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}
+
+/* List rows aren't bordered cards: just a divider between them. */
+.row {
+  padding-left: 0;
+  border: 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-radius: 0;
+}

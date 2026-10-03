@@ -1,0 +1,16 @@
+import mongoose from 'mongoose';
+import { CASE_INSENSITIVE, apiJson } from '../lib/serialize.js';
+
+/** A named pay tier (e.g. "Minimum Salary") that positions are assigned to. */
+const salaryClassificationSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 100 },
+    amount: { type: Number, required: true, min: 0 },
+  },
+  { timestamps: true }
+);
+
+salaryClassificationSchema.index({ name: 1 }, { unique: true, collation: CASE_INSENSITIVE });
+salaryClassificationSchema.plugin(apiJson);
+
+export const SalaryClassification = mongoose.model('SalaryClassification', salaryClassificationSchema);

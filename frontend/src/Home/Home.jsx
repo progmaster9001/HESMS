@@ -1,0 +1,278 @@
+import { Suspense, lazy } from 'react';
+import { Link } from 'react-router-dom';
+import { Button, Text, Title } from '@mantine/core';
+import DataState from '../components/DataState';
+import { combineResources } from '../hooks/resourceStore';
+import { isStatusSchedulable } from '../EmployeeManagement/employeeUtils';
+import { useDepartments } from '../hooks/useDepartments';
+import { useEmployeeDirectory } from '../hooks/useEmployees';
+import { usePositions } from '../hooks/usePositions';
+import { useSchedules, useShifts } from '../hooks/useSchedules';
+import { usePolicySettings } from '../hooks/useSettings';
+import { useShiftCodes } from '../hooks/useShiftCodes';
+import { useStatuses } from '../hooks/useStatuses';
+import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
+import { positionAsOf, suffixOf, withSuffix } from '../ScheduleTable/scheduleUtils';
+import AttentionCard from './AttentionCard';
+import TodayCard from './TodayCard';
+import { ChartSkeleton } from './charts/ChartParts';
+import {
+  ageBands,
+  balanceColumns,
+  birthdaysThisMonth,
+  currentPeriodDays,
+  dateKeyOf,
+  dayCounts,
+  emptySchedules,
+  employmentSplit,
+  getDayRows,
+  leaveBreakdown,
+  licenseAlerts,
+  licenseBreakdown,
+  overtimeAlerts,
+  sexSplit,
+  splitDay,
+  statusBreakdown,
+  tenureBands,
+  topPositions,
+  unassignedToday,
+} from './homeUtils';
+import { HOME_LIST_LIMIT } from './homeConfig';
+import classes from './Home.module.css';
+
+// The chart cards pull in the charting library, so they load separately from the rest of the app —
+// Home itself appears right away and each chart fills in when its code arrives.
+const PeriodTrendCard = lazy(() => import('./charts/PeriodTrendCard'));
+const TeamCard = lazy(() => import('./charts/TeamCard'));
+
+const greetingFor = (hour) => (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
+
+/**
+ * The landing page: today at a glance. Every card and chart works from the employees, departments
+ * and schedules the signed-in user is allowed to see — a user limited to certain departments (Users
+ * page) gets counts, lists and charts for those departments only, never anyone else's. The header's
+ * shortcuts (Open schedules, View employees) only appear for pages the user's role can open.
+ *
+ * "On duty" means a saved shift today whose code counts as working (the same notion the employee
+ * form's Shift summary uses), so the shift-based cards and charts fill in as schedules are saved.
+ *
+ * Its inputs load through the data layer (src/hooks/); the numbers are computed here, in the
+ * browser, from the whole roster and all shifts (pure functions in homeUtils.js). That's the
+ * piece most worth moving server-side later (see docs/ARCHITECTURE.md, technical debt).
+ *
+ *   <Home currentUser={user} />
+ */
+export default function Home({ currentUser }) {
+  const employees = useEmployeeDirectory();
+  const departments = useDepartments();
+  const positions = usePositions();
+  const statuses = useStatuses();
+  const shiftCodes = useShiftCodes();
+  const shifts = useShifts();
+  const schedules = useSchedules();
+  const policy = usePolicySettings();
+
+  return (
+    <DataState
+      state={combineResources(employees, departments, positions, statuses, shiftCodes, shifts, schedules, policy)}
+      loadingLabel="Loading today's overview…"
+      errorTitle="Unable to load the dashboard."
+      card
+    >
+      {() => (
+        <HomeView
+          currentUser={currentUser}
+          employees={employees.data}
+          departments={departments.data}
+          positions={positions.data}
+          statuses={statuses.data}
+          shiftCodes={shiftCodes.data}
+          shifts={shifts.data}
+          schedules={schedules.data}
+          workingDayThresholdPerPeriod={policy.data.workingDayThresholdPerPeriod}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function HomeView({
+  currentUser,
+  employees,
+  departments,
+  positions,
+  statuses,
+  shiftCodes,
+  shifts,
+  schedules,
+  workingDayThresholdPerPeriod,
+}) {
+  const scope = useDepartmentScope();
+  const scheduleCan = usePermissions('schedule');
+  const employeesCan = usePermissions('employees');
+
+  const today = new Date();
+  const todayKey = dateKeyOf(today);
+
+  // Everything below is computed from these — the user's own slice of the data, nothing else.
+  const scopedEmployees = employees.filter((e) => scope.allows(e.departmentId));
+  const scopedDepartments = departments.filter((d) => scope.allows(d.id));
+  const scopedSchedules = Object.values(schedules).filter((s) => scope.allows(s.departmentId));
+  // Resigned/trainee-style statuses (not included in scheduling) don't count toward staffing or alerts.
+  const activeEmployees = scopedEmployees.filter((e) => isStatusSchedulable(statuses, e.status));
+
+  const { working, off, byPeriod } = splitDay(getDayRows({ employees: scopedEmployees, shifts, shiftCodes, dateKey: todayKey }));
+
+  const labelOf = (employee) => {
+    const position = positionAsOf(employee, todayKey);
+    return { name: withSuffix(employee.name, suffixOf(positions, position)), position };
+  };
+  const departmentName = (id) => departments.find((d) => d.id === id)?.name ?? '';
+
+  // "Showing: Nursing" — the departments a limited user was set up with (a main one covers its subs).
+  const limitedTo = scopedDepartments
+    .filter((d) => !d.parentId || !scope.allows(d.parentId))
+    .map((d) => d.name);
+
+  const dateLabel = today.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const firstName = (currentUser?.name ?? '').split(' ')[0];
+
+  // ---- lists
+  const unassigned = unassignedToday({ schedules: scopedSchedules, employees: activeEmployees, shifts, today });
+  const licenses = licenseAlerts(activeEmployees);
+  const overtime = overtimeAlerts({
+    employees: activeEmployees,
+    shifts,
+    shiftCodes,
+    threshold: workingDayThresholdPerPeriod,
+    today,
+  });
+  const emptyOnes = emptySchedules({ schedules: scopedSchedules, shifts, today });
+  const birthdays = birthdaysThisMonth(activeEmployees, today);
+
+  // ---- charts
+  const periodDays = currentPeriodDays(today);
+  const periodCounts = dayCounts({ employees: scopedEmployees, shifts, shiftCodes, dateKeys: periodDays.map((d) => d.key) });
+  const statusData = statusBreakdown(scopedEmployees, statuses);
+  const profileData = {
+    tenure: tenureBands(activeEmployees, today),
+    age: ageBands(activeEmployees),
+    sex: sexSplit(activeEmployees),
+    employment: employmentSplit(activeEmployees),
+  };
+  const positionData = topPositions(activeEmployees, 8);
+  const licenseData = licenseBreakdown(activeEmployees);
+  const leaveData = leaveBreakdown({ employees: activeEmployees, shifts, shiftCodes, today });
+
+  // Rough heights (px) — only used to deal the cards into two columns of about equal length.
+  const rowsOf = (n) => Math.min(n, HOME_LIST_LIMIT) * 42 + (n > HOME_LIST_LIMIT ? 40 : 0);
+  const section = (n, empty = 40) => 40 + (n === 0 ? empty : rowsOf(n));
+
+  const EMPTY = 120; // a chart card that only has its "nothing yet" note
+  const hasPeriod = periodCounts.some((c) => c.assigned > 0);
+
+  // A chart card, loaded on demand: a placeholder of about the card's height shows meanwhile.
+  const chart = (node, height) => <Suspense fallback={<ChartSkeleton height={height} />}>{node}</Suspense>;
+
+  const cards = [
+    {
+      key: 'today',
+      order: 1,
+      // tabs + header + big number + shift tiles, then up to 10 people (and a "View all" button past that)
+      height: 280 + Math.min(working.length, HOME_LIST_LIMIT) * 42 + (working.length > HOME_LIST_LIMIT ? 44 : 0) + (working.length === 0 ? 40 : 0),
+      node: (
+        <TodayCard
+          rows={working}
+          byPeriod={byPeriod}
+          offRows={off}
+          unassigned={unassigned}
+          dateLabel={dateLabel}
+          departments={scopedDepartments}
+          labelOf={labelOf}
+        />
+      ),
+    },
+    {
+      key: 'trend',
+      order: 2,
+      height: hasPeriod ? 390 : EMPTY,
+      node: chart(<PeriodTrendCard days={periodDays} counts={periodCounts} todayKey={todayKey} />, hasPeriod ? 390 : EMPTY),
+    },
+    {
+      key: 'team',
+      order: 3,
+      height: 400,
+      node: chart(
+        <TeamCard statuses={statusData} profile={profileData} positions={positionData} licenses={licenseData} leave={leaveData} />,
+        400
+      ),
+    },
+    {
+      key: 'attention',
+      order: 4,
+      height:
+        90 +
+        (licenses.length ? section(licenses.length) : 0) +
+        (overtime.length ? section(overtime.length) : 0) +
+        (emptyOnes.length ? 40 + emptyOnes.length * 26 : 0) +
+        section(birthdays.length) +
+        (licenses.length + overtime.length + emptyOnes.length === 0 ? 40 : 0),
+      node: (
+        <AttentionCard
+          licenses={licenses}
+          overtime={overtime}
+          emptySchedules={emptyOnes}
+          birthdays={birthdays}
+          labelOf={labelOf}
+          departmentName={departmentName}
+          canViewEmployees={employeesCan.view}
+          threshold={workingDayThresholdPerPeriod}
+          monthIndex={today.getMonth()}
+        />
+      ),
+    },
+  ];
+  const columns = balanceColumns(cards);
+
+  return (
+    <div className={classes.page}>
+      <div className={classes.header}>
+        <div>
+          <Title order={2} className={classes.greeting}>
+            {greetingFor(today.getHours())}
+            {firstName ? `, ${firstName}` : ''}
+          </Title>
+          <Text size="sm" c="dimmed" mt={2}>
+            {dateLabel}
+            {scope.limited && ` · Showing ${limitedTo.join(', ') || 'no departments'} only`}
+          </Text>
+        </div>
+
+        <div className={classes.actions}>
+          {scheduleCan.view && (
+            <Button component={Link} to="/schedule" variant="default">
+              Open schedules
+            </Button>
+          )}
+          {employeesCan.view && (
+            <Button component={Link} to="/employees" variant="default">
+              View employees
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className={classes.grid}>
+        {columns.map((column, index) => (
+          <div key={index} className={classes.column}>
+            {column.map((card) => (
+              <div key={card.key} className={classes.slot} style={{ order: card.order }}>
+                {card.node}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

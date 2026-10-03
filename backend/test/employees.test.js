@@ -1,0 +1,216 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { pick, startTestApp } from './helpers.js';
+
+let ctx;
+let admin;
+let departments;
+
+const newEmployee = (overrides = {}) => ({
+  firstName: 'Juan',
+  lastName: 'Dela Cruz',
+  idNo: 'E-900',
+  departmentId: departments.find((d) => d.name === 'Accounting').id,
+  position: 'Accountant',
+  status: 'Active',
+  statusDate: '2024-01-15',
+  dateHired: '2024-01-15',
+  sex: 'Male',
+  ...overrides,
+});
+
+before(async () => {
+  ctx = await startTestApp();
+});
+after(() => ctx.stop());
+beforeEach(async () => {
+  await ctx.reset();
+  admin = await ctx.signIn();
+  departments = (await admin.get('/api/departments')).body.data;
+});
+
+describe('GET /api/employees — pagination, search, filter, sort', () => {
+  it('paginates at the database level with the contract shape', async () => {
+    const res = await admin.get('/api/employees?page=2&limit=7').expect(200);
+    assert.equal(res.body.data.length, 7);
+    assert.deepEqual(res.body.pagination, { page: 2, limit: 7, total: 30, totalPages: 5, hasNextPage: true, hasPreviousPage: true });
+    assert.ok(res.body.data[0].id && !('_id' in res.body.data[0]) && !('__v' in res.body.data[0]));
+  });
+
+  it('defaults to page 1 / 20, clamps limit to 100, and returns an empty page past the end', async () => {
+    assert.equal((await admin.get('/api/employees')).body.pagination.limit, 20);
+    assert.equal((await admin.get('/api/employees?limit=5000')).body.pagination.limit, 100);
+    const past = await admin.get('/api/employees?page=99').expect(200);
+    assert.equal(past.body.data.length, 0);
+    assert.equal(past.body.pagination.total, 30);
+  });
+
+  it('rejects invalid pagination, sort and filter parameters with 400', async () => {
+    for (const query of ['page=0', 'page=-1', 'page=abc', 'limit=0', 'limit=2.5', 'sortBy=passwordHash', 'sortOrder=up', 'department=xyz', 'departmentIds=a,b']) {
+      const res = await admin.get(`/api/employees?${query}`).expect(400);
+      assert.equal(res.body.error.code, 'BAD_REQUEST', query);
+      assert.ok(res.body.error.fields, query);
+    }
+  });
+
+  it('searches name, ID, position and address case-insensitively, safely escaping regex characters', async () => {
+    assert.equal((await admin.get('/api/employees?search=NURSE')).body.pagination.total, 8);
+    assert.equal((await admin.get('/api/employees?search=E-001')).body.data[0].name, 'Ana Reyes');
+    assert.equal((await admin.get('/api/employees?search=.*')).body.pagination.total, 0);
+  });
+
+  it('filters by department (a main department includes its sub-departments) and status, combined', async () => {
+    const nursing = departments.find((d) => d.name === 'Nursing');
+    const icu = departments.find((d) => d.name === 'ICU');
+    const [first] = (await admin.get(`/api/employees?department=${nursing.id}&limit=1`)).body.data;
+    await admin.put(`/api/employees/${first.id}`).send({ ...first, departmentId: icu.id }).expect(200);
+
+    assert.equal((await admin.get(`/api/employees?department=${nursing.id}`)).body.pagination.total, 8);
+    assert.equal((await admin.get(`/api/employees?department=${icu.id}`)).body.pagination.total, 1);
+    const resigned = await admin.get(`/api/employees?status=Resigned&department=${nursing.id}`);
+    assert.ok(resigned.body.data.every((e) => e.status === 'Resigned'));
+  });
+
+  it('sorts by whitelisted fields in either direction', async () => {
+    const asc = (await admin.get('/api/employees?sortBy=name&limit=100')).body.data.map((e) => e.name);
+    const desc = (await admin.get('/api/employees?sortBy=name&sortOrder=desc&limit=100')).body.data.map((e) => e.name);
+    assert.deepEqual(asc, [...asc].sort((a, b) => a.localeCompare(b)));
+    assert.deepEqual(desc, [...asc].reverse());
+  });
+});
+
+describe('employee CRUD', () => {
+  it('creates, reads, updates and deletes', async () => {
+    const created = await admin.post('/api/employees').send(newEmployee({ middleName: 'Santos' })).expect(201);
+    const { id } = created.body.data;
+    assert.equal(created.body.data.name, 'Juan Santos Dela Cruz'); // rebuilt server-side
+    assert.equal((await admin.get(`/api/employees/${id}`).expect(200)).body.data.idNo, 'E-900');
+
+    const updated = await admin.put(`/api/employees/${id}`).send(newEmployee({ address: 'Carmen, CDO' })).expect(200);
+    assert.equal(updated.body.data.address, 'Carmen, CDO');
+
+    await admin.delete(`/api/employees/${id}`).expect(204);
+    const gone = await admin.get(`/api/employees/${id}`).expect(404);
+    assert.equal(gone.body.error.code, 'NOT_FOUND');
+  });
+
+  it('ignores client-supplied ids and unknown fields', async () => {
+    const res = await admin
+      .post('/api/employees')
+      .send({ ...newEmployee(), id: 'client-id', _id: '000000000000000000000000', isAdmin: true, name: 'Hacker' })
+      .expect(201);
+    assert.notEqual(res.body.data.id, 'client-id');
+    assert.equal(res.body.data.name, 'Juan Dela Cruz');
+    assert.ok(!('isAdmin' in res.body.data));
+  });
+
+  it('returns 422 with field errors for missing or invalid data', async () => {
+    const res = await admin
+      .post('/api/employees')
+      .send({ idNo: '', firstName: '  ', departmentId: 'not-an-id', dateOfBirth: '2020-13-45', sex: 'Other', status: 'Active' })
+      .expect(422);
+    assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+    const { fields } = res.body.error;
+    for (const field of ['idNo', 'firstName', 'lastName', 'departmentId', 'dateOfBirth', 'sex', 'statusDate']) assert.ok(fields[field], field);
+  });
+
+  it('rejects type confusion and operator injection in bodies', async () => {
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: { $gt: '' }, firstName: ['a'] })).expect(422);
+    assert.ok(res.body.error.fields.idNo && res.body.error.fields.firstName);
+  });
+
+  it('enforces unique ID numbers case-insensitively', async () => {
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'e-001' })).expect(422);
+    assert.equal(res.body.error.fields.idNo, 'ID number already in use');
+  });
+
+  it('applies domain rules: dates, references, licenses', async () => {
+    const future = await admin.post('/api/employees').send(newEmployee({ dateOfBirth: '2999-01-01' })).expect(422);
+    assert.ok(future.body.error.fields.dateOfBirth);
+    const hiredBeforeBirth = await admin.post('/api/employees').send(newEmployee({ dateOfBirth: '2000-01-01', dateHired: '1999-01-01' })).expect(422);
+    assert.ok(hiredBeforeBirth.body.error.fields.dateHired);
+    const unknown = await admin.post('/api/employees').send(newEmployee({ position: 'Astronaut', status: 'Retired' })).expect(422);
+    assert.ok(unknown.body.error.fields.position && unknown.body.error.fields.status);
+    const nursing = departments.find((d) => d.name === 'Nursing');
+    const unlicensed = await admin.post('/api/employees').send(newEmployee({ departmentId: nursing.id, position: 'Staff Nurse' })).expect(422);
+    assert.ok(unlicensed.body.error.fields.licenseNumber && unlicensed.body.error.fields.licenseValidUntil);
+  });
+
+  it('allows no department only for statuses that are not assignable (e.g. Trainee)', async () => {
+    await admin.post('/api/employees').send(newEmployee({ departmentId: '', position: '', status: 'Trainee' })).expect(201);
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-901', departmentId: '' })).expect(422);
+    assert.equal(res.body.error.fields.departmentId, 'Choose a department');
+  });
+
+  it('returns 404 for unknown and malformed ids on read, update and delete', async () => {
+    for (const id of ['64b7f0c2a1b2c3d4e5f60718', 'abc', '123']) {
+      await admin.get(`/api/employees/${id}`).expect(404);
+      await admin.put(`/api/employees/${id}`).send(newEmployee()).expect(404);
+      await admin.delete(`/api/employees/${id}`).expect(404);
+    }
+  });
+
+  it('deleting an employee removes their shifts and takes them off schedules', async () => {
+    const accounting = departments.find((d) => d.name === 'Accounting');
+    const members = (await admin.get(`/api/employees?department=${accounting.id}`)).body.data;
+    const schedule = await admin
+      .post('/api/schedules')
+      .send({ departmentId: accounting.id, year: 2026, month: 0, period: 1, name: 'Crew', employeeIds: members.map((e) => e.id) })
+      .expect(201);
+    await admin.put(`/api/schedules/${schedule.body.data.id}/shifts`).send({ shifts: [{ employeeId: members[0].id, date: '2026-01-02', code: 'AM' }] }).expect(200);
+
+    await admin.delete(`/api/employees/${members[0].id}`).expect(204);
+    const after = (await admin.get(`/api/schedules/${schedule.body.data.id}`)).body.data;
+    assert.ok(!after.employeeIds.includes(members[0].id));
+    assert.equal((await admin.get(`/api/shifts?employeeId=${members[0].id}`)).body.data.length, 0);
+  });
+});
+
+describe('attachments', () => {
+  it('uploads, serves, links to an employee and cleans up replaced files', async () => {
+    const upload = await admin.post('/api/files').attach('file', Buffer.from('%PDF-1.4 test'), { filename: '../diploma.pdf', contentType: 'application/pdf' }).expect(201);
+    const file = upload.body.data;
+    assert.equal(file.name, 'diploma.pdf'); // path stripped
+    const served = await admin.get(`/api/files/${file.fileId}`).expect(200);
+    assert.equal(served.headers['content-type'], 'application/pdf');
+    assert.match(served.headers['content-security-policy'], /sandbox/);
+
+    const employee = (await admin.post('/api/employees').send(newEmployee({ complianceDocs: { diploma: file } })).expect(201)).body.data;
+    assert.equal(employee.complianceDocs.diploma.fileId, file.fileId);
+
+    await admin.put(`/api/employees/${employee.id}`).send({ ...employee, complianceDocs: { diploma: null } }).expect(200);
+    await admin.get(`/api/files/${file.fileId}`).expect(404); // replaced file deleted
+  });
+
+  it('rejects disallowed types, unknown file references and anonymous access', async () => {
+    const exe = await admin.post('/api/files').attach('file', Buffer.from('MZ'), { filename: 'x.exe', contentType: 'application/x-msdownload' }).expect(422);
+    assert.ok(exe.body.error.fields.file);
+    const fake = await admin.post('/api/employees').send(newEmployee({ idPicture: { fileId: '64b7f0c2a1b2c3d4e5f60718', name: 'a.png', size: 1, type: 'image/png' } })).expect(422);
+    assert.ok(fake.body.error.fields.idPicture);
+    await ctx.request().post('/api/files').attach('file', Buffer.from('x'), 'a.png').expect(401);
+  });
+});
+
+describe('department scope', () => {
+  it('limits a scoped user to their departments for reads and writes', async () => {
+    const accounting = departments.find((d) => d.name === 'Accounting');
+    const nursing = departments.find((d) => d.name === 'Nursing');
+    const users = (await admin.get('/api/users')).body.data;
+    const hr = pick({ body: { data: users } }, (u) => u.username === 'hr');
+    await admin.put(`/api/users/${hr.id}`).send({ ...hr, password: '', scope: { limited: true, departmentIds: [accounting.id] } }).expect(200);
+    const matrix = { 'Human Resource': { employees: { view: true, add: true, edit: true, delete: true } } };
+    await admin.put('/api/access-matrix').send({ matrix }).expect(200);
+
+    const scoped = await ctx.signIn('hr');
+    const list = await scoped.get('/api/employees?limit=100').expect(200);
+    assert.equal(list.body.pagination.total, 5);
+    assert.ok(list.body.data.every((e) => e.departmentId === accounting.id));
+    // Asking for other departments can't widen the scope.
+    assert.equal((await scoped.get(`/api/employees?departmentIds=${nursing.id}`)).body.pagination.total, 0);
+
+    const nurse = (await admin.get(`/api/employees?department=${nursing.id}&limit=1`)).body.data[0];
+    await scoped.get(`/api/employees/${nurse.id}`).expect(403);
+    await scoped.post('/api/employees').send(newEmployee({ departmentId: nursing.id, position: '' })).expect(403);
+    await scoped.post('/api/employees').send(newEmployee()).expect(201);
+  });
+});

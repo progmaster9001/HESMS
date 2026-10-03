@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { startTestApp } from './helpers.js';
+import { Shift } from '../src/models/index.js';
+
+let ctx;
+let admin;
+let accounting;
+let members;
+
+const schedule = (overrides = {}) => ({
+  departmentId: accounting.id,
+  year: 2026,
+  month: 0,
+  period: 1,
+  name: 'Day Crew',
+  employeeIds: members.slice(0, 2).map((e) => e.id),
+  signatoryIds: [],
+  ...overrides,
+});
+
+before(async () => {
+  ctx = await startTestApp();
+});
+after(() => ctx.stop());
+beforeEach(async () => {
+  await ctx.reset();
+  admin = await ctx.signIn();
+  accounting = (await admin.get('/api/departments')).body.data.find((d) => d.name === 'Accounting');
+  members = (await admin.get(`/api/employees?department=${accounting.id}`)).body.data;
+});
+
+describe('schedules', () => {
+  it('creates, lists with filters, reads and deletes', async () => {
+    const created = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data;
+    assert.equal(created.period, 1);
+    assert.equal((await admin.get('/api/schedules?year=2026&month=0&period=1')).body.data.length, 1);
+    assert.equal((await admin.get('/api/schedules?period=2')).body.data.length, 0);
+    await admin.get(`/api/schedules/${created.id}`).expect(200);
+    await admin.delete(`/api/schedules/${created.id}`).expect(204);
+    await admin.get(`/api/schedules/${created.id}`).expect(404);
+  });
+
+  it('keeps names unique within a period, reusable in other periods', async () => {
+    await admin.post('/api/schedules').send(schedule()).expect(201);
+    const dup = await admin.post('/api/schedules').send(schedule({ name: ' day crew ', employeeIds: [members[2].id] })).expect(422);
+    assert.match(dup.body.error.fields.name, /already exists in this period/);
+    await admin.post('/api/schedules').send(schedule({ period: 2 })).expect(201);
+    await admin.post('/api/schedules').send(schedule({ month: 1 })).expect(201);
+  });
+
+  it('never puts an employee on two schedules in the same period', async () => {
+    await admin.post('/api/schedules').send(schedule()).expect(201);
+    const res = await admin.post('/api/schedules').send(schedule({ name: 'Night Crew', employeeIds: [members[0].id] })).expect(422);
+    assert.ok(res.body.error.fields.employeeIds);
+  });
+
+  it('only accepts the department’s schedulable employees and valid period data', async () => {
+    const nurse = (await admin.get('/api/employees?search=Staff Nurse&limit=1')).body.data[0];
+    assert.ok((await admin.post('/api/schedules').send(schedule({ employeeIds: [nurse.id] })).expect(422)).body.error.fields.employeeIds);
+    const bad = await admin.post('/api/schedules').send(schedule({ month: 12, period: 3, year: 'x', employeeIds: [] })).expect(422);
+    for (const field of ['month', 'period', 'year']) assert.ok(bad.body.error.fields[field], field);
+    assert.ok((await admin.post('/api/schedules').send(schedule({ signatoryIds: [members[0].id] })).expect(422)).body.error.fields.signatoryIds);
+  });
+
+  it('rejects invalid filter values', async () => {
+    await admin.get('/api/schedules?month=13').expect(400);
+    await admin.get('/api/shifts?from=yesterday').expect(400);
+  });
+});
+
+describe('shifts', () => {
+  it('saves, replaces and clears a period’s shifts, and lists them by range', async () => {
+    const { id } = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data;
+    const [a, b] = members;
+    await admin
+      .put(`/api/schedules/${id}/shifts`)
+      .send({ shifts: [{ employeeId: a.id, date: '2026-01-01', code: 'AM' }, { employeeId: b.id, date: '2026-01-02', code: 'PM' }] })
+      .expect(200);
+    assert.equal((await admin.get('/api/shifts?from=2026-01-01&to=2026-01-15')).body.data.length, 2);
+
+    // A save replaces the whole period for the roster.
+    await admin.put(`/api/schedules/${id}/shifts`).send({ shifts: [{ employeeId: a.id, date: '2026-01-03', code: 'N' }] }).expect(200);
+    assert.deepEqual((await admin.get('/api/shifts')).body.data, [{ employeeId: a.id, date: '2026-01-03', code: 'N' }]);
+
+    await admin.delete(`/api/schedules/${id}`).expect(204);
+    assert.equal((await admin.get('/api/shifts')).body.data.length, 0);
+  });
+
+  it('rejects shifts outside the period or roster, unknown codes and duplicates', async () => {
+    const { id } = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data;
+    const save = (shifts) => admin.put(`/api/schedules/${id}/shifts`).send({ shifts }).expect(422);
+    await save([{ employeeId: members[0].id, date: '2026-01-20', code: 'AM' }]);
+    await save([{ employeeId: members[4].id, date: '2026-01-02', code: 'AM' }]);
+    await save([{ employeeId: members[0].id, date: '2026-01-02', code: 'NOPE' }]);
+    await save([{ employeeId: members[0].id, date: '2026-01-02', code: 'AM' }, { employeeId: members[0].id, date: '2026-01-02', code: 'PM' }]);
+    await admin.put(`/api/schedules/${id}/shifts`).send({ shifts: 'everything' }).expect(422);
+  });
+
+  it('refuses a save that would exceed an employee’s leave credits', async () => {
+    const { id } = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data;
+    const employee = members[0];
+    const sickDays = Array.from({ length: employee.leaveCredits + 1 }, (_, i) => ({ employeeId: employee.id, date: `2026-01-0${i + 1}`, code: 'SL' }));
+    const res = await admin.put(`/api/schedules/${id}/shifts`).send({ shifts: sickDays }).expect(422);
+    assert.match(res.body.error.message, /Leave credits exceeded/);
+    await admin.put(`/api/schedules/${id}/shifts`).send({ shifts: sickDays.slice(0, employee.leaveCredits) }).expect(200);
+  });
+
+  it('clears leftover period shifts for the dialog’s candidates — never another schedule’s roster', async () => {
+    // Someone already rostered (and with a shift) on another schedule this period…
+    const other = (await admin.post('/api/schedules').send(schedule({ name: 'Other', employeeIds: [members[4].id] })).expect(201)).body.data;
+    await admin.put(`/api/schedules/${other.id}/shifts`).send({ shifts: [{ employeeId: members[4].id, date: '2026-01-05', code: 'AM' }] }).expect(200);
+    // …and a leftover shift for someone on no schedule (e.g. data from before a schedule was rebuilt).
+    await Shift.create({ employeeId: members[0].id, date: '2026-01-05', code: 'PM' });
+
+    await admin
+      .post('/api/schedules')
+      .send(schedule({ name: 'Fresh', employeeIds: [members[0].id], resetShiftsFor: [members[0].id, members[4].id] }))
+      .expect(201);
+    assert.deepEqual((await admin.get('/api/shifts')).body.data, [{ employeeId: members[4].id, date: '2026-01-05', code: 'AM' }]);
+  });
+});
+
+describe('presets', () => {
+  it('creates, updates and deletes with validation', async () => {
+    const created = (await admin.post('/api/presets').send({ name: 'Crew A', departmentId: accounting.id, employeeIds: [members[0].id] }).expect(201)).body.data;
+    await admin.put(`/api/presets/${created.id}`).send({ ...created, name: 'Crew B' }).expect(200);
+    assert.equal((await admin.get('/api/presets')).body.data[0].name, 'Crew B');
+    assert.ok((await admin.post('/api/presets').send({ name: '', departmentId: accounting.id, employeeIds: [] }).expect(422)).body.error.fields.name);
+    await admin.delete(`/api/presets/${created.id}`).expect(204);
+  });
+});

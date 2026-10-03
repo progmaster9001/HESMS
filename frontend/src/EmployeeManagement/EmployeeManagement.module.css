@@ -1,0 +1,290 @@
+/* ==================================================================
+   Card + toolbar
+=================================================================== */
+.card {
+  background-color: var(--mantine-color-body);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--app-toolbar-gap);
+  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-page-padding-bottom);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--mantine-color-body);
+  border-top-left-radius: var(--mantine-radius-lg);
+  border-top-right-radius: var(--mantine-radius-lg);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* The Employees search + filters + Add button. One right-aligned row on a wide screen (an auto
+   margin pins it to the toolbar's right edge even once .toolbar wraps it onto a line of its own);
+   on a phone it folds into exactly two rows so it doesn't swallow the first screen:
+     [ Search ............ ] [ + Add ]
+     [ Department ] [ Status ]                                                         */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.searchField {
+  width: 230px;
+}
+
+.departmentField {
+  width: 190px;
+}
+
+.statusField {
+  width: 170px;
+}
+
+@media (max-width: 48em) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .searchField,
+  .departmentField,
+  .statusField {
+    width: auto;
+    min-width: 0;
+  }
+
+  /* Explicit order so the Add button joins the search box on row 1 (source order is search,
+     department, status, Add, which would push Add onto a third row). */
+  .searchField {
+    grid-column: span 4;
+    order: 1;
+  }
+
+  .addButton {
+    grid-column: span 2;
+    min-width: 0;
+    order: 2;
+  }
+
+  .departmentField {
+    grid-column: span 3;
+    order: 3;
+  }
+
+  .statusField {
+    grid-column: span 3;
+    order: 4;
+  }
+
+  /* "Add employee" shortens to "Add" so it fits beside the search box. */
+  .addLong {
+    display: none;
+  }
+
+  /* Nobody to add for: the search box takes the whole first row. */
+  .filters[data-no-add] .searchField {
+    grid-column: span 6;
+  }
+}
+
+.listPane {
+  padding: var(--app-form-content-padding-top) var(--app-form-content-padding-x) var(--app-form-content-padding-bottom);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* ==================================================================
+   Table: many columns, so it scrolls horizontally with the Employee
+   column pinned, the same pattern used in ScheduleTable / ShiftCodeManager.
+=================================================================== */
+.scroller {
+  --row-h: 56px;
+  --employee-w: 200px;
+
+  --surface: var(--mantine-color-body);
+  --surface-muted: color-mix(in srgb, var(--mantine-color-gray-6) 6%, var(--mantine-color-body));
+  --hover: color-mix(in srgb, var(--mantine-primary-color-filled) 5%, var(--mantine-color-body));
+  --line: color-mix(in srgb, var(--mantine-color-default-border) 60%, transparent);
+  --line-strong: var(--mantine-color-default-border);
+
+  position: relative;
+  /* No max-height: the table grows to fit its content instead of scrolling
+     internally. Kept horizontal-only so wide tables still scroll sideways
+     (the sticky left column still pins during that); page scroll handles
+     the rest, so the header row no longer stays pinned while scrolling. */
+  overflow-x: auto;
+  overflow-y: hidden; /* never actually clips content (box always fits it); just
+                          rounds the bottom corners now that .card no longer does */
+  border-top: 1px solid var(--line-strong);
+  border-bottom-left-radius: var(--mantine-radius-lg);
+  border-bottom-right-radius: var(--mantine-radius-lg);
+}
+
+.table {
+  width: 100%;
+  min-width: 1180px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.table th,
+.table td {
+  height: var(--row-h);
+  padding: 0 12px;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  background-color: var(--row-bg, var(--surface));
+  border-bottom: 1px solid var(--line);
+}
+
+.table tbody tr {
+  --row-bg: var(--surface);
+}
+
+.table tbody tr:hover {
+  --row-bg: var(--hover);
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 48px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+  background-color: var(--surface-muted);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.table th.headLeft,
+.table td.addressCell {
+  max-width: 220px;
+  text-align: left;
+}
+
+/* Employee column stays visible while scrolling sideways */
+.stickyEmployee {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--employee-w);
+  text-align: left;
+  box-shadow: 1px 0 0 var(--line);
+}
+
+/* At mobile widths a pinned 200px column would eat most of the viewport before any other column
+   is reachable — unpin it so the whole table scrolls together as one strip (simpler to reason
+   about on a touch swipe than a column that stays put while the rest moves), and shrink it plus
+   the avatar/name it holds so the first swipe doesn't feel like it's not scrolling at all.
+   Dropping `left` (rather than `position`) is enough on its own: a sticky element with no `left`
+   offset just doesn't pin horizontally, while the header cell's separate `top: 0` (untouched
+   here) keeps it stuck to the top of the page as normal. */
+@media (max-width: 48em) {
+  .scroller {
+    --employee-w: 132px;
+  }
+
+  .stickyEmployee {
+    left: auto;
+    box-shadow: none;
+  }
+
+  .employee {
+    gap: 8px;
+  }
+}
+
+.table thead th.stickyEmployee {
+  z-index: 3;
+}
+
+.employee {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.table td.emptyCell {
+  height: 200px;
+}
+
+.employeeRow {
+  cursor: pointer;
+}
+
+.employeeRow:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  color: var(--mantine-color-dimmed);
+}
+
+/* On a phone the Employees list is the page itself, not an inset card: no border, rounded
+   corners or shadow (the gutter around it is removed in AppLayout). Other views keep the card. */
+@media (max-width: 48em) {
+  .card.card[data-bleed] {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .card[data-bleed] .toolbar {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  .card[data-bleed] .scroller {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+/* Configuration's setting panels are plain sections of the page, not bordered cards, set apart by a
+   divider (padding needs !important — Mantine sets it inline from p="md"). */
+.configPanel.configPanel {
+  border: 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-radius: 0;
+  box-shadow: none;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* A newer page/filter is loading: keep the previous rows visible, just dimmed. */
+.table[data-loading] tbody {
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+
+/* "Showing 1–20 of 143" + page buttons under the Employees table. */
+.paginationBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-top: 1px solid var(--mantine-color-default-border);
+}

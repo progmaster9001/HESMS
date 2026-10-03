@@ -1,0 +1,298 @@
+import { useState } from 'react';
+import { Alert, Button, Group, NumberInput, Paper, Stack, Text } from '@mantine/core';
+import DataState from '../components/DataState';
+import { combineResources } from '../hooks/resourceStore';
+import { PROTECTED_STATUS_NAMES } from '../constants/policy';
+import { createDepartment, deleteDepartment, updateDepartment, useDepartments } from '../hooks/useDepartments';
+import { useEmployeeDirectory } from '../hooks/useEmployees';
+import { createPosition, deletePosition, updatePosition, usePositions } from '../hooks/usePositions';
+import {
+  createSalaryClassification,
+  deleteSalaryClassification,
+  updateSalaryClassification,
+  useSalaryClassifications,
+} from '../hooks/useSalaryClassifications';
+import { updatePolicySettings, usePolicySettings } from '../hooks/useSettings';
+import { createStatus, deleteStatus, updateStatus, useStatuses } from '../hooks/useStatuses';
+import useAsyncAction from '../hooks/useAsyncAction';
+import { usePermissions } from '../Layout/PermissionsContext';
+import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
+import DepartmentManager from './DepartmentManager';
+import EmployeeList from './EmployeeList';
+import NamedListManager from './NamedListManager';
+import PositionManager from './PositionManager';
+import SalaryManager from './SalaryManager';
+import classes from './EmployeeManagement.module.css';
+
+const DESCRIPTIONS = {
+  departments: 'The departments (and sub-departments) people can be assigned to.',
+  positions:
+    'Job titles, which department and salary classification each belongs to, and the suffix that comes with each one (e.g. RN).',
+  salaries: 'Pay tiers positions are assigned to, shown on the employee form.',
+  status: 'Employment status, shown as a badge on each employee.',
+  'employees-config': 'Policy settings used elsewhere in Employee Management and the employee form.',
+};
+
+/**
+ * Manage the people who show up in the schedule — plus the Departments, Positions, Salary
+ * classifications and Statuses they're picked from, and the leave/overtime policy. Which one
+ * shows is controlled from outside (the sidebar's Employee Management sub-items):
+ *
+ *   <EmployeeManagement view="employees" /> // 'employees' | 'departments' | 'positions' | 'salaries' | 'status' | 'employees-config'
+ *
+ * Each view loads exactly what it needs through the data layer (src/hooks/) and saves through it;
+ * nothing here knows how the data is fetched or stored. Rules about what can't be
+ * deleted while still in use (a department with employees, a position someone holds…) and the
+ * cascades on rename (renaming a position renames it on every employee) are enforced by the API —
+ * the buttons here are just disabled to match.
+ *
+ * The Employees list itself lives in EmployeeList.jsx (paginated by the API); clicking a row opens
+ * /employees/:id (EmployeeDetail.jsx), where editing and deleting happen.
+ */
+export default function EmployeeManagement({ view = 'employees' }) {
+  // What the acting user may do on this view's page (Users > Access matrix).
+  const can = usePermissions(view === 'employees-config' ? 'employeesConfig' : view);
+
+  return (
+    <Paper withBorder radius="lg" shadow="xs" className={classes.card} data-bleed>
+      {view === 'employees' ? (
+        <EmployeeList can={can} />
+      ) : (
+        <>
+          <div className={classes.toolbar}>
+            <Text size="sm" c="dimmed">
+              {DESCRIPTIONS[view]}
+            </Text>
+          </div>
+          <div className={classes.listPane}>
+            {view === 'departments' && <DepartmentsView can={can} />}
+            {view === 'positions' && <PositionsView can={can} />}
+            {view === 'salaries' && <SalariesView can={can} />}
+            {view === 'status' && <StatusesView can={can} />}
+            {view === 'employees-config' && <PolicyView can={can} />}
+          </div>
+        </>
+      )}
+    </Paper>
+  );
+}
+
+// Usage counts (and so the disabled Delete buttons) still come from the whole roster — see the
+// technical-debt notes in docs/ARCHITECTURE.md (the API could return counts instead).
+
+function DepartmentsView({ can }) {
+  const departments = useDepartments();
+  const employees = useEmployeeDirectory();
+  const statuses = useStatuses();
+  return (
+    <DataState state={combineResources(departments, employees, statuses)} loadingLabel="Loading departments…" errorTitle="Unable to load departments.">
+      {() => (
+        <DepartmentManager
+          departments={departments.data}
+          employees={employees.data}
+          statuses={statuses.data}
+          allowAdd={can.add}
+          allowEdit={can.edit}
+          allowDelete={can.delete}
+          onAdd={(name, parentId) => createDepartment({ name, parentId: parentId || '' })}
+          onSave={(id, name, parentId) => updateDepartment(id, { name, parentId: parentId || '' })}
+          onRemove={deleteDepartment}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function PositionsView({ can }) {
+  const positions = usePositions();
+  const departments = useDepartments();
+  const salaryClassifications = useSalaryClassifications();
+  const employees = useEmployeeDirectory();
+  const toPosition = (name, suffix, requiresLicense, departmentId, salaryClassificationId, canSign) => ({
+    name,
+    suffix,
+    requiresLicense,
+    canSign,
+    departmentId,
+    salaryClassificationId,
+  });
+  return (
+    <DataState
+      state={combineResources(positions, departments, salaryClassifications, employees)}
+      loadingLabel="Loading positions…"
+      errorTitle="Unable to load positions."
+    >
+      {() => (
+        <PositionManager
+          positions={positions.data}
+          departments={departments.data}
+          salaryClassifications={salaryClassifications.data}
+          usageCount={(pos) => employees.data.filter((e) => e.position === pos.name).length}
+          allowAdd={can.add}
+          allowEdit={can.edit}
+          allowDelete={can.delete}
+          onAdd={(...fields) => createPosition(toPosition(...fields))}
+          onSave={(id, ...fields) => updatePosition(id, toPosition(...fields))}
+          onRemove={deletePosition}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function SalariesView({ can }) {
+  const salaryClassifications = useSalaryClassifications();
+  const positions = usePositions();
+  return (
+    <DataState
+      state={combineResources(salaryClassifications, positions)}
+      loadingLabel="Loading salary classifications…"
+      errorTitle="Unable to load salary classifications."
+    >
+      {() => (
+        <SalaryManager
+          classifications={salaryClassifications.data}
+          usageCount={(c) => positions.data.filter((p) => p.salaryClassificationId === c.id).length}
+          allowAdd={can.add}
+          allowEdit={can.edit}
+          allowDelete={can.delete}
+          onAdd={(name, amount) => createSalaryClassification({ name, amount })}
+          onSave={(id, name, amount) => updateSalaryClassification(id, { name, amount })}
+          onRemove={deleteSalaryClassification}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function StatusesView({ can }) {
+  const statuses = useStatuses();
+  const employees = useEmployeeDirectory();
+  return (
+    <DataState state={combineResources(statuses, employees)} loadingLabel="Loading statuses…" errorTitle="Unable to load statuses.">
+      {() => (
+        <NamedListManager
+          title="Status"
+          singular="status"
+          description="Employment status. Renaming one updates every employee who has it — pick a color for each so they're easy to tell apart at a glance, and configure whether it's schedulable and assignable to a department/position."
+          items={statuses.data}
+          withColor
+          withSchedulingFlags
+          protectedNames={PROTECTED_STATUS_NAMES}
+          usageCount={(status) => employees.data.filter((e) => e.status === status.name).length}
+          allowAdd={can.add}
+          allowEdit={can.edit}
+          allowDelete={can.delete}
+          onAdd={(name, color, flags) => createStatus({ name, color, ...flags })}
+          onRename={(id, name, color, flags) => updateStatus(id, { name, color, ...flags })}
+          onRemove={deleteStatus}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function PolicyView({ can }) {
+  const policy = usePolicySettings();
+  return (
+    <DataState state={policy} loadingLabel="Loading configuration…" errorTitle="Unable to load configuration.">
+      {() => <PolicyForm saved={policy.data} canEdit={can.edit} />}
+    </DataState>
+  );
+}
+
+/**
+ * `baseLeaveCredits` and `workingDayThresholdPerPeriod` are policy settings — a Regular employee's
+ * yearly leave accrual, and the max working days allowed in one schedule period before the
+ * Employee Form's shift summary panel flags someone as overtime. The fields are a local draft,
+ * committed only on Save, so a value mid-edit never takes effect just from typing.
+ */
+function PolicyForm({ saved, canEdit }) {
+  const [draft, setDraft] = useState(saved);
+  const save = useAsyncAction();
+  const fieldErrors = getFieldErrors(save.error);
+  const dirty =
+    draft.baseLeaveCredits !== saved.baseLeaveCredits ||
+    draft.workingDayThresholdPerPeriod !== saved.workingDayThresholdPerPeriod;
+
+  return (
+    <Stack gap="lg">
+      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+        <Stack gap={4}>
+          <Text size="sm" fw={600}>
+            Leave credit policy
+          </Text>
+          <Text size="xs" c="dimmed">
+            How many paid leave credits a Regular employee accrues per year. Shown as a hint on the employee
+            form; Probationary employees (under {' '}
+            <Text component="span" size="xs" fw={600}>
+              6 months
+            </Text>{' '}
+            since hire) don&apos;t accrue yet.
+          </Text>
+          <NumberInput
+            aria-label="Base annual leave credits"
+            variant="filled"
+            min={0}
+            step={0.5}
+            decimalScale={1}
+            w={140}
+            mt={4}
+            value={draft.baseLeaveCredits}
+            error={fieldErrors.baseLeaveCredits}
+            disabled={!canEdit}
+            onChange={(value) => setDraft((d) => ({ ...d, baseLeaveCredits: Number(value) || 0 }))}
+          />
+        </Stack>
+      </Paper>
+
+      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+        <Stack gap={4}>
+          <Text size="sm" fw={600}>
+            Working day threshold
+          </Text>
+          <Text size="xs" c="dimmed">
+            Max working days allowed in one schedule period before an employee&apos;s shift summary panel (on their
+            edit page) flags them as overtime — weighted the same way a shift&apos;s value counts toward its
+            total (a half-day is 0.5, a 16-hour duty is 2, etc.). Only evaluated for &quot;This period&quot; there,
+            not the trailing-30-day or custom-range views.
+          </Text>
+          <NumberInput
+            aria-label="Working day threshold, per period"
+            variant="filled"
+            min={0.5}
+            step={0.5}
+            decimalScale={1}
+            w={140}
+            mt={4}
+            value={draft.workingDayThresholdPerPeriod}
+            error={fieldErrors.workingDayThresholdPerPeriod}
+            disabled={!canEdit}
+            onChange={(value) => setDraft((d) => ({ ...d, workingDayThresholdPerPeriod: Number(value) || 0 }))}
+            rightSection={<Text size="xs" c="dimmed" pr={4}>d</Text>}
+            rightSectionWidth={36}
+          />
+        </Stack>
+      </Paper>
+
+      {save.error && Object.keys(fieldErrors).length === 0 && (
+        <Alert color="red" variant="light" radius="md" maw={460} role="alert">
+          Configuration not saved: {getErrorMessage(save.error)}
+        </Alert>
+      )}
+
+      <Group>
+        {canEdit && (
+          <Button onClick={() => save.run(() => updatePolicySettings(draft))} disabled={!dirty} loading={save.pending}>
+            Save configuration
+          </Button>
+        )}
+        {dirty && (
+          <Text size="xs" c="dimmed">
+            Unsaved changes
+          </Text>
+        )}
+      </Group>
+    </Stack>
+  );
+}
