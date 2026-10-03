@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActionIcon, Alert, Anchor, Badge, Button, Checkbox, Group, Modal, ScrollArea, Stack, Table, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Anchor, Badge, Button, Checkbox, Group, ScrollArea, Stack, Table, Text, TextInput, Tooltip } from '@mantine/core';
+import Modal from '../components/Modal';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import { PlusIcon } from '../ShiftCodeManager/Icons';

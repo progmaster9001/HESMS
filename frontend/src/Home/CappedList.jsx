@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Modal, Text, TextInput } from '@mantine/core';
+import { Button, Text, TextInput } from '@mantine/core';
+import Modal from '../components/Modal';
 import { useMediaQuery } from '@mantine/hooks';
 import { EmptyNote } from './HomeCard';
 import { HOME_LIST_LIMIT } from './homeConfig';

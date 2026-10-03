@@ -1,4 +1,5 @@
-import { Button, Group, Modal, Text } from '@mantine/core';
+import { Button, Group, Text } from '@mantine/core';
+import Modal from '../components/Modal';
 
 /**
  * A small "are you sure?" dialog for a destructive delete, shared by the

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Checkbox, ColorSwatch, Group, Modal, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Checkbox, ColorSwatch, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';

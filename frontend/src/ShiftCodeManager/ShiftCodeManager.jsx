@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Modal, Paper, Text } from '@mantine/core';
+import { Alert, Paper, Text } from '@mantine/core';
+import Modal from '../components/Modal';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { useDepartments } from '../hooks/useDepartments';

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Badge, Box, Button, Group, Modal, Pagination, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import Modal from '../components/Modal';
 import { useDebouncedValue } from '@mantine/hooks';
 import { motion } from 'framer-motion';
 import { DEFAULT_PAGE_SIZE } from '../api/pagination';

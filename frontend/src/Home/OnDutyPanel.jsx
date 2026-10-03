@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Modal, Text, TextInput } from '@mantine/core';
+import { Button, Text, TextInput } from '@mantine/core';
+import Modal from '../components/Modal';
 import { useMediaQuery } from '@mantine/hooks';
 import ShiftBadge from '../ShiftCodeManager/ShiftBadge';
 import { EmptyNote, PersonRow } from './HomeCard';

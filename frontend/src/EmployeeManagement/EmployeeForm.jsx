@@ -8,7 +8,6 @@ import {
   Divider,
   FileButton,
   Group,
-  Modal,
   NumberInput,
   Paper,
   Progress,
@@ -18,6 +17,7 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core';
+import Modal from '../components/Modal';
 import { ArrowRightIcon, CheckCircleIcon, ClockIcon, PaperclipIcon, PlusIcon, SwapIcon, XIcon } from '../ShiftCodeManager/Icons';
 import AttachmentField from './AttachmentField';
 import CustomAttachmentRow from './CustomAttachmentRow';

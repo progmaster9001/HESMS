@@ -1,10 +1,11 @@
 import { Burger, Drawer, Text } from '@mantine/core';
-import { useDisclosure, useMediaQuery } from '@mantine/hooks';
+import { useMediaQuery } from '@mantine/hooks';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import AnimatedOutlet from './AnimatedOutlet';
 import Sidebar from './Sidebar';
-import { findNavMeta } from './navConfig';
+import { useBackButton } from '../hooks/useBackButton';
+import { NAV_PATHS, findNavMeta } from './navConfig';
 import { usePermissionsState } from './PermissionsContext';
 import { canAccessPath, firstAllowedPath } from './permissions';
 import classes from './AppLayout.module.css';
@@ -51,7 +52,19 @@ export default function AppLayout({ logoImage, appName, currentUser, onLogout })
   const fallbackPath = allowed ? null : firstAllowedPath(matrix, role);
   const isMobile = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
-  const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure(false);
+  // The phone's sidebar drawer, open on the page it was opened on: going to another page (a link,
+  // or Back) closes it without an effect.
+  const [drawerOpenOn, setDrawerOpenOn] = useState(null);
+  const mobileOpened = drawerOpenOn === pathname;
+  const openMobile = () => setDrawerOpenOn(pathname);
+  const closeMobile = () => setDrawerOpenOn(null);
+  const toggleMobile = () => (mobileOpened ? closeMobile() : openMobile());
+
+  // On a phone, Back on a top-level page (one in the sidebar, not a detail page like an employee's
+  // own page) opens the sidebar first; Back again, with it open, goes back a page as usual. An
+  // open dialog takes Back before this (see useBackButton).
+  const topLevel = NAV_PATHS.includes(pathname);
+  useBackButton(isMobile && allowed && topLevel && !mobileOpened, openMobile);
 
   // Every working page except Home and Print Settings is full-bleed on a phone — no inset card with
   // a border and rounded corners, just the page against the screen edges. (Each page's own

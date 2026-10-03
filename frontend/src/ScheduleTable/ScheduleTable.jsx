@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Badge, Box, Button, Group, Modal, Paper, Stack, Table, Text } from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, Paper, Stack, Table, Text } from '@mantine/core';
+import Modal from '../components/Modal';
 import { useMediaQuery } from '@mantine/hooks';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Group, Input, Modal, Paper, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Group, Input, Paper, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import Modal from '../components/Modal';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { isStatusSchedulable } from '../EmployeeManagement/employeeUtils';
 import useAsyncAction from '../hooks/useAsyncAction';

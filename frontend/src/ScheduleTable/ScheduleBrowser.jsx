@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ActionIcon, Button, Group, Modal, Table, Text, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Button, Group, Table, Text, Title, Tooltip } from '@mantine/core';
+import Modal from '../components/Modal';
 import { motion } from 'framer-motion';
 import { listContainerVariants, listItemVariants } from '../motion/motion';
 import DataState from '../components/DataState';

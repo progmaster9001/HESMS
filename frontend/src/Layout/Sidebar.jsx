@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ActionIcon, Button, Group, Modal, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Button, Group, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import Modal from '../components/Modal';
 import { LayoutGroup, motion } from 'framer-motion';
 import { defaultTransition } from '../motion/motion';
 import { getInitials } from '../ScheduleTable/scheduleUtils';

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ActionIcon, Button, Group, Popover, Text } from '@mantine/core';
+import { useBackButton } from '../hooks/useBackButton';
 import { TrashIcon } from './Icons';
 
-/** Delete icon that asks for confirmation in a small popover before calling onConfirm. */
+/** Delete icon that asks for confirmation in a small popover (closed by Back too) before calling onConfirm. */
 export default function ConfirmDeleteButton({ label, onConfirm }) {
   const [opened, setOpened] = useState(false);
+  useBackButton(opened, () => setOpened(false), 1);
 
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md" radius="md">

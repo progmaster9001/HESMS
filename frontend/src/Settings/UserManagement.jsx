@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Group,
-  Modal,
   Paper,
   PasswordInput,
   SegmentedControl,
@@ -17,6 +16,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core';
+import Modal from '../components/Modal';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
