@@ -383,7 +383,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 | --- | --- | --- |
 | `GET`/`PUT /settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod }` | 0–365; 0.5–31 |
 | `GET`/`PUT /settings/branding` | `{ logoImage, appName }` | **GET is public** (the login page shows it). `logoImage` is `""` or an image data URL |
-| `GET`/`PUT /settings/print` | `{ headerImage, headerAlign, headerImageHeight, showTitle, paper }` | `headerAlign` ∈ left/center/right; `paper` ∈ a4/letter/folio/legal |
+| `GET`/`PUT /settings/print` | `{ headerImage, headerAlign, headerImageHeight, showTitle, paper, approverName, approverTitle }` | `headerAlign` ∈ left/center/right; `paper` ∈ a4/letter/folio/legal; `approverName` and `approverTitle` (the third signature on every printout) are required, up to 120 characters |
 
 ## Testing
 

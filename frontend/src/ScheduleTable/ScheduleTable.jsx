@@ -122,8 +122,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
 
   const metaColumns = showMeta ? 2 : 1;
   // Who signs the printout: the employees picked for this schedule (Create Schedule / preset),
-  // then the constant Medical Director. Names/positions come from the live employee records.
-  const signatories = buildSignatories(employees, schedule.schedule?.signatoryIds, days[days.length - 1]?.key, positions);
+  // then the approver set in Print Settings. Names/positions come from the live employee records.
+  const signatories = buildSignatories(employees, schedule.schedule?.signatoryIds, days[days.length - 1]?.key, positions, settings);
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Lets the table stay as wide as its content and scroll inside the container.

@@ -5,15 +5,13 @@ export const PAGE_MARGIN_MM = 10;
 /**
  * Every printed schedule has exactly three signature lines: up to two employees picked from the
  * schedule's department (in Create Schedule or a preset — see SignatoryPicker.jsx), then the
- * Medical Director, who is always last and can't be changed from anywhere in the app.
+ * approver, who always signs last: a name and position set once on the Print Settings page
+ * (approverName / approverTitle below), the same for every schedule.
  */
 export const MAX_EMPLOYEE_SIGNATORIES = 2;
 export const SIGNATORY_COUNT = MAX_EMPLOYEE_SIGNATORIES + 1;
 export const SIGNATORY_LABELS = ['Prepared by:', 'Reviewed by:'];
-export const MEDICAL_DIRECTOR_LABEL = 'Approved by:';
-// The one fixed signatory. TODO: fill in the Medical Director's full name here — it's the only
-// place it's set, and until then the line prints with the position only.
-export const MEDICAL_DIRECTOR = { id: 'medical-director', name: '', title: 'Medical Director' };
+export const APPROVER_LABEL = 'Approved by:';
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /**
@@ -36,13 +34,23 @@ export const DEFAULT_PRINT_SETTINGS = {
   headerImageHeight: 25, // mm
   showTitle: true, // schedule name + period above the table
   paper: 'a4', // key of PAPER_SIZES
+  approverName: '', // the third, mandatory signature (required when saving)
+  approverTitle: 'Medical Director', // its position
 };
 
-/** What the Print Settings preview shows: two blank employee lines, then the real Medical Director. */
-export const PREVIEW_SIGNATORIES = [
+/** The third signature line, from the print settings. */
+export const approverSignatory = (settings) => ({
+  id: 'approver',
+  label: APPROVER_LABEL,
+  name: settings?.approverName ?? '',
+  title: settings?.approverTitle || DEFAULT_PRINT_SETTINGS.approverTitle,
+});
+
+/** What the Print Settings preview shows: two blank employee lines, then the approver being set. */
+export const previewSignatories = (settings) => [
   { id: 'preview-1', label: SIGNATORY_LABELS[0], name: '', title: '' },
   { id: 'preview-2', label: SIGNATORY_LABELS[1], name: '', title: '' },
-  { ...MEDICAL_DIRECTOR, label: MEDICAL_DIRECTOR_LABEL },
+  approverSignatory(settings),
 ];
 
 export const getPaper = (paperKey) => PAPER_SIZES[paperKey] ?? PAPER_SIZES.a4;

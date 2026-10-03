@@ -34,7 +34,7 @@ import classes from './CreateScheduleForm.module.css';
  * it isn't one worth creating.
  *
  * Also picks who signs the printout — up to two employees from the department (see
- * SignatoryPicker.jsx); the Medical Director always signs third. Saved on the schedule as
+ * SignatoryPicker.jsx); the approver set in Print Settings always signs third. Saved on the schedule as
  * `signatoryIds`.
  *
  * Optionally starts from a preset (see PresetsDialog.jsx): choosing one switches to its

@@ -71,6 +71,17 @@ export async function updatePrint(body) {
     }),
     showTitle: check.boolean(body.showTitle, 'showTitle', DEFAULT_PRINT_SETTINGS.showTitle),
     paper: check.oneOf(body.paper, 'paper', PAPER_KEYS, { fallback: DEFAULT_PRINT_SETTINGS.paper }),
+    // Every printed schedule ends with this signature, so both are required.
+    approverName: check.string(body.approverName, 'approverName', {
+      required: true,
+      max: 120,
+      requiredMessage: "Enter the third signatory's name.",
+    }),
+    approverTitle: check.string(body.approverTitle, 'approverTitle', {
+      required: true,
+      max: 120,
+      requiredMessage: "Enter the third signatory's position.",
+    }),
   };
   check.done('Unable to save print settings.');
   return save('print', value);

@@ -1,13 +1,13 @@
 import { MultiSelect, Text } from '@mantine/core';
 import { isSignatoryEligible } from './scheduleUtils';
-import { MAX_EMPLOYEE_SIGNATORIES, MEDICAL_DIRECTOR, MEDICAL_DIRECTOR_LABEL, SIGNATORY_LABELS } from './printUtilsProperties';
+import { APPROVER_LABEL, MAX_EMPLOYEE_SIGNATORIES, SIGNATORY_LABELS } from './printUtilsProperties';
 
 /**
  * Who signs the printed schedule, picked from the schedule's department: at most two employees
  * (`members` is already scoped to the chosen department — a whole department includes its
  * sub-departments' staff), in the order they're picked — the first prints as "Prepared by", the
  * second as "Reviewed by". Only employees whose position is ticked "can be a signatory" in the
- * Positions dialog are offered, so `positions` is needed too. The Medical Director always signs third and isn't a choice, so it's
+ * Positions dialog are offered, so `positions` is needed too. The approver set in Print Settings always signs third and isn't a choice, so it's
  * shown here as a fixed line rather than an option. Used by Create Schedule (CreateScheduleForm.jsx)
  * and the preset editor (PresetsDialog.jsx).
  *
@@ -46,7 +46,7 @@ export default function SignatoryPicker({ members, positions, value, onChange })
         hidePickedOptions
       />
       <Text size="xs" c="dimmed" mt={6}>
-        {MEDICAL_DIRECTOR_LABEL} <b>{MEDICAL_DIRECTOR.title}</b> — always included, can&apos;t be changed.
+        {APPROVER_LABEL} the approver set in <b>Print Settings</b> — always included.
       </Text>
     </div>
   );

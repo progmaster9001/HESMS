@@ -1,5 +1,5 @@
 import { FOOTER_ROWS, MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
-import { MAX_EMPLOYEE_SIGNATORIES, MEDICAL_DIRECTOR, MEDICAL_DIRECTOR_LABEL, SIGNATORY_LABELS } from './printUtilsProperties';
+import { MAX_EMPLOYEE_SIGNATORIES, SIGNATORY_LABELS, approverSignatory } from './printUtilsProperties';
 
 /* ---------- small helpers ---------- */
 
@@ -250,7 +250,7 @@ export const isSignatoryEligible = (positions, employee) =>
  * of `asOfDateKey` (the name followed by that position's suffix, e.g. "Jasmine Alcantara, RN"), then
  * the constant Medical Director last. See printUtilsProperties.js.
  */
-export function buildSignatories(employees, signatoryIds = [], asOfDateKey, positions = []) {
+export function buildSignatories(employees, signatoryIds = [], asOfDateKey, positions = [], printSettings) {
   const chosen = signatoryIds
     .map((id) => employees.find((e) => e.id === id))
     .filter(Boolean)
@@ -264,7 +264,7 @@ export function buildSignatories(employees, signatoryIds = [], asOfDateKey, posi
         title,
       };
     });
-  return [...chosen, { ...MEDICAL_DIRECTOR, label: MEDICAL_DIRECTOR_LABEL }];
+  return [...chosen, approverSignatory(printSettings)];
 }
 
 /**

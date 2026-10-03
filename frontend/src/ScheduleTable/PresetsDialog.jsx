@@ -20,7 +20,7 @@ import classes from './CreateScheduleForm.module.css';
  * created from it. `presets` is `{ [id]: { id, name, departmentId, employeeIds, signatoryIds } }`.
  *
  * A preset also carries its signatories — up to two of its department's employees who sign the
- * printout (the Medical Director always signs third; see SignatoryPicker.jsx).
+ * printout (the approver set in Print Settings always signs third; see SignatoryPicker.jsx).
  *
  * Opens on the list of existing presets (edit / delete each, or add a new one); adding or editing
  * swaps the dialog to the editor — name, department tree, and the same searchable employee

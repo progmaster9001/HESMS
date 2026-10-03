@@ -16,15 +16,16 @@ import {
   Stack,
   Switch,
   Text,
+  TextInput,
 } from '@mantine/core';
 import { PrintHeader, PrintSignatories } from './PrintPage';
 import {
   DEFAULT_PRINT_SETTINGS,
+  APPROVER_LABEL,
   MAX_IMAGE_BYTES,
-  MEDICAL_DIRECTOR,
   PAPER_SIZES,
-  PREVIEW_SIGNATORIES,
   fileToDataUrl,
+  previewSignatories,
   getPaper,
 } from '../ScheduleTable/printUtilsProperties';
 import classes from './PrintSettings.module.css';
@@ -49,7 +50,7 @@ function Section({ title, description, children }) {
 
 /**
  * Standalone screen (not a modal) for editing what appears on a printed schedule:
- * the header image, page and title (the signatories come from each schedule).
+ * the header image, page and title, and the third signature (the other two come from each schedule).
  *
  * Edits are a local draft — the preview follows them live — until Save (PUT /settings/print);
  * only then do printed schedules (on every device) use them. Discard throws the draft away, and
@@ -88,15 +89,34 @@ function PrintSettingsForm({ saved }) {
 
   const dirty = !sameSettings(settings, saved);
   const fieldErrors = getFieldErrors(save.error);
+  // The third signature is mandatory: Save first checks both of its fields are filled in.
+  const [approverErrors, setApproverErrors] = useState({});
   const update = (patch) => {
     setSettings((s) => ({ ...s, ...patch }));
+    setApproverErrors((errors) => {
+      const next = { ...errors };
+      Object.keys(patch).forEach((key) => delete next[key]);
+      return next;
+    });
     save.reset();
   };
-  const reset = () => update(DEFAULT_PRINT_SETTINGS);
-  const handleSave = () => save.run(() => savePrintSettings(settings));
+  // Back to the default layout; who approves isn't layout, so the approver is kept.
+  const reset = () => update({ ...DEFAULT_PRINT_SETTINGS, approverName: settings.approverName, approverTitle: settings.approverTitle });
+  const handleSave = () => {
+    const missing = {};
+    if (!settings.approverName.trim()) missing.approverName = "Enter the third signatory's name.";
+    if (!settings.approverTitle.trim()) missing.approverTitle = "Enter the third signatory's position.";
+    setApproverErrors(missing);
+    if (Object.keys(missing).length > 0) return;
+    // Saved trimmed, and the form shows it trimmed too, so it matches what's saved.
+    const trimmed = { ...settings, approverName: settings.approverName.trim(), approverTitle: settings.approverTitle.trim() };
+    setSettings(trimmed);
+    save.run(() => savePrintSettings(trimmed));
+  };
   const handleDiscard = () => {
     setSettings(saved);
     setImageError('');
+    setApproverErrors({});
     save.reset();
   };
 
@@ -221,19 +241,39 @@ function PrintSettingsForm({ saved }) {
             </Stack>
           </Section>
 
-          {/* Not editable here: who signs is chosen per schedule (Create Schedule / Preset), and the
-              Medical Director is fixed — see printUtilsProperties.js. */}
+          {/* The first two signatories are chosen per schedule (Create Schedule / Preset); the third,
+              mandatory one is set here, once, for every printed schedule. */}
           <Section
             title="Signatories"
             description="Three signature lines, shown in one row at the bottom of the page."
           >
-            <Stack gap={6}>
+            <Stack gap="sm">
               <Text size="sm">
                 <b>Two employees</b> from the schedule's department, chosen when you create a schedule or set up a preset.
               </Text>
               <Text size="sm">
-                <b>{MEDICAL_DIRECTOR.title}</b> is always the third, and can't be changed.
+                <b>The third signature ({APPROVER_LABEL.replace(':', '')})</b> is on every printed schedule:
               </Text>
+              <TextInput
+                label="Name"
+                placeholder="e.g. Juan Dela Cruz, MD"
+                variant="filled"
+                required
+                maxLength={120}
+                value={settings.approverName}
+                error={approverErrors.approverName ?? fieldErrors.approverName}
+                onChange={(e) => update({ approverName: e.currentTarget.value })}
+              />
+              <TextInput
+                label="Position"
+                placeholder="e.g. Medical Director"
+                variant="filled"
+                required
+                maxLength={120}
+                value={settings.approverTitle}
+                error={approverErrors.approverTitle ?? fieldErrors.approverTitle}
+                onChange={(e) => update({ approverTitle: e.currentTarget.value })}
+              />
             </Stack>
           </Section>
 
@@ -274,7 +314,7 @@ function PrintSettingsForm({ saved }) {
               )}
               <div className={classes.previewTable}>Schedule table prints here</div>
               <div className={classes.previewSpacer} />
-              <PrintSignatories signatories={PREVIEW_SIGNATORIES} placeholder />
+              <PrintSignatories signatories={previewSignatories(settings)} placeholder />
             </div>
           </div>
         </div>

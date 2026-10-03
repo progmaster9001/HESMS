@@ -46,7 +46,16 @@ export const PAGE_ACTIONS = {
 /** Print settings choices (ScheduleTable/printUtilsProperties.js). */
 export const PAPER_KEYS = ['a4', 'letter', 'folio', 'legal'];
 export const HEADER_ALIGNS = ['left', 'center', 'right'];
-export const DEFAULT_PRINT_SETTINGS = { headerImage: '', headerAlign: 'center', headerImageHeight: 25, showTitle: true, paper: 'a4' };
+export const DEFAULT_PRINT_SETTINGS = {
+  headerImage: '',
+  headerAlign: 'center',
+  headerImageHeight: 25,
+  showTitle: true,
+  paper: 'a4',
+  // The third, mandatory signature on every printed schedule ("Approved by:").
+  approverName: '',
+  approverTitle: 'Medical Director',
+};
 export const DEFAULT_BRANDING = { logoImage: '', appName: '' };
 
 /** Usernames are single words (constants/auth.js). */

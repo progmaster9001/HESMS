@@ -144,8 +144,13 @@ describe('settings', () => {
     assert.equal(anonymous.body.data.appName, 'Hofilena Hospital');
     assert.ok((await admin.put('/api/settings/branding').send({ logoImage: 'javascript:alert(1)' }).expect(422)).body.error.fields.logoImage);
 
-    const print = await admin.put('/api/settings/print').send({ paper: 'folio', headerAlign: 'left', headerImageHeight: 30, showTitle: false, headerImage: '' }).expect(200);
+    const approver = { approverName: 'Juan Dela Cruz, MD', approverTitle: 'Medical Director' };
+    const print = await admin.put('/api/settings/print').send({ paper: 'folio', headerAlign: 'left', headerImageHeight: 30, showTitle: false, headerImage: '', ...approver }).expect(200);
     assert.equal(print.body.data.paper, 'folio');
+    assert.equal(print.body.data.approverName, 'Juan Dela Cruz, MD');
+    // The third signature is mandatory: name and position are both required.
+    const missing = (await admin.put('/api/settings/print').send({ approverName: ' ', approverTitle: '' }).expect(422)).body.error.fields;
+    assert.ok(missing.approverName && missing.approverTitle);
     assert.ok((await admin.put('/api/settings/print').send({ paper: 'A0' }).expect(422)).body.error.fields.paper);
 
     await admin.put('/api/settings/policy').send({ baseLeaveCredits: 3, workingDayThresholdPerPeriod: 12 }).expect(200);
