@@ -173,13 +173,17 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
           <Title order={2} className={classes.title}>
             {browser.monthLabel}
           </Title>
-          <Group gap="sm">
+          <Group gap="sm" wrap="nowrap" className={classes.headerActions}>
             {can.edit && (
               <Button variant="default" onClick={() => setManagingPresets(true)}>
                 Preset
               </Button>
             )}
-            {can.add && <Button onClick={openCreate}>+ Create Schedule</Button>}
+            {can.add && (
+              <Button onClick={openCreate}>
+                + Create<span className={classes.longLabel}> Schedule</span>
+              </Button>
+            )}
           </Group>
         </div>
 

@@ -142,12 +142,12 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
             <Title order={2} className={classes.title}>
               {employee.name || 'Untitled'}
             </Title>
-            <Group gap={6}>
-              <Text size="sm" c="dimmed">
+            <Group gap={6} wrap="nowrap" className={classes.metaRow}>
+              <Text size="sm" c="dimmed" className={classes.meta}>
                 {employee.position || 'No position'} · {employee.idNo}
               </Text>
               {employee.status && (
-                <Badge variant="light" size="sm" radius="sm" tt="none">
+                <Badge variant="light" size="sm" radius="sm" tt="none" className={classes.statusBadge}>
                   {employee.status}
                 </Badge>
               )}

@@ -67,12 +67,21 @@
     min-height: 0;
   }
 
+  /* Year and Month side by side in one row, under the panel's title. */
   .nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 8px 12px;
     width: 100%;
     height: auto;
+    padding: 12px 16px;
     position: static;
     border-right: none;
     border-bottom: 1px solid var(--mantine-color-default-border);
+  }
+
+  .navTitle {
+    grid-column: 1 / -1;
   }
 
   .monthList {
@@ -85,6 +94,38 @@
 
   .content {
     padding: 16px;
+  }
+}
+
+.title {
+  letter-spacing: -0.01em;
+}
+
+/* On phones the month label, Preset and Create Schedule share one row: a smaller label, and the
+   button's label shortens to "+ Create" (see .longLabel). Doubled selectors so these win over
+   the base .pageHeader rule further down. */
+@media (max-width: 48em) {
+  .pageHeader.pageHeader {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .title.title {
+    min-width: 0;
+    font-size: 1.15rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .headerActions {
+    flex: none;
+  }
+
+  .longLabel {
+    display: none;
   }
 }
 
@@ -113,10 +154,6 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 24px;
-}
-
-.title {
-  letter-spacing: -0.01em;
 }
 
 .periodSection + .periodSection {

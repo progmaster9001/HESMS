@@ -22,6 +22,22 @@
   letter-spacing: -0.01em;
 }
 
+/* Position · ID stays on one line (cut short with an ellipsis), with the status badge beside it. */
+.metaRow {
+  min-width: 0;
+}
+
+.meta {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.statusBadge {
+  flex: none;
+}
+
 .body {
   /* Wide enough for the form's three columns (personal info, workload + leave credits,
      compliance documents) to sit comfortably side by side instead of the third one
@@ -54,8 +70,8 @@
   }
 
   /* The employee's name and the Delete employee button share one row: the name block takes the
-     remaining width (and wraps if it's long), the avatar is dropped to make room, and the button
-     is compacted. */
+     remaining width, the avatar is dropped to make room, and the button is compacted. The name,
+     position · ID and status all shrink, and the name wraps onto at most two lines. */
   .toolbar {
     flex-wrap: nowrap;
     align-items: center;
@@ -74,10 +90,25 @@
     display: none;
   }
 
-  .title {
-    font-size: 1.25rem;
+  .title.title {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 1.05rem;
     line-height: 1.25;
     overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .meta.meta {
+    font-size: 12px;
+  }
+
+  .statusBadge.statusBadge {
+    --badge-height: 16px;
+    --badge-padding-x: 6px;
+    --badge-fz: 10px;
   }
 
   .deleteButton.deleteButton {

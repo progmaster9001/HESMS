@@ -18,7 +18,7 @@ export default function ShiftCodeToolbar({ search, onSearchChange, shown, total,
         </Text>
       </div>
 
-      <Group gap="sm" align="flex-end" justify="flex-end" className={classes.toolbarAction}>
+      <Group gap="sm" align="flex-end" justify="flex-end" wrap="nowrap" className={classes.toolbarAction}>
         <TextInput
           aria-label="Search shifts"
           placeholder="Search name, code or time"
@@ -26,7 +26,7 @@ export default function ShiftCodeToolbar({ search, onSearchChange, shown, total,
           leftSection={<SearchIcon />}
           value={search}
           onChange={(e) => onSearchChange(e.currentTarget.value)}
-          w={230}
+          className={classes.searchField}
         />
         {onAdd && (
           <Button leftSection={<PlusIcon />} onClick={onAdd}>

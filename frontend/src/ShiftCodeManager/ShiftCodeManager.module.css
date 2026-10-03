@@ -29,6 +29,28 @@
   margin-left: auto;
 }
 
+.searchField {
+  width: 230px;
+}
+
+/* On phones the search bar and Add shift share one full-width row, the search taking what's left. */
+@media (max-width: 48em) {
+  .toolbarAction {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .searchField {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+
+  .toolbarAction > :global(.mantine-Button-root) {
+    flex: none;
+  }
+}
+
 /* ==================================================================
    Scroll container + design tokens
 =================================================================== */
