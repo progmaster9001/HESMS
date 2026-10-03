@@ -18,14 +18,14 @@ export default function CustomAttachmentRow({ label, file, onFileChange, onRemov
   return (
     <Group align="center" wrap="nowrap" gap="sm">
       <PaperclipIcon width={14} height={14} style={{ flex: 'none', opacity: 0.6 }} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <Text size="sm" fw={500} truncate title={name}>
-          {name}
+      {/* The file is named after the document (see fileNamedAfter), so its name says both. */}
+      <Text size="sm" fw={500} truncate title={file?.name ?? name} style={{ flex: 1, minWidth: 0 }}>
+        {file ? file.name : name}
+        <Text span size="xs" fw={400} c="dimmed">
+          {' · '}
+          {file ? formatFileSize(file.size) : 'No file attached'}
         </Text>
-        <Text size="xs" c="dimmed" truncate title={file?.name}>
-          {file ? `${file.name} · ${formatFileSize(file.size)}` : 'No file attached'}
-        </Text>
-      </div>
+      </Text>
 
       <Group gap={4} wrap="nowrap">
         {file && (

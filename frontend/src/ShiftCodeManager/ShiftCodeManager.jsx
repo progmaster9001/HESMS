@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Paper, Text } from '@mantine/core';
+import { Alert, Button, Group, Paper, Text } from '@mantine/core';
 import Modal from '../components/Modal';
 import DataState from '../components/DataState';
+import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { combineResources } from '../hooks/resourceStore';
 import { useDepartments } from '../hooks/useDepartments';
 import { createShiftCode, deleteShiftCode, updateShiftCode, useShiftCodes } from '../hooks/useShiftCodes';
 import { usePermissions } from '../Layout/PermissionsContext';
+import { getErrorMessage } from '../utils/apiErrors';
 import ShiftCodeForm from './ShiftCodeForm';
 import ShiftCodeTable from './ShiftCodeTable';
 import ShiftCodeToolbar from './ShiftCodeToolbar';
@@ -33,6 +35,10 @@ export default function ShiftCodeManager({ groups = [] }) {
 
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | shift id
+  // Delete sits in the open shift's dialog header, confirmed first; a failure shows in the dialog.
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const shifts = shiftCodes.data;
   const visibleShifts = useMemo(() => {
@@ -45,7 +51,11 @@ export default function ShiftCodeManager({ groups = [] }) {
   }, [shifts, search]);
 
   const editingShift = editing && editing !== 'new' ? shifts.find((s) => s.id === editing) ?? null : null;
-  const close = () => setEditing(null);
+  const close = () => {
+    setEditing(null);
+    setDeleteError('');
+  };
+  const canDelete = editing !== null && editing !== 'new' && can.delete;
 
   // Rejections propagate to ShiftCodeForm, which shows them on the form.
   const handleSave = async (shift) => {
@@ -54,10 +64,18 @@ export default function ShiftCodeManager({ groups = [] }) {
     close();
   };
 
-  // Rejections propagate to ShiftCodeForm too, which shows them in the dialog.
   const handleDelete = async () => {
-    await deleteShiftCode(editing);
-    close();
+    setConfirmingDelete(false);
+    setDeleteError('');
+    setDeleting(true);
+    try {
+      await deleteShiftCode(editing);
+      close();
+    } catch (error) {
+      setDeleteError(getErrorMessage(error));
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -90,16 +108,30 @@ export default function ShiftCodeManager({ groups = [] }) {
             opened={editing !== null}
             onClose={close}
             title={
-              <Text component="span" fw={600} size="lg">
-                {editing === 'new' ? 'Add shift' : can.edit ? 'Edit shift' : 'Shift'}
-              </Text>
+              <Group justify="space-between" wrap="nowrap" gap="sm">
+                <Text component="span" fw={600} size="lg">
+                  {editing === 'new' ? 'Add shift' : can.edit ? 'Edit shift' : 'Shift'}
+                </Text>
+                {canDelete && (
+                  <Button variant="light" color="red" size="compact-sm" loading={deleting} onClick={() => setConfirmingDelete(true)}>
+                    Delete
+                  </Button>
+                )}
+              </Group>
             }
+            // The title fills the header, so Delete sits at its right, just before the close button.
+            styles={{ title: { flex: 1, marginRight: 8 } }}
             size="lg"
             radius="lg"
             padding="xl"
             centered
             overlayProps={{ backgroundOpacity: 0.35, blur: 3 }}
           >
+            {deleteError && (
+              <Alert color="red" variant="light" radius="md" mb="md" withCloseButton onClose={() => setDeleteError('')}>
+                Unable to delete: {deleteError}
+              </Alert>
+            )}
             {editing !== null && (
               <ShiftCodeForm
                 key={editing}
@@ -109,11 +141,19 @@ export default function ShiftCodeManager({ groups = [] }) {
                 existingShifts={shifts}
                 readOnly={editing !== 'new' && !can.edit}
                 onSave={handleSave}
-                onDelete={editing !== 'new' && can.delete ? handleDelete : undefined}
                 onCancel={close}
               />
             )}
           </Modal>
+
+          <ConfirmDeleteModal
+            opened={confirmingDelete}
+            title={`Delete ${editingShift?.name || 'this shift'}?`}
+            description="It will be removed from every department. This can't be undone."
+            confirmLabel="Delete shift"
+            onCancel={() => setConfirmingDelete(false)}
+            onConfirm={handleDelete}
+          />
         </>
       )}
     </DataState>

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Alert, Button, Checkbox, Chip, ColorInput, Group, NumberInput, Select, Stack, Text, TextInput } from '@mantine/core';
-import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { SHIFT_PERIODS } from '../ScheduleTable/scheduleConfig';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import ShiftBadge from './ShiftBadge';
@@ -37,11 +36,10 @@ function Section({ title, description, children }) {
  * Add / edit form. It keeps its own draft and only calls onSave with a
  * validated, cleaned shift, so cancelling never changes the real data.
  *
- * `onDelete` (an existing shift the user may delete) adds a Delete button, confirmed first; it
- * resolves once deleted (the parent then closes this form) or rejects with an ApiError, shown
- * here. `readOnly` (no edit privilege) shows the shift's details without Save.
+ * `readOnly` (no edit privilege) shows the shift's details without Save. Deleting is in the
+ * dialog's header (see ShiftCodeManager), not this form.
  */
-export default function ShiftCodeForm({ shift, departments, groups, existingShifts, readOnly = false, onSave, onDelete, onCancel }) {
+export default function ShiftCodeForm({ shift, departments, groups, existingShifts, readOnly = false, onSave, onCancel }) {
   const mainDepartments = departments.filter((d) => !d.parentId);
   const [draft, setDraft] = useState(() =>
     shift
@@ -57,21 +55,8 @@ export default function ShiftCodeForm({ shift, departments, groups, existingShif
   // What the server rejected that isn't tied to one field (a network failure, say).
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
-
-  const handleDelete = async () => {
-    setConfirmingDelete(false);
-    setFormError('');
-    setSaving(true);
-    try {
-      await onDelete();
-    } catch (error) {
-      setSaving(false);
-      setFormError(getErrorMessage(error));
-    }
-  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -268,35 +253,17 @@ export default function ShiftCodeForm({ shift, departments, groups, existingShif
           </Alert>
         )}
 
-        <Group justify="space-between" className={classes.formFooter}>
-          {onDelete ? (
-            <Button variant="light" color="red" onClick={() => setConfirmingDelete(true)} disabled={saving}>
-              Delete
+        <Group justify="flex-end" className={classes.formFooter}>
+          <Button variant="default" onClick={onCancel}>
+            {readOnly ? 'Close' : 'Cancel'}
+          </Button>
+          {!readOnly && (
+            <Button type="submit" loading={saving}>
+              {shift ? 'Save changes' : 'Add shift'}
             </Button>
-          ) : (
-            <span />
           )}
-          <Group gap="sm">
-            <Button variant="default" onClick={onCancel}>
-              {readOnly ? 'Close' : 'Cancel'}
-            </Button>
-            {!readOnly && (
-              <Button type="submit" loading={saving}>
-                {shift ? 'Save changes' : 'Add shift'}
-              </Button>
-            )}
-          </Group>
         </Group>
       </Stack>
-
-      <ConfirmDeleteModal
-        opened={confirmingDelete}
-        title={`Delete ${shift?.name || 'this shift'}?`}
-        description="It will be removed from every department. This can't be undone."
-        confirmLabel="Delete shift"
-        onCancel={() => setConfirmingDelete(false)}
-        onConfirm={handleDelete}
-      />
     </form>
   );
 }
