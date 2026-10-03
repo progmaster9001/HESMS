@@ -1,9 +1,11 @@
 import { usePermissions } from '../Layout/PermissionsContext';
 import { useState } from 'react';
 import DataState from '../components/DataState';
-import { usePrintSettings } from '../hooks/useSettings';
-import { getErrorMessage } from '../utils/apiErrors';
+import useAsyncAction from '../hooks/useAsyncAction';
+import { savePrintSettings, usePrintSettings } from '../hooks/useSettings';
+import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import {
+  Alert,
   Button,
   FileButton,
   Group,
@@ -16,7 +18,15 @@ import {
   Text,
 } from '@mantine/core';
 import { PrintHeader, PrintSignatories } from './PrintPage';
-import { MAX_IMAGE_BYTES, MEDICAL_DIRECTOR, PAPER_SIZES, PREVIEW_SIGNATORIES, fileToDataUrl, getPaper } from '../ScheduleTable/printUtilsProperties';
+import {
+  DEFAULT_PRINT_SETTINGS,
+  MAX_IMAGE_BYTES,
+  MEDICAL_DIRECTOR,
+  PAPER_SIZES,
+  PREVIEW_SIGNATORIES,
+  fileToDataUrl,
+  getPaper,
+} from '../ScheduleTable/printUtilsProperties';
 import classes from './PrintSettings.module.css';
 
 const paperOptions = Object.entries(PAPER_SIZES).map(([value, paper]) => ({ value, label: paper.label }));
@@ -39,9 +49,11 @@ function Section({ title, description, children }) {
 
 /**
  * Standalone screen (not a modal) for editing what appears on a printed schedule:
- * the header image, page and title (the signatories come from each schedule). Reads and saves
- * through usePrintSettings() (GET/PUT /settings/print) — the same store the schedule table's
- * Print button reads, so whatever is set here is what prints.
+ * the header image, page and title (the signatories come from each schedule).
+ *
+ * Edits are a local draft — the preview follows them live — until Save (PUT /settings/print);
+ * only then do printed schedules (on every device) use them. Discard throws the draft away, and
+ * Reset to defaults fills the form with the defaults (still to be saved).
  *
  * <PrintSettings />
  */
@@ -49,17 +61,44 @@ export default function PrintSettings() {
   const print = usePrintSettings();
   return (
     <DataState state={print} loadingLabel="Loading print settings…" errorTitle="Unable to load print settings." card>
-      {() => <PrintSettingsForm {...print} />}
+      {() => <PrintSettingsForm saved={print.settings} />}
     </DataState>
   );
 }
 
-function PrintSettingsForm({ settings, update, reset, saveError }) {
+const FIELDS = Object.keys(DEFAULT_PRINT_SETTINGS);
+const sameSettings = (a, b) => FIELDS.every((key) => a[key] === b[key]);
+
+function PrintSettingsForm({ saved }) {
+  const [settings, setSettings] = useState(saved); // the draft the form and preview show
   const [imageError, setImageError] = useState('');
+  const save = useAsyncAction();
   const paper = getPaper(settings.paper);
   // Print Settings privileges (Users > Access matrix): without Edit the controls are locked and the
   // preview is just for looking at.
   const can = usePermissions('print');
+
+  // When the saved settings change underneath (someone saved them on another device), follow
+  // them — unless there are unsaved edits here, which are never overwritten.
+  const [base, setBase] = useState(saved);
+  if (saved !== base) {
+    setBase(saved);
+    if (sameSettings(settings, base)) setSettings(saved);
+  }
+
+  const dirty = !sameSettings(settings, saved);
+  const fieldErrors = getFieldErrors(save.error);
+  const update = (patch) => {
+    setSettings((s) => ({ ...s, ...patch }));
+    save.reset();
+  };
+  const reset = () => update(DEFAULT_PRINT_SETTINGS);
+  const handleSave = () => save.run(() => savePrintSettings(settings));
+  const handleDiscard = () => {
+    setSettings(saved);
+    setImageError('');
+    save.reset();
+  };
 
   const handleFile = async (file) => {
     if (!file) return;
@@ -86,18 +125,33 @@ function PrintSettingsForm({ settings, update, reset, saveError }) {
       <div className={classes.toolbar}>
         <Text size="sm" c="dimmed">
           Shown on every schedule you print, until you change them here.
+          {dirty && (
+            <Text component="span" size="xs" c="dimmed" display="block" mt={2}>
+              Unsaved changes — the preview shows them; printing uses them once saved.
+            </Text>
+          )}
         </Text>
-        {saveError && (
-          <Text size="sm" c="red" role="alert">
-            Your last change wasn&apos;t saved: {getErrorMessage(saveError)}
-          </Text>
-        )}
         {can.edit && (
-          <Button variant="subtle" color="gray" size="compact-sm" onClick={reset} className={classes.toolbarAction}>
-            Reset to defaults
-          </Button>
+          <Group gap="xs" className={classes.toolbarAction}>
+            <Button variant="subtle" color="gray" size="compact-sm" onClick={reset} disabled={save.pending}>
+              Reset to defaults
+            </Button>
+            <Button variant="default" size="compact-sm" onClick={handleDiscard} disabled={!dirty || save.pending}>
+              Discard
+            </Button>
+            <Button size="compact-sm" onClick={handleSave} disabled={!dirty} loading={save.pending}>
+              Save
+            </Button>
+          </Group>
         )}
       </div>
+
+      {save.error && (
+        <Alert color="red" variant="light" radius={0} role="alert">
+          Print settings not saved:{' '}
+          {Object.keys(fieldErrors).length > 0 ? Object.values(fieldErrors).join(' ') : getErrorMessage(save.error)}
+        </Alert>
+      )}
 
       <div className={classes.body}>
         {/* display: contents keeps the layout as if the fieldset weren't there; it's only here so

@@ -38,13 +38,15 @@ export default function ScheduleToolbar({
     <div className={classes.toolbar}>
       <div className={classes.toolbarTop}>
         {onBack && (
-          <Anchor component="button" type="button" size="sm" c="dimmed" onClick={onBack}>
-            ← Back to schedules
+          <Anchor component="button" type="button" size="sm" c="dimmed" onClick={onBack} className={classes.backLink}>
+            ← Back<span className={classes.longLabel}> to schedules</span>
           </Anchor>
         )}
 
-        {/* Delete and Discard changes sit to the left of Save, and Save is the right-most button on the page. */}
-        <Group gap="sm" wrap="nowrap" className={classes.mainActions}>
+        {/* Delete and Discard changes sit to the left of Save, and Save is the right-most button on the
+            page. On a phone the labels shorten (see .longLabel) so the row fits the screen; if it
+            still doesn't, it wraps rather than widening the page (which makes phones zoom out). */}
+        <Group gap="sm" className={classes.mainActions}>
           {canDelete && (
             <Button
               variant="outline"
@@ -65,7 +67,9 @@ export default function ScheduleToolbar({
                 locked ? 'This month is locked' : !isDirty ? 'No unsaved changes to discard' : 'Revert to the last saved shifts'
               }
             >
-              Discard changes
+              <span>
+                Discard<span className={classes.longLabel}> changes</span>
+              </span>
             </Button>
           )}
           {canEdit && (

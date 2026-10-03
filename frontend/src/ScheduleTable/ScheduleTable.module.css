@@ -34,6 +34,11 @@
 
 .mainActions {
   margin-left: auto;
+  justify-content: flex-end;
+}
+
+.backLink {
+  white-space: nowrap;
 }
 
 /* Second row: the schedule's name and range at the left, the secondary actions beside it (or
@@ -467,6 +472,17 @@
   .toolbar {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
+  }
+
+  /* Nothing in the toolbar may be wider than the screen — a phone would zoom the whole page out
+     to fit it. Shorter labels ("← Back", "Discard"), and the row wraps if it still doesn't fit. */
+  .toolbarTop {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .longLabel {
+    display: none;
   }
 
   .scroller,
