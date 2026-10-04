@@ -90,6 +90,12 @@ button.row:focus-visible {
   flex: none;
 }
 
+/* A switched-off holiday: still listed (so it can be switched back on), greyed out. */
+.row[data-inactive] .dateBox,
+.row[data-inactive] .name {
+  opacity: 0.5;
+}
+
 /* Disables the form's fields together without changing the layout. */
 .fieldset {
   display: contents;

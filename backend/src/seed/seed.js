@@ -28,7 +28,7 @@ import {
   sampleStatuses,
   sampleUsers,
 } from './sampleData.js';
-import { philippineHolidays } from './philippineHolidays.js';
+import { philippineHolidaysFor } from './philippineHolidays.js';
 import { allRangesOf, shiftCodesFor } from './shiftCodesFor.js';
 import { buildStressData } from './stressData.js';
 
@@ -108,9 +108,10 @@ export async function seedDatabase({ reset = false, stress = 0 } = {}) {
     }))
   );
 
-  // This year's and next year's usual Philippine holidays, for the Holidays page and Home's calendar.
+  // The usual Philippine holidays (fixed ones repeat yearly; movable ones for this year and next),
+  // for the Holidays page and Home's calendar.
   const thisYear = new Date().getFullYear();
-  const sampleHolidays = [...philippineHolidays(thisYear), ...philippineHolidays(thisYear + 1)];
+  const sampleHolidays = philippineHolidaysFor([thisYear, thisYear + 1]);
   await Holiday.insertMany(sampleHolidays);
 
   await Role.insertMany(DEFAULT_ROLES.filter((name) => name !== ADMIN_ROLE).map((name) => ({ name, privileges: {} })));

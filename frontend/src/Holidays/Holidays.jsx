@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Group, Paper, Radio, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Group, Paper, Radio, Select, Stack, Switch, Text, TextInput, Title } from '@mantine/core';
 import Modal from '../components/Modal';
 import DataState from '../components/DataState';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
-import { HOLIDAY_TYPES, holidayType } from '../constants/holidays';
+import { HOLIDAY_TYPES, holidayType, holidaysInYear } from '../constants/holidays';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { createHoliday, deleteHoliday, updateHoliday, useHolidays } from '../hooks/useHolidays';
 import { usePermissions } from '../Layout/PermissionsContext';
@@ -14,7 +14,9 @@ import classes from './Holidays.module.css';
 
 /**
  * The Holidays page: each holiday's name, date and kind (regular, special non-working, special
- * working), one year at a time, grouped by month. They're shown on Home's holiday calendar.
+ * working), one year at a time, grouped by month. They're shown on Home's holiday calendar. A
+ * holiday repeats every year unless it's set to its one year (for dates that move, like Holy
+ * Week), and can be switched off — then it's greyed out here and left off Home.
  * Add / edit / delete follow the "Holidays" privileges (Users › Access matrix); opening a holiday
  * without Edit shows it read-only.
  */
@@ -40,9 +42,11 @@ function HolidaysView({ holidays }) {
   const [year, setYear] = useState(thisYear);
   const [editing, setEditing] = useState(null); // null | 'new' | a holiday
 
-  // This year and its neighbours, plus any year that already has holidays.
-  const years = [...new Set([thisYear - 1, thisYear, thisYear + 1, ...holidays.map((h) => Number(h.date.slice(0, 4)))])].sort();
-  const inYear = holidays.filter((h) => h.date.startsWith(`${year}-`));
+  // This year and its neighbours, plus any year with a one-year holiday.
+  const years = [
+    ...new Set([thisYear - 1, thisYear, thisYear + 1, ...holidays.filter((h) => h.repeatsYearly === false).map((h) => Number(h.date.slice(0, 4)))]),
+  ].sort();
+  const inYear = holidaysInYear(holidays, year);
   const byMonth = MONTHS.map((label, month) => ({
     label,
     items: inYear.filter((h) => Number(h.date.slice(5, 7)) === month + 1),
@@ -73,7 +77,10 @@ function HolidaysView({ holidays }) {
           />
           {can.add && (
             <Button leftSection={<PlusIcon width={14} height={14} />} onClick={() => setEditing('new')}>
-              Add<span className={classes.longLabel}> holiday</span>
+              {/* One span, so the space before "holiday" isn't dropped by the button's flex layout. */}
+              <span>
+                Add<span className={classes.longLabel}>&nbsp;holiday</span>
+              </span>
             </Button>
           )}
         </Group>
@@ -100,20 +107,32 @@ function HolidaysView({ holidays }) {
                         <span className={classes.dateDay}>{date.getDate()}</span>
                         <span className={classes.dateWeekday}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</span>
                       </div>
-                      <Text size="sm" fw={500} className={classes.name}>
-                        {holiday.name}
-                      </Text>
-                      <Badge variant="light" color={type.color} size="sm" radius="sm" tt="none" className={classes.typeBadge}>
+                      <div className={classes.name}>
+                        <Text size="sm" fw={500}>
+                          {holiday.name}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {holiday.repeatsYearly === false ? `${year} only` : 'Every year'}
+                          {holiday.active === false && ' · Off'}
+                        </Text>
+                      </div>
+                      <Badge variant="light" color={holiday.active === false ? 'gray' : type.color} size="sm" radius="sm" tt="none" className={classes.typeBadge}>
                         {type.short}
                       </Badge>
                     </>
                   );
                   return canOpen ? (
-                    <button key={holiday.id} type="button" className={classes.row} onClick={() => setEditing(holiday)}>
+                    <button
+                      key={holiday.id}
+                      type="button"
+                      className={classes.row}
+                      data-inactive={holiday.active === false || undefined}
+                      onClick={() => setEditing(holiday)}
+                    >
                       {content}
                     </button>
                   ) : (
-                    <div key={holiday.id} className={classes.row}>
+                    <div key={holiday.id} className={classes.row} data-inactive={holiday.active === false || undefined}>
                       {content}
                     </div>
                   );
@@ -185,6 +204,11 @@ function HolidayDialog({ editing, defaultYear, canEdit, canDelete, onClose }) {
       <ConfirmDeleteModal
         opened={confirmingDelete}
         title={`Delete ${editing && editing !== 'new' ? editing.name : 'this holiday'}?`}
+        description={
+          editing && editing !== 'new' && editing.repeatsYearly !== false
+            ? "It repeats every year, so it goes from every year. This can't be undone — to hide it instead, switch it off."
+            : undefined
+        }
         onCancel={() => setConfirmingDelete(false)}
         onConfirm={handleDelete}
       />
@@ -198,6 +222,8 @@ function HolidayForm({ holiday, defaultYear, readOnly, onClose }) {
   // A new holiday starts in the year being looked at (on today's date when that's this year).
   const [date, setDate] = useState(holiday?.date ?? (defaultYear === thisYear ? todayKey() : `${defaultYear}-01-01`));
   const [type, setType] = useState(holiday?.type ?? 'regular');
+  const [repeatsYearly, setRepeatsYearly] = useState(holiday?.repeatsYearly ?? true);
+  const [active, setActive] = useState(holiday?.active ?? true);
   const [errors, setErrors] = useState({});
   const save = useAsyncAction();
   const fieldErrors = { ...getFieldErrors(save.error), ...errors };
@@ -209,7 +235,7 @@ function HolidayForm({ holiday, defaultYear, readOnly, onClose }) {
     if (!date) found.date = 'Choose the date.';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    const input = { name: name.trim(), date, type };
+    const input = { name: name.trim(), date, type, repeatsYearly, active };
     const failure = await save.run(() => (holiday ? updateHoliday(holiday.id, input) : createHoliday(input)));
     if (!failure) onClose();
   };
@@ -232,12 +258,19 @@ function HolidayForm({ holiday, defaultYear, readOnly, onClose }) {
           />
           <TextInput
             label="Date"
+            description={repeatsYearly ? 'Its month and day, every year.' : undefined}
             type="date"
             variant="filled"
             required
             value={date}
             error={fieldErrors.date}
             onChange={(e) => setDate(e.currentTarget.value)}
+          />
+          <Switch
+            label="Repeats every year"
+            description="Off for a holiday whose date changes from year to year (e.g. Holy Week): enter it for each year."
+            checked={repeatsYearly}
+            onChange={(e) => setRepeatsYearly(e.currentTarget.checked)}
           />
           <Radio.Group label="Type" required value={type} onChange={setType} error={fieldErrors.type}>
             <Stack gap={8} mt={6}>
@@ -251,6 +284,12 @@ function HolidayForm({ holiday, defaultYear, readOnly, onClose }) {
               ))}
             </Stack>
           </Radio.Group>
+          <Switch
+            label="Active"
+            description="Off hides it from Home's calendar without deleting it."
+            checked={active}
+            onChange={(e) => setActive(e.currentTarget.checked)}
+          />
         </fieldset>
 
         {save.error && Object.keys(getFieldErrors(save.error)).length === 0 && (

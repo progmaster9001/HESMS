@@ -1,5 +1,5 @@
 import { logger } from '../lib/logger.js';
-import { Department, Employee, ShiftCode } from '../models/index.js';
+import { Department, Employee, Holiday, ShiftCode } from '../models/index.js';
 
 /**
  * One-off data changes that existing databases need after an update. Run on API startup (after
@@ -9,6 +9,7 @@ import { Department, Employee, ShiftCode } from '../models/index.js';
 export async function runMigrations() {
   await shiftCodesPerEmployee();
   await shiftRangesPerEmployee();
+  await holidaysRepeatYearly();
 }
 
 /**
@@ -59,4 +60,39 @@ async function shiftRangesPerEmployee() {
   }));
   await Employee.collection.bulkWrite(updates);
   logger.info(`Migration: ${updates.length} employees now have every time range of their shift codes.`);
+}
+
+/**
+ * Holidays repeat every year (`repeatsYearly`) and can be switched off (`active`). Existing ones,
+ * which were entered for one year each, become: one yearly holiday per name and month-day (the
+ * earliest kept; the same holiday entered again for later years is dropped), except a name whose
+ * date moves from year to year (Holy Week), which stays one-year entries. All are active. Done
+ * once: while any holiday has no `repeatsYearly`.
+ */
+async function holidaysRepeatYearly() {
+  const holidays = await Holiday.collection.find({ repeatsYearly: { $exists: false } }).sort({ date: 1 }).toArray();
+  if (holidays.length === 0) return;
+
+  const byName = new Map();
+  for (const h of holidays) {
+    const key = h.name.trim().toLowerCase();
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push(h);
+  }
+  const updates = [];
+  let dropped = 0;
+  for (const entries of byName.values()) {
+    const days = new Set(entries.map((h) => h.date.slice(5)));
+    if (days.size > 1) {
+      // Moves from year to year: each entry stays for its own year.
+      entries.forEach((h) => updates.push({ updateOne: { filter: { _id: h._id }, update: { $set: { repeatsYearly: false, active: true } } } }));
+      continue;
+    }
+    const [kept, ...again] = entries;
+    updates.push({ updateOne: { filter: { _id: kept._id }, update: { $set: { repeatsYearly: true, active: true } } } });
+    again.forEach((h) => updates.push({ deleteOne: { filter: { _id: h._id } } }));
+    dropped += again.length;
+  }
+  await Holiday.collection.bulkWrite(updates);
+  logger.info(`Migration: holidays now repeat every year (${byName.size} holidays; ${dropped} duplicate later-year entries removed).`);
 }

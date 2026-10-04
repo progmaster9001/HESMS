@@ -1,6 +1,6 @@
 import { ADMIN_ROLE, DEFAULT_POLICY } from '../lib/domain.js';
 import { sampleSalaryClassifications, sampleShiftCodes, sampleStatuses } from './sampleData.js';
-import { philippineHolidays } from './philippineHolidays.js';
+import { philippineHolidays, philippineHolidaysFor } from './philippineHolidays.js';
 
 /**
  * SIMULATED HOSPITAL for `npm run simulate` (development only — nothing here is real).
@@ -649,9 +649,11 @@ export function buildSimulationData({ employees: total = 250, months = 6, ahead 
     roles,
     users,
     // The Holidays page's list: every year the schedules touch.
-    holidays: Array.from({ length: windowEnd.getFullYear() - windowStart.getFullYear() + 1 }, (_, i) =>
-      philippineHolidays(windowStart.getFullYear() + i)
-    ).flat(),
+    // The Holidays page's list: fixed ones once (they repeat yearly), movable ones for every year
+    // the schedules touch, and the year after.
+    holidays: philippineHolidaysFor(
+      Array.from({ length: windowEnd.getFullYear() - windowStart.getFullYear() + 2 }, (_, i) => windowStart.getFullYear() + i)
+    ),
     window: { from: dateKey(periods[0].from), to: dateKey(windowEnd), today: todayKey },
   };
 }

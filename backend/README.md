@@ -114,6 +114,10 @@ On startup, after connecting, the API brings an existing database up to date wit
   department) had, once, and the department links are removed from the shift codes.
 * **Time ranges per employee** (October 2026): employees choose which time ranges of their shift codes
   they work (`shiftRanges`). Anyone without that list gets every range of each of their codes, once.
+* **Yearly holidays** (October 2026): holidays repeat every year and can be switched off. Existing
+  ones become one yearly holiday per name and month-day (the same holiday entered again for later
+  years is removed), except a name whose date differs between years, which stays one entry per year;
+  all are active.
 
 ### Seeding (development only)
 
@@ -391,9 +395,9 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 
 | Endpoint | Body / query | Rules |
 | --- | --- | --- |
-| `GET /holidays` | Optional `?year=2026` | Everyone signed in (Home's holiday calendar); ordered by date |
-| `POST /holidays` | `{ name, date, type }` | `type` ∈ `regular` / `specialNonWorking` / `specialWorking`; `date` `YYYY-MM-DD`; the same name can't be on one date twice |
-| `PUT /holidays/:id` | Same body | |
+| `GET /holidays` | Optional `?year=2026` | Everyone signed in (Home's holiday calendar); ordered by date. With `year`: the ones dated in it plus every yearly one |
+| `POST /holidays` | `{ name, date, type, repeatsYearly?, active? }` | `type` ∈ `regular` / `specialNonWorking` / `specialWorking`; `date` `YYYY-MM-DD`. `repeatsYearly` (default true): it falls on that month and day every year, the date's year only says when it was entered; false for one year only (dates that move, like Holy Week). `active` (default true): false hides it from Home without deleting it. The same name can't be on one date twice (for a yearly one, on one month and day) |
+| `PUT /holidays/:id` | Same body | `repeatsYearly` / `active` not sent = unchanged |
 | `DELETE /holidays/:id` | | |
 
 ### Users, roles, access matrix

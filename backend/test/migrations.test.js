@@ -3,7 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import { startTestApp } from './helpers.js';
 
 const { runMigrations } = await import('../src/migrations/index.js');
-const { Department, Employee, ShiftCode } = await import('../src/models/index.js');
+const { Department, Employee, Holiday, ShiftCode } = await import('../src/models/index.js');
 
 let ctx;
 before(async () => {
@@ -45,5 +45,34 @@ describe('migration: shift codes per employee', () => {
     await Employee.collection.updateOne({ _id: nurse.insertedId }, { $set: { shiftCodeIds: [] } });
     await runMigrations();
     assert.deepEqual((await Employee.collection.findOne({ _id: nurse.insertedId })).shiftCodeIds, []);
+  });
+});
+
+describe('migration: holidays repeat every year', () => {
+  it('keeps one yearly holiday per name and day, keeps movable ones per year, and makes them active', async () => {
+    // Before: one entry per year, without the new fields.
+    await Holiday.collection.deleteMany({});
+    await Holiday.collection.insertMany([
+      { name: 'Christmas Day', date: '2026-12-25', type: 'regular' },
+      { name: 'Christmas Day', date: '2027-12-25', type: 'regular' },
+      { name: 'Good Friday', date: '2026-04-03', type: 'regular' },
+      { name: 'Good Friday', date: '2027-03-26', type: 'regular' },
+      { name: 'Hospital Foundation Day', date: '2026-10-22', type: 'specialWorking' },
+    ]);
+
+    await runMigrations();
+
+    const after = await Holiday.collection.find({}, { projection: { _id: 0, name: 1, date: 1, repeatsYearly: 1, active: 1 } }).sort({ date: 1 }).toArray();
+    assert.deepEqual(after, [
+      { name: 'Good Friday', date: '2026-04-03', repeatsYearly: false, active: true },
+      { name: 'Hospital Foundation Day', date: '2026-10-22', repeatsYearly: true, active: true },
+      { name: 'Christmas Day', date: '2026-12-25', repeatsYearly: true, active: true },
+      { name: 'Good Friday', date: '2027-03-26', repeatsYearly: false, active: true },
+    ]);
+
+    // Running again changes nothing (a later choice stays).
+    await Holiday.collection.updateOne({ name: 'Christmas Day' }, { $set: { active: false } });
+    await runMigrations();
+    assert.equal((await Holiday.collection.findOne({ name: 'Christmas Day' })).active, false);
   });
 });

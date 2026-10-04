@@ -210,12 +210,15 @@ own changes.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/holidays` | Every signed-in user (Home shows them). Optional `year` filter. Ordered by date |
-| POST | `/holidays` | `{ name, date, type }`. 422 for a missing name/date/type, an invalid date, or a name already on that date |
-| PUT | `/holidays/:id` | Same body |
+| GET | `/holidays` | Every signed-in user (Home shows them). Optional `year` filter: the ones dated in that year plus every yearly one. Ordered by date |
+| POST | `/holidays` | `{ name, date, type, repeatsYearly?, active? }`. 422 for a missing name/date/type, an invalid date, or a name already on that date (for a yearly one: on that month and day) |
+| PUT | `/holidays/:id` | Same body; `repeatsYearly` / `active` not sent = unchanged |
 | DELETE | `/holidays/:id` | |
 
-`Holiday`: `{ id, name, date: 'YYYY-MM-DD', type: 'regular' | 'specialNonWorking' | 'specialWorking' }`
+`Holiday`: `{ id, name, date: 'YYYY-MM-DD', type: 'regular' | 'specialNonWorking' | 'specialWorking', repeatsYearly, active }`.
+`repeatsYearly` (default true) puts it on the same month and day every year (constants/holidays.js
+`holidaysInYear` places it on a year's calendar); false keeps it to its own date. `active: false` hides
+it from Home; the Holidays page still lists it, greyed out.
 
 ## Users, roles and access matrix
 

@@ -4,7 +4,11 @@
  * Eid holidays) that aren't computed here; on a real installation holidays are entered on the
  * Holidays page.
  *
- *   philippineHolidays(2026) → [{ date: '2026-01-01', name: "New Year's Day", type: 'regular' }, …]
+ *   philippineHolidays(2026) → [{ date: '2026-01-01', name: "New Year's Day", type: 'regular', repeatsYearly: true }, …]
+ *
+ * Fixed-date ones repeat yearly; the ones whose date moves (Holy Week, National Heroes Day) don't.
+ * `philippineHolidaysFor([2026, 2027])` is the list to store for several years: each fixed one once
+ * (it repeats), each movable one for every year.
  */
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -56,5 +60,13 @@ export function philippineHolidays(year) {
     [on(11, 30), 'Rizal Day', 'regular'],
     [on(11, 31), 'Last Day of the Year', 'specialNonWorking'],
   ];
-  return list.map(([date, name, type]) => ({ date: key(date), name, type })).sort((a, b) => a.date.localeCompare(b.date));
+  return list
+    .map(([date, name, type]) => ({ date: key(date), name, type, repeatsYearly: !MOVABLE.has(name) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const MOVABLE = new Set(['Maundy Thursday', 'Good Friday', 'Black Saturday', 'National Heroes Day']);
+
+export function philippineHolidaysFor(years) {
+  return years.flatMap((year, i) => philippineHolidays(year).filter((h) => !h.repeatsYearly || i === 0));
 }

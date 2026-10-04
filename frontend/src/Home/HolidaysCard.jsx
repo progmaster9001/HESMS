@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActionIcon, Badge, Group, Text, Tooltip } from '@mantine/core';
-import { HOLIDAY_TYPES, holidayType } from '../constants/holidays';
+import { HOLIDAY_TYPES, holidayType, holidaysInYear } from '../constants/holidays';
 import { MONTHS } from '../ScheduleTable/scheduleConfig';
 import HomeCard, { EmptyNote } from './HomeCard';
 import classes from './Home.module.css';
@@ -14,7 +14,8 @@ const RANK = { regular: 0, specialNonWorking: 1, specialWorking: 2 };
 /**
  * Home's holiday card: a month calendar on the left with each holiday's date marked in its kind's
  * color, and that month's holidays listed on the right. Starts on the current month; the arrows
- * step through months. `holidays` is every holiday ([{ id, name, date, type }], by date).
+ * step through months. `holidays` is every holiday ([{ id, name, date, type, repeatsYearly, active }]):
+ * yearly ones show on their day in every year, and switched-off ones don't show at all.
  */
 export default function HolidaysCard({ holidays, today }) {
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
@@ -26,7 +27,7 @@ export default function HolidaysCard({ holidays, today }) {
     });
 
   const prefix = `${year}-${pad(month + 1)}-`;
-  const inMonth = holidays.filter((h) => h.date.startsWith(prefix));
+  const inMonth = holidaysInYear(holidays, year, { activeOnly: true }).filter((h) => h.date.startsWith(prefix));
   const byDay = {};
   inMonth.forEach((h) => {
     (byDay[Number(h.date.slice(8, 10))] ??= []).push(h);
