@@ -11,6 +11,7 @@ import { useDepartments } from '../hooks/useDepartments';
 import { createEmployee, useEmployeeDirectory, useEmployees } from '../hooks/useEmployees';
 import { usePositions } from '../hooks/usePositions';
 import { useSalaryClassifications } from '../hooks/useSalaryClassifications';
+import { useShiftCodes } from '../hooks/useShiftCodes';
 import { usePolicySettings } from '../hooks/useSettings';
 import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope } from '../Layout/PermissionsContext';
@@ -370,9 +371,10 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
   const directory = useEmployeeDirectory();
   const salaryClassifications = useSalaryClassifications();
   const policy = usePolicySettings();
+  const shiftCodes = useShiftCodes();
 
   return (
-    <DataState state={combineResources(directory, salaryClassifications, policy)} loadingLabel="Preparing the form…">
+    <DataState state={combineResources(directory, salaryClassifications, policy, shiftCodes)} loadingLabel="Preparing the form…">
       {() => (
         <EmployeeForm
           departments={departments}
@@ -381,7 +383,7 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
           statuses={statuses}
           baseLeaveCredits={policy.data.baseLeaveCredits}
           shifts={{}}
-          shiftCodes={[]}
+          shiftCodes={shiftCodes.data}
           workingDayThresholdPerPeriod={policy.data.workingDayThresholdPerPeriod}
           licenseExpiryWarningDays={policy.data.licenseExpiryWarningDays}
           existingEmployees={directory.data}

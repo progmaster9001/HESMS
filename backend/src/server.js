@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { assertConfig, config } from './config/env.js';
 import { logger, redactUri } from './lib/logger.js';
+import { runMigrations } from './migrations/index.js';
 
 /**
  * Starts the API: validate configuration → connect to MongoDB (exit with a clear message if it
@@ -23,6 +24,14 @@ async function start() {
       `Could not connect to MongoDB at ${redactUri(config.mongodbUri)} — ${error.message}\n` +
         '  Is MongoDB running? For a local development database run `npm run db:dev` in another terminal.'
     );
+    process.exit(1);
+  }
+
+  // Bring an existing database up to date with this version (see src/migrations), before any request.
+  try {
+    await runMigrations();
+  } catch (error) {
+    logger.error(`A data migration failed: ${error.message}`);
     process.exit(1);
   }
 

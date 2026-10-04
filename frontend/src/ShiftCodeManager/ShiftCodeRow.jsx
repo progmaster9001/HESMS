@@ -1,4 +1,4 @@
-import { Badge, Group, Table, Text } from '@mantine/core';
+import { Badge, Table, Text } from '@mantine/core';
 import { ClockIcon } from './Icons';
 import ShiftBadge from './ShiftBadge';
 import { DEFAULT_SHIFT_VALUE, cx, formatRange } from './shiftCodeUtils';
@@ -6,12 +6,10 @@ import classes from './ShiftCodeManager.module.css';
 
 /**
  * One shift. Selecting the row (a click, or Enter/Space) opens its dialog, where it's edited and
- * deleted; its assigned (main) departments are edited there too.
+ * deleted. Which employees can be given it is set on each employee's form (their Shifts button).
  */
-export default function ShiftCodeRow({ shift, groupLabel, periodLabel, mainDepartments, onOpen }) {
+export default function ShiftCodeRow({ shift, groupLabel, periodLabel, onOpen }) {
   const times = shift.ranges.map(formatRange).join(' / ');
-  const assignedAll = mainDepartments.length > 0 && mainDepartments.every((d) => shift.departments.includes(d.id));
-  const assignedDepartments = mainDepartments.filter((d) => shift.departments.includes(d.id));
 
   return (
     <Table.Tr
@@ -69,26 +67,6 @@ export default function ShiftCodeRow({ shift, groupLabel, periodLabel, mainDepar
         <Text size="sm" fw={600} title="Workload weight for this shift">
           {shift.value ?? DEFAULT_SHIFT_VALUE}
         </Text>
-      </Table.Td>
-
-      <Table.Td className={classes.deptCell}>
-        {assignedDepartments.length === 0 ? (
-          <Text size="xs" c="dimmed">
-            No departments yet
-          </Text>
-        ) : assignedAll ? (
-          <Badge variant="light" color="teal" size="sm" radius="sm" tt="none">
-            All departments
-          </Badge>
-        ) : (
-          <Group gap={4} wrap="wrap">
-            {assignedDepartments.map((department) => (
-              <Badge key={department.id} variant="light" color="gray" size="sm" radius="sm" tt="none">
-                {department.name}
-              </Badge>
-            ))}
-          </Group>
-        )}
       </Table.Td>
     </Table.Tr>
   );

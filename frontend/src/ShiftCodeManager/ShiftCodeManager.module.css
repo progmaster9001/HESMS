@@ -58,7 +58,6 @@
   --label-w: 300px;
   --code-w: 104px;
   --value-w: 84px;
-  --dept-w: 360px;
   --row-h: 60px;
   --head-h: 60px;
 
@@ -86,7 +85,6 @@
     --label-w: 210px;
     --code-w: 88px;
     --value-w: 68px;
-    --dept-w: 220px;
   }
 }
 
@@ -196,17 +194,6 @@
 .table td.labelCell {
   padding: 0 20px;
   text-align: left;
-}
-
-/* ==================================================================
-   Departments cell — a wrapping list of badges, so it isn't clipped
-   to one line like the rest of the (otherwise nowrap) table cells.
-=================================================================== */
-.table td.deptCell {
-  padding: 10px 16px;
-  overflow: visible;
-  text-align: left;
-  white-space: normal;
 }
 
 .shiftName {

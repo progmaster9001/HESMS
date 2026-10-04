@@ -15,6 +15,7 @@ import {
   User,
 } from '../models/index.js';
 import { hashPassword } from '../services/userService.js';
+import { shiftCodesFor } from './shiftCodesFor.js';
 import { buildSimulationData } from './simulationData.js';
 
 /**
@@ -55,15 +56,16 @@ export async function simulateDatabase(options = {}) {
     }))
   );
   await Status.insertMany(data.statuses.map(({ id, ...s }) => ({ _id: idFor(id), ...s })));
-  await ShiftCode.insertMany(
-    data.shiftCodes.map(({ id, departments, ...s }) => ({ _id: idFor(id), ...s, departments: departments.map(idFor) }))
-  );
+  // Shift codes no longer belong to departments; each employee gets their department's (see shiftCodesFor.js).
+  await ShiftCode.insertMany(data.shiftCodes.map(({ id, departments: _departments, ...s }) => ({ _id: idFor(id), ...s })));
+  const codesFor = shiftCodesFor(data.departments, data.shiftCodes);
   await Employee.insertMany(
     data.employees.map(({ id, departmentId, previousDepartmentId, ...e }) => ({
       _id: idFor(id),
       ...e,
       departmentId: idFor(departmentId),
       previousDepartmentId: idFor(previousDepartmentId),
+      shiftCodeIds: codesFor(departmentId).map(idFor),
     }))
   );
 

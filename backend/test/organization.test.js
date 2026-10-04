@@ -81,15 +81,38 @@ describe('positions and statuses', () => {
 });
 
 describe('shift codes', () => {
-  it('creates with a unique code, main departments only', async () => {
-    const nursing = await byName('/api/departments', 'Nursing');
-    const icu = await byName('/api/departments', 'ICU');
-    const shift = { name: 'Late shift', code: 'lt', background: '#ffffff', color: '#000000', group: 'present', period: 'pm', value: 1, ranges: [{ id: 'r1', start: '15:00', end: '23:00' }], departments: [nursing.id] };
+  it('creates with a unique code; no department link', async () => {
+    const shift = { name: 'Late shift', code: 'lt', background: '#ffffff', color: '#000000', group: 'present', period: 'pm', value: 1, ranges: [{ id: 'r1', start: '15:00', end: '23:00' }] };
     const created = await admin.post('/api/shift-codes').send(shift).expect(201);
     assert.equal(created.body.data.code, 'LT');
+    assert.ok(!('departments' in created.body.data));
     assert.equal((await admin.post('/api/shift-codes').send({ ...shift, code: 'am' }).expect(422)).body.error.fields.code, 'Code already in use');
-    assert.ok((await admin.post('/api/shift-codes').send({ ...shift, code: 'X1', departments: [icu.id] }).expect(422)).body.error.fields.departments);
     const bad = await admin.post('/api/shift-codes').send({ ...shift, code: 'X2', group: 'nope', ranges: [{ id: 'r', start: '25:00', end: 'x' }] }).expect(422);
     assert.ok(bad.body.error.fields.group && bad.body.error.fields['ranges.0.start']);
+  });
+
+  it('are assigned per employee: seeded from their department, editable, removed when the code is deleted', async () => {
+    const codes = (await admin.get('/api/shift-codes')).body.data;
+    const byCode = (code) => codes.find((c) => c.code === code);
+    // The sample data gives each employee their department's codes: a driver has driver-only D-OC, an accountant doesn't.
+    const driver = (await admin.get('/api/employees?search=Driver&limit=1')).body.data[0];
+    const accountant = (await admin.get('/api/employees?search=Accountant&limit=1')).body.data[0];
+    assert.ok(driver.shiftCodeIds.includes(byCode('D-OC').id));
+    assert.ok(!accountant.shiftCodeIds.includes(byCode('D-OC').id));
+    assert.ok(accountant.shiftCodeIds.includes(byCode('AM').id));
+
+    const full = (await admin.get(`/api/employees/${accountant.id}`)).body.data;
+    // Not sent: unchanged.
+    const { shiftCodeIds: _omit, ...withoutCodes } = full;
+    assert.deepEqual((await admin.put(`/api/employees/${full.id}`).send(withoutCodes).expect(200)).body.data.shiftCodeIds, full.shiftCodeIds);
+    // Replaced; unknown ids are refused.
+    const two = [byCode('AM').id, byCode('D-OC').id];
+    assert.deepEqual((await admin.put(`/api/employees/${full.id}`).send({ ...full, shiftCodeIds: two }).expect(200)).body.data.shiftCodeIds, two);
+    const unknown = await admin.put(`/api/employees/${full.id}`).send({ ...full, shiftCodeIds: ['0123456789abcdef01234567'] }).expect(422);
+    assert.ok(unknown.body.error.fields.shiftCodeIds);
+
+    // Deleting a code takes it off everyone.
+    await admin.delete(`/api/shift-codes/${byCode('D-OC').id}`).expect(204);
+    assert.deepEqual((await admin.get(`/api/employees/${full.id}`)).body.data.shiftCodeIds, [byCode('AM').id]);
   });
 });

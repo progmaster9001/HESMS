@@ -1,6 +1,6 @@
 import { SHIFT_GROUPS, SHIFT_PERIODS } from '../lib/domain.js';
 import { Checker } from '../lib/validation.js';
-import { Department, ShiftCode } from '../models/index.js';
+import { Employee, ShiftCode } from '../models/index.js';
 import { findByIdOr404, isTaken } from './common.js';
 
 export const listShiftCodes = () => ShiftCode.find().sort({ createdAt: 1, _id: 1 });
@@ -26,14 +26,10 @@ async function validate(body, current) {
     consumesLeaveCredit: check.boolean(body.consumesLeaveCredit, 'consumesLeaveCredit'),
     value: check.number(body.value, 'value', { min: 0, max: 10, fallback: 1, message: 'Enter a value from 0 to 10.' }),
     ranges,
-    departments: check.ids(body.departments, 'departments'),
   };
   check.done('Unable to save shift code.');
 
   if (await isTaken(ShiftCode, 'code', fields.code, { excludeId: current?._id })) check.error('code', 'Code already in use');
-  // Shift codes are assigned to MAIN departments only; sub-departments inherit them.
-  const mains = await Department.countDocuments({ _id: { $in: fields.departments }, parentId: null });
-  if (mains !== fields.departments.length) check.error('departments', 'Choose existing main departments only.');
   check.done('Unable to save shift code.');
   return fields;
 }
@@ -48,8 +44,9 @@ export async function updateShiftCode(id, body) {
   return shiftCode.save();
 }
 
-/** Shifts already recorded with this code keep it (history isn't rewritten). */
+/** Shifts already recorded with this code keep it (history isn't rewritten); employees lose it. */
 export async function deleteShiftCode(id) {
   const shiftCode = await findByIdOr404(ShiftCode, id, 'Shift code');
   await shiftCode.deleteOne();
+  await Employee.updateMany({ shiftCodeIds: shiftCode._id }, { $pull: { shiftCodeIds: shiftCode._id } });
 }

@@ -7,8 +7,7 @@ import classes from './ShiftCodeManager.module.css';
 
 const periodLabels = Object.fromEntries(SHIFT_PERIODS.map((p) => [p.value, p.label]));
 
-export default function ShiftCodeTable({ shifts, departments, groups, onOpen }) {
-  const mainDepartments = departments.filter((d) => !d.parentId);
+export default function ShiftCodeTable({ shifts, groups, onOpen }) {
   const groupLabels = Object.fromEntries(groups.map((g) => [g.value, g.label]));
 
   return (
@@ -16,13 +15,12 @@ export default function ShiftCodeTable({ shifts, departments, groups, onOpen }) 
       <Table
         className={classes.table}
         withRowBorders={false}
-        style={{ minWidth: 'calc(var(--label-w) + var(--code-w) + var(--value-w) + var(--dept-w))' }}
+        style={{ minWidth: 'calc(var(--label-w) + var(--code-w) + var(--value-w))' }}
       >
         <colgroup>
           <col style={{ width: 'var(--label-w)' }} />
           <col style={{ width: 'var(--code-w)' }} />
           <col style={{ width: 'var(--value-w)' }} />
-          <col style={{ width: 'var(--dept-w)' }} />
         </colgroup>
 
         <Table.Thead>
@@ -30,14 +28,13 @@ export default function ShiftCodeTable({ shifts, departments, groups, onOpen }) 
             <Table.Th className={cx(classes.stickyLabel, classes.headLabel)}>Shift</Table.Th>
             <Table.Th>Code</Table.Th>
             <Table.Th title="Workload weight for this shift">Value</Table.Th>
-            <Table.Th className={classes.headLabel}>Departments</Table.Th>
           </Table.Tr>
         </Table.Thead>
 
         <Table.Tbody>
           {shifts.length === 0 && (
             <Table.Tr>
-              <Table.Td colSpan={4} className={classes.emptyCell}>
+              <Table.Td colSpan={3} className={classes.emptyCell}>
                 <div className={classes.empty}>
                   <SearchIcon width={22} height={22} />
                   <Text fw={600}>No shifts match</Text>
@@ -55,7 +52,6 @@ export default function ShiftCodeTable({ shifts, departments, groups, onOpen }) 
               shift={shift}
               groupLabel={groupLabels[shift.group]}
               periodLabel={periodLabels[shift.period]}
-              mainDepartments={mainDepartments}
               onOpen={onOpen}
             />
           ))}

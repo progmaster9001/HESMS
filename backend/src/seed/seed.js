@@ -27,6 +27,7 @@ import {
   sampleUsers,
 } from './sampleData.js';
 import { philippineHolidays } from './philippineHolidays.js';
+import { shiftCodesFor } from './shiftCodesFor.js';
 import { buildStressData } from './stressData.js';
 
 /**
@@ -92,11 +93,16 @@ export async function seedDatabase({ reset = false, stress = 0 } = {}) {
     }))
   );
   await Status.insertMany(sampleStatuses.map(({ id, ...s }) => ({ _id: idFor(id), ...s })));
-  await ShiftCode.insertMany(
-    sampleShiftCodes.map(({ id, departments, ...s }) => ({ _id: idFor(id), ...s, departments: departments.map(idFor) }))
-  );
+  // Shift codes no longer belong to departments; each employee gets their department's (see shiftCodesFor.js).
+  await ShiftCode.insertMany(sampleShiftCodes.map(({ id, departments: _departments, ...s }) => ({ _id: idFor(id), ...s })));
+  const codesFor = shiftCodesFor(sampleDepartments, sampleShiftCodes);
   await Employee.insertMany(
-    allEmployees.map(({ id, departmentId, ...e }) => ({ _id: idFor(id), ...e, departmentId: idFor(departmentId) }))
+    allEmployees.map(({ id, departmentId, ...e }) => ({
+      _id: idFor(id),
+      ...e,
+      departmentId: idFor(departmentId),
+      shiftCodeIds: codesFor(departmentId).map(idFor),
+    }))
   );
 
   // This year's and next year's usual Philippine holidays, for the Holidays page and Home's calendar.

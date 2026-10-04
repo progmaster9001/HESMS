@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Checkbox, Chip, ColorInput, Group, NumberInput, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Button, Checkbox, ColorInput, Group, NumberInput, Select, Stack, Text, TextInput } from '@mantine/core';
 import { SHIFT_PERIODS } from '../ScheduleTable/scheduleConfig';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import ShiftBadge from './ShiftBadge';
@@ -39,15 +39,13 @@ function Section({ title, description, children }) {
  * `readOnly` (no edit privilege) shows the shift's details without Save. Deleting is in the
  * dialog's header (see ShiftCodeManager), not this form.
  */
-export default function ShiftCodeForm({ shift, departments, groups, existingShifts, readOnly = false, onSave, onCancel }) {
-  const mainDepartments = departments.filter((d) => !d.parentId);
+export default function ShiftCodeForm({ shift, groups, existingShifts, readOnly = false, onSave, onCancel }) {
   const [draft, setDraft] = useState(() =>
     shift
       ? {
           ...shift,
           value: shift.value ?? DEFAULT_SHIFT_VALUE,
           ranges: shift.ranges.map((r) => ({ ...r })),
-          departments: [...shift.departments],
         }
       : newShiftDraft()
   );
@@ -210,41 +208,6 @@ export default function ShiftCodeForm({ shift, departments, groups, existingShif
             </Section>
           )}
 
-          <div>
-            <Group justify="space-between" align="flex-end">
-              <div>
-                <Text size="sm" fw={600}>
-                  Departments
-                </Text>
-                <Text size="xs" c="dimmed">
-                  Only these departments can pick this code — shared automatically with their sub-departments.
-                </Text>
-              </div>
-              <Group gap="xs">
-                <Button
-                  variant="subtle"
-                  size="compact-sm"
-                  onClick={() => set({ departments: mainDepartments.map((d) => d.id) })}
-                >
-                  Select all
-                </Button>
-                <Button variant="subtle" color="gray" size="compact-sm" onClick={() => set({ departments: [] })}>
-                  Clear
-                </Button>
-              </Group>
-            </Group>
-            <div className={classes.sectionBody}>
-              <Chip.Group multiple value={draft.departments} onChange={(value) => set({ departments: value })}>
-                <Group gap="xs">
-                  {mainDepartments.map((department) => (
-                    <Chip key={department.id} value={department.id} size="sm" variant="light">
-                      {department.name}
-                    </Chip>
-                  ))}
-                </Group>
-              </Chip.Group>
-            </div>
-          </div>
         </fieldset>
 
         {formError && (

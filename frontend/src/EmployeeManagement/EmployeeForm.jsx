@@ -26,6 +26,7 @@ import ConfirmDeleteModal from './ConfirmDeleteModal';
 import CustomAttachmentRow from './CustomAttachmentRow';
 import DocumentViewerModal from './DocumentViewerModal';
 import EmployeeScheduleSummary from './EmployeeScheduleSummary';
+import EmployeeShiftsDialog from './EmployeeShiftsDialog';
 import { getEmployeeShiftMap, getLeaveCreditConsumedDates } from './employeeScheduleUtils';
 import { useObjectUrl } from './useObjectUrl';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
@@ -165,6 +166,8 @@ export default function EmployeeForm({
   // Additional documents: added through a dialog (a required name, which also names the file and
   // can't be changed afterwards), and removed only after a confirmation.
   const [addingDocument, setAddingDocument] = useState(false);
+  // The Shifts button (beside the ID number): which shift codes they can be given in a schedule.
+  const [editingShifts, setEditingShifts] = useState(false);
   const [removingDocument, setRemovingDocument] = useState(null); // the attachment, while confirming
   const addOtherAttachment = ({ label, file }) => {
     setDraft((d) => ({ ...d, otherAttachments: [...d.otherAttachments, { id: createAttachmentId(), label, file }] }));
@@ -551,6 +554,15 @@ export default function EmployeeForm({
   const renewalsAdded = (draft.licenseHistory ?? []).filter((e) => !originalRenewalIds.has(e.id));
   const renewalsRemoved = (employee?.licenseHistory ?? []).filter((e) => !draftRenewalIds.has(e.id));
 
+  const codeOf = (id) => shiftCodes.find((s) => s.id === id)?.code ?? '?';
+  const shiftsBefore = new Set(employee?.shiftCodeIds ?? []);
+  const shiftsNow = new Set(draft.shiftCodeIds ?? []);
+  const shiftsAdded = [...shiftsNow].filter((id) => !shiftsBefore.has(id)).map(codeOf);
+  const shiftsRemoved = [...shiftsBefore].filter((id) => !shiftsNow.has(id)).map(codeOf);
+  const shiftsChange = [shiftsAdded.length > 0 && `Added ${shiftsAdded.join(', ')}`, shiftsRemoved.length > 0 && `Removed ${shiftsRemoved.join(', ')}`]
+    .filter(Boolean)
+    .join(' · ');
+
   const changeSummary = !employee
     ? []
     : [
@@ -602,6 +614,7 @@ export default function EmployeeForm({
             .filter(Boolean)
             .join(' · '),
         },
+        shiftsChange && { label: 'Shifts', detail: shiftsChange },
         complianceDone !== complianceAttachedBefore && {
           label: 'Compliance documents',
           detail: `${complianceAttachedBefore}/${COMPLIANCE_DOCS.length} → ${complianceDone}/${COMPLIANCE_DOCS.length} attached`,
@@ -798,15 +811,26 @@ export default function EmployeeForm({
             onChange={(e) => set({ lastName: e.currentTarget.value })}
             className={classes.flexField}
           />
-          <TextInput
-            label="ID number"
-            placeholder="e.g. E-001"
-            variant="filled"
-            value={draft.idNo}
-            error={errors.idNo}
-            onChange={(e) => set({ idNo: e.currentTarget.value })}
-            className={`${classes.flexField} ${classes.idField}`}
-          />
+          {/* The ID number with the Shifts button beside it, kept together in one slot. */}
+          <div className={`${classes.flexField} ${classes.idField} ${classes.idWithShifts}`}>
+            <TextInput
+              label="ID number"
+              placeholder="e.g. E-001"
+              variant="filled"
+              value={draft.idNo}
+              error={errors.idNo}
+              onChange={(e) => set({ idNo: e.currentTarget.value })}
+              className={classes.idInput}
+            />
+            <Button
+              variant="light"
+              className={classes.shiftsButton}
+              title="The shift codes this employee can be given in a schedule"
+              onClick={() => setEditingShifts(true)}
+            >
+              Shifts · {(draft.shiftCodeIds ?? []).length}
+            </Button>
+          </div>
           <Select
             label="Sex"
             placeholder="Choose"
@@ -1914,6 +1938,13 @@ export default function EmployeeForm({
                 Add document
               </Button>
 
+              <EmployeeShiftsDialog
+                opened={editingShifts}
+                shiftCodes={shiftCodes}
+                value={draft.shiftCodeIds}
+                onApply={(ids) => set({ shiftCodeIds: ids })}
+                onClose={() => setEditingShifts(false)}
+              />
               <AddDocumentModal
                 opened={addingDocument}
                 existingNames={draft.otherAttachments.map((a) => a.label)}

@@ -74,6 +74,8 @@ const employeeSchema = new Schema(
     idPicture: { type: fileSchema, default: null },
     complianceDocs: { type: complianceDocsSchema, default: () => ({}) },
     otherAttachments: { type: [otherAttachmentSchema], default: [] },
+    // The shift codes this employee can be given in a schedule (the Shifts button on their form).
+    shiftCodeIds: [{ type: Schema.Types.ObjectId, ref: 'ShiftCode' }],
   },
   { timestamps: true }
 );

@@ -343,3 +343,55 @@
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: 2px;
 }
+
+/* ---------- ID number + Shifts button (one slot in the basic-info row) ---------- */
+.idWithShifts {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.idInput {
+  flex: 1;
+  min-width: 0;
+}
+
+.shiftsButton {
+  flex: none;
+  padding-inline: 10px;
+}
+
+/* ---------- the Shifts dialog's checklist ---------- */
+.shiftChecklist {
+  display: flex;
+  flex-direction: column;
+}
+
+.shiftOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  cursor: pointer;
+}
+
+.shiftOption:last-child {
+  border-bottom: 0;
+}
+
+.shiftOptionText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shiftOptionName {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.shiftOptionTime {
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+}

@@ -12,7 +12,7 @@ import classes from './ScheduleTable.module.css';
  * re-renders that one cell.
  */
 function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, onChange, locked }) {
-  // keep showing a code that isn't in this department's list (e.g. assigned earlier)
+  // keep showing a code that isn't in this employee's list (e.g. assigned before it was taken away)
   const isKnown = !value || options.some((option) => option.code === value);
 
   return (

@@ -3,8 +3,6 @@ import { Alert, Button, Group, Paper, Text } from '@mantine/core';
 import Modal from '../components/Modal';
 import DataState from '../components/DataState';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
-import { combineResources } from '../hooks/resourceStore';
-import { useDepartments } from '../hooks/useDepartments';
 import { createShiftCode, deleteShiftCode, updateShiftCode, useShiftCodes } from '../hooks/useShiftCodes';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { getErrorMessage } from '../utils/apiErrors';
@@ -16,11 +14,10 @@ import classes from './ShiftCodeManager.module.css';
 
 /**
  * Create and manage shift codes: name, time ranges, code, font color, background,
- * and which main departments each shift is assigned to — a shift assigned to a main
- * department is automatically available to its sub-departments too, so only main
- * departments are offered here.
+ * and whether it counts toward a Total column. Which employees can be given a shift is set on each
+ * employee's form (their Shifts button), not here.
  *
- * Shift codes and departments come from the data layer (src/hooks/); every save/delete goes
+ * Shift codes come from the data layer (src/hooks/); every save/delete goes
  * through the API and the list refreshes from it.
  *
  *   <ShiftCodeManager groups={COUNT_GROUPS} />
@@ -29,7 +26,6 @@ import classes from './ShiftCodeManager.module.css';
  */
 export default function ShiftCodeManager({ groups = [] }) {
   const shiftCodes = useShiftCodes();
-  const departments = useDepartments();
   // Shift Codes privileges (Users > Access matrix): each control only exists if it's allowed.
   const can = usePermissions('shiftCodes');
 
@@ -80,7 +76,7 @@ export default function ShiftCodeManager({ groups = [] }) {
 
   return (
     <DataState
-      state={combineResources(shiftCodes, departments)}
+      state={shiftCodes}
       loadingLabel="Loading shift codes…"
       errorTitle="Unable to load shift codes."
       card
@@ -98,7 +94,6 @@ export default function ShiftCodeManager({ groups = [] }) {
 
             <ShiftCodeTable
               shifts={visibleShifts}
-              departments={departments.data}
               groups={groups}
               onOpen={setEditing}
             />
@@ -136,7 +131,6 @@ export default function ShiftCodeManager({ groups = [] }) {
               <ShiftCodeForm
                 key={editing}
                 shift={editingShift}
-                departments={departments.data}
                 groups={groups}
                 existingShifts={shifts}
                 readOnly={editing !== 'new' && !can.edit}

@@ -1,7 +1,7 @@
 import { COMPLIANCE_DOC_KEYS, SEX_OPTIONS } from '../lib/domain.js';
 import { Checker } from '../lib/validation.js';
-import { Department, Employee, Position, Status } from '../models/index.js';
-import { isTaken } from '../services/common.js';
+import { Department, Employee, Position, ShiftCode, Status } from '../models/index.js';
+import { existingIds, isTaken } from '../services/common.js';
 import { existingFileIds } from '../services/fileService.js';
 
 /**
@@ -149,6 +149,15 @@ export async function validateEmployee(body, current) {
   if (positionDoc?.requiresLicense) {
     if (!fields.licenseNumber) check.error('licenseNumber', 'Enter the PRC license number');
     if (!fields.licenseValidUntil) check.error('licenseValidUntil', 'Enter the validity date');
+  }
+
+  // The shift codes this employee can be given; not sent = unchanged (none for a new employee).
+  if (body.shiftCodeIds === undefined) {
+    fields.shiftCodeIds = current?.shiftCodeIds ?? [];
+  } else {
+    fields.shiftCodeIds = [...new Set(check.ids(body.shiftCodeIds, 'shiftCodeIds'))];
+    const known = await existingIds(ShiftCode, fields.shiftCodeIds);
+    if (known.size !== fields.shiftCodeIds.length) check.error('shiftCodeIds', 'Some of those shift codes no longer exist.');
   }
 
   // Attachments must be files that were actually uploaded (POST /api/files).

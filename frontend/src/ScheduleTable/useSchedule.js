@@ -103,7 +103,7 @@ export default function useSchedule({
 
   const department = view?.department;
   const shiftByCode = view?.shiftByCode ?? EMPTY_OBJECT;
-  const departmentShiftCodes = view?.departmentShiftCodes ?? EMPTY_ARRAY;
+  const shiftCodesByEmployee = view?.shiftCodesByEmployee ?? EMPTY_OBJECT;
   const daysInMonth = view?.daysInMonth ?? 0;
   const monthLabel = view?.monthLabel ?? '';
   const days = view?.days ?? EMPTY_ARRAY;
@@ -188,7 +188,7 @@ export default function useSchedule({
     // schedule + department
     schedule, department, name: schedule?.name, year, month, period, daysInMonth, monthLabel, days, isConfigured,
     // data
-    employees, shifts: draft, shiftByCode, departmentShiftCodes, columnHeaders,
+    employees, shifts: draft, shiftByCode, shiftCodesByEmployee, columnHeaders,
     rowTotals, footerTotals, columnTotals, isSaved, isSaving, isDirty, leaveCreditOverages,
     // locking
     isPastMonth, isLocked, unlock,

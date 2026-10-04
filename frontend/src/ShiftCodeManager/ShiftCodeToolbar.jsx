@@ -13,8 +13,8 @@ export default function ShiftCodeToolbar({ search, onSearchChange, shown, total,
           {countLabel}
         </Badge>
         <Text size="sm" c="dimmed" mt={4}>
-          Create a code once, then assign it to every main department that uses it — sub-departments share it
-          automatically.
+          Create a code once, then give it to the employees who work it, from the Shifts button on their employee
+          form.
         </Text>
       </div>
 

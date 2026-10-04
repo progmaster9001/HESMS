@@ -36,7 +36,6 @@ export const newShiftDraft = () => ({
   consumesLeaveCredit: false, // whether being assigned this code deducts one of the employee's leave credits
   value: DEFAULT_SHIFT_VALUE, // workload weight: 0.5, 1, 1.5, 2, ...
   ranges: [],
-  departments: [],
 });
 
 /* ---------- time formatting ---------- */
@@ -94,25 +93,3 @@ export const hasErrors = (errors) =>
   Boolean(errors.name || errors.code || Object.keys(errors.ranges).length);
 
 export const cleanRanges = (ranges) => ranges.filter((r) => r.start || r.end);
-
-/* ---------- integration helper ---------- */
-
-/**
- * The shifts assigned to one department, e.g. to feed a schedule's code picker. Shifts are only
- * ever assigned to a main department, so a sub-department (has a `parentId`) rolls up to its
- * parent's shifts automatically.
- */
-export function getDepartmentShifts(shifts, department) {
-  const effectiveId = department?.parentId || department?.id;
-  return shifts
-    .filter((s) => s.departments.includes(effectiveId))
-    .map(({ code, name, background, color, group, value, ranges }) => ({
-      code,
-      label: name,
-      background,
-      color,
-      group,
-      value,
-      ranges,
-    }));
-}

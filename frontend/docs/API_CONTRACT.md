@@ -113,9 +113,11 @@ own changes.
 | DELETE | `/employees/:id` | Also deletes the employee's shifts and removes them from schedule and preset rosters |
 
 `Employee`:
-`{ id, idNo, firstName, middleName, lastName, name, departmentId, previousDepartmentId, position, sex, dateOfBirth, address, email, mobileNumber, dateHired, status, statusDate, licenseNumber, licenseValidUntil, leaveCredits, statusHistory[], positionHistory[], licenseHistory[], leaveCreditHistory[], idPicture, complianceDocs{}, otherAttachments[] }`
+`{ id, idNo, firstName, middleName, lastName, name, departmentId, previousDepartmentId, position, sex, dateOfBirth, address, email, mobileNumber, dateHired, status, statusDate, licenseNumber, licenseValidUntil, leaveCredits, statusHistory[], positionHistory[], licenseHistory[], leaveCreditHistory[], idPicture, complianceDocs{}, otherAttachments[], shiftCodeIds[] }`
 
 * `name` is the display name (`firstName middleName lastName`).
+* `shiftCodeIds` are the shift codes the employee can be given in a schedule (the Shifts button on
+  their form). Not sent on PUT = unchanged. Deleting a shift code removes it from everyone.
 * `email` and `mobileNumber` are optional. The mobile number is accepted in any common Philippine
   form (`0917 123 4567`, `+63 917 123 4567`, `917 123 4567`) and stored as 11 digits, `09171234567`.
   Like the address, they're left out of the directory view for roles without employees view.
@@ -172,7 +174,7 @@ own changes.
 | PUT | `/shift-codes/:id` | |
 | DELETE | `/shift-codes/:id` | |
 
-`ShiftCode`: `{ id, name, code, background, color, group, period, isHoliday, consumesLeaveCredit, value, ranges: [{ id, start, end }], departments: [departmentId] }`
+`ShiftCode`: `{ id, name, code, background, color, group, period, isHoliday, consumesLeaveCredit, value, ranges: [{ id, start, end }] }`. Shift codes don't belong to departments: each employee has the codes they can be given (`shiftCodeIds`)
 
 ## Schedules and shifts
 

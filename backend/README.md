@@ -103,6 +103,15 @@ exist. Then sign in and set up departments, positions, shift codes and users fro
 * **Locked out?** `npm run create-admin -- --username=jdoe --reset-password` sets a new password for
   an existing account.
 
+### Data migrations
+
+On startup, after connecting, the API brings an existing database up to date with the code
+(`src/migrations`). Each migration checks whether it's still needed, so restarting does nothing more.
+
+* **Shift codes per employee** (October 2026): shift codes no longer belong to departments; each employee
+  has their own list (`shiftCodeIds`). Existing employees get the codes their department (or its main
+  department) had, once, and the department links are removed from the shift codes.
+
 ### Seeding (development only)
 
 Seeding never happens automatically. `npm run seed` refuses to run in production, or if the database
@@ -351,11 +360,11 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 
 | Resource | Body | Notable rules |
 | --- | --- | --- |
-| Department | `{ name, parentId }` | Unique name. Parent must be a main department. A department with sub-departments can't become one. Listed with each main department followed by its subs. **Delete → 409** while it has employees, sub-departments, positions or schedules. On delete it is removed from shift codes and user scopes, and its presets are deleted |
+| Department | `{ name, parentId }` | Unique name. Parent must be a main department. A department with sub-departments can't become one. Listed with each main department followed by its subs. **Delete → 409** while it has employees, sub-departments, positions or schedules. On delete it is removed from user scopes, and its presets are deleted |
 | Position | `{ name, suffix, requiresLicense, canSign, departmentId, salaryClassificationId }` | Unique name. **Rename cascades** to employees. Delete → 409 while held |
 | Salary classification | `{ name, amount ≥ 0 }` | Unique name. Delete → 409 while positions use it |
 | Status | `{ name, color, includedInScheduling, assignablePositionDepartment }` | Unique name; `color` from the palette. **Rename cascades** to employees. Delete → 409 for `Active`/`Resigned`, or while held |
-| Shift code | `{ name, code, background, color, group, period, isHoliday, consumesLeaveCredit, value, ranges[{id,start,end}], departments[] }` | `code` is unique (case-insensitive) and stored uppercase. `departments` must be main departments; times are `HH:mm`. Recorded shifts keep their code if it is deleted |
+| Shift code | `{ name, code, background, color, group, period, isHoliday, consumesLeaveCredit, value, ranges[{id,start,end}] }` | `code` is unique (case-insensitive) and stored uppercase; times are `HH:mm`. Which employees can be given it is each employee's `shiftCodeIds`. On delete it's taken off every employee; recorded shifts keep their code |
 
 ### Schedules, shifts, presets
 

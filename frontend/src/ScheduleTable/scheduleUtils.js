@@ -280,10 +280,18 @@ export function buildScheduleView({ schedule, departments, employees: allEmploye
   const employees = allEmployees.filter((e) => schedule.employeeIds.includes(e.id));
   const { year, month, period } = schedule;
   const shiftByCode = indexByCode(shiftCodes);
-  const effectiveDepartmentId = department?.parentId || department?.id;
-  const departmentShiftCodes = shiftCodes.filter((s) => s.departments.includes(effectiveDepartmentId));
+  // Each employee is offered only the shift codes assigned to them (the Shifts button on their
+  // employee form). The Total column headers list the codes anyone on this roster can have.
+  const shiftCodesByEmployee = Object.fromEntries(
+    employees.map((e) => {
+      const allowed = new Set(e.shiftCodeIds ?? []);
+      return [e.id, shiftCodes.filter((s) => allowed.has(s.id))];
+    })
+  );
+  const rosterCodeIds = new Set(employees.flatMap((e) => e.shiftCodeIds ?? []));
+  const rosterShiftCodes = shiftCodes.filter((s) => rosterCodeIds.has(s.id));
   const columnHeaders = Object.fromEntries(
-    TOTAL_COLUMNS.map((col) => [col.key, headerText(col, getColumnCodes(col, departmentShiftCodes))])
+    TOTAL_COLUMNS.map((col) => [col.key, headerText(col, getColumnCodes(col, rosterShiftCodes))])
   );
 
   const days = buildDays(year, month, period);
@@ -297,7 +305,7 @@ export function buildScheduleView({ schedule, departments, employees: allEmploye
     department, year, month, period,
     daysInMonth: getDaysInMonth(year, month),
     monthLabel: `${MONTHS[month]} ${year}`,
-    days, employees, shifts, shiftByCode, departmentShiftCodes, columnHeaders,
+    days, employees, shifts, shiftByCode, shiftCodesByEmployee, columnHeaders,
     rowTotals, footerTotals, columnTotals,
   };
 }

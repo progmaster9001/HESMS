@@ -25,6 +25,9 @@ import { buildSignatories } from './scheduleUtils';
 import useSchedule from './useSchedule';
 import classes from './ScheduleTable.module.css';
 
+// A roster member with no shift codes assigned yet (a stable reference, so their cells stay memoized).
+const NO_OPTIONS = [];
+
 /**
  * Monthly shift schedule; users only edit which shift code sits in each cell.
  *
@@ -341,7 +344,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     totals={schedule.rowTotals[employee.id]}
                     showMeta={showMeta}
                     shiftByCode={schedule.shiftByCode}
-                    options={schedule.departmentShiftCodes}
+                    options={schedule.shiftCodesByEmployee[employee.id] ?? NO_OPTIONS}
                     onChange={schedule.setShift}
                     locked={schedule.isLocked || !can.edit}
                   />

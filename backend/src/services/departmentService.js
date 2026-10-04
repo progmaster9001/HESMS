@@ -1,6 +1,6 @@
 import { conflict } from '../lib/httpErrors.js';
 import { Checker } from '../lib/validation.js';
-import { Department, Employee, Position, Preset, Schedule, ShiftCode, User } from '../models/index.js';
+import { Department, Employee, Position, Preset, Schedule, User } from '../models/index.js';
 import { assertInScope, findByIdOr404, isTaken } from './common.js';
 
 /** Every department: each main department (creation order) followed by its own sub-departments. */
@@ -67,7 +67,6 @@ export async function deleteDepartment(id, scope) {
   if (await Position.exists({ departmentId: department._id })) throw conflict('Positions still belong to this department — move or delete them first.');
   if (await Schedule.exists({ departmentId: department._id })) throw conflict('Schedules exist for this department, so it is kept for the record.');
 
-  await ShiftCode.updateMany({ departments: department._id }, { $pull: { departments: department._id } });
   await User.updateMany({ 'scope.departmentIds': department._id }, { $pull: { 'scope.departmentIds': department._id } });
   await Employee.updateMany({ previousDepartmentId: department._id }, { previousDepartmentId: null });
   await Preset.deleteMany({ departmentId: department._id });
