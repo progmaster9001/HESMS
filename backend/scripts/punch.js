@@ -65,6 +65,9 @@ try {
     console.log(`Sent: User ID ${pin} at ${when}${values.out ? ' (Check-Out key)' : ''} from ${values.sn} → ${reply}`);
   }
 } catch (error) {
-  console.error(`Could not reach the API on port ${values.port}: ${error.message}`);
+  console.error(
+    `Could not reach the API on port ${values.port}: ${error.message}\n` +
+      `Is it running? \`npm run dev\` and \`npm run dev:sim\` both use port ${process.env.PORT || '5000'} (PORT in .env); leave out --port for them.`
+  );
   process.exitCode = 1;
 }
