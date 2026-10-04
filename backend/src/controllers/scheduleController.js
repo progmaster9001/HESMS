@@ -11,6 +11,9 @@ export const getSchedule = async (req, res) =>
 export const createSchedule = async (req, res) =>
   res.status(201).json({ data: await schedules.createSchedule(req.body, await departmentScope(req.user), req.user) });
 
+export const updateSchedule = async (req, res) =>
+  res.json({ data: await schedules.updateSchedule(req.params.id, req.body, await departmentScope(req.user), req.user) });
+
 export const saveScheduleShifts = async (req, res) =>
   res.json({ data: await schedules.saveScheduleShifts(req.params.id, req.body, await departmentScope(req.user), req.user) });
 

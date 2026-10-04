@@ -166,3 +166,26 @@ describe('past months', () => {
     assert.equal(created.body.data.canUnlockPastSchedules, false);
   });
 });
+
+describe('schedule details', () => {
+  it('updates signatories and notes after creation, with the same signatory rules', async () => {
+    const created = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data;
+    assert.equal(created.notes, '');
+
+    // Nobody can sign until their position allows it.
+    const signer = members[0];
+    const refused = await admin.put(`/api/schedules/${created.id}`).send({ signatoryIds: [signer.id], notes: '' }).expect(422);
+    assert.ok(refused.body.error.fields.signatoryIds);
+    const position = (await admin.get('/api/positions')).body.data.find((p) => p.name === signer.position);
+    await admin.put(`/api/positions/${position.id}`).send({ ...position, canSign: true }).expect(200);
+
+    const body = { signatoryIds: [signer.id], notes: '  Holiday duty on the 25th.  ' };
+    const updated = (await admin.put(`/api/schedules/${created.id}`).send(body).expect(200)).body.data;
+    assert.deepEqual(updated.signatoryIds, [signer.id]);
+    assert.equal(updated.notes, 'Holiday duty on the 25th.');
+    assert.equal((await admin.get(`/api/schedules/${created.id}`)).body.data.notes, 'Holiday duty on the 25th.');
+
+    const tooLong = await admin.put(`/api/schedules/${created.id}`).send({ signatoryIds: [], notes: 'x'.repeat(1001) }).expect(422);
+    assert.ok(tooLong.body.error.fields.notes);
+  });
+});

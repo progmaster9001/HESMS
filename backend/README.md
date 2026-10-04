@@ -359,6 +359,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 | `GET /schedules?year&month&period&departmentId` | List (filters optional) | 400 for invalid filters |
 | `GET /schedules/:id` | One schedule | 404 |
 | `POST /schedules` | `{ departmentId, year, month, period, name, employeeIds, signatoryIds, resetShiftsFor }` | 422 if: `name` is taken **in the same period** (other periods may reuse it); the roster is empty or has employees who aren't the department's schedulable staff; someone is already on another schedule this period; more than 2 signatories, or a signatory outside the department or not in a signing position. `resetShiftsFor` clears those candidates' leftover shifts in the period, but never another schedule's roster |
+| `PUT /schedules/:id` | `{ signatoryIds, notes }`; the details that can change after creation | Same signatory rules as creating; `notes` ≤ 1000 characters; 403 for a locked past month (as for shifts) |
 | `PUT /schedules/:id/shifts` | `{ shifts: [{ employeeId, date, code }] }`; replaces the roster's shifts within the period | 422 if a shift is outside the period or roster, has an unknown code, duplicates an employee/day, or **would exceed someone's leave credits** |
 | `DELETE /schedules/:id` | Delete; also clears the roster's shifts in that period | 404 |
 | `GET /shifts?from&to&employeeId` | `{ data: [{ employeeId, date, code }] }` | 400 for invalid filters |

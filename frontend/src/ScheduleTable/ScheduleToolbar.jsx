@@ -33,6 +33,9 @@ export default function ScheduleToolbar({
   onDelete,
   onPrint,
   onBack,
+  hasNotes = false,
+  onEditSignatories,
+  onEditNotes,
 }) {
   return (
     <div className={classes.toolbar}>
@@ -113,6 +116,27 @@ export default function ScheduleToolbar({
               title={locked ? 'This month is locked' : undefined}
             >
               Clear shown shifts
+            </Button>
+          )}
+          {/* Signatories and notes are part of the printout; like the shifts, a locked month can't change them. */}
+          {canEdit && onEditSignatories && (
+            <Button
+              variant="default"
+              onClick={onEditSignatories}
+              disabled={!isConfigured || locked}
+              title={locked ? 'This month is locked' : 'Who signs the printed schedule'}
+            >
+              Signatories
+            </Button>
+          )}
+          {canEdit && onEditNotes && (
+            <Button
+              variant="default"
+              onClick={onEditNotes}
+              disabled={!isConfigured || locked}
+              title={locked ? 'This month is locked' : 'Notes printed under the schedule'}
+            >
+              {hasNotes ? 'Edit notes' : 'Add notes'}
             </Button>
           )}
           <Button

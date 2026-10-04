@@ -8,10 +8,10 @@ import classes from './PrintSheet.module.css';
 
 /**
  * The paper version of the schedule: header image, title, the table, the legend (the shift codes
- * this schedule uses, when Print Settings' showLegend is on), and the signatories (built per schedule — see scheduleUtils.js's buildSignatories). Used both by the print-preview scaling and the real print.
+ * this schedule uses, when Print Settings' showLegend is on), the schedule's notes, and the signatories (built per schedule — see scheduleUtils.js's buildSignatories). Used both by the print-preview scaling and the real print.
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
-export default function PrintSheet({ schedule, rangeLabel, settings, signatories, positions = [] }) {
+export default function PrintSheet({ schedule, rangeLabel, settings, signatories, positions = [], notes = '' }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
     rowTotals, footerTotals, columnTotals, columnHeaders,
@@ -22,7 +22,7 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
   const legend = settings.showLegend ? Object.values(shiftByCode).filter((shift) => used.has(shift.code)) : [];
 
   const size = getSheetSize(settings.paper);
-  const pinned = estimateFitsOnePage({ settings, employeeCount: employees.length, legendCount: legend.length, size });
+  const pinned = estimateFitsOnePage({ settings, employeeCount: employees.length, legendCount: legend.length, notes, size });
 
   return (
     <div className={classes.sheet} data-pinned={pinned || undefined}>
@@ -165,6 +165,14 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* The schedule's notes: under the legend, or under the table when there's no legend. */}
+      {notes && (
+        <div className={classes.notes}>
+          <div className={classes.notesTitle}>Notes</div>
+          <div className={classes.notesText}>{notes}</div>
         </div>
       )}
 

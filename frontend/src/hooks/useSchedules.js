@@ -40,6 +40,13 @@ export async function createSchedule(input) {
   return created;
 }
 
+/** Updates a schedule's signatories and notes: details = { signatoryIds, notes }. */
+export async function updateSchedule(id, details) {
+  const updated = await api.updateSchedule(id, details);
+  await invalidate(schedulesStore);
+  return updated;
+}
+
 /** Replaces the schedule's shifts within its period: entries = [{ employeeId, date, code }]. */
 export async function saveScheduleShifts(id, entries) {
   const saved = await api.saveScheduleShifts(id, entries);

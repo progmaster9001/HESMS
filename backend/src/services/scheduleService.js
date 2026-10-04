@@ -267,6 +267,26 @@ export async function saveScheduleShifts(id, body, scope, user) {
   return entries;
 }
 
+/**
+ * PUT /schedules/:id — the schedule's editable details after creation: its signatories (same rules
+ * as when creating it) and its notes. Locked for a past month like its shifts.
+ */
+export async function updateSchedule(id, body, scope, user) {
+  const schedule = await getSchedule(id);
+  assertInScope(scope, schedule.departmentId, 'This schedule belongs to a department you are not assigned to.');
+  assertCanChangePeriod(schedule, user);
+
+  const check = new Checker();
+  const signatoryIds = check.ids(body.signatoryIds, 'signatoryIds');
+  const notes = check.string(body.notes, 'notes', { max: 1000 });
+  check.done('Unable to save schedule.');
+  await checkSignatories(check, signatoryIds, await schedulableMembers(schedule.departmentId));
+  check.done('Unable to save schedule.');
+
+  schedule.set({ signatoryIds, notes });
+  return schedule.save();
+}
+
 /** Deletes the schedule and clears its roster's shifts within its period. */
 export async function deleteSchedule(id, scope, user) {
   const schedule = await getSchedule(id);

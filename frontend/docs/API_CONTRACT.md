@@ -181,11 +181,12 @@ own changes.
 | GET | `/schedules` | Optional filters: `year`, `month`, `period`, `departmentId` |
 | GET | `/schedules/:id` | |
 | POST | `/schedules` | `{ departmentId, year, month, period, name, employeeIds, signatoryIds, resetShiftsFor }`. 422 if `name` is already used by another schedule **in the same period** (same `year`, `month` and `period`; other periods may reuse it) or an employee is already on another schedule for that period. `resetShiftsFor` is a list of employee ids whose existing shifts in this period are cleared, so the new schedule starts blank |
+| PUT | `/schedules/:id` | `{ signatoryIds, notes }`: what can change after creation. Same signatory rules as POST; `notes` up to 1000 characters (printed under the table and legend). Locked for a past month like the shifts |
 | PUT | `/schedules/:id/shifts` | `{ shifts: [{ employeeId, date, code }] }`. Replaces **all** shifts of the schedule's roster within the schedule's period. Entries outside the period or roster → 422 |
 | DELETE | `/schedules/:id` | Also clears the roster's shifts within the period |
 | GET | `/shifts` | Optional filters: `from`, `to` (inclusive `YYYY-MM-DD`), `employeeId`. Returns `{ data: [{ employeeId, date, code }] }` |
 
-`Schedule`: `{ id, departmentId, year, month, period, name, employeeIds[], signatoryIds[] }`
+`Schedule`: `{ id, departmentId, year, month, period, name, employeeIds[], signatoryIds[], notes }`
 (`period` is `1` for days 1–15 and `2` for day 16 to month end).
 
 ## Presets (saved rosters)

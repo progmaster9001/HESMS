@@ -491,3 +491,15 @@
     border-bottom-right-radius: 0;
   }
 }
+
+/* The schedule's notes, under the table (as they print). */
+.notesPanel {
+  padding: 12px var(--app-page-padding-x, 20px) 16px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.notesText {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

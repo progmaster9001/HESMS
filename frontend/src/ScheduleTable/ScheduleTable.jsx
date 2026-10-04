@@ -9,7 +9,7 @@ import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { useDepartments } from '../hooks/useDepartments';
 import { useEmployeeDirectory } from '../hooks/useEmployees';
 import { usePositions } from '../hooks/usePositions';
-import { useScheduleById, useShifts } from '../hooks/useSchedules';
+import { updateSchedule, useScheduleById, useShifts } from '../hooks/useSchedules';
 import { usePrintSettings } from '../hooks/useSettings';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import { getErrorMessage } from '../utils/apiErrors';
@@ -17,6 +17,7 @@ import ScheduleFooter from './ScheduleFooter';
 import ScheduleHeader from './ScheduleHeader';
 import ScheduleRow from './ScheduleRow';
 import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
+import { NotesDialog, SignatoriesDialog } from './ScheduleDetailsDialogs';
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
@@ -86,6 +87,12 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [printRequestId, setPrintRequestId] = useState(0);
+  // Signatories and notes are changed in their own dialogs and saved straight away, separately from
+  // the shifts (unsaved shift edits are kept).
+  const [editingSignatories, setEditingSignatories] = useState(false);
+  const [editingNotes, setEditingNotes] = useState(false);
+  const saveDetails = (patch) =>
+    updateSchedule(record.id, { signatoryIds: record.signatoryIds ?? [], notes: record.notes ?? '', ...patch });
   // A save/delete the API refused (or couldn't be reached for).
   const [actionError, setActionError] = useState('');
 
@@ -169,7 +176,25 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         onDelete={() => setConfirmingDelete(true)}
         onPrint={() => setPrintRequestId((id) => id + 1)}
         onBack={goBackToBrowser}
+        hasNotes={Boolean(record?.notes)}
+        onEditSignatories={() => setEditingSignatories(true)}
+        onEditNotes={() => setEditingNotes(true)}
       />
+
+      {record && (
+        <>
+          <SignatoriesDialog
+            opened={editingSignatories}
+            record={record}
+            employees={employees}
+            departments={departments}
+            positions={positions}
+            onSave={saveDetails}
+            onClose={() => setEditingSignatories(false)}
+          />
+          <NotesDialog opened={editingNotes} record={record} onSave={saveDetails} onClose={() => setEditingNotes(false)} />
+        </>
+      )}
 
       {actionError && (
         <Alert color="red" variant="light" radius={0} withCloseButton onClose={() => setActionError('')} role="alert">
@@ -272,6 +297,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             settings={settings}
             signatories={signatories}
             positions={positions}
+            notes={record?.notes ?? ''}
             requestId={printRequestId}
           />
 
@@ -330,6 +356,18 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
               />
             </Table>
           </Box>
+
+          {/* The schedule's notes, as they'll print under the table (and the legend). */}
+          {record?.notes && (
+            <div className={classes.notesPanel}>
+              <Text size="sm" fw={600}>
+                Notes
+              </Text>
+              <Text size="sm" className={classes.notesText}>
+                {record.notes}
+              </Text>
+            </div>
+          )}
         </>
       )}
     </Paper>

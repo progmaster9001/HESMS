@@ -14,7 +14,7 @@ import classes from './PrintSheet.module.css';
  *                requestId={requestId} />
  * Bump `requestId` (e.g. a counter) each time you want it to print again.
  */
-export default function SchedulePrint({ schedule, rangeLabel, settings, signatories, positions, requestId }) {
+export default function SchedulePrint({ schedule, rangeLabel, settings, signatories, positions, notes = '', requestId }) {
   const [printing, setPrinting] = useState(false);
 
   // a change in requestId means "print now"
@@ -52,7 +52,7 @@ export default function SchedulePrint({ schedule, rangeLabel, settings, signator
   return createPortal(
     <div data-print-root className={classes.printRoot} style={{ '--sheet-h': `${size.height}mm` }}>
       <style>{buildPrintCss(settings.paper)}</style>
-      <PrintSheet schedule={schedule} rangeLabel={rangeLabel} settings={settings} signatories={signatories} positions={positions} />
+      <PrintSheet schedule={schedule} rangeLabel={rangeLabel} settings={settings} signatories={signatories} positions={positions} notes={notes} />
     </div>,
     document.body
   );

@@ -18,6 +18,8 @@ const scheduleSchema = new Schema(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     employeeIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
     signatoryIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
+    // Optional; printed under the table (and the legend).
+    notes: { type: String, trim: true, maxlength: 1000, default: '' },
   },
   { timestamps: true }
 );

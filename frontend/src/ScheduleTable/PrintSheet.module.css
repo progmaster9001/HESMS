@@ -246,6 +246,25 @@
   color: #555;
 }
 
+/* ---------- notes: the schedule's own, under the legend (or the table) ---------- */
+.notes {
+  margin-top: 4mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.notesTitle {
+  margin-bottom: 1mm;
+  font-size: 7.5pt;
+  font-weight: 700;
+}
+
+.notesText {
+  font-size: 7pt;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Invisible on screen; the only thing visible once @media print applies. */
 .printRoot {
   display: none;
