@@ -1,16 +1,21 @@
-# React + Vite
+# HHESMS frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React + Vite app for the Hospital Employee Scheduling & Management System.
 
-Currently, two official plugins are available:
+**Setup, running, dummy data and production builds are in the project guide:
+[`../README.md`](../README.md).**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Frontend-specific documents:
 
-## React Compiler
+* [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the app is organised (pages, data layer, hooks).
+* [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md): the REST API the app talks to.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server on <http://localhost:5173>; forwards `/api` to the backend |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serves `dist/` locally to look at the build (without the `/api` forwarding) |
+| `npm run lint` | ESLint |
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Settings live in `.env.development` (see `.env.example`): `VITE_API_URL`, and
+`DEV_API_PROXY_TARGET` for where the dev server forwards `/api`.
