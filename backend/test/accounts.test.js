@@ -145,9 +145,10 @@ describe('settings', () => {
     assert.ok((await admin.put('/api/settings/branding').send({ logoImage: 'javascript:alert(1)' }).expect(422)).body.error.fields.logoImage);
 
     const approver = { approverName: 'Juan Dela Cruz, MD', approverTitle: 'Medical Director' };
-    const print = await admin.put('/api/settings/print').send({ paper: 'folio', headerAlign: 'left', headerImageHeight: 30, showTitle: false, showLegend: false, headerImage: '', ...approver }).expect(200);
+    const print = await admin.put('/api/settings/print').send({ paper: 'folio', headerAlign: 'left', headerImageHeight: 30, showTitle: false, showLegend: false, showSignatoryLabels: false, headerImage: '', ...approver }).expect(200);
     assert.equal(print.body.data.paper, 'folio');
     assert.equal(print.body.data.showLegend, false);
+    assert.equal(print.body.data.showSignatoryLabels, false);
     assert.equal(print.body.data.approverName, 'Juan Dela Cruz, MD');
     // The third signature is mandatory: name and position are both required.
     const missing = (await admin.put('/api/settings/print').send({ approverName: ' ', approverTitle: '' }).expect(422)).body.error.fields;

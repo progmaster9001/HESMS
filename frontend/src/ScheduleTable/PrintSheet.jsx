@@ -169,7 +169,7 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
       )}
 
       <div className={classes.sheetFooter}>
-        <PrintSignatories signatories={signatories} />
+        <PrintSignatories signatories={signatories} showLabels={settings.showSignatoryLabels !== false} />
       </div>
     </div>
   );

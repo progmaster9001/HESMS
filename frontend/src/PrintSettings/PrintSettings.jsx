@@ -252,6 +252,12 @@ function PrintSettingsForm({ saved }) {
               <Text size="sm">
                 <b>Two employees</b> from the schedule's department, chosen when you create a schedule or set up a preset.
               </Text>
+              <Checkbox
+                label="Show the signature labels"
+                description="“Prepared by:”, “Reviewed by:” and “Approved by:” above the signature lines."
+                checked={settings.showSignatoryLabels}
+                onChange={(e) => update({ showSignatoryLabels: e.currentTarget.checked })}
+              />
               <Text size="sm">
                 <b>The third signature ({APPROVER_LABEL.replace(':', '')})</b> is on every printed schedule:
               </Text>
@@ -322,7 +328,7 @@ function PrintSettingsForm({ saved }) {
               <div className={classes.previewTable}>Schedule table prints here</div>
               {settings.showLegend && <div className={classes.previewLegend}>Legend of the shift codes used prints here</div>}
               <div className={classes.previewSpacer} />
-              <PrintSignatories signatories={previewSignatories(settings)} placeholder />
+              <PrintSignatories signatories={previewSignatories(settings)} showLabels={settings.showSignatoryLabels} placeholder />
             </div>
           </div>
         </div>

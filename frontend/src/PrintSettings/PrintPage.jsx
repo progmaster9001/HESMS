@@ -30,14 +30,15 @@ export function PrintHeader({ settings, placeholder = false }) {
 }
 
 /** Signatories in one row, centered. `placeholder` shows hints for empty fields (preview only). */
-export function PrintSignatories({ signatories, placeholder = false }) {
+export function PrintSignatories({ signatories, showLabels = true, placeholder = false }) {
   if (signatories.length === 0) return null;
 
   return (
     <div className={classes.signatories}>
       {signatories.map((signatory) => (
         <div key={signatory.id} className={classes.signatory}>
-          <div className={classes.label}>{signatory.label || '\u00A0'}</div>
+          {/* A hidden label keeps its line, so the signing space and the page fit don't change. */}
+          <div className={classes.label}>{(showLabels && signatory.label) || '\u00A0'}</div>
           <div className={classes.name}>
             {signatory.name || (placeholder ? <span className={classes.hint}>Full name</span> : null)}
           </div>

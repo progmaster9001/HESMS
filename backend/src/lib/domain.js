@@ -52,6 +52,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   headerImageHeight: 25,
   showTitle: true,
   showLegend: true, // the used shift codes, explained under the table
+  showSignatoryLabels: true, // "Prepared by:" / "Reviewed by:" / "Approved by:" above the signatures
   paper: 'a4',
   // The third, mandatory signature on every printed schedule ("Approved by:").
   approverName: '',
