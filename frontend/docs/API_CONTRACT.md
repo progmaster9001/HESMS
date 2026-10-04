@@ -244,6 +244,7 @@ after the last it saw and shows a snackbar for each `live` one (components/Atten
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/attendance` | Employees **view** (own departments). `[{ id, employee: { id, idNo, name, idPicture } \| null, employeeId, pin, deviceSerial, date, time, punchedAt, receivedAt, type: 'in' \| 'out', source: 'schedule' \| 'device', shiftDate, shiftCode, rangeStart, rangeEnd, lateMinutes, undertimeMinutes, live }]`, newest first; `?after=<id>` gives the ones after a punch, oldest first. Also `from`, `to`, `employeeId`, `limit` |
+| GET | `/attendance/unmatched` | `[{ pin, count, firstAt, lastAt, devices }]`: User IDs whose punches matched no employee (Configuration). Saving an employee attaches the ones with their ID number, so POST/PUT `/employees` also announce `attendance` |
 | GET | `/attendance/tracking` | `{ since: 'YYYY-MM-DD' \| null }`: the first punch ever recorded. The Attendance tab doesn't count days before it as absences |
 | GET | `/attendance/devices` | `{ devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } }` |
 | PUT | `/attendance/devices/:id` | `{ allowed }`: accept (or stop accepting) a device's punches |

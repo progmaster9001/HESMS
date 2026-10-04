@@ -88,7 +88,7 @@ export async function deleteDevice(id) {
  * as only one employee has that number.
  */
 async function employeeMatcher() {
-  const employees = await Employee.find({}, { idNo: 1, shiftCodeIds: 1, shiftRanges: 1, departmentId: 1 }).lean();
+  const employees = await Employee.find({}, { idNo: 1, shiftCodeIds: 1, shiftRanges: 1, departmentId: 1, dateHired: 1 }).lean();
   const byText = new Map();
   const byNumber = new Map();
   for (const e of employees) {
@@ -188,22 +188,18 @@ export function parseAttendanceLines(text) {
     });
 }
 
+/** What a reading leaves unset when it comes from the device's key (no shift matched). */
+const NO_SHIFT = { shiftDate: '', shiftCode: '', rangeId: '', rangeStart: '', rangeEnd: '', lateMinutes: 0, undertimeMinutes: 0 };
+
 /**
- * Stores the punches a device sent, each read as a clock-in or clock-out for its employee.
- * Punches already stored (devices resend) are skipped. Returns how many were new and how many of
- * those are live (just punched, worth announcing).
+ * classifyPunch for many punches at once — each `{ date, time, deviceStatus, employee }` (employee
+ * null when nobody matched) — with everyone's scheduled shifts around those dates fetched in one
+ * query. Returns one complete reading per punch, in order.
  */
-export async function recordPunches(deviceSerial, punches, now = new Date()) {
-  if (punches.length === 0) return { stored: 0, live: 0 };
-  const [matchEmployee, policy, codes] = await Promise.all([
-    employeeMatcher(),
-    getSettings('policy'),
-    ShiftCode.find({}, { code: 1, ranges: 1 }).lean(),
-  ]);
+async function readAgainstSchedules(matched) {
+  const [policy, codes] = await Promise.all([getSettings('policy'), ShiftCode.find({}, { code: 1, ranges: 1 }).lean()]);
   const codesByCode = new Map(codes.map((c) => [c.code.toUpperCase(), c]));
 
-  // Everyone's scheduled shifts around the punch dates, in one query.
-  const matched = punches.map((p) => ({ ...p, employee: matchEmployee(p.pin) }));
   const employeeIds = [...new Set(matched.filter((p) => p.employee).map((p) => String(p.employee._id)))];
   const dates = [...new Set(matched.flatMap((p) => [addDays(p.date, -1), p.date, addDays(p.date, 1)]))];
   const shifts = employeeIds.length
@@ -214,21 +210,39 @@ export async function recordPunches(deviceSerial, punches, now = new Date()) {
     return shifts.filter((s) => String(s.employeeId) === employeeId && around.has(s.date));
   };
 
-  const docs = matched.map(({ employee, ...p }) => {
-    const punchedAt = new Date(`${p.date}T${p.time}`); // the device's local time = this computer's
-    const reading = classifyPunch({
-      ...p,
-      employee,
-      shifts: employee ? shiftsOf(String(employee._id), p.date) : [],
+  return matched.map((p) => ({
+    ...NO_SHIFT,
+    ...classifyPunch({
+      date: p.date,
+      time: p.time,
+      deviceStatus: p.deviceStatus,
+      employee: p.employee,
+      shifts: p.employee ? shiftsOf(String(p.employee._id), p.date) : [],
       codesByCode,
       policy,
-    });
+    }),
+  }));
+}
+
+/**
+ * Stores the punches a device sent, each read as a clock-in or clock-out for its employee.
+ * Punches already stored (devices resend) are skipped. Returns how many were new and how many of
+ * those are live (just punched, worth announcing).
+ */
+export async function recordPunches(deviceSerial, punches, now = new Date()) {
+  if (punches.length === 0) return { stored: 0, live: 0 };
+  const matchEmployee = await employeeMatcher();
+  const matched = punches.map((p) => ({ ...p, employee: matchEmployee(p.pin) }));
+  const readings = await readAgainstSchedules(matched);
+
+  const docs = matched.map(({ employee, ...p }, i) => {
+    const punchedAt = new Date(`${p.date}T${p.time}`); // the device's local time = this computer's
     return {
       deviceSerial,
       ...p,
       punchedAt,
       employeeId: employee?._id ?? null,
-      ...reading,
+      ...readings[i],
       live: Math.abs(now - punchedAt) <= LIVE_MINUTES * 60_000,
     };
   });
@@ -244,6 +258,64 @@ export async function recordPunches(deviceSerial, punches, now = new Date()) {
     if (other) throw error;
   }
   return { stored: inserted.length, live: inserted.filter((d) => d.live).length };
+}
+
+/* ---------- punches nobody matched ---------- */
+
+/**
+ * Attaches punches that arrived while nobody had their User ID — a new hire enrolled on the device
+ * before being added here, or an ID number changed by mistake and then put back — to the employee
+ * who has it now, each read against that employee's schedule like a new punch. Run after an
+ * employee is added or edited. Only unattached punches are touched (a punch never moves from one
+ * employee to another), and none dated before the employee's date hired. Returns how many.
+ */
+export async function attachUnmatchedPunches() {
+  const pins = await AttendanceLog.distinct('pin', { employeeId: null });
+  if (pins.length === 0) return 0;
+  const matchEmployee = await employeeMatcher();
+  const owners = new Map(pins.map((pin) => [pin, matchEmployee(pin)]).filter(([, employee]) => employee));
+  if (owners.size === 0) return 0;
+
+  const logs = await AttendanceLog.find(
+    { employeeId: null, pin: { $in: [...owners.keys()] } },
+    { pin: 1, date: 1, time: 1, deviceStatus: 1 }
+  ).lean();
+  const matched = logs
+    .map((log) => ({ ...log, employee: owners.get(log.pin) }))
+    .filter((p) => !p.employee.dateHired || p.date >= p.employee.dateHired);
+  if (matched.length === 0) return 0;
+
+  const readings = await readAgainstSchedules(matched);
+  await AttendanceLog.bulkWrite(
+    matched.map((p, i) => ({
+      updateOne: { filter: { _id: p._id, employeeId: null }, update: { $set: { employeeId: p.employee._id, ...readings[i] } } },
+    }))
+  );
+  logger.info(`Attendance: ${matched.length} earlier punch${matched.length === 1 ? '' : 'es'} attached to employees who now have their User IDs.`);
+  return matched.length;
+}
+
+/**
+ * The User IDs that have punched without matching any employee, most recent first:
+ * [{ pin, count, firstAt, lastAt, devices }] — for Configuration, so a missing employee (or a
+ * wrong ID number) is noticed.
+ */
+export async function listUnmatched() {
+  const groups = await AttendanceLog.aggregate([
+    { $match: { employeeId: null } },
+    {
+      $group: {
+        _id: '$pin',
+        count: { $sum: 1 },
+        firstAt: { $min: '$punchedAt' },
+        lastAt: { $max: '$punchedAt' },
+        devices: { $addToSet: '$deviceSerial' },
+      },
+    },
+    { $sort: { lastAt: -1 } },
+    { $limit: 200 },
+  ]);
+  return groups.map(({ _id, ...g }) => ({ pin: _id, ...g }));
 }
 
 /* ---------- reading ---------- */

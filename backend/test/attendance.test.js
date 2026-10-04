@@ -149,4 +149,70 @@ describe('attendance devices (ADMS push)', () => {
     assert.equal(read('06:16:00').lateMinutes, 16);
     assert.deepEqual([read('15:00:00').type, read('15:01:00').source], ['out', 'device']);
   });
+
+  it('punches from a User ID nobody has are listed, and attach to the employee added for it later', async () => {
+    await allowDevice();
+    await upload(attlog([['4242', '2026-10-05 06:05:00'], ['4242', '2026-10-05 14:02:00'], ['4242', '2023-01-02 08:00:00']])).expect(200);
+    const unmatched = (await admin.get('/api/attendance/unmatched').expect(200)).body.data;
+    assert.deepEqual(unmatched.map((u) => [u.pin, u.count, u.devices]), [['4242', 3, [SN]]]);
+
+    // Added later with that ID number (and an AM shift that day): the punches become theirs, read
+    // against the schedule — except the one from before they were hired.
+    const departments = (await admin.get('/api/departments')).body.data;
+    const created = (
+      await admin
+        .post('/api/employees')
+        .send({
+          firstName: 'Nina',
+          lastName: 'Reyes',
+          idNo: 'E-4242',
+          departmentId: departments.find((d) => d.name === 'Accounting').id,
+          position: 'Accountant',
+          status: 'Active',
+          statusDate: '2024-01-15',
+          dateHired: '2024-01-15',
+          sex: 'Female',
+        })
+        .expect(201)
+    ).body.data;
+    const list = (await admin.get(`/api/attendance?employeeId=${created.id}`).expect(200)).body.data;
+    assert.deepEqual(list.map((p) => p.time).sort(), ['06:05:00', '14:02:00']);
+    assert.ok(list.every((p) => p.employee.idNo === 'E-4242'));
+    assert.deepEqual((await admin.get('/api/attendance/unmatched').expect(200)).body.data.map((u) => [u.pin, u.count]), [['4242', 1]]);
+
+    // With a shift that day, saving again reads them against it (clock-in, then clock-out).
+    await Shift.create({ employeeId: created.id, date: '2026-10-05', code: 'AM' });
+    await AttendanceLog.updateMany({ employeeId: created.id }, { $set: { employeeId: null } }); // as if just arrived unmatched
+    const full = (await admin.get(`/api/employees/${created.id}`).expect(200)).body.data;
+    await admin.put(`/api/employees/${created.id}`).send(full).expect(200);
+    const read = (await admin.get(`/api/attendance?employeeId=${created.id}`).expect(200)).body.data;
+    assert.deepEqual(
+      read.map((p) => [p.time, p.type, p.source, p.shiftCode]).sort(),
+      [['06:05:00', 'in', 'schedule', 'AM'], ['14:02:00', 'out', 'schedule', 'AM']]
+    );
+  });
+
+  it('an ID number changed by mistake and put back picks up the punches made meanwhile', async () => {
+    await allowDevice();
+    const employee = (await admin.get('/api/employees?search=E-001&limit=1')).body.data[0];
+    const full = (await admin.get(`/api/employees/${employee.id}`).expect(200)).body.data;
+    await admin.put(`/api/employees/${full.id}`).send({ ...full, idNo: 'E-0999' }).expect(200);
+    await upload(attlog([['1', '2026-10-06 09:00:00']])).expect(200);
+    assert.deepEqual((await admin.get('/api/attendance/unmatched').expect(200)).body.data.map((u) => u.pin), ['1']);
+
+    await admin.put(`/api/employees/${full.id}`).send({ ...full, idNo: 'E-001' }).expect(200);
+    const list = (await admin.get(`/api/attendance?employeeId=${full.id}`).expect(200)).body.data;
+    assert.ok(list.some((p) => p.date === '2026-10-06' && p.time === '09:00:00'));
+    assert.deepEqual((await admin.get('/api/attendance/unmatched').expect(200)).body.data, []);
+
+    // Punches that already belong to someone never move.
+    const before = await AttendanceLog.countDocuments({ employeeId: full.id });
+    await admin.put(`/api/employees/${full.id}`).send({ ...full, idNo: 'E-0998' }).expect(200);
+    assert.equal(await AttendanceLog.countDocuments({ employeeId: full.id }), before);
+  });
+
+  it('the unmatched list is for Configuration', async () => {
+    const user = await ctx.signIn('user');
+    await user.get('/api/attendance/unmatched').expect(403);
+  });
 });

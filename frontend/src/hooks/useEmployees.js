@@ -3,7 +3,7 @@ import { ApiError } from '../api/errors';
 import { uploadFile } from '../api/files';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGE } from '../api/pagination';
 import { useResource, useRevision } from './resourceStore';
-import { employeeDirectoryStore, invalidate, presetsStore, schedulesStore, shiftsStore } from './stores';
+import { employeeDirectoryStore, invalidate, presetsStore, schedulesStore, shiftsStore, unmatchedPunchesStore } from './stores';
 import useQuery from './useQuery';
 
 const EMPTY = [];
@@ -85,13 +85,14 @@ async function uploadPendingFiles(employee) {
 export async function createEmployee(employee) {
   const { id: _clientId, ...data } = employee; // eslint-disable-line no-unused-vars -- the server assigns ids
   const created = await api.createEmployee(await uploadPendingFiles(data));
-  await invalidate(employeeDirectoryStore);
+  // Saving can attach fingerprint punches that were waiting for their User ID.
+  await invalidate(employeeDirectoryStore, unmatchedPunchesStore);
   return created;
 }
 
 export async function updateEmployee(id, employee) {
   const updated = await api.updateEmployee(id, await uploadPendingFiles(employee));
-  await invalidate(employeeDirectoryStore);
+  await invalidate(employeeDirectoryStore, unmatchedPunchesStore);
   return updated;
 }
 

@@ -2,13 +2,18 @@ import { useEffect, useState } from 'react';
 import * as api from '../api/attendance';
 import { useResource } from './resourceStore';
 import { onLiveChange } from './useLiveUpdates';
-import { attendanceDevicesStore, invalidate } from './stores';
+import { attendanceDevicesStore, invalidate, unmatchedPunchesStore } from './stores';
 
 const NO_DEVICES = { devices: [], server: { addresses: [], port: null } };
 
 /** The fingerprint devices that have contacted the API, and where to point a new one. */
 export function useAttendanceDevices() {
   return useResource(attendanceDevicesStore, NO_DEVICES);
+}
+
+/** User IDs whose punches matched no employee: [{ pin, count, firstAt, lastAt, devices }]. */
+export function useUnmatchedPunches() {
+  return useResource(unmatchedPunchesStore, []);
 }
 
 /** Accept (or stop accepting) a device's punches. */

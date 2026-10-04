@@ -17,3 +17,6 @@ export const deleteAttendanceDevice = (id) => apiClient.delete(devicePath(id));
 
 /** { since: 'YYYY-MM-DD' | null }: the date of the first punch ever recorded (days before it aren't absences). */
 export const getAttendanceTracking = () => apiClient.get('/attendance/tracking').then(unwrap);
+
+/** User IDs that punched without matching an employee: [{ pin, count, firstAt, lastAt, devices }], most recent first. */
+export const getUnmatchedPunches = () => apiClient.get('/attendance/unmatched').then(unwrap);

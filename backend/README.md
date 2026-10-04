@@ -434,7 +434,7 @@ info) are acknowledged and dropped; **no fingerprints or photos are stored**, on
 
 Each punch (`AttendanceLog`) is stored once (device + User ID + time is unique; devices resend) and read when it arrives:
 
-* **Employee**: the User ID is the ID number: the same text (`E-002`) or the same number (`2`, `002`), when only one employee has that number. Unmatched punches are kept with no employee.
+* **Employee**: the User ID is the ID number: the same text (`E-002`) or the same number (`2`, `002`), when only one employee has that number. Unmatched punches are kept with no employee, listed on Configuration, and attached when an employee is added (or edited) with that ID number — read against their schedule then; punches dated before their date hired stay unmatched. A punch that already belongs to someone never moves.
 * **In or out**: from the employee's scheduled shifts (the day before, that day and the next) and their time ranges. A punch from `clockInWindowMinutes` before a range's start up to its midpoint is a clock-in, after the midpoint up to `clockOutWindowMinutes` past its end a clock-out; the nearest start/end wins. Late = in more than `lateGraceMinutes` after the start (counted from the start), undertime = out more than `undertimeGraceMinutes` before the end. Nothing fits (no shift, outside the windows): the device's In/Out key.
 * **Live**: punched within 15 minutes of arriving. Open apps announce only live punches, not a backlog uploaded later. The device's time is read as this computer's local time, so keep its clock right.
 
@@ -443,6 +443,7 @@ New punches send `attendance` on the live-update stream (no punch data); open ap
 | Method & URL | Who | Notes |
 | --- | --- | --- |
 | `GET /attendance` | Employees **view**, own departments only | Newest first. `?after=<punch id>`: the ones received after it, oldest first. `?from`/`?to` (YYYY-MM-DD), `?employeeId`, `?limit` (≤ 1000, default 50) |
+| `GET /attendance/unmatched` | Configuration view | `[{ pin, count, firstAt, lastAt, devices }]`: User IDs whose punches matched no employee, most recent first |
 | `GET /attendance/tracking` | Employees **view** | `{ since }`: the date of the first punch ever received (null before any). Days before it aren't absences: there was no device yet |
 | `GET /attendance/devices` | Configuration view | `{ devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } }` |
 | `PUT /attendance/devices/:id` | Configuration edit | `{ allowed: true \| false }` |

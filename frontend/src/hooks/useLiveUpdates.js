@@ -4,6 +4,7 @@ import { openChangeStream } from '../api/events';
 import {
   accessMatrixStore,
   attendanceDevicesStore,
+  unmatchedPunchesStore,
   brandingSettingsStore,
   departmentsStore,
   employeeDirectoryStore,
@@ -46,6 +47,7 @@ const STORES_BY_RESOURCE = {
   branding: [brandingSettingsStore],
   print: [printSettingsStore],
   attendanceDevices: [attendanceDevicesStore],
+  attendance: [unmatchedPunchesStore],
 };
 
 const ALL_STORES = [...new Set(Object.values(STORES_BY_RESOURCE).flat())];

@@ -6,6 +6,7 @@ export const listAttendance = async (req, res) =>
   res.json({ data: await attendance.listAttendance(req.query, await departmentScope(req.user)) });
 
 export const trackingSince = async (_req, res) => res.json({ data: await attendance.trackingSince() });
+export const listUnmatched = async (_req, res) => res.json({ data: await attendance.listUnmatched() });
 
 export const listDevices = async (_req, res) => res.json({ data: await attendance.listDevices(config.port) });
 export const updateDevice = async (req, res) => res.json({ data: await attendance.updateDevice(req.params.id, req.body) });

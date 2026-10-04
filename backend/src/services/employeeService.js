@@ -1,8 +1,10 @@
 import { badRequest, notFound } from '../lib/httpErrors.js';
+import { logger } from '../lib/logger.js';
 import { buildPagination, parsePagination } from '../lib/pagination.js';
 import { escapeRegex, isObjectId } from '../lib/validation.js';
 import { Department, Employee, Preset, Schedule, Shift } from '../models/index.js';
 import { validateEmployee } from '../validators/employeeValidator.js';
+import { attachUnmatchedPunches } from './attendanceService.js';
 import { assertInScope, findByIdOr404 } from './common.js';
 import { deleteFiles, employeeFileIds, openFile } from './fileService.js';
 
@@ -128,7 +130,22 @@ export async function openEmployeePhoto(id, scope) {
 export async function createEmployee(body, scope) {
   const fields = await validateEmployee(body, null);
   assertInScope(scope, fields.departmentId, 'You can only add employees to your assigned departments.');
-  return Employee.create(fields);
+  const employee = await Employee.create(fields);
+  await attachEarlierPunches();
+  return employee;
+}
+
+/**
+ * Fingerprint punches that arrived before anyone had their User ID go to whoever has it now (a new
+ * hire enrolled on the device first, an ID number fixed). The employee is already saved, so a
+ * failure here is only logged.
+ */
+async function attachEarlierPunches() {
+  try {
+    await attachUnmatchedPunches();
+  } catch (error) {
+    logger.error('Could not attach earlier fingerprint punches', error);
+  }
 }
 
 export async function updateEmployee(id, body, scope) {
@@ -143,6 +160,7 @@ export async function updateEmployee(id, body, scope) {
   // Attachments that were replaced or removed are deleted from storage.
   const filesAfter = new Set(employeeFileIds(employee));
   await deleteFiles(filesBefore.filter((fileId) => !filesAfter.has(fileId)));
+  await attachEarlierPunches();
   return employee;
 }
 

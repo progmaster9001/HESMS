@@ -18,6 +18,7 @@ import useAsyncAction from '../hooks/useAsyncAction';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import AttendanceDevicesPanel from './AttendanceDevicesPanel';
+import UnmatchedPunchesPanel from './UnmatchedPunchesPanel';
 import DepartmentManager from './DepartmentManager';
 import EmployeeList from './EmployeeList';
 import NamedListManager from './NamedListManager';
@@ -201,6 +202,7 @@ function PolicyView({ can }) {
         <Stack gap="lg">
           <PolicyForm saved={policy.data} canEdit={can.edit} />
           <AttendanceDevicesPanel canEdit={can.edit} />
+          <UnmatchedPunchesPanel />
         </Stack>
       )}
     </DataState>

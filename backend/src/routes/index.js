@@ -50,8 +50,9 @@ export function createApiRouter() {
   api.get('/employees', employees.listEmployees); // open: dashboard + schedules need the roster (limited fields without Employees view)
   api.get('/employees/:id', allow('employees', 'view'), employees.getEmployee);
   api.get('/employees/:id/photo', employees.getEmployeePhoto); // avatars: visible wherever the name is (scope still applies)
-  api.post('/employees', allow('employees', 'add'), announces('employees'), employees.createEmployee);
-  api.put('/employees/:id', allow('employees', 'edit'), announces('employees'), employees.updateEmployee);
+  // Saving an employee can attach fingerprint punches that were waiting for their User ID.
+  api.post('/employees', allow('employees', 'add'), announces('employees', 'attendance'), employees.createEmployee);
+  api.put('/employees/:id', allow('employees', 'edit'), announces('employees', 'attendance'), employees.updateEmployee);
   api.delete('/employees/:id', allow('employees', 'delete'), announces('employees', 'shifts', 'schedules', 'presets'), employees.deleteEmployee);
 
   api.post('/files', requireAnyPermission(['employees', 'add'], ['employees', 'edit']), upload.single('file'), files.uploadFile);
@@ -119,6 +120,7 @@ export function createApiRouter() {
   // data, so only for roles that may view employees, within their departments.
   api.get('/attendance', allow('employees', 'view'), attendance.listAttendance);
   api.get('/attendance/tracking', allow('employees', 'view'), attendance.trackingSince);
+  api.get('/attendance/unmatched', allow('employeesConfig', 'view'), attendance.listUnmatched);
   api.get('/attendance/devices', allow('employeesConfig', 'view'), attendance.listDevices);
   api.put('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.updateDevice);
   api.delete('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.deleteDevice);
