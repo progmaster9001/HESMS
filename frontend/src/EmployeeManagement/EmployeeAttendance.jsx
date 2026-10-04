@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BarChart, DonutChart } from '@mantine/charts';
 import { ActionIcon, Alert, Badge, Group, Loader, Paper, ScrollArea, Table, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { Bar, CartesianGrid, Cell, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, CartesianGrid, Cell, ComposedChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { ChartBox, ChartKey, LegendList } from '../Home/charts/ChartParts';
 import { COUNT_AXIS, SLIM_BARS } from '../Home/charts/chartConfig';
 import { useEmployeeAttendance } from '../hooks/useAttendance';
@@ -263,9 +263,15 @@ const PHONE_ROW_HEIGHT = 20; // per day, when the days run down the page
 /**
  * Days across, times down (earlier at the top) — or, on a phone, where 30 days side by side are
  * too cramped, turned on its side: one row per day ("4 Su"), times running left to right.
+ *
+ * Only the bars are selectable: pointing at one (mouse) or tapping it (touch) picks that day, which
+ * is outlined and described under the chart. The day comes from the bar itself — the chart
+ * library's own hover tooltip matched bars to the wrong day once the chart was turned on its side.
  */
 function DailyTimesChart({ days }) {
   const phone = useMediaQuery('(max-width: 48em)');
+  const [selected, setSelected] = useState(null); // a date key
+  const pick = (item) => setSelected(item?.payload?.date ?? null);
   const rows = days.map((d) => {
     let worked = null;
     if (d.in !== null && d.out !== null) worked = [d.in / 60, d.out / 60];
@@ -299,7 +305,13 @@ function DailyTimesChart({ days }) {
         <ResponsiveContainer width="100%" height={phone ? rows.length * PHONE_ROW_HEIGHT + 30 : 280}>
           {/* Two category axes over the same days (one hidden), so the actual bar sits on top of the
               scheduled one instead of beside it. */}
-          <ComposedChart data={rows} layout={phone ? 'vertical' : 'horizontal'} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={0}>
+          <ComposedChart
+            data={rows}
+            layout={phone ? 'vertical' : 'horizontal'}
+            margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+            barGap={0}
+            accessibilityLayer={false}
+          >
             <CartesianGrid vertical={phone} horizontal={!phone} stroke="var(--mantine-color-default-border)" />
             {phone ? (
               <>
@@ -332,13 +344,34 @@ function DailyTimesChart({ days }) {
                 />
               </>
             )}
-            <Tooltip content={<DayTooltip />} cursor={{ fill: 'var(--mantine-color-default-hover)' }} />
-            <Bar {...(phone ? { yAxisId: 'day' } : { xAxisId: 'day' })} dataKey="scheduled" maxBarSize={phone ? 14 : 18} radius={4} isAnimationActive={false}>
+            <Bar
+              {...(phone ? { yAxisId: 'day' } : { xAxisId: 'day' })}
+              dataKey="scheduled"
+              maxBarSize={phone ? 16 : 20}
+              radius={4}
+              isAnimationActive={false}
+              onMouseEnter={pick}
+              onClick={pick}
+              style={{ cursor: 'pointer' }}
+            >
               {rows.map((r) => (
-                <Cell key={r.date} fill={SCHEDULED_FILL[r.status] ?? 'var(--viz-muted-soft-strong)'} />
+                <Cell
+                  key={r.date}
+                  fill={SCHEDULED_FILL[r.status] ?? 'var(--viz-muted-soft-strong)'}
+                  {...(r.date === selected ? SELECTED_OUTLINE : {})}
+                />
               ))}
             </Bar>
-            <Bar {...(phone ? { yAxisId: 'worked' } : { xAxisId: 'worked' })} dataKey="worked" maxBarSize={phone ? 6 : 8} radius={3} isAnimationActive={false}>
+            <Bar
+              {...(phone ? { yAxisId: 'worked' } : { xAxisId: 'worked' })}
+              dataKey="worked"
+              maxBarSize={phone ? 8 : 10}
+              radius={3}
+              isAnimationActive={false}
+              onMouseEnter={pick}
+              onClick={pick}
+              style={{ cursor: 'pointer' }}
+            >
               {rows.map((r) => (
                 <Cell key={r.date} fill={DAY_STATUSES[r.status]?.color ?? 'var(--viz-blue)'} />
               ))}
@@ -346,10 +379,14 @@ function DailyTimesChart({ days }) {
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      <DayDetails row={rows.find((r) => r.date === selected)} phone={phone} />
       <ChartKey series={key} />
     </ChartBox>
   );
 }
+
+/** The selected day's bar: outlined, so it's clear which day the details are about. */
+const SELECTED_OUTLINE = { stroke: 'var(--mantine-color-text)', strokeWidth: 1.5 };
 
 const STATUS_TEXT = {
   ...Object.fromEntries(Object.entries(DAY_STATUSES).map(([k, v]) => [k, v.label])),
@@ -360,32 +397,43 @@ const STATUS_TEXT = {
   none: 'No working shift',
 };
 
-function DayTooltip({ active, payload }) {
-  const row = active && payload?.[0]?.payload;
-  if (!row) return null;
+/** The selected day under the chart — or, until one is picked, how to pick one. */
+function DayDetails({ row, phone }) {
+  if (!row) {
+    return (
+      <div className={classes.dayDetails} aria-live="polite">
+        <Text size="xs" c="dimmed">
+          {phone ? 'Tap' : 'Point at'} a day&apos;s bar to see its times.
+        </Text>
+      </div>
+    );
+  }
   const date = new Date(`${row.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   return (
-    <Paper withBorder shadow="md" radius="md" p="xs" className={classes.tooltip}>
+    <div className={classes.dayDetails} aria-live="polite">
       <Text size="xs" fw={700}>
         {date}
         {row.code && ` · ${row.code}`}
+        {row.start !== null && (
+          <Text span size="xs" c="dimmed" fw={400}>
+            {' '}
+            · scheduled {clockLabel(row.start)}–{clockLabel(row.end)}
+          </Text>
+        )}
       </Text>
-      {row.start !== null && (
-        <Text size="xs" c="dimmed">
-          Scheduled {clockLabel(row.start)}–{clockLabel(row.end)}
+      <Text size="xs">
+        {(row.in !== null || row.out !== null) && (
+          <>
+            In {row.in !== null ? clockLabel(row.in) : '—'} · Out {row.out !== null ? clockLabel(row.out) : '—'} ·{' '}
+          </>
+        )}
+        <Text span size="xs" fw={600} style={{ color: DAY_STATUSES[row.status]?.color }}>
+          {STATUS_TEXT[row.status]}
+          {row.lateMinutes > 0 && ` · ${durationLabel(row.lateMinutes)} late`}
+          {row.undertimeMinutes > 0 && ` · ${durationLabel(row.undertimeMinutes)} short`}
         </Text>
-      )}
-      {(row.in !== null || row.out !== null) && (
-        <Text size="xs">
-          In {row.in !== null ? clockLabel(row.in) : '—'} · Out {row.out !== null ? clockLabel(row.out) : '—'}
-        </Text>
-      )}
-      <Text size="xs" fw={600} style={{ color: DAY_STATUSES[row.status]?.color }}>
-        {STATUS_TEXT[row.status]}
-        {row.lateMinutes > 0 && ` · ${durationLabel(row.lateMinutes)} late`}
-        {row.undertimeMinutes > 0 && ` · ${durationLabel(row.undertimeMinutes)} short`}
       </Text>
-    </Paper>
+    </div>
   );
 }
 

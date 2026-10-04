@@ -103,6 +103,12 @@
   min-width: 0;
 }
 
+/* Tapping a bar focuses one of the chart's inner layers (focusable only by pointer, tabindex -1), which
+   drew the browser's focus ring around the whole plot. The selected bar's own outline shows the choice. */
+.dailyChart :global(.recharts-wrapper) :focus {
+  outline: none;
+}
+
 .donutRow {
   display: flex;
   flex-wrap: wrap;
@@ -110,8 +116,16 @@
   gap: 16px 24px;
 }
 
-.tooltip {
-  min-width: 160px;
+/* The selected day, under the daily chart; a fixed height so picking a day doesn't move the page. */
+.dayDetails {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--mantine-radius-sm);
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
 }
 
 .log {
