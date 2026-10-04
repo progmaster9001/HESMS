@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BarChart, DonutChart } from '@mantine/charts';
 import { ActionIcon, Alert, Badge, Group, Loader, Paper, ScrollArea, Table, Text } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { Bar, CartesianGrid, Cell, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartBox, ChartKey, LegendList } from '../Home/charts/ChartParts';
 import { COUNT_AXIS, SLIM_BARS } from '../Home/charts/chartConfig';
@@ -251,7 +252,15 @@ const SCHEDULED_FILL = {
 };
 const PUNCH_MARK_MINUTES = 20; // a lone clock-in or clock-out is drawn this long, so it shows
 
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const PHONE_ROW_HEIGHT = 20; // per day, when the days run down the page
+
+/**
+ * Days across, times down (earlier at the top) — or, on a phone, where 30 days side by side are
+ * too cramped, turned on its side: one row per day ("4 Su"), times running left to right.
+ */
 function DailyTimesChart({ days }) {
+  const phone = useMediaQuery('(max-width: 48em)');
   const rows = days.map((d) => {
     let worked = null;
     if (d.in !== null && d.out !== null) worked = [d.in / 60, d.out / 60];
@@ -263,13 +272,14 @@ function DailyTimesChart({ days }) {
       const m = Number(first.time.slice(0, 2)) * 60 + Number(first.time.slice(3, 5));
       worked = [m / 60, (m + PUNCH_MARK_MINUTES) / 60];
     }
-    return { ...d, label: String(d.day), scheduled: d.start !== null ? [d.start / 60, d.end / 60] : null, worked };
+    const weekday = WEEKDAYS[new Date(`${d.date}T00:00:00`).getDay()];
+    return { ...d, label: phone ? `${d.day} ${weekday}` : String(d.day), scheduled: d.start !== null ? [d.start / 60, d.end / 60] : null, worked };
   });
   const hours = rows.flatMap((r) => [...(r.scheduled ?? []), ...(r.worked ?? [])]);
   if (hours.length === 0) return <Text size="sm" c="dimmed">No working shifts scheduled this month.</Text>;
   const low = Math.max(0, Math.floor(Math.min(...hours)) - 1);
   const high = Math.ceil(Math.max(...hours)) + 1;
-  const step = high - low > 14 ? 4 : 2;
+  const step = high - low > 14 || phone ? 4 : 2;
   const ticks = [];
   for (let h = Math.ceil(low / step) * step; h <= high; h += step) ticks.push(h);
 
@@ -281,28 +291,49 @@ function DailyTimesChart({ days }) {
   return (
     <ChartBox label="Scheduled and actual clock times for each day of the month.">
       <div className={classes.dailyChart}>
-        <ResponsiveContainer width="100%" height={280}>
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={0}>
-            <CartesianGrid vertical={false} stroke="var(--mantine-color-default-border)" />
-            <XAxis xAxisId="day" dataKey="label" tickLine={false} axisLine={false} interval={0} tick={{ fontSize: 10, fill: 'var(--mantine-color-dimmed)' }} />
-            <XAxis xAxisId="worked" dataKey="label" hide />
-            <YAxis
-              reversed
-              domain={[low, high]}
-              ticks={ticks}
-              tickFormatter={(h) => clockLabel(h * 60)}
-              tickLine={false}
-              axisLine={false}
-              width={48}
-              tick={{ fontSize: 11, fill: 'var(--mantine-color-dimmed)' }}
-            />
+        <ResponsiveContainer width="100%" height={phone ? rows.length * PHONE_ROW_HEIGHT + 30 : 280}>
+          {/* Two category axes over the same days (one hidden), so the actual bar sits on top of the
+              scheduled one instead of beside it. */}
+          <ComposedChart data={rows} layout={phone ? 'vertical' : 'horizontal'} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={0}>
+            <CartesianGrid vertical={phone} horizontal={!phone} stroke="var(--mantine-color-default-border)" />
+            {phone ? (
+              <>
+                <YAxis yAxisId="day" type="category" dataKey="label" tickLine={false} axisLine={false} interval={0} width={50} tick={{ fontSize: 11, fill: 'var(--mantine-color-dimmed)' }} />
+                <YAxis yAxisId="worked" type="category" dataKey="label" hide />
+                <XAxis
+                  type="number"
+                  orientation="top"
+                  domain={[low, high]}
+                  ticks={ticks}
+                  tickFormatter={(h) => clockLabel(h * 60)}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 11, fill: 'var(--mantine-color-dimmed)' }}
+                />
+              </>
+            ) : (
+              <>
+                <XAxis xAxisId="day" dataKey="label" tickLine={false} axisLine={false} interval={0} tick={{ fontSize: 10, fill: 'var(--mantine-color-dimmed)' }} />
+                <XAxis xAxisId="worked" dataKey="label" hide />
+                <YAxis
+                  reversed
+                  domain={[low, high]}
+                  ticks={ticks}
+                  tickFormatter={(h) => clockLabel(h * 60)}
+                  tickLine={false}
+                  axisLine={false}
+                  width={48}
+                  tick={{ fontSize: 11, fill: 'var(--mantine-color-dimmed)' }}
+                />
+              </>
+            )}
             <Tooltip content={<DayTooltip />} cursor={{ fill: 'var(--mantine-color-default-hover)' }} />
-            <Bar xAxisId="day" dataKey="scheduled" maxBarSize={18} radius={4} isAnimationActive={false}>
+            <Bar {...(phone ? { yAxisId: 'day' } : { xAxisId: 'day' })} dataKey="scheduled" maxBarSize={phone ? 14 : 18} radius={4} isAnimationActive={false}>
               {rows.map((r) => (
                 <Cell key={r.date} fill={SCHEDULED_FILL[r.status] ?? 'var(--viz-muted-soft-strong)'} />
               ))}
             </Bar>
-            <Bar xAxisId="worked" dataKey="worked" maxBarSize={8} radius={3} isAnimationActive={false}>
+            <Bar {...(phone ? { yAxisId: 'worked' } : { xAxisId: 'worked' })} dataKey="worked" maxBarSize={phone ? 6 : 8} radius={3} isAnimationActive={false}>
               {rows.map((r) => (
                 <Cell key={r.date} fill={DAY_STATUSES[r.status]?.color ?? 'var(--viz-blue)'} />
               ))}
