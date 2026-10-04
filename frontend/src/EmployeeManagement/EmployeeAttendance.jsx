@@ -60,12 +60,14 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
   const from = toDateKey(trendStart.year, trendStart.month, 1);
   const to = dayAfter(lastDayKey(shown)); // a night shift's clock-out lands the next morning
   const attendance = useEmployeeAttendance(employee.id, from, to);
-  // Their workload for the schedule period (moved here from the Basic info tab).
+  // Their workload for the month shown, per schedule period (moved here from the Basic info tab).
   const workload = (
     <EmployeeScheduleSummary
       employee={employee}
       shifts={shifts}
       shiftCodes={shiftCodes}
+      year={shown.year}
+      month={shown.month}
       workingDayThresholdPerPeriod={policy.workingDayThresholdPerPeriod}
     />
   );

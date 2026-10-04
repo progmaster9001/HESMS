@@ -1,4 +1,4 @@
-import { buildDays, indexByCode, toDateKey } from '../ScheduleTable/scheduleUtils';
+import { indexByCode } from '../ScheduleTable/scheduleUtils';
 
 /** Shift-code groups that count as actually working (on duty) rather than off, on leave, etc. */
 export const WORKING_GROUPS = ['present', 'onCall'];
@@ -9,35 +9,6 @@ export const getEmployeeShiftMap = (shifts, employeeId) => shifts[employeeId] ??
 /** Today's half-month period ({ year, month, period }), using the same 1-15 / 16-end split the schedule uses. */
 export function getCurrentPeriod(today = new Date()) {
   return { year: today.getFullYear(), month: today.getMonth(), period: today.getDate() <= 15 ? 1 : 2 };
-}
-
-/** Date keys for today's period. */
-export function getCurrentPeriodDateKeys(today = new Date()) {
-  const { year, month, period } = getCurrentPeriod(today);
-  return buildDays(year, month, period).map((d) => d.key);
-}
-
-/** The last `days` date keys ending at `endDate` (inclusive) — for a rolling trailing window. */
-export function buildTrailingDateKeys(days, endDate = new Date()) {
-  return Array.from({ length: days }, (_, i) => {
-    const d = new Date(endDate);
-    d.setDate(d.getDate() - (days - 1 - i));
-    return toDateKey(d.getFullYear(), d.getMonth(), d.getDate());
-  });
-}
-
-/** Every date key from `startKey` to `endKey` (both 'YYYY-MM-DD', inclusive) — for a custom range. */
-export function buildDateRangeKeys(startKey, endKey) {
-  if (!startKey || !endKey) return [];
-  const start = new Date(`${startKey}T00:00:00`);
-  const end = new Date(`${endKey}T00:00:00`);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) return [];
-
-  const keys = [];
-  for (const d = start; d <= end; d.setDate(d.getDate() + 1)) {
-    keys.push(toDateKey(d.getFullYear(), d.getMonth(), d.getDate()));
-  }
-  return keys;
 }
 
 /**
