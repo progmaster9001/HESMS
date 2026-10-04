@@ -107,7 +107,7 @@
 =================================================================== */
 .scroller {
   --row-h: 56px;
-  --employee-w: 200px;
+  --employee-w: 240px;
 
   --surface: var(--mantine-color-body);
   --surface-muted: color-mix(in srgb, var(--mantine-color-gray-6) 6%, var(--mantine-color-body));
@@ -187,7 +187,7 @@
   box-shadow: 1px 0 0 var(--line);
 }
 
-/* At mobile widths a pinned 200px column would eat most of the viewport before any other column
+/* At mobile widths a pinned 240px column would eat most of the viewport before any other column
    is reachable — unpin it so the whole table scrolls together as one strip (simpler to reason
    about on a touch swipe than a column that stays put while the rest moves), and shrink it plus
    the avatar/name it holds so the first swipe doesn't feel like it's not scrolling at all.
@@ -213,10 +213,18 @@
   z-index: 3;
 }
 
+/* A fixed width (the column's, less its padding): the table sizes columns to their content, so
+   without it a long name would widen the whole column. A long name is cut short with "…" instead
+   (the full name shows on hover). */
 .employee {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: calc(var(--employee-w) - 24px);
+  min-width: 0;
+}
+
+.employeeName {
   min-width: 0;
 }
 

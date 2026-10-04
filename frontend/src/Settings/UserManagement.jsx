@@ -314,42 +314,45 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
                     {user.email ? ` · ${user.email}` : ''}
                   </Text>
                 </div>
-                {user.scope?.limited && user.role !== ADMIN_ROLE && (
-                  <Tooltip
-                    withArrow
-                    multiline
-                    maw={260}
-                    label={`Only: ${user.scope.departmentIds
-                      .map((id) => departments.find((d) => d.id === id)?.name)
-                      .filter(Boolean)
-                      .join(', ') || 'no departments'}`}
-                  >
-                    <Badge variant="outline" color="gray" size="sm" radius="sm" tt="none">
-                      Limited · {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length}{' '}
-                      {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length === 1
-                        ? 'department'
-                        : 'departments'}
-                    </Badge>
-                  </Tooltip>
-                )}
-                {user.active === false && (
-                  <Tooltip withArrow label="Can't sign in until reactivated">
-                    <Badge variant="outline" color="red" size="sm" radius="sm" tt="none">
-                      Deactivated
-                    </Badge>
-                  </Tooltip>
-                )}
-                {user.canUnlockPastSchedules && user.role !== ADMIN_ROLE && (
-                  <Tooltip withArrow label="Can unlock and edit past months' schedules">
-                    <Badge variant="outline" color="orange" size="sm" radius="sm" tt="none">
-                      Unlocks past
-                    </Badge>
-                  </Tooltip>
-                )}
-                <Badge variant="light" color={roleColor(user.role)} size="sm" radius="sm" tt="none">
-                  {user.role}
-                </Badge>
-                <Group gap={2} wrap="nowrap">
+                {/* The user's tags: beside the name on a wide screen, on a line of their own under it on a phone. */}
+                <div className={classes.tags}>
+                  {user.scope?.limited && user.role !== ADMIN_ROLE && (
+                    <Tooltip
+                      withArrow
+                      multiline
+                      maw={260}
+                      label={`Only: ${user.scope.departmentIds
+                        .map((id) => departments.find((d) => d.id === id)?.name)
+                        .filter(Boolean)
+                        .join(', ') || 'no departments'}`}
+                    >
+                      <Badge variant="outline" color="gray" size="sm" radius="sm" tt="none">
+                        Limited · {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length}{' '}
+                        {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length === 1
+                          ? 'department'
+                          : 'departments'}
+                      </Badge>
+                    </Tooltip>
+                  )}
+                  {user.active === false && (
+                    <Tooltip withArrow label="Can't sign in until reactivated">
+                      <Badge variant="outline" color="red" size="sm" radius="sm" tt="none">
+                        Deactivated
+                      </Badge>
+                    </Tooltip>
+                  )}
+                  {user.canUnlockPastSchedules && user.role !== ADMIN_ROLE && (
+                    <Tooltip withArrow label="Can unlock and edit past months' schedules">
+                      <Badge variant="outline" color="orange" size="sm" radius="sm" tt="none">
+                        Unlocks past
+                      </Badge>
+                    </Tooltip>
+                  )}
+                  <Badge variant="light" color={roleColor(user.role)} size="sm" radius="sm" tt="none">
+                    {user.role}
+                  </Badge>
+                </div>
+                <Group gap={2} wrap="nowrap" className={classes.rowActions}>
                   {can.edit && (
                     <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${user.name}`} onClick={() => openEdit(user)}>
                       ✎

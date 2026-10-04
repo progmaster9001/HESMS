@@ -337,8 +337,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 16px; /* the page itself spaces it from the cards below (.page gap) */
 }
 
 .topHolidays {

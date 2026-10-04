@@ -100,8 +100,9 @@ function EmployeeListView({ can, departments, positions, statuses }) {
     [departments, scope.ids]
   );
 
-  // Server data: one page. Typing is debounced so a search isn't a request per keystroke.
-  const [debouncedSearch] = useDebouncedValue(search, 300);
+  // Server data: one page. Typing is debounced (300 ms) so a search isn't a request per keystroke,
+  // and trimmed, so a space before the next word doesn't ask the server again for the same thing.
+  const [debouncedSearch] = useDebouncedValue(search.trim(), 300);
   const employees = useEmployees({
     page,
     limit: DEFAULT_PAGE_SIZE,
@@ -390,7 +391,7 @@ function EmployeeRow({ employee, position, departmentById, statuses, licenseWarn
       <Table.Td className={classes.stickyEmployee}>
         <div className={classes.employee}>
           <EmployeeAvatar employee={employee} size={32} />
-          <Text size="sm" fw={600} truncate>
+          <Text size="sm" fw={600} truncate title={employee.name || undefined} className={classes.employeeName}>
             {employee.name || 'Untitled'}
           </Text>
         </div>
