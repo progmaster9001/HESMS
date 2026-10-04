@@ -88,7 +88,7 @@ body.
 
 | Method | Path | Body | Response |
 | --- | --- | --- | --- |
-| POST | `/auth/login` | `{ username, password }` | `{ data: User }` or 401 |
+| POST | `/auth/login` | `{ username, password }` | `{ data: User }`, 401 for wrong credentials, or 403 "User deactivated. Please contact the system administrator." for a deactivated account (only once the password is right) |
 | POST | `/auth/logout` | – | 204 |
 | GET | `/auth/me` | – | `{ data: User }` or 401 (used on startup to restore a session) |
 
@@ -214,7 +214,7 @@ own changes.
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/users` | **Never returns passwords** |
-| POST | `/users` | `{ name, email, username, password, role, scope: { limited, departmentIds }, canUnlockPastSchedules }`. 422 for a duplicate `username`/`email` or a short `password`. `canUnlockPastSchedules` is only kept for non-Admins |
+| POST | `/users` | `{ name, email, username, password, role, scope: { limited, departmentIds }, canUnlockPastSchedules, active }`. 422 for a duplicate `username`/`email` or a short `password`. `canUnlockPastSchedules` is only kept for non-Admins. `active: false` deactivates the account (not your own, nor the only active Admin) |
 | PUT | `/users/:id` | Same body. A blank `password` keeps the current one |
 | DELETE | `/users/:id` | 409 for the last Admin or the signed-in user |
 | GET | `/roles` | `{ data: ['Admin', 'Human Resource', ...] }` |

@@ -1,7 +1,7 @@
 import { closeSessionStreams } from '../lib/changeFeed.js';
 import { logger } from '../lib/logger.js';
 import { User } from '../models/index.js';
-import { verifyCredentials } from '../services/authService.js';
+import { DEACTIVATED_MESSAGE, verifyCredentials } from '../services/authService.js';
 
 const regenerate = (req) => new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
 const destroy = (req) => new Promise((resolve) => req.session.destroy(() => resolve()));
@@ -26,9 +26,10 @@ export async function logout(req, res) {
 /** GET /auth/me — the signed-in user, or 401 (the frontend treats that as "signed out"). */
 export async function me(req, res) {
   const user = req.session?.userId ? await User.findById(req.session.userId) : null;
-  if (!user) {
+  if (!user || user.active === false) {
     if (req.session?.userId) await destroy(req);
-    return res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Please sign in.' } });
+    const message = user ? DEACTIVATED_MESSAGE : 'Please sign in.';
+    return res.status(401).json({ error: { code: 'UNAUTHORIZED', message } });
   }
   res.json({ data: user });
 }

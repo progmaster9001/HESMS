@@ -12,9 +12,10 @@ export const hashPassword = (password) => bcrypt.hash(password, BCRYPT_ROUNDS);
 
 export const listUsers = () => User.find().sort({ createdAt: 1, _id: 1 });
 
-const adminCount = () => User.countDocuments({ role: ADMIN_ROLE });
+// Active Admins only: a deactivated Admin can't sign in to manage anything.
+const adminCount = () => User.countDocuments({ role: ADMIN_ROLE, active: { $ne: false } });
 
-async function validate(body, existing) {
+async function validate(body, existing, currentUser = null) {
   const check = new Checker();
   const name = check.string(body.name, 'name', { required: true, max: 120, requiredMessage: 'Enter a name.' });
   const email = check.string(body.email, 'email', { max: 200 }).toLowerCase();
@@ -27,6 +28,8 @@ async function validate(body, existing) {
   const departmentIds = limited ? check.ids(scope.departmentIds, 'departments') : [];
   // Admins can always change past schedules, so the flag is only stored for everyone else.
   const canUnlockPastSchedules = check.boolean(body.canUnlockPastSchedules, 'canUnlockPastSchedules') && role !== ADMIN_ROLE;
+  // Deactivated users can't sign in. Not sent: unchanged (active for a new user).
+  const active = check.boolean(body.active, 'active', existing ? existing.active !== false : true);
 
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) check.error('email', 'Enter a valid email address.');
   if (username && !USERNAME_PATTERN.test(username)) check.error('username', 'Use letters, numbers, dots, dashes or underscores only.');
@@ -41,15 +44,21 @@ async function validate(body, existing) {
   if (await isTaken(User, 'email', email, { excludeId })) check.error('email', 'That email is already in use.');
   if (await isTaken(User, 'username', username, { excludeId })) check.error('username', 'That username is already taken.');
   if (role !== ADMIN_ROLE && !(await Role.exists({ name: role }))) check.error('role', 'Choose a role.');
-  if (existing?.role === ADMIN_ROLE && role !== ADMIN_ROLE && (await adminCount()) <= 1) {
+  const wasActiveAdmin = existing?.role === ADMIN_ROLE && existing.active !== false;
+  if (wasActiveAdmin && role !== ADMIN_ROLE && (await adminCount()) <= 1) {
     check.error('role', 'This is the only Admin — make someone else an Admin before changing this role.');
+  }
+  if (existing && !active && currentUser && String(existing._id) === String(currentUser._id)) {
+    check.error('active', "You can't deactivate the account you're signed in with.");
+  } else if (wasActiveAdmin && role === ADMIN_ROLE && !active && (await adminCount()) <= 1) {
+    check.error('active', 'This is the only active Admin — make someone else an Admin before deactivating it.');
   }
   if (departmentIds.length > 0 && (await Department.countDocuments({ _id: { $in: departmentIds } })) !== departmentIds.length) {
     check.error('departments', 'Some of those departments no longer exist.');
   }
   check.done('Unable to save user.');
 
-  const fields = { name, email, username, role, scope: { limited, departmentIds }, canUnlockPastSchedules };
+  const fields = { name, email, username, role, scope: { limited, departmentIds }, canUnlockPastSchedules, active };
   if (password) fields.passwordHash = await hashPassword(password);
   return fields;
 }
@@ -74,13 +83,17 @@ export async function ensureEssentialRecords() {
   return created;
 }
 
-/** Sets a new password for an existing account (account recovery via `npm run create-admin`). */
+/**
+ * Sets a new password for an existing account, and reactivates it if it was deactivated (account
+ * recovery via `npm run create-admin`).
+ */
 export async function resetPassword(username, password) {
   const user = await User.findOne({ username }).collation(CASE_INSENSITIVE);
   if (!user) throw notFound('User');
   const problem = passwordProblem(password, { username: user.username });
   if (problem) throw validationError({ password: problem }, 'Unable to reset password.');
   user.passwordHash = await hashPassword(password);
+  user.active = true;
   await user.save();
   return user;
 }
@@ -89,15 +102,15 @@ export async function createUser(body) {
   return User.create(await validate(body, null));
 }
 
-export async function updateUser(id, body) {
+export async function updateUser(id, body, currentUser = null) {
   const user = await findByIdOr404(User, id, 'User');
-  user.set(await validate(body, user));
+  user.set(await validate(body, user, currentUser));
   return user.save();
 }
 
 export async function deleteUser(id, currentUser) {
   const user = await findByIdOr404(User, id, 'User');
   if (String(user._id) === String(currentUser._id)) throw conflict("You can't delete the account you're signed in with.");
-  if (user.role === ADMIN_ROLE && (await adminCount()) <= 1) throw conflict("You can't delete the only Admin.");
+  if (user.role === ADMIN_ROLE && user.active !== false && (await adminCount()) <= 1) throw conflict("You can't delete the only Admin.");
   await user.deleteOne();
 }

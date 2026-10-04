@@ -70,3 +70,8 @@
   border-bottom: 1px solid var(--mantine-color-default-border);
   border-radius: 0;
 }
+
+/* A deactivated user's name and details are faded (the "Deactivated" badge says why). */
+.row[data-inactive] .info {
+  opacity: 0.55;
+}

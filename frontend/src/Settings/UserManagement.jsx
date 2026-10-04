@@ -114,6 +114,8 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
   const [departmentIds, setDepartmentIds] = useState([]);
   // Whether they may unlock (and so change) past months' schedules. Admins always may.
   const [canUnlockPast, setCanUnlockPast] = useState(false);
+  // Off = deactivated: they can't sign in (and are told to contact the system administrator).
+  const [active, setActive] = useState(true);
   // Per-field messages — { name, email, username, password, role }; only failing fields are set.
   const [errors, setErrors] = useState({});
   // A save failure that isn't about one field (network, server error), shown above the buttons.
@@ -129,9 +131,11 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
   // Role changes keep everything that refers to a role by name in step — renaming moves its users
   // and its ticked privileges to the new name, deleting drops its privileges — all server-side
   // (see hooks/useAccessControl.js). Each returns a promise AccessMatrix awaits for its errors.
-  const adminCount = users.filter((u) => u.role === ADMIN_ROLE).length;
-  const isLastAdmin = (user) => user.role === ADMIN_ROLE && adminCount <= 1;
+  // Active Admins: a deactivated one can't sign in to manage anything.
+  const adminCount = users.filter((u) => u.role === ADMIN_ROLE && u.active !== false).length;
+  const isLastAdmin = (user) => user.role === ADMIN_ROLE && user.active !== false && adminCount <= 1;
   const isSelf = (user) => user.id === currentUserId;
+  const editingSelf = Boolean(editing?.id) && editing.id === currentUserId;
 
   const isDuplicateEmail = (value, ignoreId) =>
     users.some((u) => u.id !== ignoreId && u.email && u.email.toLowerCase() === value.toLowerCase());
@@ -148,6 +152,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     setLimited(false);
     setDepartmentIds([]);
     setCanUnlockPast(false);
+    setActive(true);
     setErrors({});
     setFormError('');
   };
@@ -163,6 +168,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     // Drop ids of departments that have since been deleted.
     setDepartmentIds((user.scope?.departmentIds ?? []).filter((id) => departments.some((d) => d.id === id)));
     setCanUnlockPast(Boolean(user.canUnlockPastSchedules));
+    setActive(user.active !== false);
     setErrors({});
     setFormError('');
   };
@@ -204,6 +210,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
       role,
       scope: { limited: isLimited, departmentIds: isLimited ? departmentIds : [] },
       canUnlockPastSchedules: role !== ADMIN_ROLE && canUnlockPast,
+      active,
     };
     // The checks above are instant feedback; the API re-validates and may still reject (e.g. a
     // username someone else took meanwhile) — its field messages land on the same inputs.
@@ -297,7 +304,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
               </Alert>
             )}
             {users.map((user) => (
-              <div key={user.id} className={classes.row}>
+              <div key={user.id} className={classes.row} data-inactive={user.active === false || undefined}>
                 <div className={classes.info}>
                   <Text size="sm" fw={500} truncate>
                     {user.name}
@@ -322,6 +329,13 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
                       {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length === 1
                         ? 'department'
                         : 'departments'}
+                    </Badge>
+                  </Tooltip>
+                )}
+                {user.active === false && (
+                  <Tooltip withArrow label="Can't sign in until reactivated">
+                    <Badge variant="outline" color="red" size="sm" radius="sm" tt="none">
+                      Deactivated
                     </Badge>
                   </Tooltip>
                 )}
@@ -468,6 +482,26 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
               checked={role === ADMIN_ROLE || canUnlockPast}
               disabled={role === ADMIN_ROLE}
               onChange={(e) => setCanUnlockPast(e.currentTarget.checked)}
+            />
+
+            {/* You can't switch off your own account (you'd be signed out mid-edit, with no way back in). */}
+            <Switch
+              label="Active"
+              description={
+                editingSelf
+                  ? "You can't deactivate the account you're signed in with."
+                  : active
+                    ? 'Can sign in. Turn off to deactivate the account.'
+                    : 'Deactivated: signing in shows "User deactivated. Please contact the system administrator."'
+              }
+              color="teal"
+              checked={active}
+              disabled={editingSelf}
+              error={errors.active}
+              onChange={(e) => {
+                setActive(e.currentTarget.checked);
+                clearError('active');
+              }}
             />
           </Stack>
           {formError && (
