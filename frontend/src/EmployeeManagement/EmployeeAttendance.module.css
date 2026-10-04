@@ -1,0 +1,133 @@
+/* Series colors, the same roles as the Home charts (Home.module.css .page), plus soft fills for the
+   scheduled bars behind the actual times. */
+.page {
+  --viz-teal: var(--mantine-primary-color-filled);
+  --viz-blue: #2a78d6;
+  --viz-orange: #eb6834;
+  --viz-violet: #6a5acd;
+  --viz-muted: #b3b1a8;
+  --viz-good: #0ca30c;
+  --viz-warning: #fab219;
+  --viz-critical: #d03b3b;
+  --viz-muted-soft: rgba(179, 177, 168, 0.25);
+  --viz-muted-soft-strong: rgba(179, 177, 168, 0.5);
+  --viz-critical-soft: rgba(208, 59, 59, 0.3);
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.monthLabel {
+  min-width: 120px;
+  text-align: center;
+}
+
+/* Six totals: as many per row as fit, stretched to fill it. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--mantine-color-default-border);
+}
+
+.tile[data-tone='warn'] {
+  border-left-color: var(--viz-orange);
+}
+
+.tile[data-tone='bad'] {
+  border-left-color: var(--viz-critical);
+}
+
+.tileValue {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+/* Wide charts take two of three columns; on narrower screens every card takes the whole row. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  background-color: var(--mantine-color-body);
+}
+
+.wide {
+  grid-column: span 2;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.gridItem {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wide {
+    grid-column: auto;
+  }
+}
+
+.dailyChart {
+  width: 100%;
+  min-width: 0;
+}
+
+.donutRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.tooltip {
+  min-width: 160px;
+}
+
+.log {
+  white-space: nowrap;
+}
+
+.workload {
+  max-width: 460px;
+}
+
+@media (max-width: 48em) {
+  .workload {
+    max-width: none;
+  }
+
+  .card {
+    padding: 14px;
+  }
+}

@@ -118,12 +118,15 @@ describe('attendance devices (ADMS push)', () => {
     assert.equal(newer[0].employee.idNo, 'E-002');
 
     await admin.get('/api/attendance?after=nope').expect(400);
+    // Tracking began with the first punch received.
+    assert.equal((await admin.get('/api/attendance/tracking').expect(200)).body.data.since, localKey(old));
   });
 
   it('punches are for roles that may view employees; devices for Configuration', async () => {
     const user = await ctx.signIn('user');
     await user.get('/api/attendance').expect(403);
     await user.get('/api/attendance/devices').expect(403);
+    await user.get('/api/attendance/tracking').expect(403);
     await ctx.request().get('/api/attendance').expect(401);
   });
 

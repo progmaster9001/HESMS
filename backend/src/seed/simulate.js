@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import {
+  AttendanceDevice,
+  AttendanceLog,
   Department,
   Employee,
   Holiday,
@@ -16,6 +18,7 @@ import {
 } from '../models/index.js';
 import { hashPassword } from '../services/userService.js';
 import { allRangesOf, shiftCodesFor } from './shiftCodesFor.js';
+import { buildSimulatedAttendance } from './simulationAttendance.js';
 import { buildSimulationData } from './simulationData.js';
 
 /**
@@ -97,6 +100,26 @@ export async function simulateDatabase(options = {}) {
     }))
   );
 
+  // Fingerprint punches for every worked shift so far, from one (allowed) simulated device.
+  const now = new Date();
+  const punches = buildSimulatedAttendance(data, { seed: options.seed ?? 1, now });
+  await AttendanceDevice.create({ serialNumber: 'SIM-DEVICE', allowed: true, lastSeenAt: now, lastAddress: '192.168.1.50' });
+  for (let i = 0; i < punches.length; i += BATCH) {
+    await AttendanceLog.insertMany(
+      punches.slice(i, i + BATCH).map((p) => ({
+        ...p,
+        employeeId: idFor(p.employeeId),
+        deviceSerial: 'SIM-DEVICE',
+        verifyMode: 1,
+        source: 'schedule',
+        live: false,
+        createdAt: p.punchedAt,
+        updatedAt: p.punchedAt,
+      })),
+      { lean: true }
+    );
+  }
+
   await Holiday.insertMany(data.holidays);
   await Role.insertMany(data.roles);
   await User.insertMany(
@@ -121,6 +144,7 @@ export async function simulateDatabase(options = {}) {
       employees: data.employees.length,
       schedules: data.schedules.length,
       shifts: data.shifts.length,
+      punches: punches.length,
       presets: data.presets.length,
       holidays: data.holidays.length,
       users: data.users.length,

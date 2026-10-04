@@ -14,3 +14,6 @@ export const getAttendance = (params = {}) => apiClient.get('/attendance', { par
 export const getAttendanceDevices = () => apiClient.get('/attendance/devices').then(unwrap);
 export const updateAttendanceDevice = (id, changes) => apiClient.put(devicePath(id), changes).then(unwrap);
 export const deleteAttendanceDevice = (id) => apiClient.delete(devicePath(id));
+
+/** { since: 'YYYY-MM-DD' | null }: the date of the first punch ever recorded (days before it aren't absences). */
+export const getAttendanceTracking = () => apiClient.get('/attendance/tracking').then(unwrap);

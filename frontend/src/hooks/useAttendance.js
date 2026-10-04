@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import * as api from '../api/attendance';
 import { useResource } from './resourceStore';
+import { onLiveChange } from './useLiveUpdates';
 import { attendanceDevicesStore, invalidate } from './stores';
 
 const NO_DEVICES = { devices: [], server: { addresses: [], port: null } };
@@ -19,4 +21,37 @@ export async function setDeviceAllowed(id, allowed) {
 export async function removeAttendanceDevice(id) {
   await api.deleteAttendanceDevice(id);
   await invalidate(attendanceDevicesStore);
+}
+
+/**
+ * One employee's punches between two dates ('YYYY-MM-DD', inclusive) plus since when punches are
+ * recorded at all, refetched when new punches arrive (the live-update stream's 'attendance'):
+ *   { status: 'loading' | 'ready' | 'error', punches, since, error }
+ */
+export function useEmployeeAttendance(employeeId, from, to) {
+  const [state, setState] = useState({ key: null, status: 'loading', punches: [], since: null, error: null });
+  const key = `${employeeId}|${from}|${to}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      Promise.all([api.getAttendance({ employeeId, from, to, limit: 1000 }), api.getAttendanceTracking()])
+        .then(([punches, tracking]) => {
+          if (!cancelled) setState({ key, status: 'ready', punches, since: tracking.since, error: null });
+        })
+        .catch((error) => {
+          if (!cancelled) setState((current) => ({ ...current, key, status: current.key === key ? current.status : 'error', error }));
+        });
+    load();
+    const unsubscribe = onLiveChange((resources) => {
+      if (!resources || resources.includes('attendance')) load();
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [employeeId, from, to, key]);
+
+  // Until this range has loaded, it's loading (not the previous range's data).
+  return state.key === key ? state : { status: 'loading', punches: [], since: null, error: null };
 }

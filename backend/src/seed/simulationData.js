@@ -21,7 +21,7 @@ import { philippineHolidays } from './philippineHolidays.js';
 /* ------------------------------------------------------------------ */
 
 /** A small seeded PRNG (mulberry32): rng() → [0, 1). */
-function createRng(seed) {
+export function createRng(seed) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

@@ -134,7 +134,8 @@ To see how the app behaves with production-sized data, `npm run simulate` builds
 a **separate database** on the same MongoDB server: `hhesms_sim` by default. Your real database (the
 one `MONGODB_URI` names) is never touched. The simulation database's name must contain "sim" and
 differ from `MONGODB_URI`'s, the command is refused when `NODE_ENV=production`, and each run replaces
-the simulation database's contents.
+the simulation database's contents. It includes fingerprint punches for every worked shift up to now
+(from an allowed device, `SIM-DEVICE`), so the employee page's Attendance tab has data to chart.
 
 ```bash
 npm run simulate                                  # 250 employees, 6 months of schedules
@@ -433,7 +434,8 @@ New punches send `attendance` on the live-update stream (no punch data); open ap
 
 | Method & URL | Who | Notes |
 | --- | --- | --- |
-| `GET /attendance` | Employees **view**, own departments only | Newest first. `?after=<punch id>`: the ones received after it, oldest first. `?from`/`?to` (YYYY-MM-DD), `?employeeId`, `?limit` (≤ 200, default 50) |
+| `GET /attendance` | Employees **view**, own departments only | Newest first. `?after=<punch id>`: the ones received after it, oldest first. `?from`/`?to` (YYYY-MM-DD), `?employeeId`, `?limit` (≤ 1000, default 50) |
+| `GET /attendance/tracking` | Employees **view** | `{ since }`: the date of the first punch ever received (null before any). Days before it aren't absences: there was no device yet |
 | `GET /attendance/devices` | Configuration view | `{ devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } }` |
 | `PUT /attendance/devices/:id` | Configuration edit | `{ allowed: true \| false }` |
 | `DELETE /attendance/devices/:id` | Configuration edit | Forgets the device (its punches stay); it reappears, not allowed, if it calls again |

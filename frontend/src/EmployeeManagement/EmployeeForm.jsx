@@ -25,7 +25,6 @@ import AttachmentField from './AttachmentField';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import CustomAttachmentRow from './CustomAttachmentRow';
 import DocumentViewerModal from './DocumentViewerModal';
-import EmployeeScheduleSummary from './EmployeeScheduleSummary';
 import EmployeeShiftsDialog from './EmployeeShiftsDialog';
 import { getEmployeeShiftMap, getLeaveCreditConsumedDates } from './employeeScheduleUtils';
 import { useObjectUrl } from './useObjectUrl';
@@ -115,7 +114,6 @@ export default function EmployeeForm({
   baseLeaveCredits = 2,
   shifts,
   shiftCodes,
-  workingDayThresholdPerPeriod,
   licenseExpiryWarningDays,
   existingEmployees,
   readOnly = false,
@@ -721,8 +719,8 @@ export default function EmployeeForm({
           </Alert>
         )}
 
-        {/* Same flex-wrap-by-container-width convention as .flexField (line ~276): the workload
-            panel + leave credits sit beside the main form on a wide container and wrap below it
+        {/* Same flex-wrap-by-container-width convention as .flexField (line ~276): the leave
+            credits panel sits beside the main form on a wide container and wraps below it
             on a narrow one (the "Add employee" modal, or mobile), rather than reacting to the
             viewport directly. */}
         <Group align="flex-start" gap="lg" wrap="wrap">
@@ -1401,15 +1399,6 @@ export default function EmployeeForm({
         {employee && (
         <div className={classes.scheduleColumn}>
         <Group align="flex-start" gap="md" wrap="wrap">
-          <div className={classes.scheduleRowItem}>
-          <EmployeeScheduleSummary
-            employee={employee}
-            shifts={shifts}
-            shiftCodes={shiftCodes}
-            workingDayThresholdPerPeriod={workingDayThresholdPerPeriod}
-          />
-          </div>
-
           <div className={classes.scheduleRowItem}>
           <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
         <Paper withBorder radius="md" p="lg">

@@ -118,6 +118,7 @@ export function createApiRouter() {
   // Fingerprint punches (received from devices at /iclock, see routes/deviceRoutes.js): personal
   // data, so only for roles that may view employees, within their departments.
   api.get('/attendance', allow('employees', 'view'), attendance.listAttendance);
+  api.get('/attendance/tracking', allow('employees', 'view'), attendance.trackingSince);
   api.get('/attendance/devices', allow('employeesConfig', 'view'), attendance.listDevices);
   api.put('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.updateDevice);
   api.delete('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.deleteDevice);

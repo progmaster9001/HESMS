@@ -384,7 +384,6 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
           baseLeaveCredits={policy.data.baseLeaveCredits}
           shifts={{}}
           shiftCodes={shiftCodes.data}
-          workingDayThresholdPerPeriod={policy.data.workingDayThresholdPerPeriod}
           licenseExpiryWarningDays={policy.data.licenseExpiryWarningDays}
           existingEmployees={directory.data}
           onSave={async (employee) => onCreated(await createEmployee(employee))}

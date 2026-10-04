@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { buildSimulatedAttendance } from '../src/seed/simulationAttendance.js';
 import { buildSimulationData } from '../src/seed/simulationData.js';
 import { simulationUri } from '../src/seed/simulationTarget.js';
 
@@ -57,5 +58,18 @@ describe('simulated hospital', () => {
     const used = {};
     data.shifts.forEach((s) => consuming.has(s.code) && (used[s.employeeId] = (used[s.employeeId] ?? 0) + 1));
     assert.ok(data.employees.every((e) => (used[e.id] ?? 0) <= e.leaveCredits), 'leave credits are never exceeded');
+  });
+
+  it('punches in and out for worked shifts up to now, as the API would read them', () => {
+    const now = new Date(2026, 9, 4, 12, 0);
+    const punches = buildSimulatedAttendance(data, { seed: 3, now });
+    assert.ok(punches.length > 1000);
+    assert.ok(punches.every((p) => p.punchedAt <= now), 'nothing from the future');
+    const codes = new Map(data.shiftCodes.map((c) => [c.code, c]));
+    assert.ok(punches.every((p) => codes.get(p.shiftCode)?.ranges.some((r) => r.id === p.rangeId)), 'one of the code\'s times');
+    assert.ok(punches.every((p) => (p.type === 'in' ? p.undertimeMinutes === 0 : p.lateMinutes === 0)));
+    const late = punches.filter((p) => p.lateMinutes > 0).length / punches.filter((p) => p.type === 'in').length;
+    assert.ok(late > 0.02 && late < 0.2, `some late, most not (${late})`);
+    assert.deepEqual(buildSimulatedAttendance(data, { seed: 3, now }).length, punches.length, 'repeatable');
   });
 });

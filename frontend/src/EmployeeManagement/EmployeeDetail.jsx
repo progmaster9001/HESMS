@@ -1,6 +1,6 @@
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ActionIcon, Alert, Badge, Button, Group, Paper, Text, Title } from '@mantine/core';
-import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ActionIcon, Alert, Badge, Button, Group, Loader, Paper, Text, Title } from '@mantine/core';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { useDepartments } from '../hooks/useDepartments';
@@ -19,6 +19,30 @@ import EmployeeForm from './EmployeeForm';
 import classes from './EmployeeDetail.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
 
+// The charts are only loaded once the Attendance tab is opened.
+const EmployeeAttendance = lazy(() => import('./EmployeeAttendance'));
+
+const tabIcon = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+const InfoIcon = () => (
+  <svg {...tabIcon}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <circle cx="9" cy="11" r="2" />
+    <path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M15 10h3M15 13h3" />
+  </svg>
+);
+const ClockIcon = () => (
+  <svg {...tabIcon}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+);
+
+/** The employee page's folder tabs: the record itself, and their attendance and shifts. */
+const TABS = [
+  { key: 'info', label: 'Basic info', icon: <InfoIcon /> },
+  { key: 'attendance', label: 'Attendance & shifts', icon: <ClockIcon /> },
+];
+
 const ArrowLeftIcon = (props) => (
   <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
        strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
@@ -31,7 +55,7 @@ const ArrowLeftIcon = (props) => (
  * list (EmployeeList) only adds new employees and links rows to this page.
  *
  * The employee is fetched by id (GET /employees/:id); the form also needs the lists it picks from,
- * the leave policy, the shifts behind its schedule summary / leave-credit history, and the roster
+ * the leave policy, the shifts behind its leave-credit history and Attendance & shifts tab, and the roster
  * for its duplicate-ID check. Everything loads through the data layer, then:
  *
  *   <Route path="/employees/:employeeId" element={<EmployeeDetail />} />
@@ -106,8 +130,23 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
   }, [notice]);
   // Shown once: a reload of this page shouldn't say "Employee added." again.
   useEffect(() => {
-    if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, location.pathname, navigate]);
+    if (location.state?.notice) navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location.state, location.pathname, location.search, navigate]);
+
+  // The open tab lives in the address (?tab=attendance), so a reload or a shared link keeps it;
+  // switching replaces the entry rather than adding one for Back to step through.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'attendance' ? 'attendance' : 'info';
+  const openTab = (key) =>
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params);
+        if (key === 'info') next.delete('tab');
+        else next.set('tab', key);
+        return next;
+      },
+      { replace: true }
+    );
 
   // A user limited to certain departments (Users page) can only open employees inside them — even
   // by typing the URL. They're also only offered those departments on the form (no transferring
@@ -161,6 +200,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
 
   return (
     <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
+      <div className={classes.header}>
       <div className={classes.toolbar}>
         <Group gap="sm" wrap="nowrap" className={classes.identity}>
           <ActionIcon
@@ -203,6 +243,32 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
         )}
       </div>
 
+      <div role="tablist" aria-label="Employee record" className={classes.tabs}>
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            id={`employee-tab-${t.key}`}
+            aria-selected={tab === t.key}
+            aria-controls={`employee-panel-${t.key}`}
+            tabIndex={tab === t.key ? 0 : -1}
+            className={classes.tab}
+            onClick={() => openTab(t.key)}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+              const next = TABS[(TABS.findIndex((x) => x.key === tab) + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+              openTab(next.key);
+              document.getElementById(`employee-tab-${next.key}`)?.focus();
+            }}
+          >
+            {t.icon}
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </div>
+      </div>
+
       {remove.error && (
         <Alert color="red" variant="light" radius={0} withCloseButton onClose={remove.reset} role="alert">
           Unable to delete: {getErrorMessage(remove.error)}
@@ -217,7 +283,14 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
         onConfirm={handleDelete}
       />
 
-      <div className={classes.body}>
+      {/* Basic info stays mounted while the other tab is open, so unsaved edits survive the switch. */}
+      <div
+        role="tabpanel"
+        id="employee-panel-info"
+        aria-labelledby="employee-tab-info"
+        hidden={tab !== 'info'}
+        className={classes.body}
+      >
         <EmployeeForm
           key={formKey}
           employee={employee}
@@ -228,7 +301,6 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           baseLeaveCredits={policy.baseLeaveCredits}
           shifts={shifts}
           shiftCodes={shiftCodes}
-          workingDayThresholdPerPeriod={policy.workingDayThresholdPerPeriod}
           licenseExpiryWarningDays={policy.licenseExpiryWarningDays}
           existingEmployees={employees}
           readOnly={!can.edit}
@@ -237,6 +309,20 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           onCancel={() => navigate('/employees')}
         />
       </div>
+
+      {tab === 'attendance' && (
+        <div role="tabpanel" id="employee-panel-attendance" aria-labelledby="employee-tab-attendance" className={classes.body}>
+          <Suspense
+            fallback={
+              <Group justify="center" py="xl">
+                <Loader size="sm" />
+              </Group>
+            }
+          >
+            <EmployeeAttendance employee={employee} shifts={shifts} shiftCodes={shiftCodes} policy={policy} />
+          </Suspense>
+        </div>
+      )}
     </Paper>
   );
 }

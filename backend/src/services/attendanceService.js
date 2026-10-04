@@ -248,12 +248,21 @@ export async function recordPunches(deviceSerial, punches, now = new Date()) {
 
 /* ---------- reading ---------- */
 
-const MAX_LIST = 200;
+const MAX_LIST = 1000;
+
+/**
+ * Since when punches are recorded: the date of the first one ever received (null before any).
+ * Days before it aren't counted as absences — there was no device yet.
+ */
+export async function trackingSince() {
+  const first = await AttendanceLog.findOne({}, { date: 1 }).sort({ punchedAt: 1 }).lean();
+  return { since: first?.date ?? null };
+}
 
 /**
  * Punches, newest first — or, with `after` (a punch id), the ones received after it, oldest
  * first (how open apps pick up new ones to announce). Optional `from` / `to` ('YYYY-MM-DD') and
- * `employeeId`. Department-limited users only see their departments' employees.
+ * `employeeId`; `limit` up to 1000. Department-limited users only see their departments' employees.
  */
 export async function listAttendance(query, scope) {
   const filter = {};
