@@ -33,6 +33,14 @@ describe('migration: shift codes per employee', () => {
     assert.deepEqual(accountant.shiftCodeIds.map(String), [String(am._id)]);
     assert.equal(await ShiftCode.collection.countDocuments({ departments: { $exists: true } }), 0);
 
+    // …and every range of those codes (AM has two in the sample data).
+    const nurseRanges = (await Employee.collection.findOne({ _id: nurse.insertedId })).shiftRanges;
+    const amRangeIds = (await ShiftCode.findById(am._id).lean()).ranges.map((r) => r.id);
+    assert.deepEqual(
+      nurseRanges.filter((r) => String(r.shiftCodeId) === String(am._id)).map((r) => r.rangeId).sort(),
+      [...amRangeIds].sort()
+    );
+
     // Running again changes nothing.
     await Employee.collection.updateOne({ _id: nurse.insertedId }, { $set: { shiftCodeIds: [] } });
     await runMigrations();

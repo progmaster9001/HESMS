@@ -113,11 +113,17 @@ own changes.
 | DELETE | `/employees/:id` | Also deletes the employee's shifts and removes them from schedule and preset rosters |
 
 `Employee`:
-`{ id, idNo, firstName, middleName, lastName, name, departmentId, previousDepartmentId, position, sex, dateOfBirth, address, email, mobileNumber, dateHired, status, statusDate, licenseNumber, licenseValidUntil, leaveCredits, statusHistory[], positionHistory[], licenseHistory[], leaveCreditHistory[], idPicture, complianceDocs{}, otherAttachments[], shiftCodeIds[] }`
+`{ id, idNo, firstName, middleName, lastName, name, departmentId, previousDepartmentId, position, sex, dateOfBirth, address, email, mobileNumber, dateHired, status, statusDate, licenseNumber, licenseValidUntil, leaveCredits, statusHistory[], positionHistory[], licenseHistory[], leaveCreditHistory[], idPicture, complianceDocs{}, otherAttachments[], shiftCodeIds[], shiftRanges[] }`
 
 * `name` is the display name (`firstName middleName lastName`).
 * `shiftCodeIds` are the shift codes the employee can be given in a schedule (the Shifts button on
   their form). Not sent on PUT = unchanged. Deleting a shift code removes it from everyone.
+* `shiftRanges` (`[{ shiftCodeId, rangeId }]`) are which time ranges of those codes they work, one or
+  more per code; attendance is checked against these. Sent: times of codes they don't have are
+  dropped, an unknown time is refused, and every code with time ranges needs at least one (422
+  `shiftRanges`). Not sent: the current ones, plus every time of a code new to them. When a shift
+  code's times are edited, removed times are taken off everyone, and anyone left with none of that
+  code's times gets all of them.
 * `email` and `mobileNumber` are optional. The mobile number is accepted in any common Philippine
   form (`0917 123 4567`, `+63 917 123 4567`, `917 123 4567`) and stored as 11 digits, `09171234567`.
   Like the address, they're left out of the directory view for roles without employees view.
@@ -235,7 +241,7 @@ preferences, so the backend must never key them by user, and the frontend never 
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET / PUT | `/settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod, licenseExpiryWarningDays }`. The last is how many days before a PRC license expires it's flagged "Expires soon" (default 60) |
+| GET / PUT | `/settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod, licenseExpiryWarningDays, lateGraceMinutes, undertimeGraceMinutes, clockInWindowMinutes, clockOutWindowMinutes }`. `licenseExpiryWarningDays` is how many days before a PRC license expires it's flagged "Expires soon" (default 60). The four minute values are the attendance rules for every shift time range: late after start + `lateGraceMinutes` (15), undertime before end − `undertimeGraceMinutes` (15), and a clock-in / clock-out registers for a range from `clockInWindowMinutes` before its start (60) until `clockOutWindowMinutes` after its end (60) |
 | GET / PUT | `/settings/branding` | `{ logoImage, appName }`. **GET is public**, because the login page shows it |
 | GET / PUT | `/settings/print` | `{ headerImage, headerAlign, headerImageHeight, showTitle, showLegend, showSignatoryLabels, paper, approverName, approverTitle }` (see `DEFAULT_PRINT_SETTINGS`). `approverName`/`approverTitle` are the third, mandatory signature on every printed schedule and are both required (422) |
 

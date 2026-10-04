@@ -111,6 +111,8 @@ On startup, after connecting, the API brings an existing database up to date wit
 * **Shift codes per employee** (October 2026): shift codes no longer belong to departments; each employee
   has their own list (`shiftCodeIds`). Existing employees get the codes their department (or its main
   department) had, once, and the department links are removed from the shift codes.
+* **Time ranges per employee** (October 2026): employees choose which time ranges of their shift codes
+  they work (`shiftRanges`). Anyone without that list gets every range of each of their codes, once.
 
 ### Seeding (development only)
 
@@ -364,7 +366,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 | Position | `{ name, suffix, requiresLicense, canSign, departmentId, salaryClassificationId }` | Unique name. **Rename cascades** to employees. Delete → 409 while held |
 | Salary classification | `{ name, amount ≥ 0 }` | Unique name. Delete → 409 while positions use it |
 | Status | `{ name, color, includedInScheduling, assignablePositionDepartment }` | Unique name; `color` from the palette. **Rename cascades** to employees. Delete → 409 for `Active`/`Resigned`, or while held |
-| Shift code | `{ name, code, background, color, group, period, isHoliday, consumesLeaveCredit, value, ranges[{id,start,end}] }` | `code` is unique (case-insensitive) and stored uppercase; times are `HH:mm`. Which employees can be given it is each employee's `shiftCodeIds`. On delete it's taken off every employee; recorded shifts keep their code |
+| Shift code | `{ name, code, background, color, group, period, isHoliday, consumesLeaveCredit, value, ranges[{id,start,end}] }` | `code` is unique (case-insensitive) and stored uppercase; times are `HH:mm`. Which employees can be given it is each employee's `shiftCodeIds`, and which of its ranges they work their `shiftRanges` (removing a range takes it off everyone; anyone left with none gets all of them). On delete it's taken off every employee; recorded shifts keep their code |
 
 ### Schedules, shifts, presets
 
@@ -407,7 +409,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 
 | Method & URL | Body | Rules |
 | --- | --- | --- |
-| `GET`/`PUT /settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod, licenseExpiryWarningDays }` | 0–365; 0.5–31; whole days 1–730 (default 60), the PRC "Expires soon" window |
+| `GET`/`PUT /settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod, licenseExpiryWarningDays, lateGraceMinutes, undertimeGraceMinutes, clockInWindowMinutes, clockOutWindowMinutes }` | 0–365; 0.5–31; whole days 1–730 (default 60), the PRC "Expires soon" window; attendance rules in whole minutes: late / undertime grace 0–240 (default 15), clock-in / clock-out windows 0–720 (default 60) |
 | `GET`/`PUT /settings/branding` | `{ logoImage, appName }` | **GET is public** (the login page shows it). `logoImage` is `""` or an image data URL |
 | `GET`/`PUT /settings/print` | `{ headerImage, headerAlign, headerImageHeight, showTitle, showLegend, showSignatoryLabels, paper, approverName, approverTitle }` | `headerAlign` ∈ left/center/right; `paper` ∈ a4/letter/folio/legal; `approverName` and `approverTitle` (the third signature on every printout) are required, up to 120 characters |
 

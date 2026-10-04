@@ -559,7 +559,21 @@ export default function EmployeeForm({
   const shiftsNow = new Set(draft.shiftCodeIds ?? []);
   const shiftsAdded = [...shiftsNow].filter((id) => !shiftsBefore.has(id)).map(codeOf);
   const shiftsRemoved = [...shiftsBefore].filter((id) => !shiftsNow.has(id)).map(codeOf);
-  const shiftsChange = [shiftsAdded.length > 0 && `Added ${shiftsAdded.join(', ')}`, shiftsRemoved.length > 0 && `Removed ${shiftsRemoved.join(', ')}`]
+  // Codes they keep whose ticked times changed.
+  const timesOf = (ranges, id) =>
+    (ranges ?? [])
+      .filter((r) => r.shiftCodeId === id)
+      .map((r) => r.rangeId)
+      .sort()
+      .join('|');
+  const timesChanged = [...shiftsNow]
+    .filter((id) => shiftsBefore.has(id) && timesOf(employee?.shiftRanges, id) !== timesOf(draft.shiftRanges, id))
+    .map(codeOf);
+  const shiftsChange = [
+    shiftsAdded.length > 0 && `Added ${shiftsAdded.join(', ')}`,
+    shiftsRemoved.length > 0 && `Removed ${shiftsRemoved.join(', ')}`,
+    timesChanged.length > 0 && `Times for ${timesChanged.join(', ')}`,
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -1941,8 +1955,8 @@ export default function EmployeeForm({
               <EmployeeShiftsDialog
                 opened={editingShifts}
                 shiftCodes={shiftCodes}
-                value={draft.shiftCodeIds}
-                onApply={(ids) => set({ shiftCodeIds: ids })}
+                value={{ shiftCodeIds: draft.shiftCodeIds, shiftRanges: draft.shiftRanges }}
+                onApply={({ shiftCodeIds, shiftRanges }) => set({ shiftCodeIds, shiftRanges })}
                 onClose={() => setEditingShifts(false)}
               />
               <AddDocumentModal

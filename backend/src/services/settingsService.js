@@ -51,6 +51,24 @@ export async function updatePolicy(body) {
       fallback: DEFAULT_POLICY.licenseExpiryWarningDays,
       message: 'Enter a whole number of days from 1 to 730.',
     }),
+    // Attendance rules, in whole minutes (see DEFAULT_POLICY in lib/domain.js).
+    ...Object.fromEntries(
+      [
+        ['lateGraceMinutes', 240],
+        ['undertimeGraceMinutes', 240],
+        ['clockInWindowMinutes', 720],
+        ['clockOutWindowMinutes', 720],
+      ].map(([field, max]) => [
+        field,
+        check.number(body[field], field, {
+          integer: true,
+          min: 0,
+          max,
+          fallback: DEFAULT_POLICY[field],
+          message: `Enter a whole number of minutes from 0 to ${max}.`,
+        }),
+      ])
+    ),
   };
   check.done('Unable to save configuration.');
   return save('policy', value);

@@ -14,3 +14,12 @@ export function shiftCodesFor(departments, shiftCodes) {
     return main ? shiftCodes.filter((code) => code.departments.includes(main)).map((code) => code.id) : [];
   };
 }
+
+/**
+ * Every time range of the given shift codes (seed keys), as an employee's `shiftRanges` with seed
+ * keys still to be mapped: [{ shiftCodeId: 'shift-1', rangeId: 'range-1' }, …].
+ */
+export function allRangesOf(shiftCodes, codeKeys) {
+  const byKey = new Map(shiftCodes.map((code) => [code.id, code]));
+  return codeKeys.flatMap((key) => (byKey.get(key)?.ranges ?? []).map((range) => ({ shiftCodeId: key, rangeId: range.id })));
+}

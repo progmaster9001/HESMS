@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Group, NumberInput, Paper, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, NumberInput, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { PROTECTED_STATUS_NAMES } from '../constants/policy';
@@ -205,9 +205,28 @@ function PolicyView({ can }) {
  * `baseLeaveCredits`, `workingDayThresholdPerPeriod` and `licenseExpiryWarningDays` are policy
  * settings — a Regular employee's yearly leave accrual, the max working days allowed in one
  * schedule period before the Employee Form's shift summary panel flags someone as overtime, and how
- * many days before a PRC license expires it's flagged "Expires soon". The fields are a local draft,
+ * many days before a PRC license expires it's flagged "Expires soon". The four attendance rules
+ * (ATTENDANCE_FIELDS) apply to every shift time range. The fields are a local draft,
  * committed only on Save, so a value mid-edit never takes effect just from typing.
  */
+/** The attendance rules on Configuration, in minutes (see DEFAULT_POLICY in the backend's lib/domain.js). */
+const ATTENDANCE_FIELDS = [
+  { field: 'clockInWindowMinutes', label: 'Clock-in opens before start', max: 720 },
+  { field: 'lateGraceMinutes', label: 'Late after start', max: 240 },
+  { field: 'undertimeGraceMinutes', label: 'Undertime before end', max: 240 },
+  { field: 'clockOutWindowMinutes', label: 'Clock-out closes after end', max: 720 },
+];
+
+// The example under the attendance rules: a 06:00–14:00 shift, in minutes past midnight.
+const EXAMPLE_START = 6 * 60;
+const EXAMPLE_END = 14 * 60;
+const DAY = 24 * 60;
+/** Minutes past midnight → "05:00" (wrapping past midnight either way). */
+const clockTime = (minutes) => {
+  const m = (((minutes || 0) % DAY) + DAY) % DAY;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+
 function PolicyForm({ saved, canEdit }) {
   const [draft, setDraft] = useState(saved);
   const save = useAsyncAction();
@@ -215,7 +234,8 @@ function PolicyForm({ saved, canEdit }) {
   const dirty =
     draft.baseLeaveCredits !== saved.baseLeaveCredits ||
     draft.workingDayThresholdPerPeriod !== saved.workingDayThresholdPerPeriod ||
-    draft.licenseExpiryWarningDays !== saved.licenseExpiryWarningDays;
+    draft.licenseExpiryWarningDays !== saved.licenseExpiryWarningDays ||
+    ATTENDANCE_FIELDS.some(({ field }) => draft[field] !== saved[field]);
 
   return (
     <Stack gap="lg">
@@ -309,6 +329,50 @@ function PolicyForm({ saved, canEdit }) {
             }
             rightSectionWidth={44}
           />
+        </Stack>
+      </Paper>
+
+      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+        <Stack gap={4}>
+          <Text size="sm" fw={600}>
+            Clock-in and clock-out
+          </Text>
+          <Text size="xs" c="dimmed">
+            Applied to every shift time range when checking attendance. The two windows decide which of an
+            employee&apos;s times a clock-in or clock-out belongs to, so shifts with close times don&apos;t get mixed
+            up.
+          </Text>
+          <SimpleGrid cols={2} spacing="sm" verticalSpacing="xs" mt={4}>
+            {ATTENDANCE_FIELDS.map(({ field, label, max }) => (
+              <NumberInput
+                key={field}
+                label={label}
+                variant="filled"
+                size="xs"
+                min={0}
+                max={max}
+                step={5}
+                allowDecimal={false}
+                value={draft[field]}
+                error={fieldErrors[field]}
+                disabled={!canEdit}
+                onChange={(value) => setDraft((d) => ({ ...d, [field]: Number(value) || 0 }))}
+                rightSection={
+                  <Text size="xs" c="dimmed" pr={4}>
+                    min
+                  </Text>
+                }
+                rightSectionWidth={36}
+              />
+            ))}
+          </SimpleGrid>
+          <Text size="xs" c="dimmed" mt={6}>
+            For example, with a 06:00–14:00 shift: clock-ins count from{' '}
+            <b>{clockTime(EXAMPLE_START - draft.clockInWindowMinutes)}</b>, late after{' '}
+            <b>{clockTime(EXAMPLE_START + draft.lateGraceMinutes)}</b>, undertime before{' '}
+            <b>{clockTime(EXAMPLE_END - draft.undertimeGraceMinutes)}</b>, and clock-outs count until{' '}
+            <b>{clockTime(EXAMPLE_END + draft.clockOutWindowMinutes)}</b>.
+          </Text>
         </Stack>
       </Paper>
 

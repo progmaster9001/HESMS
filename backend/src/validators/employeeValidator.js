@@ -43,6 +43,48 @@ export function normalizeMobileNumber(value) {
   return /^09\d{9}$/.test(local) ? local : null;
 }
 
+/**
+ * fields.shiftRanges: which time ranges of their shift codes the employee works. Sent: times of codes
+ * they don't have are dropped, the rest must be ranges of those codes, and every code that has ranges
+ * needs at least one. Not sent: the current ones, kept to their codes, plus every range of a code
+ * that's new to them.
+ */
+async function readShiftRanges(check, body, current, fields) {
+  const codeIds = fields.shiftCodeIds.map(String);
+  const codes = await ShiftCode.find({ _id: { $in: fields.shiftCodeIds } }, { code: 1, ranges: 1 }).lean();
+  const rangesOf = new Map(codes.map((c) => [String(c._id), new Set((c.ranges ?? []).map((r) => r.id))]));
+
+  if (body.shiftRanges === undefined) {
+    const kept = (current?.shiftRanges ?? []).filter((r) => codeIds.includes(String(r.shiftCodeId)));
+    const covered = new Set(kept.map((r) => String(r.shiftCodeId)));
+    const added = codes
+      .filter((c) => !covered.has(String(c._id)))
+      .flatMap((c) => (c.ranges ?? []).map((r) => ({ shiftCodeId: c._id, rangeId: r.id })));
+    fields.shiftRanges = [...kept, ...added];
+    return;
+  }
+
+  const seen = new Set();
+  fields.shiftRanges = check.array(body.shiftRanges, 'shiftRanges', { max: 500 }).flatMap((raw, i) => {
+    const item = check.object(raw, `shiftRanges.${i}`);
+    const shiftCodeId = check.id(item.shiftCodeId, `shiftRanges.${i}.shiftCodeId`, { required: true });
+    const rangeId = check.string(item.rangeId, `shiftRanges.${i}.rangeId`, { required: true, max: 60 });
+    const key = `${shiftCodeId}|${rangeId}`;
+    if (!shiftCodeId || !rangeId || seen.has(key) || !rangesOf.has(String(shiftCodeId))) return [];
+    seen.add(key);
+    if (!rangesOf.get(String(shiftCodeId)).has(rangeId)) {
+      check.error('shiftRanges', 'Some of those times no longer exist.');
+      return [];
+    }
+    return [{ shiftCodeId, rangeId }];
+  });
+  for (const code of codes) {
+    if ((code.ranges ?? []).length > 0 && !fields.shiftRanges.some((r) => String(r.shiftCodeId) === String(code._id))) {
+      check.error('shiftRanges', `Pick at least one time for ${code.code}.`);
+    }
+  }
+}
+
 export async function validateEmployee(body, current) {
   const check = new Checker();
   const fileRefs = [];
@@ -159,6 +201,7 @@ export async function validateEmployee(body, current) {
     const known = await existingIds(ShiftCode, fields.shiftCodeIds);
     if (known.size !== fields.shiftCodeIds.length) check.error('shiftCodeIds', 'Some of those shift codes no longer exist.');
   }
+  await readShiftRanges(check, body, current, fields);
 
   // Attachments must be files that were actually uploaded (POST /api/files).
   const stored = await existingFileIds(fileRefs.map(([, id]) => id));

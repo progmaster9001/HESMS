@@ -74,8 +74,14 @@ const employeeSchema = new Schema(
     idPicture: { type: fileSchema, default: null },
     complianceDocs: { type: complianceDocsSchema, default: () => ({}) },
     otherAttachments: { type: [otherAttachmentSchema], default: [] },
-    // The shift codes this employee can be given in a schedule (the Shifts button on their form).
+    // The shift codes this employee can be given in a schedule (the Shifts button on their form)...
     shiftCodeIds: [{ type: Schema.Types.ObjectId, ref: 'ShiftCode' }],
+    // ...and, for codes with time ranges, which of those ranges are theirs (one or several per code;
+    // `rangeId` is the range's id within the shift code). Attendance is checked against these.
+    shiftRanges: {
+      type: [new Schema({ shiftCodeId: { type: Schema.Types.ObjectId, ref: 'ShiftCode' }, rangeId: String }, { _id: false })],
+      default: undefined,
+    },
   },
   { timestamps: true }
 );

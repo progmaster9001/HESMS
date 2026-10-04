@@ -8,6 +8,7 @@ import { Department, Employee, ShiftCode } from '../models/index.js';
  */
 export async function runMigrations() {
   await shiftCodesPerEmployee();
+  await shiftRangesPerEmployee();
 }
 
 /**
@@ -32,4 +33,30 @@ async function shiftCodesPerEmployee() {
   if (updates.length > 0) await Employee.collection.bulkWrite(updates);
   await ShiftCode.collection.updateMany({}, { $unset: { departments: '' } });
   logger.info(`Migration: ${updates.length} employees now have their own shift codes (from their department's); shift codes no longer belong to departments.`);
+}
+
+/**
+ * Employees choose which time ranges of their shift codes they work (`shiftRanges`). Anyone without
+ * that list yet gets every range of each of their codes: the same times they had before ranges
+ * could be chosen. Done once per employee: while they have no `shiftRanges` at all.
+ */
+async function shiftRangesPerEmployee() {
+  const employees = await Employee.collection.find({ shiftRanges: { $exists: false } }, { projection: { shiftCodeIds: 1 } }).toArray();
+  if (employees.length === 0) return;
+  const codes = await ShiftCode.collection.find({}, { projection: { ranges: 1 } }).toArray();
+  const rangesOf = new Map(codes.map((c) => [String(c._id), (c.ranges ?? []).map((r) => r.id)]));
+  const updates = employees.map((employee) => ({
+    updateOne: {
+      filter: { _id: employee._id },
+      update: {
+        $set: {
+          shiftRanges: (employee.shiftCodeIds ?? []).flatMap((codeId) =>
+            (rangesOf.get(String(codeId)) ?? []).map((rangeId) => ({ shiftCodeId: codeId, rangeId }))
+          ),
+        },
+      },
+    },
+  }));
+  await Employee.collection.bulkWrite(updates);
+  logger.info(`Migration: ${updates.length} employees now have every time range of their shift codes.`);
 }

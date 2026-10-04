@@ -6,23 +6,38 @@ import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import classes from './EmployeeForm.module.css';
 
 /**
- * Which shift codes this employee can be given in a schedule — their row there offers only these.
- * A checklist of every shift code (searchable, with Select all / Clear); "Done" hands the ticked ids
- * back to the employee form (`onApply`), which saves them with the rest of the employee.
+ * Which shift codes this employee can be given in a schedule — their row there offers only these —
+ * and, for codes with several time ranges, which of those times they work (one or more; attendance
+ * is checked against them). A checklist of every shift code (searchable, with Select all / Clear);
+ * "Done" hands both lists back to the employee form (`onApply`), which saves them with the employee.
  *
- *   <EmployeeShiftsDialog opened={…} shiftCodes={allCodes} value={draft.shiftCodeIds} onApply={…} onClose={…} />
+ *   <EmployeeShiftsDialog opened={…} shiftCodes={allCodes}
+ *     value={{ shiftCodeIds: draft.shiftCodeIds, shiftRanges: draft.shiftRanges }}
+ *     onApply={({ shiftCodeIds, shiftRanges }) => …} onClose={…} />
  */
 export default function EmployeeShiftsDialog({ opened, shiftCodes, value, onApply, onClose }) {
   return (
     <Modal opened={opened} onClose={onClose} title={<Text fw={600}>Shifts</Text>} centered radius="lg" size="lg">
-      {/* Mounted only while open, so each opening starts from the form's current list. */}
+      {/* Mounted only while open, so each opening starts from the form's current lists. */}
       {opened && <ShiftsChecklist shiftCodes={shiftCodes} value={value} onApply={onApply} onClose={onClose} />}
     </Modal>
   );
 }
 
+const rangeKey = (shiftCodeId, rangeId) => `${shiftCodeId}|${rangeId}`;
+const allRangeKeys = (shift) => shift.ranges.map((r) => rangeKey(shift.id, r.id));
+
 function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
-  const [picked, setPicked] = useState(() => new Set(value ?? []));
+  const [picked, setPicked] = useState(() => new Set(value?.shiftCodeIds ?? []));
+  // Ticked times, as "codeId|rangeId". A ticked code with times always has at least one ticked
+  // (a code it was given before it had times, or the times it had were all removed: all of them).
+  const [pickedRanges, setPickedRanges] = useState(() => {
+    const keys = new Set((value?.shiftRanges ?? []).map((r) => rangeKey(r.shiftCodeId, r.rangeId)));
+    for (const shift of shiftCodes) {
+      if (picked.has(shift.id) && !allRangeKeys(shift).some((k) => keys.has(k))) allRangeKeys(shift).forEach((k) => keys.add(k));
+    }
+    return keys;
+  });
   const [query, setQuery] = useState('');
 
   const needle = query.trim().toLowerCase();
@@ -30,24 +45,52 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
     ? shiftCodes.filter((s) => `${s.code} ${s.name} ${s.ranges.map(formatRange).join(' ')}`.toLowerCase().includes(needle))
     : shiftCodes;
 
-  const toggle = (id) =>
+  // Codes and their times move together: a code goes on with all its times, off with none.
+  const setCodes = (shifts, on) => {
     setPicked((current) => {
       const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      shifts.forEach((s) => (on ? next.add(s.id) : next.delete(s.id)));
       return next;
     });
-  const setAll = (on) =>
-    setPicked((current) => {
+    setPickedRanges((current) => {
       const next = new Set(current);
-      shown.forEach((s) => (on ? next.add(s.id) : next.delete(s.id)));
+      shifts.forEach((s) => allRangeKeys(s).forEach((k) => (on ? next.add(k) : next.delete(k))));
       return next;
     });
+  };
+  // One time: ticking it ticks its code; unticking the last one unticks the code.
+  const toggleRange = (shift, rangeId) => {
+    const key = rangeKey(shift.id, rangeId);
+    const next = new Set(pickedRanges);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setPickedRanges(next);
+    const anyLeft = allRangeKeys(shift).some((k) => next.has(k));
+    setPicked((current) => {
+      const codes = new Set(current);
+      if (anyLeft) codes.add(shift.id);
+      else codes.delete(shift.id);
+      return codes;
+    });
+  };
+
+  const apply = () => {
+    // In the shift codes' own order, and only codes and times that still exist.
+    const codes = shiftCodes.filter((s) => picked.has(s.id));
+    onApply({
+      shiftCodeIds: codes.map((s) => s.id),
+      shiftRanges: codes.flatMap((s) =>
+        s.ranges.filter((r) => pickedRanges.has(rangeKey(s.id, r.id))).map((r) => ({ shiftCodeId: s.id, rangeId: r.id }))
+      ),
+    });
+    onClose();
+  };
 
   return (
     <Stack gap="sm">
       <Text size="sm" c="dimmed">
-        The shift codes this employee can be given in a schedule. Their row there offers only these.
+        The shift codes this employee can be given in a schedule. Their row there offers only these. For a code with
+        several times, tick the ones they work.
       </Text>
       <Group gap="xs" wrap="nowrap">
         <TextInput
@@ -58,10 +101,10 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
           onChange={(e) => setQuery(e.currentTarget.value)}
           style={{ flex: 1 }}
         />
-        <Button variant="subtle" size="compact-sm" onClick={() => setAll(true)}>
+        <Button variant="subtle" size="compact-sm" onClick={() => setCodes(shown, true)}>
           Select all
         </Button>
-        <Button variant="subtle" color="gray" size="compact-sm" onClick={() => setAll(false)}>
+        <Button variant="subtle" color="gray" size="compact-sm" onClick={() => setCodes(shown, false)}>
           Clear
         </Button>
       </Group>
@@ -74,16 +117,37 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
         ) : (
           <div className={classes.shiftChecklist}>
             {shown.map((shift) => {
-              const times = shift.ranges.map(formatRange).join(' / ');
+              const severalTimes = shift.ranges.length > 1;
+              const times = severalTimes ? '' : shift.ranges.map(formatRange).join('');
               return (
-                <label key={shift.id} className={classes.shiftOption}>
-                  <Checkbox checked={picked.has(shift.id)} onChange={() => toggle(shift.id)} aria-label={`${shift.code} – ${shift.name}`} />
-                  <ShiftBadge code={shift.code} background={shift.background} color={shift.color} />
-                  <span className={classes.shiftOptionText}>
-                    <span className={classes.shiftOptionName}>{shift.name}</span>
-                    {times && <span className={classes.shiftOptionTime}>{times}</span>}
-                  </span>
-                </label>
+                <div key={shift.id} className={classes.shiftOption}>
+                  <label className={classes.shiftOptionHead}>
+                    <Checkbox
+                      checked={picked.has(shift.id)}
+                      onChange={() => setCodes([shift], !picked.has(shift.id))}
+                      aria-label={`${shift.code} – ${shift.name}`}
+                    />
+                    <ShiftBadge code={shift.code} background={shift.background} color={shift.color} />
+                    <span className={classes.shiftOptionText}>
+                      <span className={classes.shiftOptionName}>{shift.name}</span>
+                      {times && <span className={classes.shiftOptionTime}>{times}</span>}
+                    </span>
+                  </label>
+                  {severalTimes && (
+                    <div className={classes.shiftRangeList}>
+                      {shift.ranges.map((range) => (
+                        <Checkbox
+                          key={range.id}
+                          size="xs"
+                          label={formatRange(range)}
+                          checked={pickedRanges.has(rangeKey(shift.id, range.id))}
+                          onChange={() => toggleRange(shift, range.id)}
+                          aria-label={`${shift.code} ${formatRange(range)}`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -98,15 +162,7 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
           <Button variant="default" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            onClick={() => {
-              // In the shift codes' own order, and only codes that still exist.
-              onApply(shiftCodes.filter((s) => picked.has(s.id)).map((s) => s.id));
-              onClose();
-            }}
-          >
-            Done
-          </Button>
+          <Button onClick={apply}>Done</Button>
         </Group>
       </Group>
     </Stack>

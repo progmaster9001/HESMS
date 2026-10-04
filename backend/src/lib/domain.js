@@ -11,7 +11,21 @@ export const DEFAULT_ROLES = [ADMIN_ROLE, 'Human Resource', 'User'];
 export const PROTECTED_STATUS_NAMES = ['Active', 'Resigned'];
 
 // licenseExpiryWarningDays: how many days before a PRC license expires it's flagged "Expires soon".
-export const DEFAULT_POLICY = { baseLeaveCredits: 2, workingDayThresholdPerPeriod: 11, licenseExpiryWarningDays: 60 };
+// The four *Minutes values are the attendance rules for every shift time range (Configuration):
+//   lateGraceMinutes       a clock-in later than this after the start is late
+//   undertimeGraceMinutes  a clock-out earlier than this before the end is undertime
+//   clockInWindowMinutes   a clock-in registers for a range from this long before its start
+//   clockOutWindowMinutes  a clock-out still registers for a range until this long after its end
+// (the two windows keep punches from being matched to another shift with a close time range).
+export const DEFAULT_POLICY = {
+  baseLeaveCredits: 2,
+  workingDayThresholdPerPeriod: 11,
+  licenseExpiryWarningDays: 60,
+  lateGraceMinutes: 15,
+  undertimeGraceMinutes: 15,
+  clockInWindowMinutes: 60,
+  clockOutWindowMinutes: 60,
+};
 
 /** Badge colours a status can use (EmployeeManagement/employeeUtils.js STATUS_COLOR_PALETTE). */
 export const STATUS_COLORS = ['green', 'blue', 'teal', 'grape', 'orange', 'yellow', 'red', 'pink', 'indigo', 'cyan', 'gray'];

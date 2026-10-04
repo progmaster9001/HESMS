@@ -27,7 +27,7 @@ import {
   sampleUsers,
 } from './sampleData.js';
 import { philippineHolidays } from './philippineHolidays.js';
-import { shiftCodesFor } from './shiftCodesFor.js';
+import { allRangesOf, shiftCodesFor } from './shiftCodesFor.js';
 import { buildStressData } from './stressData.js';
 
 /**
@@ -102,6 +102,7 @@ export async function seedDatabase({ reset = false, stress = 0 } = {}) {
       ...e,
       departmentId: idFor(departmentId),
       shiftCodeIds: codesFor(departmentId).map(idFor),
+      shiftRanges: allRangesOf(sampleShiftCodes, codesFor(departmentId)).map((r) => ({ ...r, shiftCodeId: idFor(r.shiftCodeId) })),
     }))
   );
 

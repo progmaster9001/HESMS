@@ -368,12 +368,24 @@
 }
 
 .shiftOption {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.shiftOptionHead {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 4px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
   cursor: pointer;
+}
+
+/* A code's times, under its name (only codes with more than one). */
+.shiftRangeList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 6px;
+  padding-left: 30px;
 }
 
 .shiftOption:last-child {

@@ -101,7 +101,8 @@ describe('shift codes', () => {
     assert.ok(!accountant.shiftCodeIds.includes(byCode('D-OC').id));
     assert.ok(accountant.shiftCodeIds.includes(byCode('AM').id));
 
-    const full = (await admin.get(`/api/employees/${accountant.id}`)).body.data;
+    // (Times not sent: a code new to them comes with all its times; see the next test.)
+    const { shiftRanges: _ranges, ...full } = (await admin.get(`/api/employees/${accountant.id}`)).body.data;
     // Not sent: unchanged.
     const { shiftCodeIds: _omit, ...withoutCodes } = full;
     assert.deepEqual((await admin.put(`/api/employees/${full.id}`).send(withoutCodes).expect(200)).body.data.shiftCodeIds, full.shiftCodeIds);
@@ -114,5 +115,32 @@ describe('shift codes', () => {
     // Deleting a code takes it off everyone.
     await admin.delete(`/api/shift-codes/${byCode('D-OC').id}`).expect(204);
     assert.deepEqual((await admin.get(`/api/employees/${full.id}`)).body.data.shiftCodeIds, [byCode('AM').id]);
+  });
+
+  it('employees pick time ranges of their codes; editing a code keeps them in step', async () => {
+    const codes = (await admin.get('/api/shift-codes')).body.data;
+    const am = codes.find((c) => c.code === 'AM'); // two ranges in the sample data
+    const off = codes.find((c) => c.code === 'OFF'); // none
+    assert.equal(am.ranges.length, 2);
+    const accountant = (await admin.get('/api/employees?search=Accountant&limit=1')).body.data[0];
+    const full = (await admin.get(`/api/employees/${accountant.id}`)).body.data;
+    // Seeded with every range of their codes.
+    const amRanges = full.shiftRanges.filter((r) => r.shiftCodeId === am.id).map((r) => r.rangeId);
+    assert.deepEqual(amRanges.sort(), am.ranges.map((r) => r.id).sort());
+
+    const put = (shiftCodeIds, shiftRanges) => admin.put(`/api/employees/${full.id}`).send({ ...full, shiftCodeIds, shiftRanges });
+    // One range of AM only.
+    const one = [{ shiftCodeId: am.id, rangeId: am.ranges[1].id }];
+    assert.deepEqual((await put([am.id, off.id], one).expect(200)).body.data.shiftRanges, one);
+    // A code with ranges needs at least one; unknown times are refused; times of codes they don't have are dropped.
+    assert.match((await put([am.id], []).expect(422)).body.error.fields.shiftRanges, /AM/);
+    assert.ok((await put([am.id], [{ shiftCodeId: am.id, rangeId: 'nope' }]).expect(422)).body.error.fields.shiftRanges);
+    assert.deepEqual((await put([off.id], one).expect(200)).body.data.shiftRanges, []);
+    await put([am.id, off.id], one).expect(200);
+
+    // Removing that range from AM: the employee falls back to AM's remaining range.
+    await admin.put(`/api/shift-codes/${am.id}`).send({ ...am, ranges: [am.ranges[0]] }).expect(200);
+    const after = (await admin.get(`/api/employees/${full.id}`)).body.data;
+    assert.deepEqual(after.shiftRanges, [{ shiftCodeId: am.id, rangeId: am.ranges[0].id }]);
   });
 });

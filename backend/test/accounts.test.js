@@ -157,6 +157,13 @@ describe('settings', () => {
 
     const policy = await admin.put('/api/settings/policy').send({ baseLeaveCredits: 3, workingDayThresholdPerPeriod: 12, licenseExpiryWarningDays: 90 }).expect(200);
     assert.equal(policy.body.data.licenseExpiryWarningDays, 90);
+    // Attendance rules: defaults when not sent, whole minutes when they are.
+    assert.equal(policy.body.data.lateGraceMinutes, 15);
+    assert.equal(policy.body.data.clockInWindowMinutes, 60);
+    const attendance = { baseLeaveCredits: 3, workingDayThresholdPerPeriod: 12, lateGraceMinutes: 10, undertimeGraceMinutes: 5, clockInWindowMinutes: 90, clockOutWindowMinutes: 120 };
+    const saved = (await admin.put('/api/settings/policy').send(attendance).expect(200)).body.data;
+    assert.deepEqual([saved.lateGraceMinutes, saved.undertimeGraceMinutes, saved.clockInWindowMinutes, saved.clockOutWindowMinutes], [10, 5, 90, 120]);
+    assert.ok((await admin.put('/api/settings/policy').send({ ...attendance, lateGraceMinutes: 2.5 }).expect(422)).body.error.fields.lateGraceMinutes);
     const badDays = { baseLeaveCredits: 3, workingDayThresholdPerPeriod: 12, licenseExpiryWarningDays: 0 };
     assert.ok((await admin.put('/api/settings/policy').send(badDays).expect(422)).body.error.fields.licenseExpiryWarningDays);
     assert.ok((await admin.put('/api/settings/policy').send({ baseLeaveCredits: -1, workingDayThresholdPerPeriod: 0 }).expect(422)).body.error.fields.baseLeaveCredits);

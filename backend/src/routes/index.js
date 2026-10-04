@@ -84,7 +84,7 @@ export function createApiRouter() {
 
   api.get('/shift-codes', org.listShiftCodes);
   api.post('/shift-codes', allow('shiftCodes', 'add'), announces('shiftCodes'), org.createShiftCode);
-  api.put('/shift-codes/:id', allow('shiftCodes', 'edit'), announces('shiftCodes'), org.updateShiftCode);
+  api.put('/shift-codes/:id', allow('shiftCodes', 'edit'), announces('shiftCodes', 'employees'), org.updateShiftCode);
   api.delete('/shift-codes/:id', allow('shiftCodes', 'delete'), announces('shiftCodes', 'employees'), org.deleteShiftCode);
 
   api.get('/schedules', schedules.listSchedules);

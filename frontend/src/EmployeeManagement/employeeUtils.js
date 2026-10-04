@@ -65,6 +65,7 @@ export const newEmployeeDraft = (departmentId = '') => ({
   complianceDocs: emptyComplianceDocs(), // { [COMPLIANCE_DOCS key]: File | null }
   otherAttachments: [], // [{ id, label, file }] — freeform, in addition to the checklist above
   shiftCodeIds: [], // the shift codes this employee can be given in a schedule (the Shifts button)
+  shiftRanges: [], // [{ shiftCodeId, rangeId }] — which times of those codes they work (one or more per code)
 });
 
 let attachmentCounter = 0;

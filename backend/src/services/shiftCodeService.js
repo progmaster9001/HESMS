@@ -41,12 +41,36 @@ export async function createShiftCode(body) {
 export async function updateShiftCode(id, body) {
   const shiftCode = await findByIdOr404(ShiftCode, id, 'Shift code');
   shiftCode.set(await validate(body, shiftCode));
-  return shiftCode.save();
+  await shiftCode.save();
+  await syncEmployeeRanges(shiftCode);
+  return shiftCode;
+}
+
+/**
+ * Keeps employees' time ranges for this code in step with its ranges: ranges that no longer exist
+ * are taken off, and an employee left with none of its ranges (or who had it while it had none)
+ * gets all of them, so nobody holding the code is left without a time. A new range isn't given to
+ * employees who already have some of this code's ranges; that's chosen per employee.
+ */
+async function syncEmployeeRanges(shiftCode) {
+  const rangeIds = shiftCode.ranges.map((r) => r.id);
+  await Employee.updateMany(
+    { 'shiftRanges.shiftCodeId': shiftCode._id },
+    { $pull: { shiftRanges: { shiftCodeId: shiftCode._id, rangeId: { $nin: rangeIds } } } }
+  );
+  if (rangeIds.length === 0) return;
+  await Employee.updateMany(
+    { shiftCodeIds: shiftCode._id, 'shiftRanges.shiftCodeId': { $ne: shiftCode._id } },
+    { $push: { shiftRanges: { $each: rangeIds.map((rangeId) => ({ shiftCodeId: shiftCode._id, rangeId })) } } }
+  );
 }
 
 /** Shifts already recorded with this code keep it (history isn't rewritten); employees lose it. */
 export async function deleteShiftCode(id) {
   const shiftCode = await findByIdOr404(ShiftCode, id, 'Shift code');
   await shiftCode.deleteOne();
-  await Employee.updateMany({ shiftCodeIds: shiftCode._id }, { $pull: { shiftCodeIds: shiftCode._id } });
+  await Employee.updateMany(
+    { shiftCodeIds: shiftCode._id },
+    { $pull: { shiftCodeIds: shiftCode._id, shiftRanges: { shiftCodeId: shiftCode._id } } }
+  );
 }

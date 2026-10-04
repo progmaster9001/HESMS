@@ -15,7 +15,7 @@ import {
   User,
 } from '../models/index.js';
 import { hashPassword } from '../services/userService.js';
-import { shiftCodesFor } from './shiftCodesFor.js';
+import { allRangesOf, shiftCodesFor } from './shiftCodesFor.js';
 import { buildSimulationData } from './simulationData.js';
 
 /**
@@ -66,6 +66,7 @@ export async function simulateDatabase(options = {}) {
       departmentId: idFor(departmentId),
       previousDepartmentId: idFor(previousDepartmentId),
       shiftCodeIds: codesFor(departmentId).map(idFor),
+      shiftRanges: allRangesOf(data.shiftCodes, codesFor(departmentId)).map((r) => ({ ...r, shiftCodeId: idFor(r.shiftCodeId) })),
     }))
   );
 
