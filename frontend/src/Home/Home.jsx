@@ -90,6 +90,7 @@ export default function Home({ currentUser }) {
           shifts={shifts.data}
           schedules={schedules.data}
           workingDayThresholdPerPeriod={policy.data.workingDayThresholdPerPeriod}
+          licenseExpiryWarningDays={policy.data.licenseExpiryWarningDays}
         />
       )}
     </DataState>
@@ -106,6 +107,7 @@ function HomeView({
   shifts,
   schedules,
   workingDayThresholdPerPeriod,
+  licenseExpiryWarningDays,
 }) {
   const scope = useDepartmentScope();
   const scheduleCan = usePermissions('schedule');
@@ -139,7 +141,7 @@ function HomeView({
 
   // ---- lists
   const unassigned = unassignedToday({ schedules: scopedSchedules, employees: activeEmployees, shifts, today });
-  const licenses = licenseAlerts(activeEmployees);
+  const licenses = licenseAlerts(activeEmployees, licenseExpiryWarningDays);
   const overtime = overtimeAlerts({
     employees: activeEmployees,
     shifts,
@@ -161,7 +163,7 @@ function HomeView({
     employment: employmentSplit(activeEmployees),
   };
   const positionData = topPositions(activeEmployees, 8);
-  const licenseData = licenseBreakdown(activeEmployees);
+  const licenseData = licenseBreakdown(activeEmployees, licenseExpiryWarningDays);
   const leaveData = leaveBreakdown({ employees: activeEmployees, shifts, shiftCodes, today });
 
   // Rough heights (px) — only used to deal the cards into two columns of about equal length.
@@ -227,6 +229,7 @@ function HomeView({
           departmentName={departmentName}
           canViewEmployees={employeesCan.view}
           threshold={workingDayThresholdPerPeriod}
+          licenseWarningDays={licenseExpiryWarningDays}
           monthIndex={today.getMonth()}
         />
       ),

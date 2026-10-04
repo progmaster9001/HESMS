@@ -10,7 +10,8 @@ export const DEFAULT_ROLES = [ADMIN_ROLE, 'Human Resource', 'User'];
 /** Statuses the scheduling/resignation rules look up by name; never deletable (constants/policy.js). */
 export const PROTECTED_STATUS_NAMES = ['Active', 'Resigned'];
 
-export const DEFAULT_POLICY = { baseLeaveCredits: 2, workingDayThresholdPerPeriod: 11 };
+// licenseExpiryWarningDays: how many days before a PRC license expires it's flagged "Expires soon".
+export const DEFAULT_POLICY = { baseLeaveCredits: 2, workingDayThresholdPerPeriod: 11, licenseExpiryWarningDays: 60 };
 
 /** Badge colours a status can use (EmployeeManagement/employeeUtils.js STATUS_COLOR_PALETTE). */
 export const STATUS_COLORS = ['green', 'blue', 'teal', 'grape', 'orange', 'yellow', 'red', 'pink', 'indigo', 'cyan', 'gray'];

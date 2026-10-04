@@ -65,6 +65,8 @@ export default function EmployeeList({ can }) {
 
 function EmployeeListView({ can, departments, positions, statuses }) {
   const navigate = useNavigate();
+  // When a license counts as "Expires soon" (Configuration); the default until it has loaded.
+  const licenseWarningDays = usePolicySettings().data.licenseExpiryWarningDays;
 
   // UI state, owned by the URL — `replace: true` swaps it in place instead of pushing a history
   // entry on every keystroke. Changing any filter returns to page 1.
@@ -270,6 +272,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
                   position={positionByName[employee.position]}
                   departmentById={departmentById}
                   statuses={statuses}
+                  licenseWarningDays={licenseWarningDays}
                   onOpen={() => navigate(`/employees/${employee.id}`)}
                 />
               ))}
@@ -348,6 +351,7 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
           shifts={{}}
           shiftCodes={[]}
           workingDayThresholdPerPeriod={policy.data.workingDayThresholdPerPeriod}
+          licenseExpiryWarningDays={policy.data.licenseExpiryWarningDays}
           existingEmployees={directory.data}
           onSave={async (employee) => onCreated(await createEmployee(employee))}
           onCancel={onDone}
@@ -357,11 +361,11 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
   );
 }
 
-function EmployeeRow({ employee, position, departmentById, statuses, onOpen }) {
+function EmployeeRow({ employee, position, departmentById, statuses, licenseWarningDays, onOpen }) {
   const age = calculateAge(employee.dateOfBirth);
   const empType = employmentType(employee.dateHired);
   const department = departmentById[employee.departmentId];
-  const licenseStatus = getLicenseStatus(employee.licenseValidUntil);
+  const licenseStatus = getLicenseStatus(employee.licenseValidUntil, licenseWarningDays);
   const dash = (
     <Text size="sm" c="dimmed">
       —

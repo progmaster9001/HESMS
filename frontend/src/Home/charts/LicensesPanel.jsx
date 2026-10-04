@@ -2,23 +2,25 @@ import { DonutChart } from '@mantine/charts';
 import { ChartBox, ChartEmpty, LegendList } from './ChartParts';
 import classes from '../Home.module.css';
 
-const SLICES = [
+/** The slices; "soon" is the configured warning period (Employee Management › Configuration). */
+const slicesFor = (warningDays) => [
   { key: 'valid', label: 'Valid', color: 'var(--viz-good)' },
-  { key: 'expiring', label: 'Expires within 60 days', color: 'var(--viz-warning)' },
+  { key: 'expiring', label: `Expires within ${warningDays} days`, color: 'var(--viz-warning)' },
   { key: 'expired', label: 'Expired', color: 'var(--viz-critical)' },
 ];
 
 /**
  * PRC license standing for the licensed employees the signed-in user may see: valid, expiring
- * within 60 days, or expired. These are status colors, so every slice is also named (in the legend
+ * soon (within the configured number of days), or expired. These are status colors, so every slice is also named (in the legend
  * and in the chart's summary) — color is never the only signal. `breakdown` is homeUtils.js's
  * licenseBreakdown (null when nobody is licensed).
  */
 export default function LicensesPanel({ breakdown }) {
-  const slices = breakdown ? SLICES.filter((s) => breakdown[s.key] > 0) : [];
+  const allSlices = slicesFor(breakdown?.warningDays ?? 60);
+  const slices = breakdown ? allSlices.filter((s) => breakdown[s.key] > 0) : [];
   const total = breakdown ? breakdown.valid + breakdown.expiring + breakdown.expired : 0;
   const summary = breakdown
-    ? `PRC licenses: ${SLICES.map((s) => `${breakdown[s.key]} ${s.label.toLowerCase()}`).join(', ')}.`
+    ? `PRC licenses: ${allSlices.map((s) => `${breakdown[s.key]} ${s.label.toLowerCase()}`).join(', ')}.`
     : 'No licensed employees.';
 
   return (
@@ -36,7 +38,7 @@ export default function LicensesPanel({ breakdown }) {
               chartLabel={total}
               tooltipDataSource="segment"
             />
-            <LegendList items={SLICES.map((s) => ({ label: s.label, value: breakdown[s.key], color: s.color }))} />
+            <LegendList items={allSlices.map((s) => ({ label: s.label, value: breakdown[s.key], color: s.color }))} />
           </div>
         </ChartBox>
       )}

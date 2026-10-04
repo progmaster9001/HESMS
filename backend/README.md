@@ -384,7 +384,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 
 | Method & URL | Body | Rules |
 | --- | --- | --- |
-| `GET`/`PUT /settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod }` | 0–365; 0.5–31 |
+| `GET`/`PUT /settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod, licenseExpiryWarningDays }` | 0–365; 0.5–31; whole days 1–730 (default 60), the PRC "Expires soon" window |
 | `GET`/`PUT /settings/branding` | `{ logoImage, appName }` | **GET is public** (the login page shows it). `logoImage` is `""` or an image data URL |
 | `GET`/`PUT /settings/print` | `{ headerImage, headerAlign, headerImageHeight, showTitle, showLegend, showSignatoryLabels, paper, approverName, approverTitle }` | `headerAlign` ∈ left/center/right; `paper` ∈ a4/letter/folio/legal; `approverName` and `approverTitle` (the third signature on every printout) are required, up to 120 characters |
 

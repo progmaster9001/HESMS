@@ -202,9 +202,10 @@ function PolicyView({ can }) {
 }
 
 /**
- * `baseLeaveCredits` and `workingDayThresholdPerPeriod` are policy settings — a Regular employee's
- * yearly leave accrual, and the max working days allowed in one schedule period before the
- * Employee Form's shift summary panel flags someone as overtime. The fields are a local draft,
+ * `baseLeaveCredits`, `workingDayThresholdPerPeriod` and `licenseExpiryWarningDays` are policy
+ * settings — a Regular employee's yearly leave accrual, the max working days allowed in one
+ * schedule period before the Employee Form's shift summary panel flags someone as overtime, and how
+ * many days before a PRC license expires it's flagged "Expires soon". The fields are a local draft,
  * committed only on Save, so a value mid-edit never takes effect just from typing.
  */
 function PolicyForm({ saved, canEdit }) {
@@ -213,7 +214,8 @@ function PolicyForm({ saved, canEdit }) {
   const fieldErrors = getFieldErrors(save.error);
   const dirty =
     draft.baseLeaveCredits !== saved.baseLeaveCredits ||
-    draft.workingDayThresholdPerPeriod !== saved.workingDayThresholdPerPeriod;
+    draft.workingDayThresholdPerPeriod !== saved.workingDayThresholdPerPeriod ||
+    draft.licenseExpiryWarningDays !== saved.licenseExpiryWarningDays;
 
   return (
     <Stack gap="lg">
@@ -271,6 +273,41 @@ function PolicyForm({ saved, canEdit }) {
             onChange={(value) => setDraft((d) => ({ ...d, workingDayThresholdPerPeriod: Number(value) || 0 }))}
             rightSection={<Text size="xs" c="dimmed" pr={4}>d</Text>}
             rightSectionWidth={36}
+          />
+        </Stack>
+      </Paper>
+
+      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+        <Stack gap={4}>
+          <Text size="sm" fw={600}>
+            PRC license reminder
+          </Text>
+          <Text size="xs" c="dimmed">
+            How many days before a PRC license&apos;s validity ends it&apos;s flagged{' '}
+            <Text component="span" size="xs" fw={600}>
+              Expires soon
+            </Text>{' '}
+            — on the employee&apos;s page, the Employees list and the Home page&apos;s alerts.
+          </Text>
+          <NumberInput
+            aria-label="Days before a PRC license expires to flag it"
+            variant="filled"
+            min={1}
+            max={730}
+            step={1}
+            allowDecimal={false}
+            w={140}
+            mt={4}
+            value={draft.licenseExpiryWarningDays}
+            error={fieldErrors.licenseExpiryWarningDays}
+            disabled={!canEdit}
+            onChange={(value) => setDraft((d) => ({ ...d, licenseExpiryWarningDays: Number(value) || 0 }))}
+            rightSection={
+              <Text size="xs" c="dimmed" pr={4}>
+                days
+              </Text>
+            }
+            rightSectionWidth={44}
           />
         </Stack>
       </Paper>

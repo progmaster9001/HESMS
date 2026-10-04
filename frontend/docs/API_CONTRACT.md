@@ -222,7 +222,7 @@ preferences, so the backend must never key them by user, and the frontend never 
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET / PUT | `/settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod }` |
+| GET / PUT | `/settings/policy` | `{ baseLeaveCredits, workingDayThresholdPerPeriod, licenseExpiryWarningDays }`. The last is how many days before a PRC license expires it's flagged "Expires soon" (default 60) |
 | GET / PUT | `/settings/branding` | `{ logoImage, appName }`. **GET is public**, because the login page shows it |
 | GET / PUT | `/settings/print` | `{ headerImage, headerAlign, headerImageHeight, showTitle, showLegend, showSignatoryLabels, paper, approverName, approverTitle }` (see `DEFAULT_PRINT_SETTINGS`). `approverName`/`approverTitle` are the third, mandatory signature on every printed schedule and are both required (422) |
 

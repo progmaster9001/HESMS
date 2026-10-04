@@ -229,6 +229,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           shifts={shifts}
           shiftCodes={shiftCodes}
           workingDayThresholdPerPeriod={policy.workingDayThresholdPerPeriod}
+          licenseExpiryWarningDays={policy.licenseExpiryWarningDays}
           existingEmployees={employees}
           readOnly={!can.edit}
           notice={notice}

@@ -155,7 +155,10 @@ describe('settings', () => {
     assert.ok(missing.approverName && missing.approverTitle);
     assert.ok((await admin.put('/api/settings/print').send({ paper: 'A0' }).expect(422)).body.error.fields.paper);
 
-    await admin.put('/api/settings/policy').send({ baseLeaveCredits: 3, workingDayThresholdPerPeriod: 12 }).expect(200);
+    const policy = await admin.put('/api/settings/policy').send({ baseLeaveCredits: 3, workingDayThresholdPerPeriod: 12, licenseExpiryWarningDays: 90 }).expect(200);
+    assert.equal(policy.body.data.licenseExpiryWarningDays, 90);
+    const badDays = { baseLeaveCredits: 3, workingDayThresholdPerPeriod: 12, licenseExpiryWarningDays: 0 };
+    assert.ok((await admin.put('/api/settings/policy').send(badDays).expect(422)).body.error.fields.licenseExpiryWarningDays);
     assert.ok((await admin.put('/api/settings/policy').send({ baseLeaveCredits: -1, workingDayThresholdPerPeriod: 0 }).expect(422)).body.error.fields.baseLeaveCredits);
   });
 });

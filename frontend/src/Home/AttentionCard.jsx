@@ -21,6 +21,7 @@ export default function AttentionCard({
   departmentName,
   canViewEmployees,
   threshold,
+  licenseWarningDays = 60,
   monthIndex,
 }) {
   const link = (employee) => (canViewEmployees ? `/employees/${employee.id}` : undefined);
@@ -41,7 +42,7 @@ export default function AttentionCard({
           <CappedList
             items={licenses}
             title="PRC licenses needing attention"
-            subtitle="Expired or expiring within 60 days"
+            subtitle={`Expired or expiring within ${licenseWarningDays} days`}
             searchOf={({ employee, status }) => `${employee.name} ${employee.position} ${status.label}`}
             renderItem={({ employee, status }) => {
               const { name, position } = labelOf(employee);

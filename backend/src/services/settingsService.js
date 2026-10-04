@@ -44,6 +44,13 @@ export async function updatePolicy(body) {
       max: 31,
       message: 'Enter a number from 0.5 to 31.',
     }),
+    licenseExpiryWarningDays: check.number(body.licenseExpiryWarningDays, 'licenseExpiryWarningDays', {
+      integer: true,
+      min: 1,
+      max: 730,
+      fallback: DEFAULT_POLICY.licenseExpiryWarningDays,
+      message: 'Enter a whole number of days from 1 to 730.',
+    }),
   };
   check.done('Unable to save configuration.');
   return save('policy', value);

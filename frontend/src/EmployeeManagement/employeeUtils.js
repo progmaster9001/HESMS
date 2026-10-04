@@ -1,3 +1,5 @@
+import { DEFAULT_LICENSE_EXPIRY_WARNING_DAYS } from '../constants/policy';
+
 /*
  * Small helpers for creating, validating and displaying employees. Record ids (employees,
  * departments, positions…) are assigned by the API on create — only ids for entries nested
@@ -360,16 +362,16 @@ export function formatFileSize(bytes) {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Where a license stands relative to today: 'expired', 'expiring' (within 60
- * days) or 'valid'. Returns null when there's no (valid) validity date.
+ * Where a license stands relative to today: 'expired', 'expiring' (within `warningDays` days —
+ * Employee Management › Configuration) or 'valid'. Returns null when there's no (valid) validity date.
  */
-export function getLicenseStatus(validUntil) {
+export function getLicenseStatus(validUntil, warningDays = DEFAULT_LICENSE_EXPIRY_WARNING_DAYS) {
   const date = parseDate(validUntil);
   if (!date) return null;
 
   const daysLeft = Math.floor((date.getTime() - Date.now()) / DAY_MS);
   if (daysLeft < 0) return { key: 'expired', label: 'Expired', color: 'red' };
-  if (daysLeft <= 60) return { key: 'expiring', label: 'Expires soon', color: 'yellow' };
+  if (daysLeft <= warningDays) return { key: 'expiring', label: 'Expires soon', color: 'yellow' };
   return { key: 'valid', label: 'Valid', color: 'green' };
 }
 

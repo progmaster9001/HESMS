@@ -4,6 +4,7 @@ import {
   getLeaveCreditConsumedDates,
   summarizeEmployeeWorkload,
 } from '../EmployeeManagement/employeeScheduleUtils';
+import { DEFAULT_LICENSE_EXPIRY_WARNING_DAYS } from '../constants/policy';
 import { calculateAge, employmentType, getLicenseStatus, tallyByStatus } from '../EmployeeManagement/employeeUtils';
 import {
   buildDays,
@@ -62,10 +63,10 @@ export function unassignedToday({ schedules, employees, shifts, today }) {
   return employees.filter((e) => rostered.has(e.id) && !shifts[e.id]?.[dateKey]);
 }
 
-/** PRC licenses that have expired or expire within 60 days — expired first. */
-export function licenseAlerts(employees) {
+/** PRC licenses that have expired or expire within `warningDays` (Configuration) — expired first. */
+export function licenseAlerts(employees, warningDays) {
   return employees
-    .map((employee) => ({ employee, status: getLicenseStatus(employee.licenseValidUntil) }))
+    .map((employee) => ({ employee, status: getLicenseStatus(employee.licenseValidUntil, warningDays) }))
     .filter(({ status }) => status && status.key !== 'valid')
     .sort((a, b) => Number(b.status.key === 'expired') - Number(a.status.key === 'expired'));
 }
@@ -211,17 +212,20 @@ export function topPositions(employees, limit = 8) {
     .slice(0, limit);
 }
 
-/** Licensed employees' PRC license standing: counts of valid / expiring soon / expired (null when nobody is licensed). */
-export function licenseBreakdown(employees) {
+/**
+ * Licensed employees' PRC license standing: counts of valid / expiring soon / expired, plus the
+ * `warningDays` "soon" means (null when nobody is licensed).
+ */
+export function licenseBreakdown(employees, warningDays) {
   const counts = { valid: 0, expiring: 0, expired: 0 };
   let licensed = 0;
   employees.forEach((employee) => {
-    const status = getLicenseStatus(employee.licenseValidUntil);
+    const status = getLicenseStatus(employee.licenseValidUntil, warningDays);
     if (!status) return;
     licensed += 1;
     counts[status.key] += 1;
   });
-  return licensed === 0 ? null : counts;
+  return licensed === 0 ? null : { ...counts, warningDays: warningDays ?? DEFAULT_LICENSE_EXPIRY_WARNING_DAYS };
 }
 
 /**

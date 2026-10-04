@@ -115,6 +115,7 @@ export default function EmployeeForm({
   shifts,
   shiftCodes,
   workingDayThresholdPerPeriod,
+  licenseExpiryWarningDays,
   existingEmployees,
   readOnly = false,
   notice = '',
@@ -279,7 +280,10 @@ export default function EmployeeForm({
   );
   const age = useMemo(() => calculateAge(draft.dateOfBirth), [draft.dateOfBirth]);
   const empType = useMemo(() => employmentType(draft.dateHired), [draft.dateHired]);
-  const licenseStatus = useMemo(() => getLicenseStatus(draft.licenseValidUntil), [draft.licenseValidUntil]);
+  const licenseStatus = useMemo(
+    () => getLicenseStatus(draft.licenseValidUntil, licenseExpiryWarningDays),
+    [draft.licenseValidUntil, licenseExpiryWarningDays]
+  );
   const isResigned = Boolean(employee) && draft.status === 'Resigned';
   // Configured per status in the Status tab — off for e.g. a "Trainee" who isn't placed
   // anywhere yet, which makes Department and Position optional instead of required below.

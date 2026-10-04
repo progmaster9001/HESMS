@@ -1,5 +1,5 @@
 import * as api from '../api/settings';
-import { DEFAULT_BASE_LEAVE_CREDITS, DEFAULT_WORKING_DAY_THRESHOLD_PER_PERIOD } from '../constants/policy';
+import { DEFAULT_BASE_LEAVE_CREDITS, DEFAULT_LICENSE_EXPIRY_WARNING_DAYS, DEFAULT_WORKING_DAY_THRESHOLD_PER_PERIOD } from '../constants/policy';
 import { DEFAULT_PRINT_SETTINGS } from '../ScheduleTable/printUtilsProperties';
 import { useResource } from './resourceStore';
 import { brandingSettingsStore, invalidate, policySettingsStore, printSettingsStore } from './stores';
@@ -12,10 +12,11 @@ import { brandingSettingsStore, invalidate, policySettingsStore, printSettingsSt
 const DEFAULT_POLICY = {
   baseLeaveCredits: DEFAULT_BASE_LEAVE_CREDITS,
   workingDayThresholdPerPeriod: DEFAULT_WORKING_DAY_THRESHOLD_PER_PERIOD,
+  licenseExpiryWarningDays: DEFAULT_LICENSE_EXPIRY_WARNING_DAYS,
 };
 const DEFAULT_BRANDING = { logoImage: '', appName: '' };
 
-/** Leave-credit and overtime policy: { baseLeaveCredits, workingDayThresholdPerPeriod }. */
+/** Leave-credit, overtime and license-reminder policy: { baseLeaveCredits, workingDayThresholdPerPeriod, licenseExpiryWarningDays }. */
 export function usePolicySettings() {
   return useResource(policySettingsStore, DEFAULT_POLICY);
 }
