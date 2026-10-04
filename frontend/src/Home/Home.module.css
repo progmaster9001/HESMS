@@ -331,8 +331,31 @@
 }
 
 /* ---------- Holidays card: a month calendar beside that month's list ---------- */
-.topCard {
+/* Holidays and Birthdays side by side above the other cards; Birthdays drops underneath once
+   there's no longer room for both (a phone, a narrow window). Each card fills its slot's height. */
+.topRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 16px;
   margin-bottom: 16px;
+}
+
+.topHolidays {
+  display: flex;
+  flex: 999 1 600px;
+  min-width: 0;
+}
+
+.topBirthdays {
+  display: flex;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.topHolidays > *,
+.topBirthdays > * {
+  flex: 1;
 }
 
 /* Calendar and list side by side, as a pair centred in the card, on every screen size: on a phone
@@ -500,4 +523,12 @@
 /* A long type badge ("Special non-working holiday") is cut short rather than widening the list. */
 .holidayItem > * {
   max-width: 100%;
+}
+
+/* The header graphic (e.g. the Birthdays card's cake) beside a card's title. */
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }

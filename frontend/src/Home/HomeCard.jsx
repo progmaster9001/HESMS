@@ -3,20 +3,26 @@ import { Badge, Paper, Text } from '@mantine/core';
 import classes from './Home.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
 
-/** The shell every Home card shares: a bordered card with a title, optional subtitle and count badge. */
-export default function HomeCard({ title, subtitle, badge, children }) {
+/**
+ * The shell every Home card shares: a bordered card with a title, optional subtitle and count badge,
+ * and optionally a small graphic (`icon`) beside the title.
+ */
+export default function HomeCard({ title, subtitle, badge, icon, children }) {
   return (
     <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
       <div className={classes.cardHead}>
-        <div>
-          <Text fw={700} size="sm">
-            {title}
-          </Text>
-          {subtitle && (
-            <Text size="xs" c="dimmed">
-              {subtitle}
+        <div className={classes.cardTitle}>
+          {icon}
+          <div>
+            <Text fw={700} size="sm">
+              {title}
             </Text>
-          )}
+            {subtitle && (
+              <Text size="xs" c="dimmed">
+                {subtitle}
+              </Text>
+            )}
+          </div>
         </div>
         {badge !== undefined && badge !== null && (
           <Badge variant="light" color="gray" size="md" radius="sm" tt="none">

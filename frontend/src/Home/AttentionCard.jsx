@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { Anchor, Badge, Text } from '@mantine/core';
-import { MONTHS } from '../ScheduleTable/scheduleConfig';
 import CappedList from './CappedList';
 import HomeCard, { EmptyNote, PersonRow } from './HomeCard';
 import classes from './Home.module.css';
@@ -8,7 +7,7 @@ import classes from './Home.module.css';
 /**
  * Things worth a look, all limited to the departments the signed-in user may see: PRC licenses
  * that have expired or will soon, people already over this period's working-day threshold, this
- * period's schedules that have no saved shifts yet, and birthdays this month. Employee names link
+ * period's schedules that have no saved shifts yet (birthdays have their own card). Employee names link
  * to their page only when the user is allowed to open Employees (canViewEmployees). Each list of
  * people shows its first 10, with a "View all" button that opens the full list in a dialog.
  */
@@ -16,17 +15,14 @@ export default function AttentionCard({
   licenses,
   overtime,
   emptySchedules,
-  birthdays,
   labelOf,
   departmentName,
   canViewEmployees,
   threshold,
   licenseWarningDays = 60,
-  monthIndex,
 }) {
   const link = (employee) => (canViewEmployees ? `/employees/${employee.id}` : undefined);
   const issues = licenses.length + overtime.length + emptySchedules.length;
-  const month = MONTHS[monthIndex];
 
   return (
     <HomeCard title="Needs attention" subtitle="Licenses, overtime and schedules" badge={issues}>
@@ -120,40 +116,6 @@ export default function AttentionCard({
           </div>
         </div>
       )}
-
-      <div className={classes.section}>
-        <div className={classes.sectionHead}>
-          <Text size="xs" fw={700} c="dimmed" tt="uppercase">
-            Birthdays in {month}
-          </Text>
-        </div>
-        {birthdays.length === 0 ? (
-          <EmptyNote>No birthdays this month.</EmptyNote>
-        ) : (
-          <CappedList
-            items={birthdays}
-            title={`Birthdays in ${month}`}
-            searchOf={({ employee }) => `${employee.name} ${employee.position}`}
-            renderItem={({ employee, day }) => {
-              const { name, position } = labelOf(employee);
-              return (
-                <PersonRow
-                  key={employee.id}
-                  employee={employee}
-                  name={name}
-                  subtitle={position}
-                  to={link(employee)}
-                  right={
-                    <Text size="xs" c="dimmed">
-                      {month.slice(0, 3)} {day}
-                    </Text>
-                  }
-                />
-              );
-            }}
-          />
-        )}
-      </div>
     </HomeCard>
   );
 }

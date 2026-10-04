@@ -15,6 +15,7 @@ import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
 import { positionAsOf, suffixOf, withSuffix } from '../ScheduleTable/scheduleUtils';
 import AttentionCard from './AttentionCard';
+import BirthdaysCard from './BirthdaysCard';
 import HolidaysCard from './HolidaysCard';
 import TodayCard from './TodayCard';
 import { ChartSkeleton } from './charts/ChartParts';
@@ -222,20 +223,17 @@ function HomeView({
         (licenses.length ? section(licenses.length) : 0) +
         (overtime.length ? section(overtime.length) : 0) +
         (emptyOnes.length ? 40 + emptyOnes.length * 26 : 0) +
-        section(birthdays.length) +
         (licenses.length + overtime.length + emptyOnes.length === 0 ? 40 : 0),
       node: (
         <AttentionCard
           licenses={licenses}
           overtime={overtime}
           emptySchedules={emptyOnes}
-          birthdays={birthdays}
           labelOf={labelOf}
           departmentName={departmentName}
           canViewEmployees={employeesCan.view}
           threshold={workingDayThresholdPerPeriod}
           licenseWarningDays={licenseExpiryWarningDays}
-          monthIndex={today.getMonth()}
         />
       ),
     },
@@ -270,9 +268,20 @@ function HomeView({
         </div>
       </div>
 
-      {/* Holidays come first, across the full width, above the two columns of cards. */}
-      <div className={classes.topCard}>
-        <HolidaysCard holidays={holidays} today={today} />
+      {/* Holidays come first, with this month's birthdays beside them (under them on a narrow
+          screen), above the two columns of cards. */}
+      <div className={classes.topRow}>
+        <div className={classes.topHolidays}>
+          <HolidaysCard holidays={holidays} today={today} />
+        </div>
+        <div className={classes.topBirthdays}>
+          <BirthdaysCard
+            birthdays={birthdays}
+            labelOf={labelOf}
+            canViewEmployees={employeesCan.view}
+            monthIndex={today.getMonth()}
+          />
+        </div>
       </div>
 
       <div className={classes.grid}>
