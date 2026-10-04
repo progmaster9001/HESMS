@@ -10,6 +10,7 @@ export const listUnmatched = async (_req, res) => res.json({ data: await attenda
 
 export const listDevices = async (_req, res) => res.json({ data: await attendance.listDevices(config.port) });
 export const updateDevice = async (req, res) => res.json({ data: await attendance.updateDevice(req.params.id, req.body) });
+export const requestFetch = async (req, res) => res.json({ data: await attendance.requestFetch(req.params.id, req.body) });
 export const deleteDevice = async (req, res) => {
   await attendance.deleteDevice(req.params.id);
   res.status(204).end();

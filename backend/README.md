@@ -319,7 +319,7 @@ Resource names: `employees`, `departments`, `positions`, `salaryClassifications`
 | `GET /employees/:id/photo` | The employee's ID picture (image only), for avatars. Unlike other attachments, it is visible to anyone signed in who can see the employee's name (department scope still applies). 404 when there's none. Link with `?v=<fileId>` so a replaced picture isn't served from cache |
 | `POST /employees` | Create |
 | `PUT /employees/:id` | Replace the editable fields |
-| `DELETE /employees/:id` | Delete, also deleting their shifts and attachments and removing them from schedule/preset rosters |
+| `DELETE /employees/:id` | Delete, also deleting their shifts, fingerprint punches and attachments and removing them from schedule/preset rosters. Punches still on a device can be sent again (`POST /attendance/devices/:id/fetch`); they come back unmatched |
 
 `GET /employees` query parameters (all optional; anything invalid returns 400):
 
@@ -425,7 +425,8 @@ On the device: *Comm. › Cloud Server Setting* — server address = this comput
 | --- | --- | --- |
 | `GET /iclock/cdata?SN=…` | Handshake | Its options: upload attendance logs only (`TransFlag=TransData AttLog`), in real time, from its last bookmark (`ATTLOGStamp`) |
 | `POST /iclock/cdata?SN=…&table=ATTLOG&Stamp=…` | Punches, one per line: `UserID<TAB>YYYY-MM-DD HH:mm:ss<TAB>status<TAB>verify…` | `OK`; **403** while the device isn't allowed (it keeps them and retries) |
-| `GET /iclock/getrequest?SN=…`, `POST /iclock/devicecmd?SN=…` | Polls for commands / reports results | `OK` (no commands are ever sent) |
+| `GET /iclock/getrequest?SN=…` | Polls for commands (every few seconds) | The queued commands, one per line: `C:<id>:DATA QUERY ATTLOG StartTime=YYYY-MM-DD HH:mm:ss<TAB>EndTime=…` (send your punches for that range again) and `C:<id>:CHECK` (re-read options and upload; with the bookmark cleared, older firmware sends everything it has). Otherwise `OK`. Nothing on the device is ever changed or deleted |
+| `POST /iclock/devicecmd?SN=…` | Reports results: `ID=1&Return=0&CMD=DATA`, one per line | Recorded on the command (Return below 0 = failed); `OK` |
 
 A device is listed on its first contact (`AttendanceDevice`) but its punches are refused until it's
 switched on in Employee Management › Configuration: the endpoints can't authenticate, so this is
@@ -448,6 +449,9 @@ New punches send `attendance` on the live-update stream (no punch data); open ap
 | `GET /attendance/devices` | Configuration view | `{ devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } }` |
 | `PUT /attendance/devices/:id` | Configuration edit | `{ allowed: true \| false }` |
 | `DELETE /attendance/devices/:id` | Configuration edit | Forgets the device (its punches stay); it reappears, not allowed, if it calls again |
+| `POST /attendance/devices/:id/fetch` | Configuration edit | `{ from, to }` (YYYY-MM-DD): **Fetch from device**: queues a date-range query plus CHECK and clears the bookmark; the device gets them when it next polls. 422 if `to` is before `from` or the device isn't allowed. The device's `commands` (latest 20: `{ cmdId, kind: fetch \| catchUp \| check, from, to, status: queued \| sent \| done \| failed, returnCode, queuedAt, sentAt, doneAt }`) come with `GET /attendance/devices` |
+
+**Catch-up:** when an allowed device (re)connects (its handshake), it's asked for everything since the latest punch the app has from it, less an hour — at most every 10 minutes, and only once it has sent a punch (its first upload already sends everything). So a gap while the device or the app was offline fills itself.
 
 ### Settings (organisation-wide, the same for every client)
 

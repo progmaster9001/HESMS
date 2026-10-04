@@ -278,7 +278,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
       <ConfirmDeleteModal
         opened={confirmingDelete}
         title={`Delete ${employee.name || 'this employee'}?`}
-        description="This can't be undone, and removes them from the schedule too."
+        description="This can't be undone. It also removes them from the schedule and deletes their fingerprint punches (a device can send those again: Configuration › Attendance devices › Fetch from device)."
         onCancel={() => setConfirmingDelete(false)}
         onConfirm={handleDelete}
       />

@@ -22,6 +22,12 @@ export async function setDeviceAllowed(id, allowed) {
   await invalidate(attendanceDevicesStore);
 }
 
+/** Ask a device to send its punches for `{ from, to }` ('YYYY-MM-DD') again. */
+export async function fetchFromDevice(id, range) {
+  await api.fetchFromDevice(id, range);
+  await invalidate(attendanceDevicesStore);
+}
+
 /** Forget a device (its punches stay); if it calls again it reappears, not allowed. */
 export async function removeAttendanceDevice(id) {
   await api.deleteAttendanceDevice(id);

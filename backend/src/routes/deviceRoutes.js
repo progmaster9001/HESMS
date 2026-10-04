@@ -1,7 +1,14 @@
 import express, { Router } from 'express';
 import { publishChange } from '../lib/changeFeed.js';
 import { logger } from '../lib/logger.js';
-import { parseAttendanceLines, recordPunches, touchDevice } from '../services/attendanceService.js';
+import {
+  parseAttendanceLines,
+  queueCatchUp,
+  recordCommandResults,
+  recordPunches,
+  takeCommands,
+  touchDevice,
+} from '../services/attendanceService.js';
 
 /**
  * The endpoints attendance devices call: ZKTeco's ADMS / "PUSH" protocol (also used by many
@@ -10,10 +17,15 @@ import { parseAttendanceLines, recordPunches, touchDevice } from '../services/at
  * can't sign in, so instead each device must be allowed on Employee Management › Configuration
  * before its punches are accepted (see AttendanceDevice).
  *
- *   GET  /iclock/cdata?SN=…            handshake: the device asks for its options
+ *   GET  /iclock/cdata?SN=…            handshake: the device asks for its options (and, having
+ *                                      reconnected, is asked to catch up — see queueCatchUp)
  *   POST /iclock/cdata?SN=…&table=ATTLOG&Stamp=…   punches, one per line
- *   GET  /iclock/getrequest?SN=…       "any commands for me?" (polled every few seconds): none
- *   POST /iclock/devicecmd?SN=…        results of commands: acknowledged
+ *   GET  /iclock/getrequest?SN=…       "any commands for me?" (polled every few seconds): the
+ *                                      queued ones as "C:<id>:<command>" lines, else OK
+ *   POST /iclock/devicecmd?SN=…        results of commands ("ID=1&Return=0&CMD=DATA"): recorded
+ *
+ * The only commands ever sent ask the device to send its punches again (Fetch from device, or a
+ * catch-up); nothing on it is ever changed or deleted.
  *
  * Every reply is plain text. Other tables (operation logs, user info) are acknowledged and
  * dropped; the options ask the device to upload attendance logs only — never fingerprints or
@@ -58,7 +70,22 @@ export function createDeviceRouter() {
 
   const handshake = async (req, res) => {
     const device = await deviceOf(req, res);
-    if (device) text(res, 200, optionsFor(device));
+    if (!device) return;
+    if (await queueCatchUp(device)) publishChange(['attendanceDevices']);
+    text(res, 200, optionsFor(device));
+  };
+  const commands = async (req, res) => {
+    const device = await deviceOf(req, res);
+    if (!device) return;
+    const lines = await takeCommands(device);
+    if (lines) publishChange(['attendanceDevices']); // Configuration shows the request as sent
+    text(res, 200, lines ?? 'OK');
+  };
+  const commandResults = async (req, res) => {
+    const device = await deviceOf(req, res);
+    if (!device) return;
+    if (await recordCommandResults(device, typeof req.body === 'string' ? req.body : '')) publishChange(['attendanceDevices']);
+    text(res, 200, 'OK');
   };
   const upload = async (req, res) => {
     const device = await deviceOf(req, res);
@@ -81,15 +108,11 @@ export function createDeviceRouter() {
     }
     text(res, 200, 'OK');
   };
-  const acknowledge = async (req, res) => {
-    if (await deviceOf(req, res)) text(res, 200, 'OK');
-  };
-
   for (const suffix of ['', '.aspx']) {
     iclock.get(`/cdata${suffix}`, handshake);
     iclock.post(`/cdata${suffix}`, upload);
-    iclock.get(`/getrequest${suffix}`, acknowledge);
-    iclock.post(`/devicecmd${suffix}`, acknowledge);
+    iclock.get(`/getrequest${suffix}`, commands);
+    iclock.post(`/devicecmd${suffix}`, commandResults);
   }
   // Anything else a device might call (newer firmware's extras): acknowledged, nothing stored.
   iclock.use((_req, res) => text(res, 200, 'OK'));

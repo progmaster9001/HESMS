@@ -249,6 +249,7 @@ after the last it saw and shows a snackbar for each `live` one (components/Atten
 | GET | `/attendance/devices` | `{ devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } }` |
 | PUT | `/attendance/devices/:id` | `{ allowed }`: accept (or stop accepting) a device's punches |
 | DELETE | `/attendance/devices/:id` | Forget a device; its punches stay |
+| POST | `/attendance/devices/:id/fetch` | `{ from, to }` ('YYYY-MM-DD'): ask the device to send its punches for those days again (when it next checks in). Each device in the list carries `commands` (`{ kind: 'fetch' \| 'catchUp' \| 'check', from, to, status: 'queued' \| 'sent' \| 'done' \| 'failed', returnCode, queuedAt, sentAt, doneAt }`), shown on Configuration |
 
 ## Settings (organisation-wide singletons)
 

@@ -2,7 +2,7 @@ import { badRequest, notFound } from '../lib/httpErrors.js';
 import { logger } from '../lib/logger.js';
 import { buildPagination, parsePagination } from '../lib/pagination.js';
 import { escapeRegex, isObjectId } from '../lib/validation.js';
-import { Department, Employee, Preset, Schedule, Shift } from '../models/index.js';
+import { AttendanceLog, Department, Employee, Preset, Schedule, Shift } from '../models/index.js';
 import { validateEmployee } from '../validators/employeeValidator.js';
 import { attachUnmatchedPunches } from './attendanceService.js';
 import { assertInScope, findByIdOr404 } from './common.js';
@@ -165,9 +165,11 @@ export async function updateEmployee(id, body, scope) {
 }
 
 /**
- * Deleting an employee also deletes their shifts and attachments, and takes them off every
- * schedule and preset roster (and signatory list) — references are removed first so nothing is
- * ever left pointing at a missing employee.
+ * Deleting an employee also deletes their shifts, fingerprint punches and attachments, and takes
+ * them off every schedule and preset roster (and signatory list) — references are removed first so
+ * nothing is ever left pointing at a missing employee. Punches still on a device can be sent again
+ * (Configuration › Attendance devices › Fetch from device): they come back unmatched, or to whoever
+ * has that User ID by then.
  */
 export async function deleteEmployee(id, scope) {
   const employee = await getEmployee(id, scope);
@@ -175,6 +177,7 @@ export async function deleteEmployee(id, scope) {
   await Schedule.updateMany({ $or: [{ employeeIds: employee._id }, { signatoryIds: employee._id }] }, pull);
   await Preset.updateMany({ $or: [{ employeeIds: employee._id }, { signatoryIds: employee._id }] }, pull);
   await Shift.deleteMany({ employeeId: employee._id });
+  await AttendanceLog.deleteMany({ employeeId: employee._id });
   await employee.deleteOne();
   await deleteFiles(employeeFileIds(employee));
 }

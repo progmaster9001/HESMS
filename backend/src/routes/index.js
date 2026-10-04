@@ -53,7 +53,7 @@ export function createApiRouter() {
   // Saving an employee can attach fingerprint punches that were waiting for their User ID.
   api.post('/employees', allow('employees', 'add'), announces('employees', 'attendance'), employees.createEmployee);
   api.put('/employees/:id', allow('employees', 'edit'), announces('employees', 'attendance'), employees.updateEmployee);
-  api.delete('/employees/:id', allow('employees', 'delete'), announces('employees', 'shifts', 'schedules', 'presets'), employees.deleteEmployee);
+  api.delete('/employees/:id', allow('employees', 'delete'), announces('employees', 'shifts', 'schedules', 'presets', 'attendance'), employees.deleteEmployee);
 
   api.post('/files', requireAnyPermission(['employees', 'add'], ['employees', 'edit']), upload.single('file'), files.uploadFile);
   api.get('/files/:id', allow('employees', 'view'), files.downloadFile);
@@ -124,6 +124,7 @@ export function createApiRouter() {
   api.get('/attendance/devices', allow('employeesConfig', 'view'), attendance.listDevices);
   api.put('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.updateDevice);
   api.delete('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.deleteDevice);
+  api.post('/attendance/devices/:id/fetch', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.requestFetch);
 
   api.get('/settings/policy', settings.getPolicy);
   api.put('/settings/policy', allow('employeesConfig', 'edit'), announces('policy'), settings.updatePolicy);

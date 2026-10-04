@@ -55,6 +55,9 @@ describe('attendance devices (ADMS push)', () => {
     // Its bookmark is handed back on the next handshake.
     assert.match((await ctx.request().get(`/iclock/cdata?SN=${SN}`)).text, /ATTLOGStamp=42/);
 
+    // Having reconnected, it's asked to catch up from (an hour before) its latest punch here; then nothing.
+    const catchUp = (await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200)).text;
+    assert.match(catchUp, /^C:1:DATA QUERY ATTLOG StartTime=2026-10-05 05:01:00\tEndTime=\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\n$/);
     await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200, 'OK');
     await ctx.request().get('/iclock/cdata').expect(400); // no serial number
   });
@@ -214,5 +217,42 @@ describe('attendance devices (ADMS push)', () => {
   it('the unmatched list is for Configuration', async () => {
     const user = await ctx.signIn('user');
     await user.get('/api/attendance/unmatched').expect(403);
+  });
+
+  it('Fetch from device: the request goes out when the device checks in, and its reply is recorded', async () => {
+    await allowDevice();
+    const [device] = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices;
+    assert.ok((await admin.post(`/api/attendance/devices/${device.id}/fetch`).send({ from: '2026-10-05', to: '2026-10-01' }).expect(422)).body.error.fields.to);
+
+    const asked = (await admin.post(`/api/attendance/devices/${device.id}/fetch`).send({ from: '2026-10-01', to: '2026-10-04' }).expect(200)).body.data;
+    assert.deepEqual(asked.commands.map((c) => [c.kind, c.status]), [['fetch', 'queued'], ['check', 'queued']]);
+    // Its bookmark is cleared, so firmware without the date-range query sends everything it has.
+    assert.match((await ctx.request().get(`/iclock/cdata?SN=${SN}`)).text, /ATTLOGStamp=None/);
+
+    const handed = (await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200)).text;
+    assert.equal(handed, 'C:1:DATA QUERY ATTLOG StartTime=2026-10-01 00:00:00\tEndTime=2026-10-04 23:59:59\nC:2:CHECK\n');
+    await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200, 'OK'); // handed over once
+
+    await ctx.request().post(`/iclock/devicecmd?SN=${SN}`).set('Content-Type', 'text/plain').send('ID=1&Return=0&CMD=DATA\nID=2&Return=-1&CMD=CHECK\n').expect(200, 'OK');
+    const after = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices[0];
+    assert.deepEqual(after.commands.map((c) => [c.cmdId, c.status, c.returnCode]), [[1, 'done', 0], [2, 'failed', -1]]);
+
+    // Switched off: no fetching.
+    await admin.put(`/api/attendance/devices/${device.id}`).send({ allowed: false }).expect(200);
+    assert.ok((await admin.post(`/api/attendance/devices/${device.id}/fetch`).send({ from: '2026-10-01', to: '2026-10-04' }).expect(422)).body.error.fields.allowed);
+  });
+
+  it("deleting an employee deletes their punches; fetched again from the device, they come back unmatched", async () => {
+    await allowDevice();
+    const employee = (await admin.get('/api/employees?search=E-002&limit=1')).body.data[0];
+    await upload(attlog([['2', '2026-10-05 08:00:00'], ['2', '2026-10-05 17:00:00']])).expect(200);
+    assert.equal(await AttendanceLog.countDocuments({ employeeId: employee.id }), 2);
+
+    await admin.delete(`/api/employees/${employee.id}`).expect(204);
+    assert.equal(await AttendanceLog.countDocuments({ pin: '2' }), 0);
+
+    // The device sends them again (as it would after Fetch from device): stored, with nobody to match.
+    await upload(attlog([['2', '2026-10-05 08:00:00'], ['2', '2026-10-05 17:00:00']])).expect(200);
+    assert.deepEqual((await admin.get('/api/attendance/unmatched').expect(200)).body.data.map((u) => [u.pin, u.count]), [['2', 2]]);
   });
 });

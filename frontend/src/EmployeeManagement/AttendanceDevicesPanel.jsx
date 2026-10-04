@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Code, Group, Paper, Stack, Switch, Text } from '@mantine/core';
+import { Alert, Badge, Button, Code, Group, Paper, Stack, Switch, Text, TextInput } from '@mantine/core';
 import DataState from '../components/DataState';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
-import { removeAttendanceDevice, setDeviceAllowed, useAttendanceDevices } from '../hooks/useAttendance';
-import { getErrorMessage } from '../utils/apiErrors';
+import { fetchFromDevice, removeAttendanceDevice, setDeviceAllowed, useAttendanceDevices } from '../hooks/useAttendance';
+import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import classes from './EmployeeManagement.module.css';
 
 /** "just now", "5 min ago", "3 h ago", or the date. */
@@ -15,6 +15,26 @@ function lastContact(value) {
   if (minutes < 60) return `${minutes} min ago`;
   if (minutes < 24 * 60) return `${Math.round(minutes / 60)} h ago`;
   return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const shortDay = (value) => new Date(value.replace(' ', 'T')).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const shortTime = (value) =>
+  new Date(value.replace(' ', 'T')).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/**
+ * The device's latest request to send its punches again — a Fetch from device, or the catch-up it
+ * gets when it reconnects — in words: "Fetch Oct 1–4: sent to the device 2 min ago".
+ */
+function requestStatus(device) {
+  const latest = [...(device.commands ?? [])].reverse().find((c) => c.kind === 'fetch' || c.kind === 'catchUp');
+  if (!latest) return null;
+  const what = latest.kind === 'fetch' ? `Fetch ${shortDay(latest.from)}–${shortDay(latest.to)}` : `Catch-up since ${shortTime(latest.from)}`;
+  if (latest.status === 'queued') return { text: `${what}: waiting for the device to check in`, color: 'orange' };
+  if (latest.status === 'sent') return { text: `${what}: sent to the device ${lastContact(latest.sentAt)}`, color: 'blue' };
+  if (latest.status === 'failed') return { text: `${what}: the device couldn't (code ${latest.returnCode})`, color: 'red' };
+  return { text: `${what}: done ${lastContact(latest.doneAt)}`, color: 'teal' };
 }
 
 /**
@@ -43,6 +63,7 @@ function DeviceList({ data, canEdit }) {
   const toggle = useAsyncAction();
   const [removing, setRemoving] = useState(null);
   const remove = useAsyncAction();
+  const [fetching, setFetching] = useState(null); // the device whose Fetch dialog is open
   const addresses = server.addresses.length ? server.addresses : ["this computer's IP address"];
 
   return (
@@ -81,6 +102,16 @@ function DeviceList({ data, canEdit }) {
                   Last contact {lastContact(device.lastSeenAt)}
                   {device.lastAddress && ` · ${device.lastAddress}`}
                 </Text>
+                {requestStatus(device) && (
+                  <Text size="xs" c={requestStatus(device).color}>
+                    {requestStatus(device).text}
+                  </Text>
+                )}
+                {canEdit && device.allowed && (
+                  <Button variant="subtle" size="compact-xs" px={0} mt={2} onClick={() => setFetching(device)}>
+                    Fetch from device…
+                  </Button>
+                )}
               </div>
               <Switch
                 aria-label={`Accept punches from ${device.serialNumber}`}
@@ -102,6 +133,16 @@ function DeviceList({ data, canEdit }) {
           {getErrorMessage(toggle.error)}
         </Alert>
       )}
+
+      <Modal
+        opened={Boolean(fetching)}
+        onClose={() => setFetching(null)}
+        title={<Text fw={600}>Fetch from {fetching?.serialNumber}</Text>}
+        centered
+        radius="lg"
+      >
+        {fetching && <FetchForm device={fetching} onClose={() => setFetching(null)} />}
+      </Modal>
 
       <Modal
         opened={Boolean(removing)}
@@ -137,5 +178,52 @@ function DeviceList({ data, canEdit }) {
         </Stack>
       </Modal>
     </>
+  );
+}
+
+/**
+ * Asks the device to send its punches between two days again — e.g. after deleting an employee took
+ * theirs, or to fill a gap. Ones already here are skipped; ones whose employee is gone come back as
+ * unmatched punches. Defaults to this month so far.
+ */
+function FetchForm({ device, onClose }) {
+  const today = new Date();
+  const [from, setFrom] = useState(dateKey(new Date(today.getFullYear(), today.getMonth(), 1)));
+  const [to, setTo] = useState(dateKey(today));
+  const send = useAsyncAction();
+  const fieldErrors = getFieldErrors(send.error);
+
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!(await send.run(() => fetchFromDevice(device.id, { from, to })))) onClose();
+      }}
+      noValidate
+    >
+      <Stack gap="sm">
+        <Text size="sm">
+          The device is asked to send its punches for these days again when it next checks in (every few seconds while
+          it&apos;s on). Punches already here are skipped. It can only send what it still has in its memory.
+        </Text>
+        <Group grow gap="sm">
+          <TextInput label="From" type="date" variant="filled" value={from} error={fieldErrors.from} onChange={(e) => setFrom(e.currentTarget.value)} />
+          <TextInput label="To" type="date" variant="filled" value={to} error={fieldErrors.to} onChange={(e) => setTo(e.currentTarget.value)} />
+        </Group>
+        {send.error && !fieldErrors.from && !fieldErrors.to && (
+          <Alert color="red" variant="light" radius="md" role="alert">
+            {fieldErrors.allowed ?? getErrorMessage(send.error)}
+          </Alert>
+        )}
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={send.pending}>
+            Fetch
+          </Button>
+        </Group>
+      </Stack>
+    </form>
   );
 }

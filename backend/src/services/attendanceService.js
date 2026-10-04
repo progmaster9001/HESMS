@@ -1,7 +1,7 @@
 import os from 'node:os';
 import { badRequest, forbidden } from '../lib/httpErrors.js';
 import { logger } from '../lib/logger.js';
-import { isObjectId, isValidDate, toObjectId } from '../lib/validation.js';
+import { Checker, isObjectId, isValidDate, toObjectId } from '../lib/validation.js';
 import { AttendanceDevice, AttendanceLog, Employee, Shift, ShiftCode } from '../models/index.js';
 import { findByIdOr404 } from './common.js';
 import { getSettings } from './settingsService.js';
@@ -78,6 +78,104 @@ export async function updateDevice(id, body) {
 export async function deleteDevice(id) {
   const device = await findByIdOr404(AttendanceDevice, id, 'Attendance device');
   await device.deleteOne(); // its punches stay
+}
+
+/* ---------- asking a device to send its punches again ---------- */
+
+const MAX_COMMANDS = 20; // kept per device (the latest)
+const CATCH_UP_EVERY_MS = 10 * 60_000; // a reconnecting device is asked at most this often
+const CATCH_UP_MARGIN_MINUTES = 60; // a catch-up starts this long before the latest punch already here
+
+const pad2 = (n) => String(n).padStart(2, '0');
+/** 'YYYY-MM-DD HH:mm:ss' in this computer's time — the device's own clock (see recordPunches). */
+const deviceTime = (d) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+/** ADMS: "send me your attendance log between these two times" (through the usual ATTLOG upload). */
+const attlogQuery = (from, to) => `DATA QUERY ATTLOG StartTime=${from}\tEndTime=${to}`;
+
+function queueCommand(device, kind, command, extra = {}) {
+  const cmdId = device.nextCmdId;
+  device.nextCmdId += 1;
+  device.commands.push({ cmdId, kind, command, ...extra });
+  if (device.commands.length > MAX_COMMANDS) device.commands.splice(0, device.commands.length - MAX_COMMANDS);
+}
+
+/**
+ * Configuration › Fetch from device: asks the device to send its punches between two dates
+ * (`{ from, to }`, 'YYYY-MM-DD', inclusive) again — e.g. after deleting an employee took theirs, or
+ * to fill a gap. Firmware that knows the date-range query answers it; for older firmware the
+ * device's bookmark is cleared too and it's told to CHECK, which makes it send everything it still
+ * has. Either way the punches arrive as a normal upload, and ones already here are skipped. The
+ * device gets the request when it next checks in (every few seconds while it's online).
+ */
+export async function requestFetch(id, body) {
+  const device = await findByIdOr404(AttendanceDevice, id, 'Attendance device');
+  const check = new Checker();
+  const from = check.date(body?.from, 'from', { required: true, requiredMessage: 'Choose the first day.' });
+  const to = check.date(body?.to, 'to', { required: true, requiredMessage: 'Choose the last day.' });
+  if (from && to && from > to) check.error('to', 'Must be on or after the first day.');
+  if (!device.allowed) check.error('allowed', 'Switch the device on first: its punches aren’t accepted yet.');
+  check.done('Unable to ask the device for its punches.');
+
+  const start = `${from} 00:00:00`;
+  const end = `${to} 23:59:59`;
+  device.attlogStamp = '';
+  queueCommand(device, 'fetch', attlogQuery(start, end), { from: start, to: end });
+  queueCommand(device, 'check', 'CHECK');
+  return device.save();
+}
+
+/**
+ * When a device (re)connects — its handshake — it's asked for everything since the latest punch
+ * the app has from it (less an hour, in case its clock or upload order was off), so a gap while it
+ * or the app was offline fills itself. At most every 10 minutes, only for an allowed device, and not
+ * before its first punch (a device's first upload already sends everything it has). Returns whether
+ * a request was queued.
+ */
+export async function queueCatchUp(device, now = new Date()) {
+  if (!device.allowed) return false;
+  if (device.lastCatchUpAt && now - device.lastCatchUpAt < CATCH_UP_EVERY_MS) return false;
+  if (device.commands.some((c) => c.status === 'queued')) return false;
+  device.lastCatchUpAt = now;
+  const latest = await AttendanceLog.findOne({ deviceSerial: device.serialNumber }, { punchedAt: 1 }).sort({ punchedAt: -1 }).lean();
+  if (latest) {
+    const from = deviceTime(new Date(latest.punchedAt.getTime() - CATCH_UP_MARGIN_MINUTES * 60_000));
+    queueCommand(device, 'catchUp', attlogQuery(from, deviceTime(now)), { from, to: deviceTime(now) });
+  }
+  await device.save();
+  return Boolean(latest);
+}
+
+/** GET /iclock/getrequest: the queued commands as "C:<id>:<command>" lines (now marked sent), or null. */
+export async function takeCommands(device, now = new Date()) {
+  const queued = device.commands.filter((c) => c.status === 'queued');
+  if (queued.length === 0) return null;
+  for (const c of queued) {
+    c.status = 'sent';
+    c.sentAt = now;
+  }
+  await device.save();
+  return `${queued.map((c) => `C:${c.cmdId}:${c.command}`).join('\n')}\n`;
+}
+
+/**
+ * POST /iclock/devicecmd: the device's results, one per line — "ID=1&Return=0&CMD=DATA" (Return 0
+ * or more = done, below 0 = it couldn't). Returns how many of our commands they answered.
+ */
+export async function recordCommandResults(device, body, now = new Date()) {
+  let answered = 0;
+  for (const line of String(body ?? '').split(/\r?\n/)) {
+    const params = new URLSearchParams(line.trim());
+    const command = device.commands.find((c) => c.cmdId === Number(params.get('ID')));
+    if (!command) continue;
+    const code = Number.parseInt(params.get('Return') ?? '', 10);
+    command.returnCode = Number.isNaN(code) ? null : code;
+    command.status = !Number.isNaN(code) && code < 0 ? 'failed' : 'done';
+    command.doneAt = now;
+    answered += 1;
+  }
+  if (answered > 0) await device.save();
+  return answered;
 }
 
 /* ---------- matching a User ID to an employee ---------- */
