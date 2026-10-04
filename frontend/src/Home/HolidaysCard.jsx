@@ -45,8 +45,10 @@ export default function HolidaysCard({ holidays, today }) {
             <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Previous month" onClick={() => step(-1)}>
               ‹
             </ActionIcon>
-            <Text size="xs" fw={600}>
-              {MONTHS[month]} {year}
+            {/* "Nov 2026" on a phone, where the calendar is narrow. */}
+            <Text size="xs" fw={600} className={classes.calendarMonth}>
+              <span className={classes.monthFull}>{MONTHS[month]}</span>
+              <span className={classes.monthShort}>{MONTHS[month].slice(0, 3)}</span> {year}
             </Text>
             <Group gap={2} wrap="nowrap">
               {!isCurrentMonth && (

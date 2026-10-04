@@ -331,15 +331,30 @@
 }
 
 /* ---------- Holidays card: a month calendar beside that month's list ---------- */
+.topCard {
+  margin-bottom: 16px;
+}
+
+/* Calendar and list side by side, as a pair centred in the card, on every screen size: on a phone
+   the calendar shrinks (down to 140px) rather than the list dropping underneath it. */
 .holidayLayout {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px 20px;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 24px;
 }
 
 .holidayCalendar {
   flex: 0 1 252px;
-  min-width: 0;
+  min-width: 140px;
+}
+
+.calendarMonth {
+  white-space: nowrap;
+}
+
+.monthShort {
+  display: none;
 }
 
 .calendarGrid {
@@ -401,7 +416,7 @@
 
 .holidayList {
   display: flex;
-  flex: 1 1 200px;
+  flex: 0 1 360px;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
@@ -436,4 +451,53 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
+}
+
+/* Phones: a smaller calendar and list, so the two still fit side by side. */
+@media (max-width: 36em) {
+  .holidayLayout {
+    gap: 12px;
+  }
+
+  .calendarHead {
+    font-size: 9px;
+  }
+
+  .monthFull {
+    display: none;
+  }
+
+  .monthShort {
+    display: inline;
+  }
+
+  .calendarDay {
+    font-size: 10px;
+  }
+
+  .calendarGrid {
+    gap: 1px;
+  }
+
+  .calendarLegend {
+    gap: 2px 8px;
+    font-size: 9.5px;
+  }
+
+  .holidayList {
+    gap: 8px;
+  }
+
+  .holidayDate {
+    font-size: 10px;
+  }
+
+  .holidayName {
+    font-size: 12px;
+  }
+}
+
+/* A long type badge ("Special non-working holiday") is cut short rather than widening the list. */
+.holidayItem > * {
+  max-width: 100%;
 }

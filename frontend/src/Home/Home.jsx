@@ -239,13 +239,6 @@ function HomeView({
         />
       ),
     },
-    {
-      key: 'holidays',
-      order: 5,
-      // the calendar (or, beside or under it, this month's list — whichever is taller)
-      height: 110 + Math.max(290, holidays.filter((h) => h.date.startsWith(todayKey.slice(0, 8))).length * 66),
-      node: <HolidaysCard holidays={holidays} today={today} />,
-    },
   ];
   const columns = balanceColumns(cards);
 
@@ -275,6 +268,11 @@ function HomeView({
             </Button>
           )}
         </div>
+      </div>
+
+      {/* Holidays come first, across the full width, above the two columns of cards. */}
+      <div className={classes.topCard}>
+        <HolidaysCard holidays={holidays} today={today} />
       </div>
 
       <div className={classes.grid}>
