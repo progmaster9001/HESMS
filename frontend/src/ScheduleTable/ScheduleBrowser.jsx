@@ -38,6 +38,7 @@ const ViewIcon = (props) => (
 
 const METRIC_COLUMNS = [
   { key: 'am', label: 'Total AM Shift' },
+  { key: 'day', label: 'Total Day Shift' },
   { key: 'pm', label: 'Total PM Shift' },
   { key: 'night', label: 'Total Night Shift' },
   { key: 'present', label: 'Phy. Pres' },

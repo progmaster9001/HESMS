@@ -226,6 +226,7 @@ export function buildPeriodScheduleRows(schedules, departments, employees, shift
         department: departments.find((d) => d.id === schedule.departmentId),
         employeeCount: scheduleEmployees.length,
         am: sum(footerTotals.am),
+        day: sum(footerTotals.day),
         pm: sum(footerTotals.pm),
         night: sum(footerTotals.night),
         ...computeColumnTotals(scheduleEmployees, rowTotals),
