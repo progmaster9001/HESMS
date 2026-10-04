@@ -198,6 +198,17 @@ own changes.
 | PUT | `/presets/:id` | |
 | DELETE | `/presets/:id` | |
 
+## Holidays
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/holidays` | Every signed-in user (Home shows them). Optional `year` filter. Ordered by date |
+| POST | `/holidays` | `{ name, date, type }`. 422 for a missing name/date/type, an invalid date, or a name already on that date |
+| PUT | `/holidays/:id` | Same body |
+| DELETE | `/holidays/:id` | |
+
+`Holiday`: `{ id, name, date: 'YYYY-MM-DD', type: 'regular' | 'specialNonWorking' | 'specialWorking' }`
+
 ## Users, roles and access matrix
 
 | Method | Path | Notes |

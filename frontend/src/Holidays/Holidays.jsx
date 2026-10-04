@@ -1,0 +1,275 @@
+import { useState } from 'react';
+import { Alert, Badge, Button, Group, Paper, Radio, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import Modal from '../components/Modal';
+import DataState from '../components/DataState';
+import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
+import { HOLIDAY_TYPES, holidayType } from '../constants/holidays';
+import useAsyncAction from '../hooks/useAsyncAction';
+import { createHoliday, deleteHoliday, updateHoliday, useHolidays } from '../hooks/useHolidays';
+import { usePermissions } from '../Layout/PermissionsContext';
+import { PlusIcon } from '../ShiftCodeManager/Icons';
+import { MONTHS } from '../ScheduleTable/scheduleConfig';
+import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
+import classes from './Holidays.module.css';
+
+/**
+ * The Holidays page: each holiday's name, date and kind (regular, special non-working, special
+ * working), one year at a time, grouped by month. They're shown on Home's holiday calendar.
+ * Add / edit / delete follow the "Holidays" privileges (Users › Access matrix); opening a holiday
+ * without Edit shows it read-only.
+ */
+export default function Holidays() {
+  const holidays = useHolidays();
+  return (
+    <DataState state={holidays} loadingLabel="Loading holidays…" errorTitle="Unable to load holidays." card>
+      {() => <HolidaysView holidays={holidays.data} />}
+    </DataState>
+  );
+}
+
+const parseKey = (key) => new Date(`${key}T00:00:00`);
+const pad = (n) => String(n).padStart(2, '0');
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+function HolidaysView({ holidays }) {
+  const can = usePermissions('holidays');
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const [editing, setEditing] = useState(null); // null | 'new' | a holiday
+
+  // This year and its neighbours, plus any year that already has holidays.
+  const years = [...new Set([thisYear - 1, thisYear, thisYear + 1, ...holidays.map((h) => Number(h.date.slice(0, 4)))])].sort();
+  const inYear = holidays.filter((h) => h.date.startsWith(`${year}-`));
+  const byMonth = MONTHS.map((label, month) => ({
+    label,
+    items: inYear.filter((h) => Number(h.date.slice(5, 7)) === month + 1),
+  })).filter((group) => group.items.length > 0);
+
+  const canOpen = can.edit || can.delete;
+
+  return (
+    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
+      <div className={classes.toolbar}>
+        <div>
+          <Title order={2} className={classes.title}>
+            Holidays
+          </Title>
+          <Text size="sm" c="dimmed" mt={2}>
+            Regular, special non-working and special working holidays. They&apos;re shown on Home&apos;s holiday calendar.
+          </Text>
+        </div>
+        <Group gap="sm" wrap="nowrap" className={classes.toolbarActions}>
+          <Select
+            aria-label="Year"
+            variant="filled"
+            w={100}
+            data={years.map(String)}
+            value={String(year)}
+            onChange={(value) => value && setYear(Number(value))}
+            allowDeselect={false}
+          />
+          {can.add && (
+            <Button leftSection={<PlusIcon width={14} height={14} />} onClick={() => setEditing('new')}>
+              Add<span className={classes.longLabel}> holiday</span>
+            </Button>
+          )}
+        </Group>
+      </div>
+
+      <div className={classes.body}>
+        {byMonth.length === 0 ? (
+          <Text size="sm" c="dimmed">
+            No holidays in {year} yet.
+          </Text>
+        ) : (
+          <Stack gap="lg">
+            {byMonth.map((group) => (
+              <div key={group.label}>
+                <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb={4}>
+                  {group.label}
+                </Text>
+                {group.items.map((holiday) => {
+                  const date = parseKey(holiday.date);
+                  const type = holidayType(holiday.type);
+                  const content = (
+                    <>
+                      <div className={classes.dateBox}>
+                        <span className={classes.dateDay}>{date.getDate()}</span>
+                        <span className={classes.dateWeekday}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                      </div>
+                      <Text size="sm" fw={500} className={classes.name}>
+                        {holiday.name}
+                      </Text>
+                      <Badge variant="light" color={type.color} size="sm" radius="sm" tt="none" className={classes.typeBadge}>
+                        {type.short}
+                      </Badge>
+                    </>
+                  );
+                  return canOpen ? (
+                    <button key={holiday.id} type="button" className={classes.row} onClick={() => setEditing(holiday)}>
+                      {content}
+                    </button>
+                  ) : (
+                    <div key={holiday.id} className={classes.row}>
+                      {content}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </Stack>
+        )}
+      </div>
+
+      <HolidayDialog
+        editing={editing}
+        defaultYear={year}
+        canEdit={editing === 'new' ? can.add : can.edit}
+        canDelete={editing !== 'new' && can.delete}
+        onClose={() => setEditing(null)}
+      />
+    </Paper>
+  );
+}
+
+/** Add (`editing` = 'new') or edit a holiday; Delete sits at the top right, confirmed first. */
+function HolidayDialog({ editing, defaultYear, canEdit, canDelete, onClose }) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const remove = useAsyncAction();
+  const isNew = editing === 'new';
+
+  const handleDelete = async () => {
+    setConfirmingDelete(false);
+    const failure = await remove.run(() => deleteHoliday(editing.id));
+    if (!failure) onClose();
+  };
+
+  return (
+    <>
+      <Modal
+        opened={editing !== null}
+        onClose={onClose}
+        title={
+          <Group justify="space-between" wrap="nowrap" gap="sm">
+            <Text fw={600}>{isNew ? 'Add holiday' : canEdit ? 'Edit holiday' : 'Holiday'}</Text>
+            {canDelete && (
+              <Button variant="light" color="red" size="compact-sm" loading={remove.pending} onClick={() => setConfirmingDelete(true)}>
+                Delete
+              </Button>
+            )}
+          </Group>
+        }
+        styles={{ title: { flex: 1, marginRight: 8 } }}
+        centered
+        radius="lg"
+      >
+        {remove.error && (
+          <Alert color="red" variant="light" radius="md" mb="md" role="alert">
+            Unable to delete: {getErrorMessage(remove.error)}
+          </Alert>
+        )}
+        {/* Mounted only while open, so each opening starts fresh. */}
+        {editing !== null && (
+          <HolidayForm
+            key={isNew ? 'new' : editing.id}
+            holiday={isNew ? null : editing}
+            defaultYear={defaultYear}
+            readOnly={!canEdit}
+            onClose={onClose}
+          />
+        )}
+      </Modal>
+      <ConfirmDeleteModal
+        opened={confirmingDelete}
+        title={`Delete ${editing && editing !== 'new' ? editing.name : 'this holiday'}?`}
+        onCancel={() => setConfirmingDelete(false)}
+        onConfirm={handleDelete}
+      />
+    </>
+  );
+}
+
+function HolidayForm({ holiday, defaultYear, readOnly, onClose }) {
+  const thisYear = new Date().getFullYear();
+  const [name, setName] = useState(holiday?.name ?? '');
+  // A new holiday starts in the year being looked at (on today's date when that's this year).
+  const [date, setDate] = useState(holiday?.date ?? (defaultYear === thisYear ? todayKey() : `${defaultYear}-01-01`));
+  const [type, setType] = useState(holiday?.type ?? 'regular');
+  const [errors, setErrors] = useState({});
+  const save = useAsyncAction();
+  const fieldErrors = { ...getFieldErrors(save.error), ...errors };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const found = {};
+    if (!name.trim()) found.name = 'Enter the holiday’s name.';
+    if (!date) found.date = 'Choose the date.';
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    const input = { name: name.trim(), date, type };
+    const failure = await save.run(() => (holiday ? updateHoliday(holiday.id, input) : createHoliday(input)));
+    if (!failure) onClose();
+  };
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <Stack gap="md">
+        {/* Read-only (no Edit privilege) disables the fields together; the buttons stay usable. */}
+        <fieldset disabled={readOnly} className={classes.fieldset}>
+          <TextInput
+            label="Name"
+            placeholder="e.g. Hospital Foundation Day"
+            variant="filled"
+            required
+            maxLength={120}
+            data-autofocus
+            value={name}
+            error={fieldErrors.name}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
+          <TextInput
+            label="Date"
+            type="date"
+            variant="filled"
+            required
+            value={date}
+            error={fieldErrors.date}
+            onChange={(e) => setDate(e.currentTarget.value)}
+          />
+          <Radio.Group label="Type" required value={type} onChange={setType} error={fieldErrors.type}>
+            <Stack gap={8} mt={6}>
+              {HOLIDAY_TYPES.map((option) => (
+                <Radio
+                  key={option.value}
+                  value={option.value}
+                  color={option.color}
+                  label={option.label}
+                />
+              ))}
+            </Stack>
+          </Radio.Group>
+        </fieldset>
+
+        {save.error && Object.keys(getFieldErrors(save.error)).length === 0 && (
+          <Alert color="red" variant="light" radius="md" role="alert">
+            {getErrorMessage(save.error)}
+          </Alert>
+        )}
+
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" onClick={onClose}>
+            {readOnly ? 'Close' : 'Cancel'}
+          </Button>
+          {!readOnly && (
+            <Button type="submit" loading={save.pending}>
+              {holiday ? 'Save changes' : 'Add holiday'}
+            </Button>
+          )}
+        </Group>
+      </Stack>
+    </form>
+  );
+}

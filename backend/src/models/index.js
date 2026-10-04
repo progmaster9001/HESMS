@@ -1,5 +1,6 @@
 export { Department } from './Department.js';
 export { Employee } from './Employee.js';
+export { Holiday } from './Holiday.js';
 export { Position } from './Position.js';
 export { Preset } from './Preset.js';
 export { Role } from './Role.js';

@@ -3,6 +3,7 @@ import { getCurrentUser } from '../api/auth';
 import { getDepartments } from '../api/departments';
 import { ERROR_CODES } from '../api/errors';
 import { getAllEmployees } from '../api/employees';
+import { getHolidays } from '../api/holidays';
 import { getPositions } from '../api/positions';
 import { getPresets } from '../api/presets';
 import { getSalaryClassifications } from '../api/salaryClassifications';
@@ -29,6 +30,7 @@ export const positionsStore = createResourceStore(getPositions);
 export const salaryClassificationsStore = createResourceStore(getSalaryClassifications);
 export const statusesStore = createResourceStore(getStatuses);
 export const shiftCodesStore = createResourceStore(getShiftCodes);
+export const holidaysStore = createResourceStore(getHolidays);
 
 /**
  * The whole roster, for features that genuinely span it (dashboard, schedule pickers, usage

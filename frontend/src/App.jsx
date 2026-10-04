@@ -26,6 +26,7 @@ import ShiftCodeManager from './ShiftCodeManager/ShiftCodeManager';
 import PrintSettings from './PrintSettings/PrintSettings';
 import EmployeeManagement from './EmployeeManagement/EmployeeManagement';
 import EmployeeDetail from './EmployeeManagement/EmployeeDetail';
+import Holidays from './Holidays/Holidays';
 import Home from './Home/Home';
 import Login from './Login/Login';
 import Settings from './Settings/Settings';
@@ -114,6 +115,7 @@ function SignedInApp({ currentUser, logoImage, appName }) {
               <Route path="/schedule/table" element={<ScheduleTable />} />
               <Route path="/print-settings" element={<PrintSettings />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/holidays" element={<Holidays />} />
               <Route path="/users" element={<UserManagement currentUserId={currentUser.id} />} />
               <Route path="/shift-codes" element={<ShiftCodeManager groups={COUNT_GROUPS} />} />
               {EMPLOYEE_MANAGEMENT_PATHS.map((path) => (

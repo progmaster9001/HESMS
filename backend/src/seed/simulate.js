@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import {
   Department,
   Employee,
+  Holiday,
   Position,
   Preset,
   Role,
@@ -93,6 +94,7 @@ export async function simulateDatabase(options = {}) {
     }))
   );
 
+  await Holiday.insertMany(data.holidays);
   await Role.insertMany(data.roles);
   await User.insertMany(
     await Promise.all(
@@ -117,6 +119,7 @@ export async function simulateDatabase(options = {}) {
       schedules: data.schedules.length,
       shifts: data.shifts.length,
       presets: data.presets.length,
+      holidays: data.holidays.length,
       users: data.users.length,
     },
   };

@@ -103,7 +103,8 @@ All of these run in the **`backend`** folder.
 npm run seed
 ```
 
-Loads a small sample hospital (about 30 employees) into an **empty** database. It refuses to touch a
+Loads a small sample hospital (about 30 employees, plus this year's and next year's usual Philippine
+holidays) into an **empty** database. It refuses to touch a
 database that already has data, and always refuses when `NODE_ENV=production`.
 
 ```bash

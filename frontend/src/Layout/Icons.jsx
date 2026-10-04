@@ -88,6 +88,15 @@ export const GearIcon = (props) => (
   </svg>
 );
 
+/** A calendar with a star: the Holidays page. */
+export const HolidayIcon = (props) => (
+  <svg {...base} {...props}>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4" />
+    <path d="m12 12.6.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z" />
+  </svg>
+);
+
 /** A single person — Settings > User Management's app accounts, kept visually distinct from
     UsersIcon (Employee Management's roster of hospital staff). */
 export const UserIcon = (props) => (

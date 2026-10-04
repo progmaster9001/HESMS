@@ -1,5 +1,6 @@
 import { ADMIN_ROLE, DEFAULT_POLICY } from '../lib/domain.js';
 import { sampleSalaryClassifications, sampleShiftCodes, sampleStatuses } from './sampleData.js';
+import { philippineHolidays } from './philippineHolidays.js';
 
 /**
  * SIMULATED HOSPITAL for `npm run simulate` (development only — nothing here is real).
@@ -161,41 +162,16 @@ const BASE_LEAVE_CREDITS = DEFAULT_POLICY.baseLeaveCredits;
 /* Philippine holidays                                                 */
 /* ------------------------------------------------------------------ */
 
-/** Easter Sunday (anonymous Gregorian computus). */
-function easter(year) {
-  const a = year % 19;
-  const b = Math.floor(year / 100);
-  const c = year % 100;
-  const d = Math.floor(b / 4);
-  const e = b % 4;
-  const f = Math.floor((b + 8) / 25);
-  const g = Math.floor((b - f + 1) / 3);
-  const h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4);
-  const k = c % 4;
-  const l = (32 + 2 * e + 2 * i - h - k) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
-  const day = ((h + l - 7 * m + 114) % 31) + 1;
-  return new Date(year, month, day);
-}
-
-/** { 'YYYY-MM-DD': 'regular' | 'special' } for a year. */
+/**
+ * { 'YYYY-MM-DD': 'regular' | 'special' } for a year: the days off (or paid as holiday duty) in the
+ * generated schedules. A special *working* holiday is an ordinary working day, so it isn't listed.
+ */
 function holidaysOf(year) {
-  const holidays = {};
-  const set = (date, kind) => {
-    holidays[dateKey(date)] = kind;
-  };
-  [[0, 1], [3, 9], [4, 1], [5, 12], [10, 30], [11, 25], [11, 30]].forEach(([m, d]) => set(new Date(year, m, d), 'regular'));
-  const sunday = easter(year);
-  set(addDays(sunday, -3), 'regular'); // Maundy Thursday
-  set(addDays(sunday, -2), 'regular'); // Good Friday
-  set(addDays(sunday, -1), 'special'); // Black Saturday
-  const lastMondayOfAugust = new Date(year, 8, 0);
-  while (lastMondayOfAugust.getDay() !== 1) lastMondayOfAugust.setDate(lastMondayOfAugust.getDate() - 1);
-  set(lastMondayOfAugust, 'regular'); // National Heroes Day
-  [[7, 21], [10, 1], [10, 2], [11, 8], [11, 24], [11, 31]].forEach(([m, d]) => set(new Date(year, m, d), 'special'));
-  return holidays;
+  return Object.fromEntries(
+    philippineHolidays(year)
+      .filter((h) => h.type !== 'specialWorking')
+      .map((h) => [h.date, h.type === 'regular' ? 'regular' : 'special'])
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -675,6 +651,10 @@ export function buildSimulationData({ employees: total = 250, months = 6, seed =
     presets,
     roles,
     users,
+    // The Holidays page's list: every year the schedules touch.
+    holidays: Array.from({ length: windowEnd.getFullYear() - windowStart.getFullYear() + 1 }, (_, i) =>
+      philippineHolidays(windowStart.getFullYear() + i)
+    ).flat(),
     window: { from: dateKey(periods[0].from), to: dateKey(windowEnd), today: todayKey },
   };
 }

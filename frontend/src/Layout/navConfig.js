@@ -1,4 +1,4 @@
-import { BadgeIcon, BuildingIcon, CalendarIcon, CashIcon, GearIcon, HomeIcon, PrinterIcon, PulseIcon, TagIcon, UserIcon, UsersIcon } from './Icons';
+import { BadgeIcon, BuildingIcon, CalendarIcon, CashIcon, GearIcon, HolidayIcon, HomeIcon, PrinterIcon, PulseIcon, TagIcon, UserIcon, UsersIcon } from './Icons';
 
 /**
  * The sidebar's structure, and the URL each page lives at. Each top-level
@@ -35,6 +35,7 @@ export const NAV_SECTIONS = [
       { key: 'employeesConfig', path: '/employees-config', label: 'Configuration', icon: GearIcon },
     ],
   },
+  { key: 'holidays', path: '/holidays', label: 'Holidays', icon: HolidayIcon },
   { key: 'users', path: '/users', label: 'Users', icon: UserIcon },
   { key: 'settings', path: '/settings', label: 'Settings', icon: GearIcon },
 ];

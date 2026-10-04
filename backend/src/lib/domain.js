@@ -40,9 +40,13 @@ export const PAGE_ACTIONS = {
   salaries: ['view', 'add', 'edit', 'delete'],
   status: ['view', 'add', 'edit', 'delete'],
   employeesConfig: ['view', 'edit'],
+  holidays: ['view', 'add', 'edit', 'delete'],
   users: ['view', 'add', 'edit', 'delete'],
   settings: ['view', 'edit'],
 };
+
+/** Kinds of holiday (Holidays page): regular, special non-working, special working. */
+export const HOLIDAY_TYPES = ['regular', 'specialNonWorking', 'specialWorking'];
 
 /** Print settings choices (ScheduleTable/printUtilsProperties.js). */
 export const PAPER_KEYS = ['a4', 'letter', 'folio', 'legal'];

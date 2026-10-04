@@ -8,12 +8,14 @@ import { useDepartments } from '../hooks/useDepartments';
 import { useEmployeeDirectory } from '../hooks/useEmployees';
 import { usePositions } from '../hooks/usePositions';
 import { useSchedules, useShifts } from '../hooks/useSchedules';
+import { useHolidays } from '../hooks/useHolidays';
 import { usePolicySettings } from '../hooks/useSettings';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
 import { positionAsOf, suffixOf, withSuffix } from '../ScheduleTable/scheduleUtils';
 import AttentionCard from './AttentionCard';
+import HolidaysCard from './HolidaysCard';
 import TodayCard from './TodayCard';
 import { ChartSkeleton } from './charts/ChartParts';
 import {
@@ -71,10 +73,11 @@ export default function Home({ currentUser }) {
   const shifts = useShifts();
   const schedules = useSchedules();
   const policy = usePolicySettings();
+  const holidays = useHolidays();
 
   return (
     <DataState
-      state={combineResources(employees, departments, positions, statuses, shiftCodes, shifts, schedules, policy)}
+      state={combineResources(employees, departments, positions, statuses, shiftCodes, shifts, schedules, policy, holidays)}
       loadingLabel="Loading today's overview…"
       errorTitle="Unable to load the dashboard."
       card
@@ -91,6 +94,7 @@ export default function Home({ currentUser }) {
           schedules={schedules.data}
           workingDayThresholdPerPeriod={policy.data.workingDayThresholdPerPeriod}
           licenseExpiryWarningDays={policy.data.licenseExpiryWarningDays}
+          holidays={holidays.data}
         />
       )}
     </DataState>
@@ -108,6 +112,7 @@ function HomeView({
   schedules,
   workingDayThresholdPerPeriod,
   licenseExpiryWarningDays,
+  holidays,
 }) {
   const scope = useDepartmentScope();
   const scheduleCan = usePermissions('schedule');
@@ -233,6 +238,13 @@ function HomeView({
           monthIndex={today.getMonth()}
         />
       ),
+    },
+    {
+      key: 'holidays',
+      order: 5,
+      // the calendar (or, beside or under it, this month's list — whichever is taller)
+      height: 110 + Math.max(290, holidays.filter((h) => h.date.startsWith(todayKey.slice(0, 8))).length * 66),
+      node: <HolidaysCard holidays={holidays} today={today} />,
     },
   ];
   const columns = balanceColumns(cards);

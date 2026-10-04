@@ -3,6 +3,7 @@ import { ADMIN_ROLE } from '../lib/domain.js';
 import {
   Department,
   Employee,
+  Holiday,
   Position,
   Preset,
   Role,
@@ -25,6 +26,7 @@ import {
   sampleStatuses,
   sampleUsers,
 } from './sampleData.js';
+import { philippineHolidays } from './philippineHolidays.js';
 import { buildStressData } from './stressData.js';
 
 /**
@@ -37,7 +39,7 @@ import { buildStressData } from './stressData.js';
  *   npm run seed -- --stress=50       # plus 50 extra employees per department (layout testing)
  */
 
-const MODELS = [Department, Employee, Position, Preset, Role, SalaryClassification, Schedule, Setting, Shift, ShiftCode, Status, User];
+const MODELS = [Department, Employee, Holiday, Position, Preset, Role, SalaryClassification, Schedule, Setting, Shift, ShiftCode, Status, User];
 
 export async function databaseHasData() {
   const counts = await Promise.all(MODELS.map((Model) => Model.estimatedDocumentCount()));
@@ -97,6 +99,11 @@ export async function seedDatabase({ reset = false, stress = 0 } = {}) {
     allEmployees.map(({ id, departmentId, ...e }) => ({ _id: idFor(id), ...e, departmentId: idFor(departmentId) }))
   );
 
+  // This year's and next year's usual Philippine holidays, for the Holidays page and Home's calendar.
+  const thisYear = new Date().getFullYear();
+  const sampleHolidays = [...philippineHolidays(thisYear), ...philippineHolidays(thisYear + 1)];
+  await Holiday.insertMany(sampleHolidays);
+
   await Role.insertMany(DEFAULT_ROLES.filter((name) => name !== ADMIN_ROLE).map((name) => ({ name, privileges: {} })));
   await User.insertMany(
     await Promise.all(
@@ -133,6 +140,7 @@ export async function seedDatabase({ reset = false, stress = 0 } = {}) {
     shiftCodes: sampleShiftCodes.length,
     employees: allEmployees.length,
     users: sampleUsers.length,
+    holidays: sampleHolidays.length,
     schedules: extra ? Object.keys(extra.schedules).length : 0,
   };
 }

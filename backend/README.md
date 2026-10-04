@@ -213,6 +213,7 @@ in the simulation only:
 | `employees` | employees add/edit/delete; file uploads (add or edit) |
 | `departments`, `positions`, `salaries`, `status`, `shiftCodes` | that list's add/edit/delete |
 | `schedule` | create (add), save shifts (edit), delete (delete); presets (edit) |
+| `holidays` | holidays (add/edit/delete; everyone signed in can read them) |
 | `users` | users and roles (view/add/edit/delete); access matrix (edit) |
 | `employeesConfig` | `PUT /settings/policy` |
 | `settings` | `PUT /settings/branding` |
@@ -364,6 +365,15 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 | `DELETE /schedules/:id` | Delete; also clears the roster's shifts in that period | 404 |
 | `GET /shifts?from&to&employeeId` | `{ data: [{ employeeId, date, code }] }` | 400 for invalid filters |
 | `GET /presets`, `POST /presets`, `PUT /presets/:id`, `DELETE /presets/:id` | `{ name, departmentId, employeeIds, signatoryIds }` | Name required; at least one employee, all from the department |
+
+### Holidays
+
+| Endpoint | Body / query | Rules |
+| --- | --- | --- |
+| `GET /holidays` | Optional `?year=2026` | Everyone signed in (Home's holiday calendar); ordered by date |
+| `POST /holidays` | `{ name, date, type }` | `type` ∈ `regular` / `specialNonWorking` / `specialWorking`; `date` `YYYY-MM-DD`; the same name can't be on one date twice |
+| `PUT /holidays/:id` | Same body | |
+| `DELETE /holidays/:id` | | |
 
 ### Users, roles, access matrix
 

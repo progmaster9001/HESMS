@@ -5,6 +5,7 @@ import * as accounts from '../controllers/accountController.js';
 import * as auth from '../controllers/authController.js';
 import * as employees from '../controllers/employeeController.js';
 import * as files from '../controllers/fileController.js';
+import * as holidays from '../controllers/holidayController.js';
 import * as org from '../controllers/organizationController.js';
 import * as schedules from '../controllers/scheduleController.js';
 import * as settings from '../controllers/settingsController.js';
@@ -23,7 +24,7 @@ import { MAX_FILE_BYTES } from '../services/fileService.js';
  * Department-limited users additionally only see/change their departments' records (services).
  *
  * Page keys: employees, departments, positions, salaries, status, employeesConfig, schedule,
- * shiftCodes, print, users, settings (frontend/src/Layout/navConfig.js).
+ * shiftCodes, print, holidays, users, settings (frontend/src/Layout/navConfig.js).
  */
 export function createApiRouter() {
   const api = Router();
@@ -69,6 +70,12 @@ export function createApiRouter() {
   api.post('/salary-classifications', allow('salaries', 'add'), announces('salaryClassifications'), org.createSalaryClassification);
   api.put('/salary-classifications/:id', allow('salaries', 'edit'), announces('salaryClassifications'), org.updateSalaryClassification);
   api.delete('/salary-classifications/:id', allow('salaries', 'delete'), announces('salaryClassifications'), org.deleteSalaryClassification);
+
+  // Open to everyone signed in: Home's holiday calendar shows them.
+  api.get('/holidays', holidays.listHolidays);
+  api.post('/holidays', allow('holidays', 'add'), announces('holidays'), holidays.createHoliday);
+  api.put('/holidays/:id', allow('holidays', 'edit'), announces('holidays'), holidays.updateHoliday);
+  api.delete('/holidays/:id', allow('holidays', 'delete'), announces('holidays'), holidays.deleteHoliday);
 
   api.get('/statuses', org.listStatuses);
   api.post('/statuses', allow('status', 'add'), announces('statuses'), org.createStatus);
