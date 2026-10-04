@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { startTestApp } from './helpers.js';
+
+const { AttendanceLog, Employee, Shift, ShiftCode } = await import('../src/models/index.js');
+const { classifyPunch } = await import('../src/services/attendanceService.js');
+
+let ctx;
+let admin;
+
+before(async () => {
+  ctx = await startTestApp();
+});
+after(() => ctx.stop());
+beforeEach(async () => {
+  await ctx.reset();
+  admin = await ctx.signIn();
+});
+
+const SN = 'CQZ7231260001';
+const pad = (n) => String(n).padStart(2, '0');
+const localKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+/** What a device sends: one "PIN<TAB>date time<TAB>status<TAB>verify…" line per punch. */
+const attlog = (punches) => punches.map(([pin, when, status = 0]) => `${pin}\t${when}\t${status}\t1\t0\t0\t0`).join('\n');
+const upload = (body, serial = SN) =>
+  ctx.request().post(`/iclock/cdata?SN=${serial}&table=ATTLOG&Stamp=42`).set('Content-Type', 'text/plain').send(body);
+
+async function allowDevice() {
+  await ctx.request().get(`/iclock/cdata?SN=${SN}&options=all`).expect(200);
+  const { devices } = (await admin.get('/api/attendance/devices').expect(200)).body.data;
+  await admin.put(`/api/attendance/devices/${devices[0].id}`).send({ allowed: true }).expect(200);
+}
+
+describe('attendance devices (ADMS push)', () => {
+  it('a new device is listed but its punches are refused until allowed', async () => {
+    const handshake = await ctx.request().get(`/iclock/cdata?SN=${SN}&options=all&pushver=2.4.1`).expect(200);
+    assert.match(handshake.text, new RegExp(`GET OPTION FROM: ${SN}`));
+    assert.match(handshake.text, /ATTLOGStamp=None/);
+    assert.match(handshake.text, /TransFlag=TransData AttLog/); // attendance only: no fingerprints or photos
+
+    const { devices, server } = (await admin.get('/api/attendance/devices').expect(200)).body.data;
+    assert.equal(devices.length, 1);
+    assert.equal(devices[0].serialNumber, SN);
+    assert.equal(devices[0].allowed, false);
+    assert.ok(Array.isArray(server.addresses));
+
+    await upload(attlog([['1', '2026-10-05 06:01:00']])).expect(403);
+    assert.equal(await AttendanceLog.countDocuments(), 0);
+
+    await admin.put(`/api/attendance/devices/${devices[0].id}`).send({ allowed: true }).expect(200);
+    assert.equal((await upload(attlog([['1', '2026-10-05 06:01:00']])).expect(200)).text, 'OK');
+    assert.equal(await AttendanceLog.countDocuments(), 1);
+    // Its bookmark is handed back on the next handshake.
+    assert.match((await ctx.request().get(`/iclock/cdata?SN=${SN}`)).text, /ATTLOGStamp=42/);
+
+    await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200, 'OK');
+    await ctx.request().get('/iclock/cdata').expect(400); // no serial number
+  });
+
+  it('matches the User ID to the ID number and reads in/out from the scheduled shift', async () => {
+    await allowDevice();
+    const employee = await Employee.findOne({ idNo: 'E-001' });
+    const am = await ShiftCode.findOne({ code: 'AM' }).lean(); // 06:00–14:00 and 05:00–13:00
+    const night = await ShiftCode.findOne({ code: 'N' }).lean(); // 22:00–06:00
+    // They work AM's 06:00–14:00 only.
+    employee.shiftRanges = [{ shiftCodeId: am._id, rangeId: am.ranges[0].id }];
+    await employee.save();
+    await Shift.deleteMany({ employeeId: employee._id, date: { $in: ['2026-10-05', '2026-10-06', '2026-10-07'] } });
+    await Shift.create([
+      { employeeId: employee._id, date: '2026-10-05', code: 'AM' },
+      { employeeId: employee._id, date: '2026-10-06', code: 'N' },
+    ]);
+    assert.ok(night);
+
+    await upload(
+      attlog([
+        ['1', '2026-10-05 06:20:00', 1], // in (the device's Out key is ignored when the schedule says), 20 min late
+        ['001', '2026-10-05 13:30:00'], // out, 30 min undertime
+        ['E-001', '2026-10-06 21:50:00'], // night shift in, on time
+        ['1', '2026-10-07 06:05:00'], // night shift out, the next morning
+        ['1', '2026-10-07 12:00:00', 1], // no shift that day: the device's Out key
+        ['9999', '2026-10-05 07:00:00'], // nobody's ID number
+      ])
+    ).expect(200);
+
+    const list = (await admin.get('/api/attendance?from=2026-10-05&to=2026-10-07').expect(200)).body.data;
+    const at = (date, time) => list.find((p) => p.date === date && p.time === time);
+    assert.deepEqual(
+      [at('2026-10-05', '06:20:00')].map((p) => [p.employee.idNo, p.type, p.source, p.shiftCode, p.rangeStart, p.lateMinutes]),
+      [['E-001', 'in', 'schedule', 'AM', '06:00', 20]]
+    );
+    assert.deepEqual([at('2026-10-05', '13:30:00')].map((p) => [p.type, p.undertimeMinutes]), [['out', 30]]);
+    assert.deepEqual([at('2026-10-06', '21:50:00')].map((p) => [p.type, p.shiftCode, p.lateMinutes]), [['in', 'N', 0]]);
+    assert.deepEqual([at('2026-10-07', '06:05:00')].map((p) => [p.type, p.shiftCode, p.shiftDate]), [['out', 'N', '2026-10-06']]);
+    assert.deepEqual([at('2026-10-07', '12:00:00')].map((p) => [p.type, p.source]), [['out', 'device']]);
+    const stranger = list.find((p) => p.pin === '9999');
+    assert.equal(stranger.employee, null);
+
+    // Devices resend what they aren't sure was received: stored once.
+    await upload(attlog([['1', '2026-10-05 06:20:00', 1]])).expect(200);
+    assert.equal(await AttendanceLog.countDocuments(), 6);
+  });
+
+  it('announces only punches that just happened, and lists the ones after a given punch', async () => {
+    await allowDevice();
+    const now = new Date();
+    const old = new Date(now.getTime() - 3 * 60 * 60 * 1000);
+    await upload(attlog([['2', `${localKey(old)} ${localTime(old)}`]])).expect(200);
+    const [first] = (await admin.get('/api/attendance?limit=1').expect(200)).body.data;
+    assert.equal(first.live, false); // an old punch uploaded late
+
+    await upload(attlog([['2', `${localKey(now)} ${localTime(now)}`]])).expect(200);
+    const newer = (await admin.get(`/api/attendance?after=${first.id}`).expect(200)).body.data;
+    assert.equal(newer.length, 1);
+    assert.equal(newer[0].live, true);
+    assert.equal(newer[0].employee.idNo, 'E-002');
+
+    await admin.get('/api/attendance?after=nope').expect(400);
+  });
+
+  it('punches are for roles that may view employees; devices for Configuration', async () => {
+    const user = await ctx.signIn('user');
+    await user.get('/api/attendance').expect(403);
+    await user.get('/api/attendance/devices').expect(403);
+    await ctx.request().get('/api/attendance').expect(401);
+  });
+
+  it('a clock-in only counts from the clock-in window before the start', () => {
+    const code = { _id: 'am', code: 'AM', ranges: [{ id: 'r1', start: '06:00', end: '14:00' }] };
+    const policy = { lateGraceMinutes: 15, undertimeGraceMinutes: 15, clockInWindowMinutes: 60, clockOutWindowMinutes: 60 };
+    const read = (time, deviceStatus = 1) =>
+      classifyPunch({
+        date: '2026-10-05',
+        time,
+        deviceStatus,
+        employee: { shiftRanges: [] },
+        shifts: [{ date: '2026-10-05', code: 'AM' }],
+        codesByCode: new Map([['AM', code]]),
+        policy,
+      });
+    assert.deepEqual([read('05:00:00').type, read('05:00:00').source], ['in', 'schedule']);
+    assert.equal(read('04:59:00').source, 'device'); // too early for the window: the device's key
+    assert.equal(read('06:15:00').lateMinutes, 0); // within the grace period
+    assert.equal(read('06:16:00').lateMinutes, 16);
+    assert.deepEqual([read('15:00:00').type, read('15:01:00').source], ['out', 'device']);
+  });
+});

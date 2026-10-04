@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { config } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestLogger } from './middleware/requestLogger.js';
+import { createDeviceRouter } from './routes/deviceRoutes.js';
 import { createApiRouter } from './routes/index.js';
 
 export const SESSION_COOKIE = 'hhesms.sid';
@@ -33,6 +34,10 @@ export function createApp({ sessionStore } = {}) {
       maxAge: 600,
     })
   );
+
+  // Attendance devices (fingerprint terminals) push punches here; they poll every few seconds, so
+  // they're kept out of the request log and never get a session (see routes/deviceRoutes.js).
+  app.use('/iclock', createDeviceRouter());
 
   // Settings carry inline images (data URLs), hence the generous limit; uploads go through /files.
   app.use(express.json({ limit: '10mb' }));

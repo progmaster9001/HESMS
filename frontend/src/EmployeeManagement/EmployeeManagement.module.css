@@ -296,3 +296,27 @@
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   border-top: 1px solid var(--mantine-color-default-border);
 }
+
+/* Configuration › Attendance devices: one row per device. */
+.deviceList {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+
+.deviceRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.deviceRow:last-child {
+  border-bottom: 0;
+}
+
+.deviceInfo {
+  flex: 1;
+  min-width: 0;
+}

@@ -7,6 +7,7 @@ import '@mantine/charts/styles.css';
 import './motion/motion.css';
 import './theme/tokens.css';
 import { defaultTransition, menuTransitionProps, modalTransitionProps } from './motion/motion';
+import AttendanceSnackbar from './components/AttendanceSnackbar';
 import DataState from './components/DataState';
 import { combineResources } from './hooks/resourceStore';
 import { useAccessMatrix } from './hooks/useAccessControl';
@@ -107,6 +108,8 @@ function SignedInApp({ currentUser, logoImage, appName }) {
             canUnlockPast: currentUser.role === ADMIN_ROLE || Boolean(currentUser.canUnlockPastSchedules),
           }}
         >
+          {/* "… clocked in": fingerprint punches, announced on every page. */}
+          <AttendanceSnackbar />
           <Routes>
             <Route element={<AppLayout logoImage={logoImage} appName={appName} currentUser={currentUser} onLogout={logout} />}>
               <Route path="/" element={<Navigate to={DEFAULT_PATH} replace />} />

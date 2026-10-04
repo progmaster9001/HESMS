@@ -16,6 +16,7 @@
     "seed": "node scripts/seed.js",
     "simulate": "node scripts/simulate.js",
     "create-admin": "node scripts/createAdmin.js",
+    "punch": "node scripts/punch.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
   },
   "dependencies": {

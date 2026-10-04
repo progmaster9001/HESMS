@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { ADMIN_ROLE } from '../lib/domain.js';
 import {
+  AttendanceDevice,
+  AttendanceLog,
   Department,
   Employee,
   Holiday,
@@ -40,7 +42,7 @@ import { buildStressData } from './stressData.js';
  *   npm run seed -- --stress=50       # plus 50 extra employees per department (layout testing)
  */
 
-const MODELS = [Department, Employee, Holiday, Position, Preset, Role, SalaryClassification, Schedule, Setting, Shift, ShiftCode, Status, User];
+const MODELS = [AttendanceDevice, AttendanceLog, Department, Employee, Holiday, Position, Preset, Role, SalaryClassification, Schedule, Setting, Shift, ShiftCode, Status, User];
 
 export async function databaseHasData() {
   const counts = await Promise.all(MODELS.map((Model) => Model.estimatedDocumentCount()));

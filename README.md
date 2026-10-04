@@ -154,6 +154,7 @@ In the sample data, Human Resource and User start with no privileges. Tick them 
 | `npm test` | Runs the API tests against a throwaway in-memory database (your data isn't touched) |
 | `npm run create-admin -- --username=jdoe --name="Juan Dela Cruz"` | Creates an Admin (asks for the password); also adds the statuses the app needs |
 | `npm run create-admin -- --username=jdoe --reset-password` | Sets a new password for an account, e.g. a locked-out admin |
+| `npm run punch -- 2` | Pretends to be a fingerprint device and sends a punch for User ID 2 (employee E-002) right now. Add `--out` for the Check-Out key, `--at "2026-10-04 06:05:00"` for another time, `--port 5055` for another API. The first time, switch on **TEST-DEVICE** in Employee Management › Configuration and run it again. Use it against the simulation (`npm run dev:sim`); punches are stored like real ones |
 
 | Command (in `frontend`) | What it does |
 | --- | --- |
@@ -255,6 +256,12 @@ server {
     }
 }
 ```
+
+**Fingerprint devices** send punches over plain HTTP to `/iclock` on the backend's port (5000). Point
+them straight at the hosting PC (`http://<its IP>:5000`), which needs Windows Firewall to allow
+inbound connections to that port from the devices' network; or, to send them through the web server,
+add a plain-HTTP (port 80) `location /iclock/ { proxy_pass http://127.0.0.1:5000; }` and use the
+web server's address on the device.
 
 ### 4.5 Updating a running installation
 

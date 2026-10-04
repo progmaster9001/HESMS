@@ -73,6 +73,7 @@ forwards `/api` to the API.
 | `npm run dev:sim` | Like `npm run dev`, but serving that simulation database instead of your real one |
 | `npm run create-admin -- --username=… --name="…"` | Production setup: create an Admin and the essential records, without sample data (see below) |
 | `npm run create-admin -- --username=… --reset-password` | Set a new password for an account, e.g. a locked-out admin |
+| `npm run punch -- 2` | Pretend to be a fingerprint device: send a punch for User ID 2 to the API on this computer (see Attendance below) |
 | `npm test` | API test suite against a throwaway in-memory MongoDB |
 
 ### Database
@@ -405,6 +406,38 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 | `GET /access-matrix` | `{ data: { [role]: { [pageKey]: { view, add, edit, delete } } } }` | Every signed-in user (pages need their own privileges) |
 | `PUT /access-matrix` | `{ matrix }`; replaces it | Unknown pages/actions are dropped; add/edit/delete imply view; Admin's row is ignored |
 
+### Attendance (fingerprint devices)
+
+ZKTeco devices (and compatible ones) send each punch to the API with their **ADMS / push** protocol.
+On the device: *Comm. › Cloud Server Setting* — server address = this computer's IP, port = `PORT`
+(5000), HTTPS off. These endpoints live at **`/iclock`**, outside `/api`, and never use a session:
+
+| Method & URL | What the device does | Reply |
+| --- | --- | --- |
+| `GET /iclock/cdata?SN=…` | Handshake | Its options: upload attendance logs only (`TransFlag=TransData AttLog`), in real time, from its last bookmark (`ATTLOGStamp`) |
+| `POST /iclock/cdata?SN=…&table=ATTLOG&Stamp=…` | Punches, one per line: `UserID<TAB>YYYY-MM-DD HH:mm:ss<TAB>status<TAB>verify…` | `OK`; **403** while the device isn't allowed (it keeps them and retries) |
+| `GET /iclock/getrequest?SN=…`, `POST /iclock/devicecmd?SN=…` | Polls for commands / reports results | `OK` (no commands are ever sent) |
+
+A device is listed on its first contact (`AttendanceDevice`) but its punches are refused until it's
+switched on in Employee Management › Configuration: the endpoints can't authenticate, so this is
+what stops anything else on the network from posting punches. Other tables (operation logs, user
+info) are acknowledged and dropped; **no fingerprints or photos are stored**, only times.
+
+Each punch (`AttendanceLog`) is stored once (device + User ID + time is unique; devices resend) and read when it arrives:
+
+* **Employee**: the User ID is the ID number: the same text (`E-002`) or the same number (`2`, `002`), when only one employee has that number. Unmatched punches are kept with no employee.
+* **In or out**: from the employee's scheduled shifts (the day before, that day and the next) and their time ranges. A punch from `clockInWindowMinutes` before a range's start up to its midpoint is a clock-in, after the midpoint up to `clockOutWindowMinutes` past its end a clock-out; the nearest start/end wins. Late = in more than `lateGraceMinutes` after the start (counted from the start), undertime = out more than `undertimeGraceMinutes` before the end. Nothing fits (no shift, outside the windows): the device's In/Out key.
+* **Live**: punched within 15 minutes of arriving. Open apps announce only live punches, not a backlog uploaded later. The device's time is read as this computer's local time, so keep its clock right.
+
+New punches send `attendance` on the live-update stream (no punch data); open apps then fetch them:
+
+| Method & URL | Who | Notes |
+| --- | --- | --- |
+| `GET /attendance` | Employees **view**, own departments only | Newest first. `?after=<punch id>`: the ones received after it, oldest first. `?from`/`?to` (YYYY-MM-DD), `?employeeId`, `?limit` (≤ 200, default 50) |
+| `GET /attendance/devices` | Configuration view | `{ devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } }` |
+| `PUT /attendance/devices/:id` | Configuration edit | `{ allowed: true \| false }` |
+| `DELETE /attendance/devices/:id` | Configuration edit | Forgets the device (its punches stay); it reappears, not allowed, if it calls again |
+
 ### Settings (organisation-wide, the same for every client)
 
 | Method & URL | Body | Rules |
@@ -443,7 +476,7 @@ src/
   app.js            Express app (middleware, routes, error handling) — no listening
   server.js         config check → DB connect → listen → graceful shutdown
   config/           env.js (env loading/validation), database.js
-  routes/index.js   every route with its auth/permission guards
+  routes/           index.js: every API route with its auth/permission guards; deviceRoutes.js: /iclock for attendance devices
   controllers/      HTTP ↔ service translation
   services/         business rules and database work
   validators/       employee body validation (the others validate inside their service)
@@ -452,7 +485,7 @@ src/
   lib/              errors, logger, pagination, validation helpers, JSON serialisation, domain enums
   seed/             sample data and seedDatabase(); the simulated hospital (simulationData.js, simulate.js)
 scripts/            seed.js (npm run seed), simulate.js (npm run simulate), devSim.js (npm run dev:sim),
-                    devDatabase.js (npm run db:dev), createAdmin.js (npm run create-admin)
+                    devDatabase.js (npm run db:dev), createAdmin.js (npm run create-admin), punch.js (npm run punch)
 test/               API tests
 ```
 

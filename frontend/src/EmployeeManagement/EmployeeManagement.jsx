@@ -17,6 +17,7 @@ import { createStatus, deleteStatus, updateStatus, useStatuses } from '../hooks/
 import useAsyncAction from '../hooks/useAsyncAction';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
+import AttendanceDevicesPanel from './AttendanceDevicesPanel';
 import DepartmentManager from './DepartmentManager';
 import EmployeeList from './EmployeeList';
 import NamedListManager from './NamedListManager';
@@ -196,7 +197,12 @@ function PolicyView({ can }) {
   const policy = usePolicySettings();
   return (
     <DataState state={policy} loadingLabel="Loading configuration…" errorTitle="Unable to load configuration.">
-      {() => <PolicyForm saved={policy.data} canEdit={can.edit} />}
+      {() => (
+        <Stack gap="lg">
+          <PolicyForm saved={policy.data} canEdit={can.edit} />
+          <AttendanceDevicesPanel canEdit={can.edit} />
+        </Stack>
+      )}
     </DataState>
   );
 }

@@ -3,6 +3,7 @@ import { CLIENT_ID } from '../api/client';
 import { openChangeStream } from '../api/events';
 import {
   accessMatrixStore,
+  attendanceDevicesStore,
   brandingSettingsStore,
   departmentsStore,
   employeeDirectoryStore,
@@ -44,9 +45,24 @@ const STORES_BY_RESOURCE = {
   policy: [policySettingsStore],
   branding: [brandingSettingsStore],
   print: [printSettingsStore],
+  attendanceDevices: [attendanceDevicesStore],
 };
 
 const ALL_STORES = [...new Set(Object.values(STORES_BY_RESOURCE).flat())];
+
+/**
+ * For changes that aren't a cached store — new fingerprint punches ('attendance') — a component
+ * can listen to the same stream: `listener(resources)` runs on every change notice, with
+ * `resources` null after a reconnect (anything may have changed meanwhile).
+ *
+ *   useEffect(() => onLiveChange((resources) => { if (!resources || resources.includes('attendance')) … }), []);
+ */
+const changeListeners = new Set();
+export function onLiveChange(listener) {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+const notifyListeners = (resources) => changeListeners.forEach((listener) => listener(resources));
 
 /**
  * Keeps this tab in step with changes made anywhere else (another device, another tab): listens
@@ -72,11 +88,15 @@ export function useLiveUpdates(enabled = true) {
         return;
       }
       if (change.by === CLIENT_ID) return;
+      notifyListeners(change.resources ?? []);
       const stores = new Set((change.resources ?? []).flatMap((name) => STORES_BY_RESOURCE[name] ?? []));
       invalidate(...stores);
     });
     source.addEventListener('open', () => {
-      if (missedSome) invalidate(...ALL_STORES);
+      if (missedSome) {
+        invalidate(...ALL_STORES);
+        notifyListeners(null);
+      }
       missedSome = false;
     });
     source.addEventListener('error', () => {

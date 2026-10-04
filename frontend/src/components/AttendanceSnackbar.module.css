@@ -1,0 +1,88 @@
+/* Bottom-right on desktop, across the bottom on phones; above dialogs. */
+.stack {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none; /* only the snackbars themselves take clicks */
+}
+
+.snackbar {
+  --punch-color: var(--mantine-color-teal-6);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 8px 10px 16px;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-lg);
+  pointer-events: auto;
+}
+
+.snackbar[data-type='out'] {
+  --punch-color: var(--mantine-color-blue-6);
+}
+
+/* The coloured edge: teal for a clock-in, blue for a clock-out. */
+.marker {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--punch-color);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 13px;
+  color: var(--punch-color);
+  font-weight: 500;
+}
+
+.name {
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+.title,
+.detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+
+.flag {
+  color: var(--mantine-color-orange-7);
+  font-weight: 500;
+}
+
+@media (max-width: 48em) {
+  .stack {
+    right: 16px;
+    left: 16px;
+    bottom: 16px;
+    align-items: stretch;
+  }
+
+  .snackbar {
+    width: auto;
+    max-width: none;
+  }
+}

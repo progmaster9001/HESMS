@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { databaseState } from '../config/database.js';
 import * as accounts from '../controllers/accountController.js';
+import * as attendance from '../controllers/attendanceController.js';
 import * as auth from '../controllers/authController.js';
 import * as employees from '../controllers/employeeController.js';
 import * as files from '../controllers/fileController.js';
@@ -113,6 +114,13 @@ export function createApiRouter() {
 
   api.get('/access-matrix', accounts.getAccessMatrix); // own role's row only, unless the user manages Users
   api.put('/access-matrix', allow('users', 'edit'), announces('accessMatrix'), accounts.updateAccessMatrix);
+
+  // Fingerprint punches (received from devices at /iclock, see routes/deviceRoutes.js): personal
+  // data, so only for roles that may view employees, within their departments.
+  api.get('/attendance', allow('employees', 'view'), attendance.listAttendance);
+  api.get('/attendance/devices', allow('employeesConfig', 'view'), attendance.listDevices);
+  api.put('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.updateDevice);
+  api.delete('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.deleteDevice);
 
   api.get('/settings/policy', settings.getPolicy);
   api.put('/settings/policy', allow('employeesConfig', 'edit'), announces('policy'), settings.updatePolicy);

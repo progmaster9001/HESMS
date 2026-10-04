@@ -1,3 +1,5 @@
+export { AttendanceDevice } from './AttendanceDevice.js';
+export { AttendanceLog } from './AttendanceLog.js';
 export { Department } from './Department.js';
 export { Employee } from './Employee.js';
 export { Holiday } from './Holiday.js';

@@ -1,0 +1,16 @@
+import { apiClient } from './client';
+
+const unwrap = (body) => body.data;
+const devicePath = (id) => `/attendance/devices/${encodeURIComponent(id)}`;
+
+/**
+ * Fingerprint punches: [{ id, employee: { id, idNo, name, idPicture } | null, pin, date, time,
+ * type: 'in' | 'out', source, shiftCode, rangeStart, rangeEnd, lateMinutes, undertimeMinutes, live }].
+ * Newest first, or with `after` (a punch id) the ones received after it, oldest first.
+ */
+export const getAttendance = (params = {}) => apiClient.get('/attendance', { params }).then(unwrap);
+
+/** { devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } } */
+export const getAttendanceDevices = () => apiClient.get('/attendance/devices').then(unwrap);
+export const updateAttendanceDevice = (id, changes) => apiClient.put(devicePath(id), changes).then(unwrap);
+export const deleteAttendanceDevice = (id) => apiClient.delete(devicePath(id));

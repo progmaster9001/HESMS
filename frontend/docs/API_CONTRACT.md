@@ -232,6 +232,19 @@ own changes.
 | GET | `/access-matrix` | `{ data: { [role]: { [pageKey]: { view, add, edit, delete } } } }` |
 | PUT | `/access-matrix` | `{ matrix }`. Replaces the whole matrix |
 
+## Attendance (fingerprint punches)
+
+Fingerprint devices push punches to the backend (`/iclock`, see backend/README.md). When new ones
+arrive the live-update stream sends `{ resources: ['attendance'] }`; the app then fetches the ones
+after the last it saw and shows a snackbar for each `live` one (components/AttendanceSnackbar.jsx).
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/attendance` | Employees **view** (own departments). `[{ id, employee: { id, idNo, name, idPicture } \| null, employeeId, pin, deviceSerial, date, time, punchedAt, receivedAt, type: 'in' \| 'out', source: 'schedule' \| 'device', shiftDate, shiftCode, rangeStart, rangeEnd, lateMinutes, undertimeMinutes, live }]`, newest first; `?after=<id>` gives the ones after a punch, oldest first. Also `from`, `to`, `employeeId`, `limit` |
+| GET | `/attendance/devices` | `{ devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } }` |
+| PUT | `/attendance/devices/:id` | `{ allowed }`: accept (or stop accepting) a device's punches |
+| DELETE | `/attendance/devices/:id` | Forget a device; its punches stay |
+
 ## Settings (organisation-wide singletons)
 
 Each of these is **one record for the whole organisation**, stored in the database and the same for every

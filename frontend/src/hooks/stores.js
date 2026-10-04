@@ -1,4 +1,5 @@
 import { getAccessMatrix, getRoles } from '../api/accessControl';
+import { getAttendanceDevices } from '../api/attendance';
 import { getCurrentUser } from '../api/auth';
 import { getDepartments } from '../api/departments';
 import { ERROR_CODES } from '../api/errors';
@@ -51,6 +52,8 @@ export const rolesStore = createResourceStore(getRoles);
 export const accessMatrixStore = createResourceStore(getAccessMatrix);
 
 export const policySettingsStore = createResourceStore(getPolicySettings);
+/** { devices, server: { addresses, port } } — the fingerprint devices on Configuration. */
+export const attendanceDevicesStore = createResourceStore(getAttendanceDevices);
 export const brandingSettingsStore = createResourceStore(getBrandingSettings);
 export const printSettingsStore = createResourceStore(getPrintSettings);
 
