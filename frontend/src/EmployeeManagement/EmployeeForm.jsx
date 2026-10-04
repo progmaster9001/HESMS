@@ -45,6 +45,7 @@ import {
   employmentType,
   formatCurrency,
   formatDate,
+  formatMobileNumber,
   formatLeaveCredits,
   getLicenseStatus,
   getStatusColor,
@@ -53,6 +54,7 @@ import {
   LICENSE_RENEWAL_YEARS,
   licenseDueText,
   newEmployeeDraft,
+  normalizeMobileNumber,
   positionsForDepartment,
   suggestIdNo,
   suggestRenewalValidUntil,
@@ -490,6 +492,8 @@ export default function EmployeeForm({
       name,
       idNo: draft.idNo.trim(),
       address: draft.address.trim(),
+      email: (draft.email ?? '').trim().toLowerCase(),
+      mobileNumber: draft.mobileNumber?.trim() ? normalizeMobileNumber(draft.mobileNumber) ?? draft.mobileNumber.trim() : '',
       // No separate "Date hired" field — a new employee's hire date is just their first status's
       // effective date; an existing employee's is left untouched, since it was set this same way
       // when they were first added.
@@ -523,6 +527,10 @@ export default function EmployeeForm({
   const sexChanged = Boolean(employee) && (draft.sex || '') !== (employee.sex || '');
   const dateOfBirthChanged = Boolean(employee) && (draft.dateOfBirth || '') !== (employee.dateOfBirth || '');
   const addressChanged = Boolean(employee) && draft.address.trim() !== (employee.address || '').trim();
+  const emailNow = (draft.email ?? '').trim().toLowerCase();
+  const emailChanged = Boolean(employee) && emailNow !== (employee.email || '');
+  const mobileNow = draft.mobileNumber?.trim() ? normalizeMobileNumber(draft.mobileNumber) ?? draft.mobileNumber.trim() : '';
+  const mobileChanged = Boolean(employee) && mobileNow !== (employee.mobileNumber || '');
   const rawDepartmentChanged = Boolean(employee) && departmentName(draft.departmentId) !== departmentName(employee.departmentId);
   const rawPositionChanged = Boolean(employee) && draft.position !== employee.position;
   const rawStatusChanged = Boolean(employee) && draft.status !== employee.status;
@@ -555,6 +563,11 @@ export default function EmployeeForm({
           detail: `${formatDate(employee.dateOfBirth) || 'None'} → ${formatDate(draft.dateOfBirth) || 'None'}`,
         },
         addressChanged && { label: 'Address', detail: `${employee.address || 'None'} → ${draft.address.trim() || 'None'}` },
+        emailChanged && { label: 'Gmail', detail: `${employee.email || 'None'} → ${emailNow || 'None'}` },
+        mobileChanged && {
+          label: 'Mobile number',
+          detail: `${formatMobileNumber(employee.mobileNumber) || 'None'} → ${formatMobileNumber(mobileNow) || 'None'}`,
+        },
         (rawPositionChanged || rawDepartmentChanged) && {
           label: 'Transfer',
           detail: `${departmentName(employee.departmentId) || 'None'} / ${employee.position || 'None'} → ${departmentName(draft.departmentId) || 'None'} / ${draft.position || 'None'}`,
@@ -830,6 +843,34 @@ export default function EmployeeForm({
           value={draft.address}
           onChange={(e) => set({ address: e.currentTarget.value })}
         />
+
+        {/* Optional contact details, side by side where there's room. */}
+        <Group align="flex-start" gap="md" wrap="wrap">
+          <TextInput
+            label="Gmail"
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            placeholder="e.g. juan.delacruz@gmail.com"
+            variant="filled"
+            value={draft.email ?? ''}
+            error={errors.email}
+            onChange={(e) => set({ email: e.currentTarget.value })}
+            style={{ flex: '1 1 220px' }}
+          />
+          <TextInput
+            label="Mobile number"
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            placeholder="e.g. 0917 123 4567"
+            variant="filled"
+            value={draft.mobileNumber ? formatMobileNumber(draft.mobileNumber) : ''}
+            error={errors.mobileNumber}
+            onChange={(e) => set({ mobileNumber: e.currentTarget.value })}
+            style={{ flex: '1 1 180px' }}
+          />
+        </Group>
 
         {employee ? (
           <div>

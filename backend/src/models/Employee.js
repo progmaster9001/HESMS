@@ -58,6 +58,9 @@ const employeeSchema = new Schema(
     sex: { type: String, enum: SEX_OPTIONS, default: '' },
     dateOfBirth: { type: String, default: '' },
     address: { type: String, trim: true, maxlength: 300, default: '' },
+    // Optional contact details. The mobile number is stored as 11 digits, '09XXXXXXXXX'.
+    email: { type: String, trim: true, lowercase: true, maxlength: 200, default: '' },
+    mobileNumber: { type: String, trim: true, maxlength: 20, default: '' },
     dateHired: { type: String, default: '' },
     status: { type: String, trim: true, maxlength: 60, default: '' },
     statusDate: { type: String, default: '' },

@@ -324,6 +324,8 @@ Pagination, filtering and sorting all run in MongoDB.
 | `sex` | `""`, `Male` or `Female` |
 | `dateOfBirth`, `dateHired`, `statusDate`, `licenseValidUntil` | `YYYY-MM-DD`. Birth date not in the future; hire date not before birth; status date not before hire |
 | `address` | ≤ 300 |
+| `email` | Optional; a valid email address, stored lowercase |
+| `mobileNumber` | Optional; a Philippine mobile number in any common form, stored as `09XXXXXXXXX` |
 | `leaveCredits` | Number |
 | `statusHistory`, `positionHistory`, `licenseHistory`, `leaveCreditHistory` | Arrays of the history entries the form builds |
 | `idPicture`, `complianceDocs.<key>`, `otherAttachments[].file` | `null`, or a stored file `{ fileId, name, size, type }` from `POST /files` |

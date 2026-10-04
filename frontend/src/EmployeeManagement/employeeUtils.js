@@ -47,6 +47,8 @@ export const newEmployeeDraft = (departmentId = '') => ({
   sex: '',
   dateOfBirth: '',
   address: '',
+  email: '', // optional
+  mobileNumber: '', // optional; saved as 11 digits, '09XXXXXXXXX'
   dateHired: '',
   status: '',
   statusDate: '',
@@ -280,8 +282,30 @@ export function isStatusAssignable(statuses, statusName) {
  * department/position (`isStatusAssignable`) — a status like "Trainee" that isn't makes
  * Department optional instead of required.
  */
+/**
+ * A Philippine mobile number in any common form ('0917 123 4567', '+63 917-123-4567') as 11 digits
+ * '09171234567', or null if it isn't one. The API normalises it the same way.
+ */
+export function normalizeMobileNumber(value) {
+  const digits = value.replace(/[\s\-().]/g, '');
+  let local = digits;
+  if (digits.startsWith('+63')) local = `0${digits.slice(3)}`;
+  else if (digits.startsWith('63') && digits.length === 12) local = `0${digits.slice(2)}`;
+  else if (digits.startsWith('9') && digits.length === 10) local = `0${digits}`; // without the leading 0
+  return /^09\d{9}$/.test(local) ? local : null;
+}
+
+/** '09171234567' → '0917 123 4567', for showing a saved number. */
+export const formatMobileNumber = (value) => (/^09\d{9}$/.test(value ?? '') ? `${value.slice(0, 4)} ${value.slice(4, 7)} ${value.slice(7)}` : value ?? '');
+
 export function validateEmployee(draft, existingEmployees, positions = [], statuses = []) {
   const errors = {};
+
+  // Optional contact details: checked only when filled in.
+  const email = (draft.email ?? '').trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email address';
+  const mobile = (draft.mobileNumber ?? '').trim();
+  if (mobile && !normalizeMobileNumber(mobile)) errors.mobileNumber = 'Enter a mobile number like 0917 123 4567';
   const idNo = draft.idNo.trim();
 
   if (!draft.firstName?.trim()) errors.firstName = 'Enter a first name';

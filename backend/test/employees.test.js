@@ -94,6 +94,20 @@ describe('employee CRUD', () => {
     assert.equal(gone.body.error.code, 'NOT_FOUND');
   });
 
+  it('keeps optional Gmail and mobile number, normalising the number', async () => {
+    const plain = (await admin.post('/api/employees').send(newEmployee()).expect(201)).body.data;
+    assert.equal(plain.email, '');
+    assert.equal(plain.mobileNumber, '');
+
+    const contact = { email: 'Juan.DelaCruz@Gmail.com', mobileNumber: '+63 917-123-4567' };
+    const updated = (await admin.put(`/api/employees/${plain.id}`).send(newEmployee(contact)).expect(200)).body.data;
+    assert.equal(updated.email, 'juan.delacruz@gmail.com');
+    assert.equal(updated.mobileNumber, '09171234567');
+
+    const bad = await admin.put(`/api/employees/${plain.id}`).send(newEmployee({ email: 'not-an-email', mobileNumber: '12345' })).expect(422);
+    assert.ok(bad.body.error.fields.email && bad.body.error.fields.mobileNumber);
+  });
+
   it('ignores client-supplied ids and unknown fields', async () => {
     const res = await admin
       .post('/api/employees')

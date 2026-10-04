@@ -113,9 +113,12 @@ own changes.
 | DELETE | `/employees/:id` | Also deletes the employee's shifts and removes them from schedule and preset rosters |
 
 `Employee`:
-`{ id, idNo, firstName, middleName, lastName, name, departmentId, previousDepartmentId, position, sex, dateOfBirth, address, dateHired, status, statusDate, licenseNumber, licenseValidUntil, leaveCredits, statusHistory[], positionHistory[], licenseHistory[], leaveCreditHistory[], idPicture, complianceDocs{}, otherAttachments[] }`
+`{ id, idNo, firstName, middleName, lastName, name, departmentId, previousDepartmentId, position, sex, dateOfBirth, address, email, mobileNumber, dateHired, status, statusDate, licenseNumber, licenseValidUntil, leaveCredits, statusHistory[], positionHistory[], licenseHistory[], leaveCreditHistory[], idPicture, complianceDocs{}, otherAttachments[] }`
 
 * `name` is the display name (`firstName middleName lastName`).
+* `email` and `mobileNumber` are optional. The mobile number is accepted in any common Philippine
+  form (`0917 123 4567`, `+63 917 123 4567`, `917 123 4567`) and stored as 11 digits, `09171234567`.
+  Like the address, they're left out of the directory view for roles without employees view.
 * `position` and `status` currently reference positions and statuses **by name** (legacy). See the
   technical-debt notes in `docs/ARCHITECTURE.md`.
 * `idPicture`, `complianceDocs.*` and `otherAttachments[].file` are `null` or a stored file

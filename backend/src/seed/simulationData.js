@@ -484,6 +484,9 @@ export function buildSimulationData({ employees: total = 250, months = 6, seed =
       sex: female ? 'Female' : 'Male',
       dateOfBirth: dateKey(dateOfBirth),
       address: `${int(1, 300)} ${pick(['Purok 1', 'Purok 3', 'Zone 2', 'Zone 5', 'Upper', 'Lower', 'Phase 2'])}, ${pick(BARANGAYS)}, Cagayan de Oro City`,
+      // Most staff have a Gmail and a mobile number on file; some don't.
+      email: chance(0.75) ? `${`${person.firstName}.${person.lastName}`.toLowerCase().replace(/[^a-z.]/g, '')}${int(1, 99)}@gmail.com` : '',
+      mobileNumber: chance(0.85) ? `09${pick(['17', '18', '19', '20', '27', '28', '38', '39', '47', '50', '55', '61', '66', '77', '85', '91', '95', '98'])}${String(int(0, 9999999)).padStart(7, '0')}` : '',
       dateHired: dateKey(hired),
       status,
       statusDate,

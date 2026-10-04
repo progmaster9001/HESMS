@@ -30,6 +30,19 @@ function readFile(check, value, field, fileIds) {
   };
 }
 
+/**
+ * A Philippine mobile number in any common form ('0917 123 4567', '+63 917-123-4567',
+ * '639171234567', '917 123 4567') as 11 digits '09171234567', or null if it isn't one.
+ */
+export function normalizeMobileNumber(value) {
+  const digits = value.replace(/[\s\-().]/g, '');
+  let local = digits;
+  if (digits.startsWith('+63')) local = `0${digits.slice(3)}`;
+  else if (digits.startsWith('63') && digits.length === 12) local = `0${digits.slice(2)}`;
+  else if (digits.startsWith('9') && digits.length === 10) local = `0${digits}`; // without the leading 0
+  return /^09\d{9}$/.test(local) ? local : null;
+}
+
 export async function validateEmployee(body, current) {
   const check = new Checker();
   const fileRefs = [];
@@ -55,6 +68,8 @@ export async function validateEmployee(body, current) {
     sex: check.oneOf(body.sex ?? '', 'sex', SEX_OPTIONS, { fallback: '', message: 'Choose Male or Female.' }),
     dateOfBirth,
     address: check.string(body.address, 'address', { max: 300 }),
+    email: check.string(body.email, 'email', { max: 200 }).toLowerCase(),
+    mobileNumber: check.string(body.mobileNumber, 'mobileNumber', { max: 30 }),
     dateHired,
     status,
     statusDate: status
@@ -104,6 +119,12 @@ export async function validateEmployee(body, current) {
   };
 
   if (fields.idPicture && !fields.idPicture.type.startsWith('image/')) check.error('idPicture', 'The ID picture must be an image.');
+  if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) check.error('email', 'Enter a valid email address');
+  if (fields.mobileNumber) {
+    const mobile = normalizeMobileNumber(fields.mobileNumber);
+    if (mobile) fields.mobileNumber = mobile;
+    else check.error('mobileNumber', 'Enter a mobile number like 0917 123 4567');
+  }
   if (dateHired && dateOfBirth && dateHired < dateOfBirth) check.error('dateHired', "Can't be hired before they were born");
   if (fields.statusDate && dateHired && fields.statusDate < dateHired) check.error('statusDate', "Can't be before their hire date");
   check.done('Unable to save employee.');
