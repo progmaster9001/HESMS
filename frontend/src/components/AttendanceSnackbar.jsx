@@ -3,12 +3,12 @@ import { CloseButton, Portal } from '@mantine/core';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getAttendance } from '../api/attendance';
 import { onLiveChange } from '../hooks/useLiveUpdates';
+import { usePolicySettings } from '../hooks/useSettings';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { formatTime } from '../ShiftCodeManager/shiftCodeUtils';
 import EmployeeAvatar from './EmployeeAvatar';
 import classes from './AttendanceSnackbar.module.css';
 
-const SHOWN_MS = 8000; // each snackbar closes itself after this long
 const MAX_SHOWN = 4; // older ones make way for new ones
 const ZERO_ID = '000000000000000000000000'; // "every punch so far" for the first look, when there were none
 
@@ -29,6 +29,13 @@ export default function AttendanceSnackbar() {
 function Snackbars() {
   const [shown, setShown] = useState([]);
   const timers = useRef(new Map());
+  // How long each one stays (Configuration › Attendance snackbar); read when a punch is shown, so a
+  // change applies to the next one without restarting the listener.
+  const seconds = usePolicySettings().data.attendanceSnackbarSeconds;
+  const shownMs = useRef(seconds * 1000);
+  useEffect(() => {
+    shownMs.current = (Number(seconds) || 8) * 1000;
+  }, [seconds]);
 
   const dismiss = (id) => {
     clearTimeout(timers.current.get(id));
@@ -52,7 +59,7 @@ function Snackbars() {
           setTimeout(() => {
             pending.delete(punch.id);
             setShown((list) => list.filter((p) => p.id !== punch.id));
-          }, SHOWN_MS)
+          }, shownMs.current)
         );
       }
     };

@@ -17,6 +17,7 @@ export const PROTECTED_STATUS_NAMES = ['Active', 'Resigned'];
 //   clockInWindowMinutes   a clock-in registers for a range from this long before its start
 //   clockOutWindowMinutes  a clock-out still registers for a range until this long after its end
 // (the two windows keep punches from being matched to another shift with a close time range).
+// attendanceSnackbarSeconds: how long a "… clocked in" snackbar stays on screen.
 export const DEFAULT_POLICY = {
   baseLeaveCredits: 2,
   workingDayThresholdPerPeriod: 11,
@@ -25,6 +26,7 @@ export const DEFAULT_POLICY = {
   undertimeGraceMinutes: 15,
   clockInWindowMinutes: 60,
   clockOutWindowMinutes: 60,
+  attendanceSnackbarSeconds: 8,
 };
 
 /** Badge colours a status can use (EmployeeManagement/employeeUtils.js STATUS_COLOR_PALETTE). */

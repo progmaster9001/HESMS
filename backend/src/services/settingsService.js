@@ -69,6 +69,13 @@ export async function updatePolicy(body) {
         }),
       ])
     ),
+    attendanceSnackbarSeconds: check.number(body.attendanceSnackbarSeconds, 'attendanceSnackbarSeconds', {
+      integer: true,
+      min: 2,
+      max: 120,
+      fallback: DEFAULT_POLICY.attendanceSnackbarSeconds,
+      message: 'Enter a whole number of seconds from 2 to 120.',
+    }),
   };
   check.done('Unable to save configuration.');
   return save('policy', value);

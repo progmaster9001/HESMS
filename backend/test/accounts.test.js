@@ -164,6 +164,10 @@ describe('settings', () => {
     const saved = (await admin.put('/api/settings/policy').send(attendance).expect(200)).body.data;
     assert.deepEqual([saved.lateGraceMinutes, saved.undertimeGraceMinutes, saved.clockInWindowMinutes, saved.clockOutWindowMinutes], [10, 5, 90, 120]);
     assert.ok((await admin.put('/api/settings/policy').send({ ...attendance, lateGraceMinutes: 2.5 }).expect(422)).body.error.fields.lateGraceMinutes);
+    // How long the attendance snackbar stays: 8 seconds unless set, 2–120.
+    assert.equal(saved.attendanceSnackbarSeconds, 8);
+    assert.equal((await admin.put('/api/settings/policy').send({ ...attendance, attendanceSnackbarSeconds: 20 }).expect(200)).body.data.attendanceSnackbarSeconds, 20);
+    assert.ok((await admin.put('/api/settings/policy').send({ ...attendance, attendanceSnackbarSeconds: 1 }).expect(422)).body.error.fields.attendanceSnackbarSeconds);
     const badDays = { baseLeaveCredits: 3, workingDayThresholdPerPeriod: 12, licenseExpiryWarningDays: 0 };
     assert.ok((await admin.put('/api/settings/policy').send(badDays).expect(422)).body.error.fields.licenseExpiryWarningDays);
     assert.ok((await admin.put('/api/settings/policy').send({ baseLeaveCredits: -1, workingDayThresholdPerPeriod: 0 }).expect(422)).body.error.fields.baseLeaveCredits);

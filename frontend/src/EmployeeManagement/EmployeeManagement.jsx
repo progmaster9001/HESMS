@@ -241,7 +241,8 @@ function PolicyForm({ saved, canEdit }) {
     draft.baseLeaveCredits !== saved.baseLeaveCredits ||
     draft.workingDayThresholdPerPeriod !== saved.workingDayThresholdPerPeriod ||
     draft.licenseExpiryWarningDays !== saved.licenseExpiryWarningDays ||
-    ATTENDANCE_FIELDS.some(({ field }) => draft[field] !== saved[field]);
+    ATTENDANCE_FIELDS.some(({ field }) => draft[field] !== saved[field]) ||
+    draft.attendanceSnackbarSeconds !== saved.attendanceSnackbarSeconds;
 
   return (
     <Stack gap="lg">
@@ -379,6 +380,38 @@ function PolicyForm({ saved, canEdit }) {
             <b>{clockTime(EXAMPLE_END - draft.undertimeGraceMinutes)}</b>, and clock-outs count until{' '}
             <b>{clockTime(EXAMPLE_END + draft.clockOutWindowMinutes)}</b>.
           </Text>
+        </Stack>
+      </Paper>
+
+      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+        <Stack gap={4}>
+          <Text size="sm" fw={600}>
+            Attendance snackbar
+          </Text>
+          <Text size="xs" c="dimmed">
+            How long the &quot;… clocked in&quot; / &quot;… clocked out&quot; notice stays on screen when someone punches on
+            a fingerprint device. It can also be closed sooner with its ×.
+          </Text>
+          <NumberInput
+            aria-label="Seconds before the attendance snackbar closes"
+            variant="filled"
+            min={2}
+            max={120}
+            step={1}
+            allowDecimal={false}
+            w={140}
+            mt={4}
+            value={draft.attendanceSnackbarSeconds}
+            error={fieldErrors.attendanceSnackbarSeconds}
+            disabled={!canEdit}
+            onChange={(value) => setDraft((d) => ({ ...d, attendanceSnackbarSeconds: Number(value) || 0 }))}
+            rightSection={
+              <Text size="xs" c="dimmed" pr={4}>
+                sec
+              </Text>
+            }
+            rightSectionWidth={40}
+          />
         </Stack>
       </Paper>
 
