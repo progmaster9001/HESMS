@@ -7,8 +7,10 @@ import { simulationDbArg, simulationUri } from '../src/seed/simulationTarget.js'
 /**
  * Fills a SEPARATE database with a simulated, production-sized hospital (development only):
  *
- *   npm run simulate                                   → 250 employees, 6 months, database "hhesms_sim"
+ *   npm run simulate                                   → 250 employees, the last 6 months plus 2 ahead
+ *                                                        (May–December from October), database "hhesms_sim"
  *   npm run simulate -- --employees=400 --months=12    → bigger / longer
+ *   npm run simulate -- --ahead=0                      → only up to the end of this month
  *   npm run simulate -- --seed=7                       → a different (but repeatable) hospital
  *   npm run simulate -- --db=hhesms_sim2               → another simulation database
  *
@@ -31,15 +33,16 @@ try {
   if (config.isProduction) throw new Error('Simulated data is for development only.');
   const employees = numberArg('employees', 250, 30, 3000);
   const months = numberArg('months', 6, 1, 24);
+  const ahead = numberArg('ahead', 2, 0, 12);
   const seed = numberArg('seed', 1, 0, 2 ** 31 - 1);
   const uri = simulationUri(config.mongodbUri, simulationDbArg(args));
 
   logger.info(`Building a simulated hospital in ${redactUri(uri)} — its current contents will be replaced.`);
   await connectDatabase(uri);
   const started = Date.now();
-  const { counts, window } = await simulateDatabase({ employees, months, seed });
+  const { counts, window } = await simulateDatabase({ employees, months, ahead, seed });
   logger.info(`Simulated ${Object.entries(counts).map(([name, n]) => `${n} ${name}`).join(', ')}.`);
-  logger.info(`Schedules cover ${window.from} to ${window.to} (today ${window.today}), in ${((Date.now() - started) / 1000).toFixed(1)}s.`);
+  logger.info(`Schedules and attendance cover ${window.from} to ${window.to} (today ${window.today}), in ${((Date.now() - started) / 1000).toFixed(1)}s.`);
   logger.info('Serve it with `npm run dev:sim`. Sign-in accounts are listed in README.md.');
 } catch (error) {
   logger.error(`Simulation failed: ${error.message}`);

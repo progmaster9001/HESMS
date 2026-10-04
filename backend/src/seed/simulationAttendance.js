@@ -3,14 +3,15 @@ import { createRng } from './simulationData.js';
 
 /**
  * Fingerprint punches for the simulated hospital (see simulate.js): a clock-in and a clock-out for
- * every worked shift up to now, the way the API would have stored them (AttendanceLog), so the
- * Attendance tab has something realistic to chart. Each employee gets a punctuality habit — most
- * are reliable, some often late — and the odd forgotten clock-out, early leave or no-show.
+ * every worked shift up to `until`, the way the API would have stored them (AttendanceLog), so the
+ * Attendance tab has something realistic to chart. simulate.js fills the whole schedule window, the
+ * months ahead included, so every month can be looked at. Each employee gets a punctuality habit —
+ * most are reliable, some often late — and the odd forgotten clock-out, early leave or no-show.
  *
- *   const punches = buildSimulatedAttendance(data, { seed: 1, now: new Date() });
+ *   const punches = buildSimulatedAttendance(data, { seed: 1, until: new Date(2026, 11, 31, 23, 59) });
  *   // [{ employeeId: 'sim-emp-12', pin: '12', date, time, punchedAt, type, shiftCode, lateMinutes, … }]
  */
-export function buildSimulatedAttendance(data, { seed = 1, now = new Date() } = {}) {
+export function buildSimulatedAttendance(data, { seed = 1, until = new Date() } = {}) {
   const rng = createRng(seed * 7919 + 17);
   const between = (min, max) => min + rng() * (max - min);
   const chance = (p) => rng() < p;
@@ -46,7 +47,7 @@ export function buildSimulatedAttendance(data, { seed = 1, now = new Date() } = 
     const start = toMinutes(range.start);
     let end = toMinutes(range.end);
     if (end <= start) end += 24 * 60;
-    if (atMinutes(shift.date, start) > now) continue; // hasn't started yet
+    if (atMinutes(shift.date, start) > until) continue; // past the end of what's simulated
     if (chance(0.015)) continue; // a no-show the schedule doesn't know about
 
     const [lateChance, earlyChance] = habit.get(shift.employeeId);
@@ -61,7 +62,7 @@ export function buildSimulatedAttendance(data, { seed = 1, now = new Date() } = 
     };
     const punch = (minutes, type, extra) => {
       const at = atMinutes(shift.date, minutes);
-      if (at > now) return;
+      if (at > until) return;
       punches.push({ ...base, date: dateKey(at), time: timeKey(at), punchedAt: at, type, deviceStatus: type === 'in' ? 0 : 1, lateMinutes: 0, undertimeMinutes: 0, ...extra });
     };
 

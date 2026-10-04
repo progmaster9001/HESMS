@@ -120,12 +120,14 @@ npm run simulate
 
 Builds a realistic hospital in a **separate database** (`hhesms_sim`), never your normal one: 13
 departments, 250 employees with histories (hires, resignations, maternity leaves, transfers, PRC
-renewals, leave credits, contact details), 6 months of schedules with rotating shifts, holidays
-and leave, and fingerprint clock-ins and clock-outs for every worked shift so far (for the employee
-page's Attendance & shifts tab). Each run replaces only the simulation database.
+renewals, leave credits, contact details), schedules from 5 months back to 2 months ahead (May to
+December when run in October) with rotating shifts, holidays and leave, and fingerprint clock-ins
+and clock-outs for every worked shift in those months (for the employee page's Attendance & shifts
+tab). Each run replaces only the simulation database.
 
 ```bash
-npm run simulate -- --employees=400 --months=12   # bigger / longer (30–3000 employees, 1–24 months)
+npm run simulate -- --employees=400 --months=12   # bigger / longer (30–3000 employees, 1–24 months back)
+npm run simulate -- --ahead=0                     # stop at the end of this month (0–12 months ahead, default 2)
 npm run simulate -- --seed=7                      # a different, but repeatable, hospital
 npm run dev:sim                                   # run the API on the simulation instead of npm run dev
 ```

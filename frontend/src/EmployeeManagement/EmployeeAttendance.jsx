@@ -23,6 +23,7 @@ import { getEmployeeShiftMap } from './employeeScheduleUtils';
 import classes from './EmployeeAttendance.module.css';
 
 const TREND_MONTHS = 6;
+const MONTHS_AHEAD = 12;
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const ChevronIcon = ({ direction }) => (
@@ -54,7 +55,9 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
   const now = new Date();
   const thisMonth = { year: now.getFullYear(), month: now.getMonth() };
   const [shown, setShown] = useState(thisMonth);
-  const isThisMonth = shown.year === thisMonth.year && shown.month === thisMonth.month;
+  // Months ahead can be opened too (planned schedules; their days show as upcoming), up to a year.
+  const lastMonth = addMonths(thisMonth, MONTHS_AHEAD);
+  const atLastMonth = shown.year === lastMonth.year && shown.month === lastMonth.month;
 
   const trendStart = addMonths(shown, -(TREND_MONTHS - 1));
   const from = toDateKey(trendStart.year, trendStart.month, 1);
@@ -88,7 +91,7 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
           <Text fw={600} size="sm" className={classes.monthLabel}>
             {MONTH_NAMES[shown.month]} {shown.year}
           </Text>
-          <ActionIcon variant="default" aria-label="Next month" disabled={isThisMonth} onClick={() => setShown((m) => addMonths(m, 1))}>
+          <ActionIcon variant="default" aria-label="Next month" disabled={atLastMonth} onClick={() => setShown((m) => addMonths(m, 1))}>
             <ChevronIcon direction="right" />
           </ActionIcon>
         </Group>

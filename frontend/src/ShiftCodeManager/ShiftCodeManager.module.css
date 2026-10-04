@@ -295,15 +295,44 @@
   gap: 12px;
 }
 
+/* Start, "to", end, duration, remove. The time boxes may shrink (minmax(0, …)) rather than push
+   the row past the dialog's edge on a narrow screen. */
 .rangeRow {
   display: grid;
-  grid-template-columns: 1fr auto 1fr 40px auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 40px auto;
   gap: 10px;
   align-items: center;
 }
 
 .rangeDuration {
   white-space: nowrap;
+}
+
+/* On a phone the duration ("8h") moves to its own line under the times, leaving them the room. */
+@media (max-width: 48em) {
+  .rangeRow {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+
+  .rangeDuration.rangeDuration {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .rangeDuration:empty {
+    display: none;
+  }
+
+  /* Tapping a time box opens the phone's own time picker, so its little clock icon only takes room
+     the time itself needs ("02:00 PM" was being cut off). */
+  .rangeRow input[type='time'] {
+    padding-inline: 10px;
+  }
+
+  .rangeRow input[type='time']::-webkit-calendar-picker-indicator {
+    display: none;
+  }
 }
 
 .formFooter {

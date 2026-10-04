@@ -62,7 +62,7 @@ describe('simulated hospital', () => {
 
   it('punches in and out for worked shifts up to now, as the API would read them', () => {
     const now = new Date(2026, 9, 4, 12, 0);
-    const punches = buildSimulatedAttendance(data, { seed: 3, now });
+    const punches = buildSimulatedAttendance(data, { seed: 3, until: now });
     assert.ok(punches.length > 1000);
     assert.ok(punches.every((p) => p.punchedAt <= now), 'nothing from the future');
     const codes = new Map(data.shiftCodes.map((c) => [c.code, c]));
@@ -70,6 +70,10 @@ describe('simulated hospital', () => {
     assert.ok(punches.every((p) => (p.type === 'in' ? p.undertimeMinutes === 0 : p.lateMinutes === 0)));
     const late = punches.filter((p) => p.lateMinutes > 0).length / punches.filter((p) => p.type === 'in').length;
     assert.ok(late > 0.02 && late < 0.2, `some late, most not (${late})`);
-    assert.deepEqual(buildSimulatedAttendance(data, { seed: 3, now }).length, punches.length, 'repeatable');
+    assert.deepEqual(buildSimulatedAttendance(data, { seed: 3, until: now }).length, punches.length, 'repeatable');
+    // Schedules (and so attendance) run two months past this one by default: October → December.
+    assert.equal(data.window.to, '2026-12-31');
+    const all = buildSimulatedAttendance(data, { seed: 3, until: new Date(2026, 11, 31, 23, 59) });
+    assert.ok(all.some((p) => p.shiftDate.startsWith('2026-12')), 'December has punches when asked for');
   });
 });
