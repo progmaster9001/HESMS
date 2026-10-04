@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput } from '@mantine/core';
 import Modal from '../components/Modal';
-import { useDebouncedValue } from '@mantine/hooks';
+import { useDebouncedCallback } from '@mantine/hooks';
 import { motion } from 'framer-motion';
 import { DEFAULT_PAGE_SIZE } from '../api/pagination';
 import DataState from '../components/DataState';
@@ -71,7 +71,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   // UI state, owned by the URL — `replace: true` swaps it in place instead of pushing a history
   // entry on every keystroke. Changing any filter returns to page 1.
   const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.get('q') ?? '';
+  const search = searchParams.get('q') ?? ''; // what's searched: trimmed, 300 ms after the last keystroke
   const departmentFilter = searchParams.get('department') ?? 'all';
   const statusFilter = searchParams.get('status') ?? 'all';
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
@@ -89,6 +89,36 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   };
   const setPage = (value) => setParam('page', value > 1 ? value : '', { resetPage: false });
 
+  // The search box keeps its own text while you type, so keystrokes are never dropped and the
+  // cursor never jumps; the URL (and so the request) follows 300 ms after the last keystroke,
+  // trimmed, so a space before the next word doesn't search again. `written` is the last value
+  // this box put in the URL: any other change to it (Back/Forward, a link) is taken into the box.
+  const [searchText, setSearchText] = useState(search);
+  const [written, setWritten] = useState(search);
+  const [seenSearch, setSeenSearch] = useState(search);
+  if (search !== seenSearch) {
+    setSeenSearch(search);
+    if (search !== written) {
+      setSearchText(search);
+      setWritten(search);
+    }
+  }
+  const writeSearch = useDebouncedCallback((text) => {
+    const value = text.trim();
+    setWritten(value);
+    setSearchParams(
+      (prev) => {
+        if ((prev.get('q') ?? '') === value) return prev;
+        const next = new URLSearchParams(prev);
+        if (value) next.set('q', value);
+        else next.delete('q');
+        next.delete('page');
+        return next;
+      },
+      { replace: true }
+    );
+  }, 300);
+
   const [adding, setAdding] = useState(false);
 
   // A user limited to certain departments (Users page) only sees — and can only add to — those
@@ -100,13 +130,11 @@ function EmployeeListView({ can, departments, positions, statuses }) {
     [departments, scope.ids]
   );
 
-  // Server data: one page. Typing is debounced (300 ms) so a search isn't a request per keystroke,
-  // and trimmed, so a space before the next word doesn't ask the server again for the same thing.
-  const [debouncedSearch] = useDebouncedValue(search.trim(), 300);
+  // Server data: one page (the search is already debounced — see writeSearch above).
   const employees = useEmployees({
     page,
     limit: DEFAULT_PAGE_SIZE,
-    search: debouncedSearch,
+    search,
     department: departmentFilter,
     status: statusFilter,
     departmentIds: scope.limited ? [...scope.ids] : undefined,
@@ -114,7 +142,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const { pagination } = employees;
   const rows = employees.data;
   const firstLoad = employees.isLoading && employees.pagination.total === 0 && rows.length === 0;
-  const filtered = Boolean(search.trim()) || departmentFilter !== 'all' || statusFilter !== 'all';
+  const filtered = Boolean(searchText.trim()) || departmentFilter !== 'all' || statusFilter !== 'all';
 
   const departmentById = useMemo(() => Object.fromEntries(departments.map((d) => [d.id, d])), [departments]);
   const positionByName = useMemo(() => Object.fromEntries(positions.map((p) => [p.name, p])), [positions]);
@@ -201,8 +229,11 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             placeholder="Search name, ID, position or address"
             variant="filled"
             leftSection={<SearchIcon />}
-            value={search}
-            onChange={(e) => setParam('q', e.currentTarget.value)}
+            value={searchText}
+            onChange={(e) => {
+              setSearchText(e.currentTarget.value);
+              writeSearch(e.currentTarget.value);
+            }}
             className={classes.searchField}
           />
           <Select

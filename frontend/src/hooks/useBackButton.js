@@ -17,8 +17,15 @@ import { useEffect, useRef } from 'react';
  * A guard can end up buried, e.g. a dialog that closes and navigates in the same click leaves
  * [page, guard, next page]. Coming back onto it later is handled the same way: it's kept if
  * something wants Back there, and skipped otherwise.
+ *
+ * The page can also change its own address while a guard is on top (the Employees search writes
+ * it into the URL): React Router then *replaces* the guard entry. That replacement keeps the guard
+ * (see the replaceState wrapper below), and stepping off the guard first brings the entry under
+ * it up to the latest address, so Back never undoes it.
  */
 const GUARD = 'hhesmsBackGuard';
+// On a guard: the router key of the entry under it (how stepping off it onto that entry is recognised).
+const GUARD_BASE = 'hhesmsBackGuardBase';
 
 // Active layers, in the order they started catching Back. The top one (highest priority, then
 // latest) handles the next Back.
@@ -27,6 +34,8 @@ let layers = [];
 let pendingOwnBacks = 0;
 let lastWasGuard = false;
 let guardBaseKey = null;
+// The guard's address when the page replaced it since (null while unchanged).
+let guardUrl = null;
 let syncQueued = false;
 
 const isGuard = (state) => Boolean(state?.[GUARD]);
@@ -45,7 +54,8 @@ function sync() {
     if (!hasUserActivation()) return; // retried on the first interaction (see below)
     const state = window.history.state;
     guardBaseKey = state?.key ?? null;
-    window.history.pushState({ ...state, [GUARD]: true }, '', window.location.href);
+    guardUrl = null;
+    window.history.pushState({ ...state, [GUARD]: true, [GUARD_BASE]: guardBaseKey }, '', window.location.href);
     lastWasGuard = true;
   } else if (layers.length === 0 && onGuard) {
     pendingOwnBacks += 1;
@@ -62,15 +72,36 @@ function queueSync() {
 function handlePopState(event) {
   const state = event.state;
   const nowGuard = isGuard(state);
+  const leftGuard = lastWasGuard && !nowGuard && (state?.key ?? null) === guardBaseKey;
+  // Off the guard onto the entry under it: if the page changed its address meanwhile, that entry
+  // takes it too, before the router reads it (this listener runs before the router's).
+  if (leftGuard && guardUrl && guardUrl !== window.location.href) nativeReplaceState(state, '', guardUrl);
   if (pendingOwnBacks > 0) {
     pendingOwnBacks -= 1;
-  } else if (lastWasGuard && !nowGuard && (state?.key ?? null) === guardBaseKey) {
+  } else if (leftGuard) {
     // The user pressed Back off our guard, so it's theirs to handle, not a page change.
     topLayer()?.onBackRef.current();
   }
   lastWasGuard = nowGuard;
-  if (nowGuard) guardBaseKey = state?.key ?? null;
+  if (nowGuard) guardBaseKey = state?.[GUARD_BASE] ?? state?.key ?? null;
+  guardUrl = nowGuard ? window.location.href : null;
   queueSync();
+}
+
+// The page's own replaceState calls (React Router, for in-page address changes) keep a guard a
+// guard, and note its new address for when it's stepped off (see handlePopState).
+let nativeReplaceState = null;
+if (typeof window !== 'undefined') {
+  nativeReplaceState = window.history.replaceState.bind(window.history);
+  window.history.replaceState = (state, title, url) => {
+    const current = window.history.state;
+    if (isGuard(current) && state && typeof state === 'object' && !isGuard(state)) {
+      nativeReplaceState({ ...state, [GUARD]: true, [GUARD_BASE]: current[GUARD_BASE] ?? null }, title, url);
+      guardUrl = window.location.href;
+      return;
+    }
+    nativeReplaceState(state, title, url);
+  };
 }
 
 if (typeof window !== 'undefined') {
@@ -80,7 +111,7 @@ if (typeof window !== 'undefined') {
   }
   // A reload while on a guard keeps it in history; sync() removes it unless something wants Back.
   lastWasGuard = isGuard(window.history.state);
-  if (lastWasGuard) guardBaseKey = window.history.state?.key ?? null;
+  if (lastWasGuard) guardBaseKey = window.history.state?.[GUARD_BASE] ?? window.history.state?.key ?? null;
   queueSync();
 }
 
