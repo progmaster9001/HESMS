@@ -44,7 +44,7 @@ export function estimateFitsOnePage({ settings, employeeCount, legendCount = 0, 
   const header = settings.headerImage ? settings.headerImageHeight + 4 : 0;
   const title = settings.showTitle ? 14 : 0;
   const tableHead = 15; // two header rows
-  const summaryRows = 29; // five footer rows (AM, Day, PM, Night, manpower)
+  const summaryRows = 29; // five footer rows (Day, AM, PM, Night, manpower)
   const rows = Math.max(employeeCount, 1) * 8;
   // The legend: a heading, then rows of LEGEND_ITEM_WIDTH-wide entries.
   const legendPerRow = Math.max(1, Math.floor(size.width / LEGEND_ITEM_WIDTH));

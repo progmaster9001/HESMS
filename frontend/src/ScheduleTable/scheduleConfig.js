@@ -63,8 +63,8 @@ export const TOTAL_COLUMNS = [
  * specific list of `codes`. `showColumnTotals` also fills the colored columns.
  */
 export const FOOTER_ROWS = [
-  { key: 'am', label: 'Total AM Shift', periods: ['am'] },
   { key: 'day', label: 'Total Day Shift', periods: ['day'] },
+  { key: 'am', label: 'Total AM Shift', periods: ['am'] },
   { key: 'pm', label: 'Total PM Shift', periods: ['pm'] },
   { key: 'night', label: 'Total Night Shift', periods: ['night'] },
   { key: 'manpower', label: 'Total manpower of the day', groups: ['present'], showColumnTotals: true },
