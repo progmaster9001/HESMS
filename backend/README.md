@@ -73,7 +73,7 @@ forwards `/api` to the API.
 | `npm run dev:sim` | Like `npm run dev`, but serving that simulation database instead of your real one |
 | `npm run create-admin -- --username=… --name="…"` | Production setup: create an Admin and the essential records, without sample data (see below) |
 | `npm run create-admin -- --username=… --reset-password` | Set a new password for an account, e.g. a locked-out admin |
-| `npm run punch -- 2` | Pretend to be a fingerprint device: send a punch for User ID 2 to the API on this computer (see Attendance below) |
+| `npm run punch -- 2 35:out --every 5` | Pretend to be a fingerprint device: send punches for User IDs 2 and 35 to the API on this computer (see Attendance below and the comment in scripts/punch.js) |
 | `npm test` | API test suite against a throwaway in-memory MongoDB |
 
 ### Database
