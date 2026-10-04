@@ -13,8 +13,10 @@ export function useSession() {
 }
 
 /** Resolves with the user, or rejects with an ApiError (UNAUTHORIZED for wrong credentials). */
-export async function login(username, password) {
+export async function login(username, password, { onSuccess } = {}) {
   const user = await api.login(username, password);
+  // Runs before the app replaces the sign-in screen (e.g. to choose the page it opens on).
+  onSuccess?.(user);
   sessionStore.setData(user);
   return user;
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Alert, Button, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import ColorSchemeToggle from '../Layout/ColorSchemeToggle';
 import { CalendarIcon } from '../Layout/Icons';
@@ -11,7 +12,8 @@ import classes from './Login.module.css';
  * The sign-in screen, shown instead of the app until someone logs in: username + password, and
  * nothing else (no sign-up or password reset). Credentials are checked by the API (POST
  * /auth/login); success starts the session, which swaps this screen for the app. A rejection
- * shows one generic message, so it doesn't reveal which half was wrong. The logo and name come
+ * shows one generic message, so it doesn't reveal which half was wrong. Signing in always opens
+ * Home, whatever address the browser was on (an old link, the page someone was signed out from). The logo and name come
  * from Settings, the same as the sidebar's.
  *
  *   <Login logoImage={...} appName={...} />
@@ -21,12 +23,14 @@ export default function Login({ logoImage, appName }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSubmitting(true);
     try {
-      await login(username, password); // on success the session takes over and this unmounts
+      // On success: go to Home first, then the session takes over and this screen unmounts.
+      await login(username, password, { onSuccess: () => navigate('/home', { replace: true }) });
     } catch (failure) {
       setSubmitting(false);
       setError(
