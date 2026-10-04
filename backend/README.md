@@ -134,15 +134,16 @@ To see how the app behaves with production-sized data, `npm run simulate` builds
 a **separate database** on the same MongoDB server: `hhesms_sim` by default. Your real database (the
 one `MONGODB_URI` names) is never touched. The simulation database's name must contain "sim" and
 differ from `MONGODB_URI`'s, the command is refused when `NODE_ENV=production`, and each run replaces
-the simulation database's contents. Schedules run from `--months` back (6, counting this one) to
-`--ahead` months after this one (2): May to December when run in October. It includes fingerprint
-punches for every worked shift in that window, the months ahead too (from an allowed device,
-`SIM-DEVICE`), so the employee page's Attendance tab has data to chart for every month.
+the simulation database's contents. Schedules run from `--months` back (6, counting this one) to the
+end of this month, or `--ahead` months after it (default 0): May to October when run in October. It
+includes fingerprint punches for every worked shift in that window, the rest of this month too (from
+an allowed device, `SIM-DEVICE`), so the employee page's Attendance tab has data to chart for every
+month.
 
 ```bash
-npm run simulate                                  # 250 employees, 6 months back and 2 ahead
+npm run simulate                                  # 250 employees, 6 months up to the end of this one
 npm run simulate -- --employees=400 --months=12   # bigger and longer (30–3000 employees, 1–24 months back)
-npm run simulate -- --ahead=0                     # up to the end of this month only (0–12 months ahead)
+npm run simulate -- --ahead=2                     # also 2 months after this one (0–12 months ahead)
 npm run simulate -- --seed=7                      # a different hospital; the same seed gives the same one
 npm run simulate -- --db=hhesms_sim2              # another simulation database
 ```

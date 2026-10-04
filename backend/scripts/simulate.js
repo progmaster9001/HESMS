@@ -7,10 +7,10 @@ import { simulationDbArg, simulationUri } from '../src/seed/simulationTarget.js'
 /**
  * Fills a SEPARATE database with a simulated, production-sized hospital (development only):
  *
- *   npm run simulate                                   → 250 employees, the last 6 months plus 2 ahead
- *                                                        (May–December from October), database "hhesms_sim"
+ *   npm run simulate                                   → 250 employees, the last 6 months through the end
+ *                                                        of this one (May–October from October), database "hhesms_sim"
  *   npm run simulate -- --employees=400 --months=12    → bigger / longer
- *   npm run simulate -- --ahead=0                      → only up to the end of this month
+ *   npm run simulate -- --ahead=2                      → 2 more months after this one (to December)
  *   npm run simulate -- --seed=7                       → a different (but repeatable) hospital
  *   npm run simulate -- --db=hhesms_sim2               → another simulation database
  *
@@ -33,7 +33,7 @@ try {
   if (config.isProduction) throw new Error('Simulated data is for development only.');
   const employees = numberArg('employees', 250, 30, 3000);
   const months = numberArg('months', 6, 1, 24);
-  const ahead = numberArg('ahead', 2, 0, 12);
+  const ahead = numberArg('ahead', 0, 0, 12);
   const seed = numberArg('seed', 1, 0, 2 ** 31 - 1);
   const uri = simulationUri(config.mongodbUri, simulationDbArg(args));
 

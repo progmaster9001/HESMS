@@ -26,7 +26,7 @@ import { buildSimulationData } from './simulationData.js';
  * Only ever pointed at a dedicated simulation database — scripts/simulate.js picks it and refuses
  * the one MONGODB_URI uses — and refused outright when NODE_ENV=production.
  *
- *   await simulateDatabase({ employees: 250, months: 6, ahead: 2, seed: 1 });
+ *   await simulateDatabase({ employees: 250, months: 6, ahead: 0, seed: 1 });
  */
 export async function simulateDatabase(options = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('Simulated data is for development only.');
@@ -100,8 +100,9 @@ export async function simulateDatabase(options = {}) {
     }))
   );
 
-  // Fingerprint punches for every worked shift in the schedule window — the months ahead too, so
-  // every month's attendance can be looked at — from one (allowed) simulated device.
+  // Fingerprint punches for every worked shift in the schedule window — the rest of this month
+  // (and any months ahead) too, so every month's attendance can be looked at — from one (allowed)
+  // simulated device.
   const now = new Date();
   const until = new Date(`${data.window.to}T23:59:59`);
   const punches = buildSimulatedAttendance(data, { seed: options.seed ?? 1, until });

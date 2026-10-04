@@ -9,11 +9,12 @@ import { philippineHolidays } from './philippineHolidays.js';
  * sampleData.js): 13 departments, ~45 positions, `employees` staff with realistic histories
  * (hires, resignations, maternity leaves, trainees, transfers, promotions, PRC renewals, leave
  * credits) and `months` months of half-month schedules filled with rotating shifts, holidays,
- * sick leave, absences and day-off requests — plus `ahead` more months, already planned.
+ * sick leave, absences and day-off requests, through the end of this month — or `ahead` months further,
+ * already planned.
  *
  * Random but reproducible: the same `seed` (and day) always gives the same hospital.
  *
- *   const data = buildSimulationData({ employees: 250, months: 6, ahead: 2, seed: 1 });
+ *   const data = buildSimulationData({ employees: 250, months: 6, ahead: 0, seed: 1 });
  */
 
 /* ------------------------------------------------------------------ */
@@ -178,7 +179,7 @@ function holidaysOf(year) {
 /* The generator                                                       */
 /* ------------------------------------------------------------------ */
 
-export function buildSimulationData({ employees: total = 250, months = 6, ahead = 2, seed = 1, today = new Date() } = {}) {
+export function buildSimulationData({ employees: total = 250, months = 6, ahead = 0, seed = 1, today = new Date() } = {}) {
   const rng = createRng(seed);
   const between = (min, max) => min + rng() * (max - min);
   const int = (min, max) => Math.floor(between(min, max + 1));
@@ -201,7 +202,8 @@ export function buildSimulationData({ employees: total = 250, months = 6, ahead 
   const mainDepartments = DEPARTMENTS.filter((d) => !d.parentId);
 
   // The periods simulated: from the first half of the month `months - 1` back, through the end of
-  // the month `ahead` months after this one (already planned) — May to December from October.
+  // this month, or of the month `ahead` months after it (already planned): May to October from
+  // October, or to December with ahead = 2.
   const windowStart = new Date(today.getFullYear(), today.getMonth() - (months - 1), 1);
   const lastMonth = new Date(today.getFullYear(), today.getMonth() + ahead, 1);
   const periods = [];

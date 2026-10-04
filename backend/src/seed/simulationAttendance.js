@@ -4,8 +4,8 @@ import { createRng } from './simulationData.js';
 /**
  * Fingerprint punches for the simulated hospital (see simulate.js): a clock-in and a clock-out for
  * every worked shift up to `until`, the way the API would have stored them (AttendanceLog), so the
- * Attendance tab has something realistic to chart. simulate.js fills the whole schedule window, the
- * months ahead included, so every month can be looked at. Each employee gets a punctuality habit —
+ * Attendance tab has something realistic to chart. simulate.js fills the whole schedule window (to the
+ * end of this month, or further with --ahead), so every month can be looked at. Each employee gets a punctuality habit —
  * most are reliable, some often late — and the odd forgotten clock-out, early leave or no-show.
  *
  *   const punches = buildSimulatedAttendance(data, { seed: 1, until: new Date(2026, 11, 31, 23, 59) });
