@@ -3,6 +3,8 @@ import DataState from '../components/DataState';
 import { useUnmatchedPunches } from '../hooks/useAttendance';
 import classes from './EmployeeManagement.module.css';
 
+const SHOWN = 10; // the most recent User IDs listed
+
 const when = (value) =>
   new Date(value).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -39,7 +41,12 @@ export default function UnmatchedPunchesPanel() {
               </Text>
             ) : (
               <div className={classes.deviceList}>
-                {unmatched.data.map((u) => (
+                {unmatched.data.length > SHOWN && (
+                  <Text size="xs" c="dimmed" pt={4}>
+                    The {SHOWN} most recent of {unmatched.data.length} User IDs:
+                  </Text>
+                )}
+                {unmatched.data.slice(0, SHOWN).map((u) => (
                   <div key={u.pin} className={classes.deviceRow}>
                     <div className={classes.deviceInfo}>
                       <Text size="sm" fw={600}>

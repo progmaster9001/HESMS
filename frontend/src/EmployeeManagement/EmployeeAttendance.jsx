@@ -24,7 +24,6 @@ import { getEmployeeShiftMap } from './employeeScheduleUtils';
 import classes from './EmployeeAttendance.module.css';
 
 const TREND_MONTHS = 6;
-const LOG_SIZE = 10; // the Punches card shows only the most recent
 const MONTHS_AHEAD = 12;
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -192,14 +191,10 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, punches
         <div className={classes.gridItem}>{workload}</div>
         <Card
           title="Punches"
-          subtitle={
-            monthPunches.length > LOG_SIZE
-              ? `The ${LOG_SIZE} most recent of ${monthPunches.length} this month`
-              : `${monthPunches.length} this month`
-          }
+          subtitle={`All ${monthPunches.length} this month, newest first`}
           full
         >
-          <PunchLog punches={monthPunches.slice(0, LOG_SIZE)} readings={readings} />
+          <PunchLog punches={monthPunches} readings={readings} />
         </Card>
       </div>
     </>
@@ -553,11 +548,11 @@ const ROLE_BADGE = {
   repeat: { label: 'Repeat', color: 'gray' },
 };
 
-/** The month's latest punches, each read against the schedule (`readings`, by punchKey). */
+/** The month's punches (it scrolls), each read against the schedule (`readings`, by punchKey). */
 function PunchLog({ punches, readings }) {
   if (punches.length === 0) return <Text size="sm" c="dimmed">No punches this month.</Text>;
   return (
-    <ScrollArea type="auto">
+    <ScrollArea.Autosize mah={360} type="auto">
       <Table striped highlightOnHover verticalSpacing={6} fz="sm" className={classes.log}>
         <Table.Thead>
           <Table.Tr>
@@ -605,6 +600,6 @@ function PunchLog({ punches, readings }) {
           })}
         </Table.Tbody>
       </Table>
-    </ScrollArea>
+    </ScrollArea.Autosize>
   );
 }
