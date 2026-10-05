@@ -16,16 +16,29 @@ export function useUnmatchedPunches() {
   return useResource(unmatchedPunchesStore, []);
 }
 
-/** Accept (or stop accepting) a device's punches. */
+/** Connect to a device (receive its scans live from now on) or disconnect from it. */
 export async function setDeviceAllowed(id, allowed) {
   await api.updateAttendanceDevice(id, { allowed });
   await invalidate(attendanceDevicesStore);
 }
 
-/** Ask a device to send its punches for `{ from, to }` ('YYYY-MM-DD') again. */
+/** Download data: ask a connected device for its punches on `{ from, to }` ('YYYY-MM-DD'). Returns the device, with the request in its `commands`. */
 export async function fetchFromDevice(id, range) {
-  await api.fetchFromDevice(id, range);
+  const device = await api.fetchFromDevice(id, range);
   await invalidate(attendanceDevicesStore);
+  return device;
+}
+
+/**
+ * While `active`, refreshes the device list every `ms` — for a dialog waiting on a device (a
+ * check-in, a download's progress), on top of the live updates, in case one is missed.
+ */
+export function useDevicesPolling(active, ms = 2000) {
+  useEffect(() => {
+    if (!active) return undefined;
+    const timer = setInterval(() => invalidate(attendanceDevicesStore), ms);
+    return () => clearInterval(timer);
+  }, [active, ms]);
 }
 
 /** Forget a device (its punches stay); if it calls again it reappears, not allowed. */

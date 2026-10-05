@@ -106,7 +106,8 @@ export async function simulateDatabase(options = {}) {
   const now = new Date();
   const until = new Date(`${data.window.to}T23:59:59`);
   const punches = buildSimulatedAttendance(data, { seed: options.seed ?? 1, until });
-  await AttendanceDevice.create({ serialNumber: 'SIM-DEVICE', allowed: true, lastSeenAt: now, lastAddress: '192.168.1.50' });
+  // Connected a moment ago and has checked in since (its earlier punches above came as if downloaded).
+  await AttendanceDevice.create({ serialNumber: 'SIM-DEVICE', allowed: true, connectedAt: new Date(now.getTime() - 1000), lastSeenAt: now, lastAddress: '192.168.1.50' });
   for (let i = 0; i < punches.length; i += BATCH) {
     await AttendanceLog.insertMany(
       punches.slice(i, i + BATCH).map((p) => ({

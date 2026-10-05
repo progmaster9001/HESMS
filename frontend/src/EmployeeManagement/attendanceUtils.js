@@ -4,6 +4,11 @@ import { toDateKey } from '../ScheduleTable/scheduleUtils';
  * Turning one employee's fingerprint punches (GET /attendance) and their schedule into what the
  * Attendance tab charts: one row per day, how that day went, and totals.
  *
+ * Each day is worked out here, from the punches' times against the schedule as it is NOW and the
+ * Configuration rules — not from how each punch was read when it arrived. So punches that came in
+ * late (Download data after the app or the device was disconnected) or a schedule changed after
+ * the fact still count for the shift they belong to.
+ *
  * A day's status:
  *   onTime / late / undertime  worked, clocked in and out (late wins when both)
  *   incomplete                 a clock-in without a clock-out, or the other way round, once the shift is over
@@ -31,9 +36,16 @@ const toMinutes = (hhmm = '') => {
   return h * 60 + m + s / 60;
 };
 const dayDiff = (fromKey, toKey) => Math.round((new Date(`${toKey}T00:00:00`) - new Date(`${fromKey}T00:00:00`)) / 86_400_000);
+const dayBefore = (key) => {
+  const d = new Date(`${key}T00:00:00`);
+  d.setDate(d.getDate() - 1);
+  return toDateKey(d.getFullYear(), d.getMonth(), d.getDate());
+};
 
 /** Minutes after midnight of `dateKey` at which `punch` happened (more than 1440 the next day). */
 const minutesFrom = (dateKey, punch) => dayDiff(dateKey, punch.date) * MINUTES_PER_DAY + toMinutes(punch.time);
+/** A punch's identity, to match it between the punch list and the day rows. */
+export const punchKey = (p) => p.id ?? `${p.date} ${p.time}`;
 
 /** Every date key of a month (`month` 0–11). */
 export function monthDays(year, month) {
@@ -43,68 +55,98 @@ export function monthDays(year, month) {
 
 /**
  * One row per date in `dateKeys`:
- *   { date, day, code, status, start, end, in, out, lateMinutes, undertimeMinutes, workedMinutes, punches }
- * with `start`/`end`/`in`/`out` in minutes after that date's midnight (null when there's none).
+ *   { date, day, code, status, start, end, in, out, lateMinutes, undertimeMinutes, workedMinutes, punches,
+ *     inKey, outKey, claimed }
+ * with `start`/`end`/`in`/`out` in minutes after that date's midnight (null when there's none),
+ * `inKey`/`outKey` the punchKey of the clock-in/out punch, and `claimed` every punch the shift took.
+ *
+ * A working day's punches are the ones inside its window — from `clockInWindowMinutes` before the
+ * start to `clockOutWindowMinutes` after the end — not already taken by the day before (a night
+ * shift's clock-out the next morning). The first one up to the shift's midpoint is the clock-in, the
+ * last one after it the clock-out. With several time ranges for the code (theirs, or all of them),
+ * the one the punches fit best counts. Late = clocked in more than `lateGraceMinutes` after the
+ * start (counted from the start); undertime = out more than `undertimeGraceMinutes` before the end.
  */
 export function buildAttendanceDays({ dateKeys, employee, shiftMap, shiftCodes, punches, trackingSince, policy, now = new Date() }) {
   const codes = new Map(shiftCodes.map((c) => [c.code.toUpperCase(), c]));
-  const byShiftDate = new Map();
-  const unscheduledByDate = new Map();
-  for (const punch of punches) {
-    const [map, key] = punch.shiftDate ? [byShiftDate, punch.shiftDate] : [unscheduledByDate, punch.date];
-    if (!map.has(key)) map.set(key, []);
-    map.get(key).push(punch);
-  }
+  const inWindow = policy?.clockInWindowMinutes ?? 60;
+  const outWindow = policy?.clockOutWindowMinutes ?? 60;
+  const lateGrace = policy?.lateGraceMinutes ?? 15;
+  const underGrace = policy?.undertimeGraceMinutes ?? 15;
+  const sorted = [...punches].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  const taken = new Set(); // punches a shift has claimed
+
   const todayKey = toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
   const nowMinutes = (date) => dayDiff(date, todayKey) * MINUTES_PER_DAY + now.getHours() * 60 + now.getMinutes();
-  const outWindow = policy?.clockOutWindowMinutes ?? 60;
 
-  return dateKeys.map((date) => {
+  /** A working day's shift: its time range for the day and the punches inside its window. */
+  const readShift = (date, shiftCode) => {
+    const theirs = (employee?.shiftRanges ?? []).filter((r) => r.shiftCodeId === shiftCode.id).map((r) => r.rangeId);
+    const ranges = shiftCode.ranges.filter((r) => theirs.includes(r.id));
+    const candidates = (ranges.length ? ranges : shiftCode.ranges).map((range) => {
+      const start = toMinutes(range.start);
+      let end = toMinutes(range.end);
+      if (end <= start) end += MINUTES_PER_DAY;
+      const inside = sorted.filter((p) => {
+        if (taken.has(punchKey(p))) return false;
+        const m = minutesFrom(date, p);
+        return m >= start - inWindow && m <= end + outWindow;
+      });
+      // How far the first punch is from the start, plus (with more than one) the last from the end.
+      const fit = inside.length
+        ? Math.abs(minutesFrom(date, inside[0]) - start) + (inside.length > 1 ? Math.abs(minutesFrom(date, inside[inside.length - 1]) - end) : 0)
+        : Infinity;
+      return { start, end, inside, fit };
+    });
+    // The range the punches fit best (start and end nearest the first and last punch); with none, the first.
+    return candidates.reduce((best, c) => (c.inside.length > best.inside.length || (c.inside.length === best.inside.length && c.fit < best.fit) ? c : best));
+  };
+
+  // Working days first, from the day before the first (its night shift can end in this range), so
+  // each claims its punches in order; then the rest.
+  const rows = [dayBefore(dateKeys[0]), ...dateKeys].map((date) => {
     const code = shiftMap[date] ?? '';
     const shiftCode = codes.get(code.toUpperCase());
-    const dayPunches = [...(byShiftDate.get(date) ?? []), ...(unscheduledByDate.get(date) ?? [])].sort(
-      (a, b) => minutesFrom(date, a) - minutesFrom(date, b)
-    );
-    const row = { date, day: Number(date.slice(8)), code, status: 'none', start: null, end: null, in: null, out: null, lateMinutes: 0, undertimeMinutes: 0, workedMinutes: 0, punches: dayPunches };
+    const dayPunches = sorted.filter((p) => p.date === date);
+    const row = { date, day: Number(date.slice(8)), code, status: 'none', start: null, end: null, in: null, out: null, lateMinutes: 0, undertimeMinutes: 0, workedMinutes: 0, punches: dayPunches, inKey: null, outKey: null, claimed: [] };
+    if (!shiftCode?.ranges?.length) return row;
 
-    if (!shiftCode?.ranges?.length) {
-      if (dayPunches.length) row.status = 'unscheduled';
-      return row;
+    const { start, end, inside } = readShift(date, shiftCode);
+    inside.forEach((p) => taken.add(punchKey(p)));
+    row.claimed = inside.map(punchKey);
+    row.start = start;
+    row.end = end;
+    const middle = (start + end) / 2;
+    const ins = inside.filter((p) => minutesFrom(date, p) <= middle);
+    const outs = inside.filter((p) => minutesFrom(date, p) > middle);
+    if (ins.length) {
+      row.in = minutesFrom(date, ins[0]);
+      row.inKey = punchKey(ins[0]);
     }
-
-    // Their time for the day: the one the punches matched, else the first of theirs.
-    const scheduled = (byShiftDate.get(date) ?? []).filter((p) => p.shiftCode);
-    const theirs = (employee?.shiftRanges ?? []).filter((r) => r.shiftCodeId === shiftCode.id).map((r) => r.rangeId);
-    const range =
-      (scheduled[0] && { start: scheduled[0].rangeStart, end: scheduled[0].rangeEnd }) ??
-      shiftCode.ranges.find((r) => theirs.includes(r.id)) ??
-      shiftCode.ranges[0];
-    row.start = toMinutes(range.start);
-    row.end = toMinutes(range.end);
-    if (row.end <= row.start) row.end += MINUTES_PER_DAY;
-
-    const firstIn = scheduled.find((p) => p.type === 'in');
-    const lastOut = [...scheduled].reverse().find((p) => p.type === 'out');
-    if (firstIn) {
-      row.in = minutesFrom(date, firstIn);
-      row.lateMinutes = firstIn.lateMinutes;
+    if (outs.length) {
+      row.out = minutesFrom(date, outs[outs.length - 1]);
+      row.outKey = punchKey(outs[outs.length - 1]);
     }
-    if (lastOut) {
-      row.out = minutesFrom(date, lastOut);
-      row.undertimeMinutes = lastOut.undertimeMinutes;
-    }
+    if (row.in !== null && row.in - start > lateGrace) row.lateMinutes = Math.floor(row.in - start);
+    if (row.out !== null && end - row.out > underGrace) row.undertimeMinutes = Math.ceil(end - row.out);
     if (row.in !== null && row.out !== null) row.workedMinutes = Math.max(0, row.out - row.in);
 
     const current = nowMinutes(date);
     if (!trackingSince || date < trackingSince) row.status = 'untracked';
-    else if (current < row.start && row.in === null) row.status = 'upcoming';
-    else if (row.in === null && row.out === null) row.status = current > row.end + outWindow ? 'absent' : 'pending';
-    else if (row.in === null || row.out === null) row.status = current > row.end + outWindow ? 'incomplete' : 'pending';
+    else if (current < start && row.in === null) row.status = 'upcoming';
+    else if (row.in === null && row.out === null) row.status = current > end + outWindow ? 'absent' : 'pending';
+    else if (row.in === null || row.out === null) row.status = current > end + outWindow ? 'incomplete' : 'pending';
     else if (row.lateMinutes > 0) row.status = 'late';
     else if (row.undertimeMinutes > 0) row.status = 'undertime';
     else row.status = 'onTime';
     return row;
   });
+
+  // A day without a working shift that still has punches no shift claimed: unscheduled.
+  for (const row of rows) {
+    if (row.start === null && row.punches.some((p) => !taken.has(punchKey(p)))) row.status = 'unscheduled';
+  }
+  return rows.slice(1);
 }
 
 /** Totals over day rows (see buildAttendanceDays). */

@@ -424,20 +424,26 @@ On the device: *Comm. › Cloud Server Setting* — server address = this comput
 | Method & URL | What the device does | Reply |
 | --- | --- | --- |
 | `GET /iclock/cdata?SN=…` | Handshake | Its options: upload attendance logs only (`TransFlag=TransData AttLog`), in real time, from its last bookmark (`ATTLOGStamp`) |
-| `POST /iclock/cdata?SN=…&table=ATTLOG&Stamp=…` | Punches, one per line: `UserID<TAB>YYYY-MM-DD HH:mm:ss<TAB>status<TAB>verify…` | `OK`; **403** while the device isn't allowed (it keeps them and retries) |
+| `POST /iclock/cdata?SN=…&table=ATTLOG&Stamp=…` | Punches, one per line: `UserID<TAB>YYYY-MM-DD HH:mm:ss<TAB>status<TAB>verify…` | `OK` — taken in: punches made since it was connected (less 10 minutes) and ones in a Download data range being collected; the rest (its backlog from before connecting) acknowledged but not stored. **403** while it isn't connected |
 | `GET /iclock/getrequest?SN=…` | Polls for commands (every few seconds) | The queued commands, one per line: `C:<id>:DATA QUERY ATTLOG StartTime=YYYY-MM-DD HH:mm:ss<TAB>EndTime=…` (send your punches for that range again) and `C:<id>:CHECK` (re-read options and upload; with the bookmark cleared, older firmware sends everything it has). Otherwise `OK`. Nothing on the device is ever changed or deleted |
 | `POST /iclock/devicecmd?SN=…` | Reports results: `ID=1&Return=0&CMD=DATA`, one per line | Recorded on the command (Return below 0 = failed); `OK` |
 
 A device is listed on its first contact (`AttendanceDevice`) but its punches are refused until it's
-switched on in Employee Management › Configuration: the endpoints can't authenticate, so this is
-what stops anything else on the network from posting punches. Other tables (operation logs, user
+connected on Employee Management › Configuration (`allowed`, `connectedAt`): the endpoints can't
+authenticate, so this is what stops anything else on the network from posting punches. Connecting
+is for **live scans**: confirmed by the device's next check-in (`lastSeenAt` ≥ `connectedAt`), and
+from then on each scan is received as it's made. Earlier punches come only from **Download data**.
+Unhandled `/iclock` requests are acknowledged and logged (method, path, start of the body), so a
+device that answers on another endpoint shows in the server's output. Other tables (operation logs, user
 info) are acknowledged and dropped; **no fingerprints or photos are stored**, only times.
 
 Each punch (`AttendanceLog`) is stored once (device + User ID + time is unique; devices resend) and read when it arrives:
 
 * **Employee**: the User ID is the ID number: the same text (`E-002`) or the same number (`2`, `002`), when only one employee has that number. Unmatched punches are kept with no employee, listed on Configuration, and attached when an employee is added (or edited) with that ID number — read against their schedule then; punches dated before their date hired stay unmatched. A punch that already belongs to someone never moves.
-* **In or out**: from the employee's scheduled shifts (the day before, that day and the next) and their time ranges. A punch from `clockInWindowMinutes` before a range's start up to its midpoint is a clock-in, after the midpoint up to `clockOutWindowMinutes` past its end a clock-out; the nearest start/end wins. Late = in more than `lateGraceMinutes` after the start (counted from the start), undertime = out more than `undertimeGraceMinutes` before the end. Nothing fits (no shift, outside the windows): the device's In/Out key.
+* **In or out** (as stored, for the snackbar): from the employee's scheduled shifts (the day before, that day and the next) and their time ranges. A punch from `clockInWindowMinutes` before a range's start up to its midpoint is a clock-in, after the midpoint up to `clockOutWindowMinutes` past its end a clock-out; the nearest start/end wins. Late = in more than `lateGraceMinutes` after the start (counted from the start), undertime = out more than `undertimeGraceMinutes` before the end. Nothing fits (no shift, outside the windows): the device's In/Out key.
 * **Live**: punched within 15 minutes of arriving. Open apps announce only live punches, not a backlog uploaded later. The device's time is read as this computer's local time, so keep its clock right.
+
+The employee's **Attendance tab doesn't rely on that stored reading**: it works each day out from the punches' times against the schedule as it is now (frontend `attendanceUtils.js`), so punches that arrive late (Download data) or a schedule changed afterwards still count for their shift.
 
 New punches send `attendance` on the live-update stream (no punch data); open apps then fetch them:
 
@@ -446,12 +452,10 @@ New punches send `attendance` on the live-update stream (no punch data); open ap
 | `GET /attendance` | Employees **view**, own departments only | Newest first. `?after=<punch id>`: the ones received after it, oldest first. `?from`/`?to` (YYYY-MM-DD), `?employeeId`, `?limit` (≤ 1000, default 50) |
 | `GET /attendance/unmatched` | Configuration view | `[{ pin, count, firstAt, lastAt, devices }]`: User IDs whose punches matched no employee, most recent first |
 | `GET /attendance/tracking` | Employees **view** | `{ since }`: the date of the first punch ever received (null before any). Days before it aren't absences: there was no device yet |
-| `GET /attendance/devices` | Configuration view | `{ devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } }` |
-| `PUT /attendance/devices/:id` | Configuration edit | `{ allowed: true \| false }` |
+| `GET /attendance/devices` | Configuration view | `{ devices: [{ id, serialNumber, allowed, connectedAt, lastSeenAt, lastAddress, commands }], server: { addresses, port } }` |
+| `PUT /attendance/devices/:id` | Configuration edit | `{ allowed: true \| false }`: connect (sets `connectedAt`; live scans from then on) or disconnect |
 | `DELETE /attendance/devices/:id` | Configuration edit | Forgets the device (its punches stay); it reappears, not allowed, if it calls again |
-| `POST /attendance/devices/:id/fetch` | Configuration edit | `{ from, to }` (YYYY-MM-DD): **Fetch from device**: queues a date-range query plus CHECK and clears the bookmark; the device gets them when it next polls. 422 if `to` is before `from` or the device isn't allowed. The device's `commands` (latest 20: `{ cmdId, kind: fetch \| catchUp \| check, from, to, status: queued \| sent \| done \| failed, returnCode, queuedAt, sentAt, doneAt }`) come with `GET /attendance/devices` |
-
-**Catch-up:** when an allowed device (re)connects (its handshake), it's asked for everything since the latest punch the app has from it, less an hour — at most every 10 minutes, and only once it has sent a punch (its first upload already sends everything). So a gap while the device or the app was offline fills itself.
+| `POST /attendance/devices/:id/fetch` | Configuration edit | `{ from, to }` (YYYY-MM-DD): **Download data**: queues a date-range query plus CHECK and clears the bookmark; the device gets them when it next polls, and its uploads in that range are taken in for 15 minutes after. 422 if `to` is before `from`, or (field `device`) it isn't connected and checked in within 2 minutes. The device's `commands` (latest 20: `{ cmdId, kind: fetch \| check (\| catchUp on old records), from, to, status: queued \| sent \| done \| failed, returnCode, received, added, queuedAt, sentAt, doneAt, lastDataAt }`) come with `GET /attendance/devices`; Configuration's dialog shows `received` / `added` as they arrive |
 
 ### Settings (organisation-wide, the same for every client)
 

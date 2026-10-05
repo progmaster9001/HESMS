@@ -247,9 +247,9 @@ after the last it saw and shows a snackbar for each `live` one (components/Atten
 | GET | `/attendance/unmatched` | `[{ pin, count, firstAt, lastAt, devices }]`: User IDs whose punches matched no employee (Configuration). Saving an employee attaches the ones with their ID number, so POST/PUT `/employees` also announce `attendance` |
 | GET | `/attendance/tracking` | `{ since: 'YYYY-MM-DD' \| null }`: the first punch ever recorded. The Attendance tab doesn't count days before it as absences |
 | GET | `/attendance/devices` | `{ devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } }` |
-| PUT | `/attendance/devices/:id` | `{ allowed }`: accept (or stop accepting) a device's punches |
+| PUT | `/attendance/devices/:id` | `{ allowed }`: connect (live scans from now on; `connectedAt` set, confirmed when the device next checks in: `lastSeenAt` ≥ `connectedAt`) or disconnect |
 | DELETE | `/attendance/devices/:id` | Forget a device; its punches stay |
-| POST | `/attendance/devices/:id/fetch` | `{ from, to }` ('YYYY-MM-DD'): ask the device to send its punches for those days again (when it next checks in). Each device in the list carries `commands` (`{ kind: 'fetch' \| 'catchUp' \| 'check', from, to, status: 'queued' \| 'sent' \| 'done' \| 'failed', returnCode, queuedAt, sentAt, doneAt }`), shown on Configuration |
+| POST | `/attendance/devices/:id/fetch` | Download data: `{ from, to }` ('YYYY-MM-DD'): ask the connected device for its punches on those days (when it next checks in). 422 `device` when it isn't connected or in touch. Each device in the list carries `commands` (`{ cmdId, kind: 'fetch' \| 'check', from, to, status: 'queued' \| 'sent' \| 'done' \| 'failed', returnCode, received, added, lastDataAt, … }`); the Download data dialog follows `received` / `added` until the device has answered and nothing more arrives |
 
 ## Settings (organisation-wide singletons)
 

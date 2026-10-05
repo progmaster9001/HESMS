@@ -6,22 +6,27 @@ const { Schema } = mongoose;
 /**
  * An attendance device (ZKTeco and compatible, using the ADMS "push" protocol) that has contacted
  * the API. A device appears here on its first contact, but its punches are only accepted once
- * someone allows it on Employee Management › Configuration — the device endpoints can't sign in,
- * so this list is what keeps anything else on the network from posting punches.
+ * someone connects it on Employee Management › Configuration (`allowed`) — the device endpoints
+ * can't sign in, so this list is what keeps anything else on the network from posting punches.
  *
- * `attlogStamp` is the device's own bookmark of the last punches it delivered, handed back to it
- * so it doesn't resend everything after a restart.
+ *   connectedAt  when it was connected: its live scans from then on are received; its backlog from
+ *                before isn't (Download data is for that). Connected is confirmed once it checks in
+ *                after this (`lastSeenAt` ≥ `connectedAt`).
+ *   attlogStamp  the device's own bookmark of the last punches it delivered, handed back to it so it
+ *                doesn't resend everything after a restart.
  */
 const attendanceDeviceSchema = new Schema(
   {
     serialNumber: { type: String, required: true, unique: true, maxlength: 64 },
     allowed: { type: Boolean, default: false },
+    connectedAt: { type: Date, default: null },
     attlogStamp: { type: String, default: '' },
     lastSeenAt: { type: Date, default: null },
     lastAddress: { type: String, default: '' },
-    // Commands for the device, handed over when it next asks (GET /iclock/getrequest) — asking it
-    // to send its punches again: a date range (`kind` 'fetch', from Configuration) or everything
-    // since the app's latest punch from it ('catchUp', whenever it reconnects). The latest 20 kept.
+    // Commands for the device, handed over when it next asks (GET /iclock/getrequest): Download
+    // data's request for a date range (`kind` 'fetch', with a 'check' for older firmware), with what
+    // has arrived for it (`received`, `added`: new here). 'catchUp' only on older records. The
+    // latest 20 kept.
     commands: {
       type: [
         new Schema(
@@ -33,9 +38,12 @@ const attendanceDeviceSchema = new Schema(
             to: { type: String, default: '' },
             status: { type: String, enum: ['queued', 'sent', 'done', 'failed'], default: 'queued' },
             returnCode: { type: Number, default: null },
+            received: { type: Number, default: 0 },
+            added: { type: Number, default: 0 },
             queuedAt: { type: Date, default: Date.now },
             sentAt: { type: Date, default: null },
             doneAt: { type: Date, default: null },
+            lastDataAt: { type: Date, default: null },
           },
           { _id: false }
         ),
@@ -43,7 +51,6 @@ const attendanceDeviceSchema = new Schema(
       default: [],
     },
     nextCmdId: { type: Number, default: 1 },
-    lastCatchUpAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

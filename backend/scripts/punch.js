@@ -21,7 +21,9 @@ import { parseArgs } from 'node:util';
  * time are stored without one.
  *
  * The first time, the test device appears on Employee Management › Configuration and its punches
- * are refused: switch it on there and run the command again. Punches are stored like real ones, so
+ * are refused: Connect to it there (its Connect dialog waits for a check-in, which this script's
+ * next run makes) and run the command again. Like a real device's backlog, a punch dated before it
+ * was connected (--at an earlier time) isn't taken in. Punches are stored like real ones, so
  * point it at the simulation (`npm run dev:sim`), not the real database, unless you mean to.
  */
 const envFile = fileURLToPath(new URL('../.env', import.meta.url));
@@ -85,7 +87,7 @@ async function send(lines) {
   });
   const reply = await response.text();
   if (response.status === 403) {
-    console.log(`Device ${values.sn} isn't accepted yet: switch it on in Employee Management › Configuration, then run this again.`);
+    console.log(`Device ${values.sn} isn't connected yet: Connect to it in Employee Management › Configuration, then run this again.`);
     return false;
   }
   if (!response.ok) throw new Error(`${response.status} ${reply}`);

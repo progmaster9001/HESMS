@@ -2,8 +2,9 @@ import express, { Router } from 'express';
 import { publishChange } from '../lib/changeFeed.js';
 import { logger } from '../lib/logger.js';
 import {
+  acceptedPunches,
+  countDownloaded,
   parseAttendanceLines,
-  queueCatchUp,
   recordCommandResults,
   recordPunches,
   takeCommands,
@@ -14,18 +15,19 @@ import {
  * The endpoints attendance devices call: ZKTeco's ADMS / "PUSH" protocol (also used by many
  * compatible brands). On the device: Menu › Comm. › Cloud Server Setting — server address = this
  * computer's IP, port = the API's port (5000), HTTPS off. Mounted at /iclock, outside /api: devices
- * can't sign in, so instead each device must be allowed on Employee Management › Configuration
+ * can't sign in, so instead each device must be connected on Employee Management › Configuration
  * before its punches are accepted (see AttendanceDevice).
  *
- *   GET  /iclock/cdata?SN=…            handshake: the device asks for its options (and, having
- *                                      reconnected, is asked to catch up — see queueCatchUp)
+ *   GET  /iclock/cdata?SN=…            handshake: the device asks for its options
  *   POST /iclock/cdata?SN=…&table=ATTLOG&Stamp=…   punches, one per line
  *   GET  /iclock/getrequest?SN=…       "any commands for me?" (polled every few seconds): the
  *                                      queued ones as "C:<id>:<command>" lines, else OK
  *   POST /iclock/devicecmd?SN=…        results of commands ("ID=1&Return=0&CMD=DATA"): recorded
  *
- * The only commands ever sent ask the device to send its punches again (Fetch from device, or a
- * catch-up); nothing on it is ever changed or deleted.
+ * Connected, a device's live scans are received as they're made; the backlog it sends on
+ * connecting isn't taken in (acceptedPunches). Earlier punches come only from Download data — the
+ * only command ever sent, asking the device to send them again; nothing on it is ever changed or
+ * deleted.
  *
  * Every reply is plain text. Other tables (operation logs, user info) are acknowledged and
  * dropped; the options ask the device to upload attendance logs only — never fingerprints or
@@ -42,8 +44,9 @@ async function deviceOf(req, res) {
     text(res, 400, 'ERROR: missing serial number');
     return null;
   }
-  const { device, created } = await touchDevice(serial, req.ip ?? '');
-  if (created) publishChange(['attendanceDevices']); // Configuration lists it, waiting to be allowed
+  const { device, created, confirmed } = await touchDevice(serial, req.ip ?? '');
+  // Configuration lists a new device, and its Connect dialog waits for the first check-in.
+  if (created || confirmed) publishChange(['attendanceDevices']);
   return device;
 }
 
@@ -70,9 +73,7 @@ export function createDeviceRouter() {
 
   const handshake = async (req, res) => {
     const device = await deviceOf(req, res);
-    if (!device) return;
-    if (await queueCatchUp(device)) publishChange(['attendanceDevices']);
-    text(res, 200, optionsFor(device));
+    if (device) text(res, 200, optionsFor(device));
   };
   const commands = async (req, res) => {
     const device = await deviceOf(req, res);
@@ -90,22 +91,29 @@ export function createDeviceRouter() {
   const upload = async (req, res) => {
     const device = await deviceOf(req, res);
     if (!device) return;
-    // Not allowed (yet): refused, so the device keeps the punches and sends them again later.
-    if (!device.allowed) return text(res, 403, 'ERROR: device not allowed');
+    // Not connected: refused (the device keeps the punches; Download data can get them later).
+    if (!device.allowed) return text(res, 403, 'ERROR: device not connected');
 
     const table = String(req.query.table ?? '').toUpperCase();
     if (table !== 'ATTLOG') return text(res, 200, 'OK');
 
-    const punches = parseAttendanceLines(typeof req.body === 'string' ? req.body : '');
-    const { stored } = await recordPunches(device.serialNumber, punches);
-    if (typeof req.query.Stamp === 'string' && /^\d{1,20}$/.test(req.query.Stamp)) {
-      device.attlogStamp = req.query.Stamp;
-      await device.save();
+    const sent = parseAttendanceLines(typeof req.body === 'string' ? req.body : '');
+    const punches = acceptedPunches(device, sent);
+    const { stored, inserted } = await recordPunches(device.serialNumber, punches);
+    const downloading = countDownloaded(device, punches, inserted);
+    const stamped = typeof req.query.Stamp === 'string' && /^\d{1,20}$/.test(req.query.Stamp);
+    if (stamped) device.attlogStamp = req.query.Stamp;
+    if (downloading || stamped) await device.save();
+
+    if (sent.length > punches.length) {
+      const skipped = sent.length - punches.length;
+      logger.info(`Attendance device ${device.serialNumber}: ${skipped} punch${skipped === 1 ? '' : 'es'} from before it was connected not taken in (Download data gets those).`);
     }
     if (stored > 0) {
       logger.info(`Attendance device ${device.serialNumber}: ${stored} new punch${stored === 1 ? '' : 'es'}.`);
       publishChange(['attendance']); // open apps fetch the new punches and announce the live ones
     }
+    if (downloading) publishChange(['attendanceDevices']); // the Download data dialog's progress
     text(res, 200, 'OK');
   };
   for (const suffix of ['', '.aspx']) {
@@ -114,8 +122,13 @@ export function createDeviceRouter() {
     iclock.get(`/getrequest${suffix}`, commands);
     iclock.post(`/devicecmd${suffix}`, commandResults);
   }
-  // Anything else a device might call (newer firmware's extras): acknowledged, nothing stored.
-  iclock.use((_req, res) => text(res, 200, 'OK'));
+  // Anything else a device might call (newer firmware's extras): acknowledged, nothing stored —
+  // but logged, so a device that answers on another endpoint shows up in the server's output.
+  iclock.use((req, res) => {
+    const body = typeof req.body === 'string' ? req.body : '';
+    logger.info(`Attendance device request not handled: ${req.method} ${req.path} (SN ${req.query.SN ?? '?'}, ${body.length} bytes)${body ? `: ${body.slice(0, 120).replace(/\s+/g, ' ')}` : ''}`);
+    text(res, 200, 'OK');
+  });
   // A failure here is answered in the device's terms (it retries later), not with the API's JSON.
   iclock.use((error, _req, res, _next) => {
     logger.error('Attendance device request failed', error);

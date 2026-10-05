@@ -14,6 +14,7 @@ import {
   arrivalHistogram,
   buildAttendanceDays,
   clockLabel,
+  punchKey,
   durationLabel,
   monthDays,
   summarizeAttendance,
@@ -23,6 +24,7 @@ import { getEmployeeShiftMap } from './employeeScheduleUtils';
 import classes from './EmployeeAttendance.module.css';
 
 const TREND_MONTHS = 6;
+const LOG_SIZE = 10; // the Punches card shows only the most recent
 const MONTHS_AHEAD = 12;
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -143,8 +145,16 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, punches
   const monthStart = toDateKey(shown.year, shown.month, 1);
   const monthEnd = lastDayKey(shown);
   const monthPunches = punches
-    .filter((p) => (p.shiftDate || p.date) >= monthStart && (p.shiftDate || p.date) <= monthEnd)
+    .filter((p) => p.date >= monthStart && p.date <= monthEnd)
     .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+  // How each punch reads now — clock-in, clock-out or a repeat for a shift — from the same day rows
+  // as the charts, so the list agrees with them even for punches that arrived late.
+  const readings = new Map();
+  for (const row of days) {
+    row.claimed.forEach((key) => readings.set(key, { role: 'repeat', row }));
+    if (row.inKey) readings.set(row.inKey, { role: 'in', row });
+    if (row.outKey) readings.set(row.outKey, { role: 'out', row });
+  }
 
   return (
     <>
@@ -180,8 +190,16 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, punches
           <TrendChart trend={trend} />
         </Card>
         <div className={classes.gridItem}>{workload}</div>
-        <Card title="Punches" subtitle={`${monthPunches.length} this month`} full>
-          <PunchLog punches={monthPunches} />
+        <Card
+          title="Punches"
+          subtitle={
+            monthPunches.length > LOG_SIZE
+              ? `The ${LOG_SIZE} most recent of ${monthPunches.length} this month`
+              : `${monthPunches.length} this month`
+          }
+          full
+        >
+          <PunchLog punches={monthPunches.slice(0, LOG_SIZE)} readings={readings} />
         </Card>
       </div>
     </>
@@ -529,10 +547,17 @@ function TrendChart({ trend }) {
   );
 }
 
-function PunchLog({ punches }) {
+const ROLE_BADGE = {
+  in: { label: 'Clock-in', color: 'teal' },
+  out: { label: 'Clock-out', color: 'blue' },
+  repeat: { label: 'Repeat', color: 'gray' },
+};
+
+/** The month's latest punches, each read against the schedule (`readings`, by punchKey). */
+function PunchLog({ punches, readings }) {
   if (punches.length === 0) return <Text size="sm" c="dimmed">No punches this month.</Text>;
   return (
-    <ScrollArea.Autosize mah={320} type="auto">
+    <ScrollArea type="auto">
       <Table striped highlightOnHover verticalSpacing={6} fz="sm" className={classes.log}>
         <Table.Thead>
           <Table.Tr>
@@ -544,37 +569,42 @@ function PunchLog({ punches }) {
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {punches.map((p) => (
-            <Table.Tr key={p.id}>
-              <Table.Td>{new Date(`${p.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Table.Td>
-              <Table.Td>{clockLabel(Number(p.time.slice(0, 2)) * 60 + Number(p.time.slice(3, 5)))}</Table.Td>
-              <Table.Td>
-                <Badge size="sm" variant="light" color={p.type === 'in' ? 'teal' : 'blue'} tt="none">
-                  {p.type === 'in' ? 'Clock-in' : 'Clock-out'}
-                </Badge>
-              </Table.Td>
-              <Table.Td>{p.shiftCode ? `${p.shiftCode} ${clockLabel(Number(p.rangeStart.slice(0, 2)) * 60 + Number(p.rangeStart.slice(3)))}–${clockLabel(Number(p.rangeEnd.slice(0, 2)) * 60 + Number(p.rangeEnd.slice(3)))}` : '—'}</Table.Td>
-              <Table.Td>
-                {p.lateMinutes > 0 ? (
-                  <Text span size="sm" c="orange.7" fw={500}>
-                    {durationLabel(p.lateMinutes)} late
-                  </Text>
-                ) : p.undertimeMinutes > 0 ? (
-                  <Text span size="sm" c="violet.7" fw={500}>
-                    {durationLabel(p.undertimeMinutes)} short
-                  </Text>
-                ) : p.source === 'device' ? (
-                  <Text span size="sm" c="dimmed">
-                    No shift at this time
-                  </Text>
-                ) : (
-                  ''
-                )}
-              </Table.Td>
-            </Table.Tr>
-          ))}
+          {punches.map((p) => {
+            const reading = readings.get(punchKey(p));
+            const badge = reading ? ROLE_BADGE[reading.role] : p.type === 'in' ? ROLE_BADGE.in : ROLE_BADGE.out;
+            const row = reading?.row;
+            return (
+              <Table.Tr key={p.id}>
+                <Table.Td>{new Date(`${p.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Table.Td>
+                <Table.Td>{clockLabel(Number(p.time.slice(0, 2)) * 60 + Number(p.time.slice(3, 5)))}</Table.Td>
+                <Table.Td>
+                  <Badge size="sm" variant="light" color={badge.color} tt="none">
+                    {badge.label}
+                  </Badge>
+                </Table.Td>
+                <Table.Td>{row ? `${row.code} ${clockLabel(row.start)}–${clockLabel(row.end)}` : '—'}</Table.Td>
+                <Table.Td>
+                  {reading?.role === 'in' && row.lateMinutes > 0 ? (
+                    <Text span size="sm" c="orange.7" fw={500}>
+                      {durationLabel(row.lateMinutes)} late
+                    </Text>
+                  ) : reading?.role === 'out' && row.undertimeMinutes > 0 ? (
+                    <Text span size="sm" c="violet.7" fw={500}>
+                      {durationLabel(row.undertimeMinutes)} short
+                    </Text>
+                  ) : !reading ? (
+                    <Text span size="sm" c="dimmed">
+                      No shift at this time
+                    </Text>
+                  ) : (
+                    ''
+                  )}
+                </Table.Td>
+              </Table.Tr>
+            );
+          })}
         </Table.Tbody>
       </Table>
-    </ScrollArea.Autosize>
+    </ScrollArea>
   );
 }

@@ -1,11 +1,26 @@
-import { useState } from 'react';
-import { Alert, Badge, Button, Code, Group, Paper, Stack, Switch, Text, TextInput } from '@mantine/core';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Badge, Button, Code, Group, Loader, Paper, Stack, Text, TextInput } from '@mantine/core';
 import DataState from '../components/DataState';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
-import { fetchFromDevice, removeAttendanceDevice, setDeviceAllowed, useAttendanceDevices } from '../hooks/useAttendance';
+import {
+  fetchFromDevice,
+  removeAttendanceDevice,
+  setDeviceAllowed,
+  useAttendanceDevices,
+  useDevicesPolling,
+} from '../hooks/useAttendance';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import classes from './EmployeeManagement.module.css';
+
+/** A device not in touch for this long has no signal (they check in every ~10 s). Matches the API's ONLINE_MS. */
+const ONLINE_MS = 2 * 60_000;
+/** How long the Connect dialog waits for the first check-in before saying something's wrong. */
+const CONNECT_PATIENCE_MS = 45_000;
+/** How long Download data waits for the device to answer before saying it hasn't. */
+const DOWNLOAD_PATIENCE_MS = 60_000;
+/** A download is finished once the device has answered and nothing more has arrived for this long. */
+const DOWNLOAD_QUIET_MS = 5_000;
 
 /** "just now", "5 min ago", "3 h ago", or the date. */
 function lastContact(value) {
@@ -20,27 +35,44 @@ function lastContact(value) {
 const pad = (n) => String(n).padStart(2, '0');
 const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const shortDay = (value) => new Date(value.replace(' ', 'T')).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-const shortTime = (value) =>
-  new Date(value.replace(' ', 'T')).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 'es'}`;
 
-/**
- * The device's latest request to send its punches again — a Fetch from device, or the catch-up it
- * gets when it reconnects — in words: "Fetch Oct 1–4: sent to the device 2 min ago".
- */
-function requestStatus(device) {
-  const latest = [...(device.commands ?? [])].reverse().find((c) => c.kind === 'fetch' || c.kind === 'catchUp');
+/** Connected (switched on) and checked in since — the API's isConfirmed. */
+const isConfirmed = (d) => Boolean(d.allowed && d.connectedAt && d.lastSeenAt && new Date(d.lastSeenAt) >= new Date(d.connectedAt));
+
+/** Where a device stands, for its badge — and whether Download data is possible ('connected'). */
+function deviceState(device, now) {
+  if (!device.allowed) return { key: 'disconnected', label: 'Disconnected', color: 'gray' };
+  if (!isConfirmed(device)) return { key: 'connecting', label: 'Connecting…', color: 'orange' };
+  if (now - new Date(device.lastSeenAt).getTime() > ONLINE_MS) return { key: 'noSignal', label: 'No signal', color: 'red' };
+  return { key: 'connected', label: 'Connected', color: 'teal' };
+}
+
+/** The device's latest Download data, in words: "Download Oct 1–4: 42 punches, 5 new". */
+function downloadStatus(device) {
+  const latest = [...(device.commands ?? [])].reverse().find((c) => c.kind === 'fetch');
   if (!latest) return null;
-  const what = latest.kind === 'fetch' ? `Fetch ${shortDay(latest.from)}–${shortDay(latest.to)}` : `Catch-up since ${shortTime(latest.from)}`;
-  if (latest.status === 'queued') return { text: `${what}: waiting for the device to check in`, color: 'orange' };
-  if (latest.status === 'sent') return { text: `${what}: sent to the device ${lastContact(latest.sentAt)}`, color: 'blue' };
-  if (latest.status === 'failed') return { text: `${what}: the device couldn't (code ${latest.returnCode})`, color: 'red' };
-  return { text: `${what}: done ${lastContact(latest.doneAt)}`, color: 'teal' };
+  const what = `Download ${shortDay(latest.from)}–${shortDay(latest.to)}`;
+  if (latest.status === 'queued') return { text: `${what}: waiting for the device`, color: 'orange' };
+  if (latest.status === 'failed' && !latest.received) return { text: `${what}: the device couldn't (code ${latest.returnCode})`, color: 'red' };
+  return { text: `${what}: ${plural(latest.received ?? 0, 'punch')}, ${latest.added ?? 0} new`, color: 'dimmed' };
+}
+
+/** Re-renders every `ms`, for time-based states (no signal, a dialog's patience). */
+function useNow(ms) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(timer);
+  }, [ms]);
+  return now;
 }
 
 /**
  * The fingerprint devices that send punches (ZKTeco ADMS "push"), on Configuration: how to point a
- * device at this computer, and which devices' punches are accepted. A device shows up here on its
- * first contact; nothing it sends is stored until it's switched on.
+ * device at this computer, connecting to it (live scans from then on), disconnecting, and Download
+ * data for earlier punches. A device shows up here on its first contact; nothing it sends is stored
+ * until it's connected.
  */
 export default function AttendanceDevicesPanel({ canEdit }) {
   const devices = useAttendanceDevices();
@@ -60,10 +92,13 @@ export default function AttendanceDevicesPanel({ canEdit }) {
 
 function DeviceList({ data, canEdit }) {
   const { devices, server } = data;
-  const toggle = useAsyncAction();
-  const [removing, setRemoving] = useState(null);
-  const remove = useAsyncAction();
-  const [fetching, setFetching] = useState(null); // the device whose Fetch dialog is open
+  const now = useNow(15_000);
+  // The open dialog: { kind: 'connect' | 'disconnect' | 'download' | 'remove', id }. The dialogs
+  // read the device from the list by id, so they follow it as it changes (live updates, polling).
+  const [dialog, setDialog] = useState(null);
+  const open = (kind, device) => setDialog({ kind, id: device.id });
+  const close = useCallback(() => setDialog(null), []);
+  const current = dialog && devices.find((d) => d.id === dialog.id);
   const addresses = server.addresses.length ? server.addresses : ["this computer's IP address"];
 
   return (
@@ -77,153 +112,377 @@ function DeviceList({ data, canEdit }) {
             <Code>{address}</Code>
           </span>
         ))}
-        , port <Code>{server.port ?? 5000}</Code>, HTTPS off. It appears below once it connects; switch it on to accept
-        its punches. The device&apos;s User ID must be the employee&apos;s ID number (for E-002, User ID 2).
+        , port <Code>{server.port ?? 5000}</Code>, HTTPS off. It appears below once it makes contact; then Connect to
+        receive its scans live, and use Download data for earlier punches. The device&apos;s User ID must be the
+        employee&apos;s ID number (for E-002, User ID 2).
       </Text>
 
       {devices.length === 0 ? (
         <Text size="sm" c="dimmed" py="sm">
-          No device has connected yet.
+          No device has made contact yet.
         </Text>
       ) : (
         <div className={classes.deviceList}>
-          {devices.map((device) => (
-            <div key={device.id} className={classes.deviceRow}>
-              <div className={classes.deviceInfo}>
-                <Group gap={6} wrap="nowrap">
-                  <Text size="sm" fw={600} ff="monospace" truncate>
-                    {device.serialNumber}
+          {devices.map((device) => {
+            const state = deviceState(device, now);
+            const download = downloadStatus(device);
+            return (
+              <div key={device.id} className={classes.deviceRow}>
+                <div className={classes.deviceInfo}>
+                  <Group gap={6} wrap="nowrap">
+                    <Text size="sm" fw={600} ff="monospace" truncate>
+                      {device.serialNumber}
+                    </Text>
+                    <Badge size="xs" variant="light" color={state.color}>
+                      {state.label}
+                    </Badge>
+                  </Group>
+                  <Text size="xs" c="dimmed" truncate>
+                    Last contact {lastContact(device.lastSeenAt)}
+                    {device.lastAddress && ` · ${device.lastAddress}`}
                   </Text>
-                  <Badge size="xs" variant="light" color={device.allowed ? 'teal' : 'orange'}>
-                    {device.allowed ? 'Accepting' : 'Waiting'}
-                  </Badge>
-                </Group>
-                <Text size="xs" c="dimmed" truncate>
-                  Last contact {lastContact(device.lastSeenAt)}
-                  {device.lastAddress && ` · ${device.lastAddress}`}
-                </Text>
-                {requestStatus(device) && (
-                  <Text size="xs" c={requestStatus(device).color}>
-                    {requestStatus(device).text}
-                  </Text>
-                )}
-                {canEdit && device.allowed && (
-                  <Button variant="subtle" size="compact-xs" px={0} mt={2} onClick={() => setFetching(device)}>
-                    Fetch from device…
-                  </Button>
-                )}
+                  {download && (
+                    <Text size="xs" c={download.color}>
+                      {download.text}
+                    </Text>
+                  )}
+                  {canEdit && (
+                    <Group gap={4} mt={6} wrap="wrap">
+                      {device.allowed ? (
+                        <Button variant="light" color="gray" size="compact-xs" onClick={() => open('disconnect', device)}>
+                          Disconnect
+                        </Button>
+                      ) : (
+                        <Button variant="light" size="compact-xs" onClick={() => open('connect', device)}>
+                          Connect
+                        </Button>
+                      )}
+                      <Button
+                        variant="light"
+                        size="compact-xs"
+                        disabled={state.key !== 'connected'}
+                        title={state.key === 'connected' ? undefined : 'Connect to the device first'}
+                        onClick={() => open('download', device)}
+                      >
+                        Download data…
+                      </Button>
+                      <Button variant="subtle" color="red" size="compact-xs" onClick={() => open('remove', device)}>
+                        Remove
+                      </Button>
+                    </Group>
+                  )}
+                </div>
               </div>
-              <Switch
-                aria-label={`Accept punches from ${device.serialNumber}`}
-                checked={device.allowed}
-                disabled={!canEdit || toggle.pending}
-                onChange={(e) => toggle.run(() => setDeviceAllowed(device.id, e.currentTarget.checked))}
-              />
-              {canEdit && (
-                <Button variant="subtle" color="red" size="compact-xs" onClick={() => setRemoving(device)}>
-                  Remove
-                </Button>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
-      {toggle.error && (
-        <Alert color="red" variant="light" radius="md" role="alert">
-          {getErrorMessage(toggle.error)}
-        </Alert>
-      )}
 
-      <Modal
-        opened={Boolean(fetching)}
-        onClose={() => setFetching(null)}
-        title={<Text fw={600}>Fetch from {fetching?.serialNumber}</Text>}
-        centered
-        radius="lg"
-      >
-        {fetching && <FetchForm device={fetching} onClose={() => setFetching(null)} />}
-      </Modal>
-
-      <Modal
-        opened={Boolean(removing)}
-        onClose={() => setRemoving(null)}
-        title={<Text fw={600}>Remove device?</Text>}
-        centered
-        radius="lg"
-      >
-        <Stack gap="sm">
-          <Text size="sm">
-            <b>{removing?.serialNumber}</b> is taken off this list; the punches it already sent are kept. If it contacts
-            the app again it reappears, waiting to be switched on.
-          </Text>
-          {remove.error && (
-            <Alert color="red" variant="light" radius="md" role="alert">
-              {getErrorMessage(remove.error)}
-            </Alert>
-          )}
-          <Group justify="flex-end" gap="xs">
-            <Button variant="default" onClick={() => setRemoving(null)}>
-              Cancel
-            </Button>
-            <Button
-              color="red"
-              loading={remove.pending}
-              onClick={async () => {
-                if (!(await remove.run(() => removeAttendanceDevice(removing.id)))) setRemoving(null);
-              }}
-            >
-              Remove
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      {/* Each dialog is mounted only while open, so it starts from its first step every time. */}
+      {dialog?.kind === 'connect' && current && <ConnectDialog device={current} server={server} onClose={close} />}
+      {dialog?.kind === 'disconnect' && current && <DisconnectDialog device={current} onClose={close} />}
+      {dialog?.kind === 'download' && current && <DownloadDialog device={current} onClose={close} />}
+      {dialog?.kind === 'remove' && current && <RemoveDialog device={current} onClose={close} />}
     </>
   );
 }
 
+/** A dialog that, while something is under way, can't be dismissed (no ×, outside click or Escape). */
+function DeviceModal({ title, busy, onClose, children }) {
+  return (
+    <Modal
+      opened
+      onClose={busy ? () => {} : onClose}
+      title={<Text fw={600}>{title}</Text>}
+      centered
+      radius="lg"
+      withCloseButton={!busy}
+      closeOnClickOutside={!busy}
+      closeOnEscape={!busy}
+    >
+      {children}
+    </Modal>
+  );
+}
+
+function Waiting({ children }) {
+  return (
+    <Group gap="sm" wrap="nowrap" py="xs">
+      <Loader size="sm" />
+      <Text size="sm">{children}</Text>
+    </Group>
+  );
+}
+
 /**
- * Asks the device to send its punches between two days again — e.g. after deleting an employee took
- * theirs, or to fill a gap. Ones already here are skipped; ones whose employee is gone come back as
- * unmatched punches. Defaults to this month so far.
+ * Connect: switches the device on, then waits — the dialog stays open — until it checks in, which
+ * confirms the connection (devices check in every few seconds). From then on its scans arrive
+ * live. If it doesn't check in for a while, says what to look at; connecting can be called off.
  */
-function FetchForm({ device, onClose }) {
+function ConnectDialog({ device, server, onClose }) {
+  const [step, setStep] = useState('ask'); // ask → waiting → connected
+  const [since, setSince] = useState(0);
+  const connect = useAsyncAction();
+  const cancel = useAsyncAction();
+  const now = useNow(1_000);
+  useDevicesPolling(step === 'waiting');
+
+  const confirmed = step !== 'ask' && isConfirmed(device);
+  useEffect(() => {
+    if (!confirmed) return undefined;
+    const timer = setTimeout(onClose, 1200); // show "Connected" for a moment
+    return () => clearTimeout(timer);
+  }, [confirmed, onClose]);
+
+  const start = async () => {
+    if (!(await connect.run(() => setDeviceAllowed(device.id, true)))) {
+      setSince(Date.now());
+      setStep('waiting');
+    }
+  };
+  const slow = step === 'waiting' && !confirmed && now - since > CONNECT_PATIENCE_MS;
+
+  return (
+    <DeviceModal title={`Connect to ${device.serialNumber}`} busy={step === 'waiting' && !confirmed} onClose={onClose}>
+      <Stack gap="sm">
+        {step === 'ask' && (
+          <>
+            <Text size="sm">
+              Once connected, each fingerprint scan on this device is received as it happens. Punches made before now
+              aren&apos;t taken in; use <b>Download data</b> for those.
+            </Text>
+            {connect.error && (
+              <Alert color="red" variant="light" radius="md" role="alert">
+                {getErrorMessage(connect.error)}
+              </Alert>
+            )}
+            <Group justify="flex-end" gap="xs">
+              <Button variant="default" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button loading={connect.pending} onClick={start}>
+                Connect
+              </Button>
+            </Group>
+          </>
+        )}
+        {step === 'waiting' && confirmed && (
+          <Alert color="teal" variant="light" radius="md">
+            Connected. New scans on {device.serialNumber} are received from now on.
+          </Alert>
+        )}
+        {step === 'waiting' && !confirmed && (
+          <>
+            <Waiting>Waiting for {device.serialNumber} to check in… Devices check in every few seconds.</Waiting>
+            {slow && (
+              <Alert color="orange" variant="light" radius="md">
+                It hasn&apos;t checked in yet. Check that it&apos;s on, on the same network as this computer, and that its Cloud
+                Server Setting points to {server.addresses[0] ?? 'this computer'}, port {server.port ?? 5000}.
+              </Alert>
+            )}
+            {cancel.error && (
+              <Alert color="red" variant="light" radius="md" role="alert">
+                {getErrorMessage(cancel.error)}
+              </Alert>
+            )}
+            <Group justify="flex-end" gap="xs">
+              <Button
+                variant="default"
+                loading={cancel.pending}
+                onClick={async () => {
+                  if (!(await cancel.run(() => setDeviceAllowed(device.id, false)))) onClose();
+                }}
+              >
+                Cancel connecting
+              </Button>
+              {slow && <Button onClick={() => setSince(Date.now())}>Keep waiting</Button>}
+            </Group>
+          </>
+        )}
+      </Stack>
+    </DeviceModal>
+  );
+}
+
+/** Disconnect: asks first, then waits (the dialog stays open) until the device is switched off. */
+function DisconnectDialog({ device, onClose }) {
+  const disconnect = useAsyncAction();
+  const [started, setStarted] = useState(false);
+  const done = started && !device.allowed;
+  useEffect(() => {
+    if (done) onClose();
+  }, [done, onClose]);
+
+  return (
+    <DeviceModal title={`Disconnect from ${device.serialNumber}?`} busy={disconnect.pending || (started && !done)} onClose={onClose}>
+      <Stack gap="sm">
+        <Text size="sm">
+          Its scans stop being received. Scans made while it&apos;s disconnected aren&apos;t taken in when you connect again;
+          use <b>Download data</b> for that time.
+        </Text>
+        {disconnect.pending || (started && !done) ? <Waiting>Disconnecting…</Waiting> : null}
+        {disconnect.error && (
+          <Alert color="red" variant="light" radius="md" role="alert">
+            {getErrorMessage(disconnect.error)}
+          </Alert>
+        )}
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" disabled={disconnect.pending} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            color="red"
+            loading={disconnect.pending}
+            onClick={async () => {
+              setStarted(true);
+              if (await disconnect.run(() => setDeviceAllowed(device.id, false))) setStarted(false);
+            }}
+          >
+            Disconnect
+          </Button>
+        </Group>
+      </Stack>
+    </DeviceModal>
+  );
+}
+
+/**
+ * Download data: asks the connected device for its punches between two days, then waits — the
+ * dialog stays open — while it collects the request (when it next checks in) and sends them,
+ * counting what arrives, until it has answered and nothing more has come for a few seconds. Punches
+ * already here are skipped; ones whose employee is gone come back as unmatched punches.
+ */
+function DownloadDialog({ device, onClose }) {
   const today = new Date();
   const [from, setFrom] = useState(dateKey(new Date(today.getFullYear(), today.getMonth(), 1)));
   const [to, setTo] = useState(dateKey(today));
+  const [cmdId, setCmdId] = useState(null); // the request, once made
+  const [since, setSince] = useState(0);
   const send = useAsyncAction();
   const fieldErrors = getFieldErrors(send.error);
+  const now = useNow(1_000);
+
+  const command = cmdId && device.commands?.find((c) => c.cmdId === cmdId);
+  const answered = command && (command.status === 'done' || command.status === 'failed');
+  const lastActivity = command && Math.max(new Date(command.lastDataAt ?? 0).getTime(), new Date(command.doneAt ?? 0).getTime(), since);
+  const finished = Boolean(answered && now - lastActivity >= DOWNLOAD_QUIET_MS);
+  // No answer yet: give up waiting after a while (the request stays with the device).
+  const silent = Boolean(command && !answered && !command.lastDataAt && now - since > DOWNLOAD_PATIENCE_MS);
+  const busy = Boolean(cmdId) && !finished && !silent;
+  useDevicesPolling(busy);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    let latest = null;
+    const failure = await send.run(async () => {
+      const saved = await fetchFromDevice(device.id, { from, to });
+      latest = [...saved.commands].reverse().find((c) => c.kind === 'fetch');
+    });
+    if (!failure && latest) {
+      setSince(Date.now());
+      setCmdId(latest.cmdId);
+    }
+  };
 
   return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!(await send.run(() => fetchFromDevice(device.id, { from, to })))) onClose();
-      }}
-      noValidate
-    >
+    <DeviceModal title={`Download data from ${device.serialNumber}`} busy={busy} onClose={onClose}>
+      {!cmdId ? (
+        <form onSubmit={submit} noValidate>
+          <Stack gap="sm">
+            <Text size="sm">
+              The device is asked for its punches on these days and sends them over. Punches already here are skipped. It
+              can only send what it still has in its memory.
+            </Text>
+            <Group grow gap="sm">
+              <TextInput label="From" type="date" variant="filled" value={from} error={fieldErrors.from} onChange={(e) => setFrom(e.currentTarget.value)} />
+              <TextInput label="To" type="date" variant="filled" value={to} error={fieldErrors.to} onChange={(e) => setTo(e.currentTarget.value)} />
+            </Group>
+            {send.error && !fieldErrors.from && !fieldErrors.to && (
+              <Alert color="red" variant="light" radius="md" role="alert">
+                {fieldErrors.device ?? getErrorMessage(send.error)}
+              </Alert>
+            )}
+            <Group justify="flex-end" gap="xs">
+              <Button variant="default" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={send.pending}>
+                Download
+              </Button>
+            </Group>
+          </Stack>
+        </form>
+      ) : (
+        <Stack gap="sm">
+          {busy && (
+            <Waiting>
+              {!command || command.status === 'queued'
+                ? 'Waiting for the device to collect the request…'
+                : `Receiving punches… ${plural(command.received ?? 0, 'punch')} so far, ${command.added ?? 0} new.`}
+            </Waiting>
+          )}
+          {finished &&
+            (command.status === 'failed' && !command.received ? (
+              <Alert color="red" variant="light" radius="md">
+                The device couldn&apos;t do it (code {command.returnCode}). Its firmware may not support downloading by date.
+              </Alert>
+            ) : command.received ? (
+              <Alert color="teal" variant="light" radius="md">
+                Done: {plural(command.received, 'punch')} received, {command.added ?? 0} new
+                {command.added < command.received ? ' (the rest were already here)' : ''}. The
+                attendance for those days is up to date.
+              </Alert>
+            ) : (
+              <Alert color="blue" variant="light" radius="md">
+                Done: the device had no punches for those days (or no longer has them).
+              </Alert>
+            ))}
+          {silent && (
+            <Alert color="orange" variant="light" radius="md">
+              The device hasn&apos;t answered yet. The request stays with it; if it arrives later, its punches are still taken
+              in.
+            </Alert>
+          )}
+          {!busy && (
+            <Group justify="flex-end">
+              <Button onClick={onClose}>Close</Button>
+            </Group>
+          )}
+        </Stack>
+      )}
+    </DeviceModal>
+  );
+}
+
+function RemoveDialog({ device, onClose }) {
+  const remove = useAsyncAction();
+  return (
+    <DeviceModal title="Remove device?" busy={remove.pending} onClose={onClose}>
       <Stack gap="sm">
         <Text size="sm">
-          The device is asked to send its punches for these days again when it next checks in (every few seconds while
-          it&apos;s on). Punches already here are skipped. It can only send what it still has in its memory.
+          <b>{device.serialNumber}</b> is taken off this list; the punches it already sent are kept. If it contacts the app
+          again it reappears, disconnected.
         </Text>
-        <Group grow gap="sm">
-          <TextInput label="From" type="date" variant="filled" value={from} error={fieldErrors.from} onChange={(e) => setFrom(e.currentTarget.value)} />
-          <TextInput label="To" type="date" variant="filled" value={to} error={fieldErrors.to} onChange={(e) => setTo(e.currentTarget.value)} />
-        </Group>
-        {send.error && !fieldErrors.from && !fieldErrors.to && (
+        {remove.error && (
           <Alert color="red" variant="light" radius="md" role="alert">
-            {fieldErrors.allowed ?? getErrorMessage(send.error)}
+            {getErrorMessage(remove.error)}
           </Alert>
         )}
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" loading={send.pending}>
-            Fetch
+          <Button
+            color="red"
+            loading={remove.pending}
+            onClick={async () => {
+              if (!(await remove.run(() => removeAttendanceDevice(device.id)))) onClose();
+            }}
+          >
+            Remove
           </Button>
         </Group>
       </Stack>
-    </form>
+    </DeviceModal>
   );
 }

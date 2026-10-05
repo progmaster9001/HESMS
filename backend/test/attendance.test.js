@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { startTestApp } from './helpers.js';
 
-const { AttendanceLog, Employee, Shift, ShiftCode } = await import('../src/models/index.js');
+const { AttendanceDevice, AttendanceLog, Employee, Shift, ShiftCode } = await import('../src/models/index.js');
 const { classifyPunch } = await import('../src/services/attendanceService.js');
 
 let ctx;
@@ -27,11 +27,18 @@ const attlog = (punches) => punches.map(([pin, when, status = 0]) => `${pin}\t${
 const upload = (body, serial = SN) =>
   ctx.request().post(`/iclock/cdata?SN=${serial}&table=ATTLOG&Stamp=42`).set('Content-Type', 'text/plain').send(body);
 
+/**
+ * The device, connected and checked in. Connected "long ago" (2020), so the dated punches these
+ * tests send count as live scans rather than a backlog from before connecting.
+ */
 async function allowDevice() {
   await ctx.request().get(`/iclock/cdata?SN=${SN}&options=all`).expect(200);
   const { devices } = (await admin.get('/api/attendance/devices').expect(200)).body.data;
   await admin.put(`/api/attendance/devices/${devices[0].id}`).send({ allowed: true }).expect(200);
+  await connectedLongAgo();
 }
+const connectedLongAgo = () =>
+  AttendanceDevice.updateOne({ serialNumber: SN }, { $set: { connectedAt: new Date('2020-01-01T00:00:00'), lastSeenAt: new Date() } });
 
 describe('attendance devices (ADMS push)', () => {
   it('a new device is listed but its punches are refused until allowed', async () => {
@@ -50,14 +57,13 @@ describe('attendance devices (ADMS push)', () => {
     assert.equal(await AttendanceLog.countDocuments(), 0);
 
     await admin.put(`/api/attendance/devices/${devices[0].id}`).send({ allowed: true }).expect(200);
+    await connectedLongAgo();
     assert.equal((await upload(attlog([['1', '2026-10-05 06:01:00']])).expect(200)).text, 'OK');
     assert.equal(await AttendanceLog.countDocuments(), 1);
     // Its bookmark is handed back on the next handshake.
     assert.match((await ctx.request().get(`/iclock/cdata?SN=${SN}`)).text, /ATTLOGStamp=42/);
 
-    // Having reconnected, it's asked to catch up from (an hour before) its latest punch here; then nothing.
-    const catchUp = (await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200)).text;
-    assert.match(catchUp, /^C:1:DATA QUERY ATTLOG StartTime=2026-10-05 05:01:00\tEndTime=\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\n$/);
+    // Nothing is asked of it on its own: connecting is for live scans (Download data asks for more).
     await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200, 'OK');
     await ctx.request().get('/iclock/cdata').expect(400); // no serial number
   });
@@ -219,7 +225,7 @@ describe('attendance devices (ADMS push)', () => {
     await user.get('/api/attendance/unmatched').expect(403);
   });
 
-  it('Fetch from device: the request goes out when the device checks in, and its reply is recorded', async () => {
+  it('Download data: the request goes out when the device checks in, and its reply is recorded', async () => {
     await allowDevice();
     const [device] = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices;
     assert.ok((await admin.post(`/api/attendance/devices/${device.id}/fetch`).send({ from: '2026-10-05', to: '2026-10-01' }).expect(422)).body.error.fields.to);
@@ -237,9 +243,46 @@ describe('attendance devices (ADMS push)', () => {
     const after = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices[0];
     assert.deepEqual(after.commands.map((c) => [c.cmdId, c.status, c.returnCode]), [[1, 'done', 0], [2, 'failed', -1]]);
 
-    // Switched off: no fetching.
+    // Disconnected: no downloading.
     await admin.put(`/api/attendance/devices/${device.id}`).send({ allowed: false }).expect(200);
-    assert.ok((await admin.post(`/api/attendance/devices/${device.id}/fetch`).send({ from: '2026-10-01', to: '2026-10-04' }).expect(422)).body.error.fields.allowed);
+    assert.ok((await admin.post(`/api/attendance/devices/${device.id}/fetch`).send({ from: '2026-10-01', to: '2026-10-04' }).expect(422)).body.error.fields.device);
+  });
+
+  it('connecting is for live scans: confirmed by a check-in, the backlog skipped, earlier punches only by Download data', async () => {
+    await ctx.request().get(`/iclock/cdata?SN=${SN}&options=all`).expect(200);
+    const [device] = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices;
+    const connected = (await admin.put(`/api/attendance/devices/${device.id}`).send({ allowed: true }).expect(200)).body.data;
+    assert.ok(connected.connectedAt);
+    assert.ok(new Date(connected.lastSeenAt) < new Date(connected.connectedAt)); // not confirmed yet
+    // Can't download until it has checked in.
+    assert.ok((await admin.post(`/api/attendance/devices/${device.id}/fetch`).send({ from: '2026-10-01', to: '2026-10-01' }).expect(422)).body.error.fields.device);
+
+    await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200, 'OK');
+    const confirmed = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices[0];
+    assert.ok(new Date(confirmed.lastSeenAt) >= new Date(confirmed.connectedAt));
+
+    // Its backlog (two days ago) isn't taken in; a scan made now is.
+    const pad = (n) => String(n).padStart(2, '0');
+    const at = (d) => `${localKey(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000);
+    await upload(attlog([['2', at(twoDaysAgo)], ['2', at(new Date())]])).expect(200, 'OK');
+    assert.equal(await AttendanceLog.countDocuments(), 1);
+
+    // Download data for that day: once handed over, the device's upload for it is taken in and counted.
+    const day = localKey(twoDaysAgo);
+    await admin.post(`/api/attendance/devices/${device.id}/fetch`).send({ from: day, to: day }).expect(200);
+    await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200);
+    await upload(attlog([['2', at(twoDaysAgo)]])).expect(200, 'OK');
+    await upload(attlog([['2', at(twoDaysAgo)]])).expect(200, 'OK'); // sent twice: counted, stored once
+    assert.equal(await AttendanceLog.countDocuments(), 2);
+    const download = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices[0].commands.find((c) => c.kind === 'fetch');
+    assert.deepEqual([download.received, download.added], [2, 1]);
+    assert.ok(download.lastDataAt);
+
+    // Disconnected: punches refused, and its connected time cleared.
+    const off = (await admin.put(`/api/attendance/devices/${device.id}`).send({ allowed: false }).expect(200)).body.data;
+    assert.equal(off.connectedAt, null);
+    await upload(attlog([['2', at(new Date())]])).expect(403);
   });
 
   it("deleting an employee deletes their punches; fetched again from the device, they come back unmatched", async () => {

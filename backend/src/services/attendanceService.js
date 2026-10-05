@@ -28,30 +28,42 @@ const addDays = (dateKey, days) => {
 
 /* ---------- devices ---------- */
 
+/** A device that hasn't been in touch for this long is shown as having no signal (they poll every ~10 s). */
+export const ONLINE_MS = 2 * 60_000;
+
 /**
- * The device with this serial number, created (not allowed yet) on its first contact. `created`
- * says whether it was just added. Its last-contact time is refreshed at most every 30 seconds —
- * devices poll every few seconds.
+ * Connected (switched on, `allowed`) and has checked in since — what Download data needs, besides
+ * having been in touch within ONLINE_MS.
+ */
+export const isConfirmed = (device) =>
+  Boolean(device.allowed && device.connectedAt && device.lastSeenAt && device.lastSeenAt >= device.connectedAt);
+
+/**
+ * The device with this serial number, created (not connected yet) on its first contact. `created`
+ * says whether it was just added; `confirmed`, whether this is its first check-in since being
+ * connected (Configuration's Connect dialog waits for that). Its last-contact time is otherwise
+ * refreshed at most every 30 seconds — devices poll every few seconds.
  */
 export async function touchDevice(serialNumber, rawAddress) {
   const now = new Date();
   const address = String(rawAddress ?? '').replace(/^::ffff:/, ''); // an IPv4 address as Node reports it on a dual-stack socket
   const existing = await AttendanceDevice.findOne({ serialNumber });
   if (existing) {
-    if (!existing.lastSeenAt || now - existing.lastSeenAt > 30_000 || existing.lastAddress !== address) {
+    const confirming = existing.allowed && existing.connectedAt && !isConfirmed(existing);
+    if (confirming || !existing.lastSeenAt || now - existing.lastSeenAt > 30_000 || existing.lastAddress !== address) {
       existing.lastSeenAt = now;
       existing.lastAddress = address;
       await existing.save();
     }
-    return { device: existing, created: false };
+    return { device: existing, created: false, confirmed: Boolean(confirming) };
   }
   try {
     const device = await AttendanceDevice.create({ serialNumber, lastSeenAt: now, lastAddress: address });
-    logger.info(`Attendance device ${serialNumber} (${address}) made contact; allow it on Employee Management › Configuration.`);
-    return { device, created: true };
+    logger.info(`Attendance device ${serialNumber} (${address}) made contact; connect it on Employee Management › Configuration.`);
+    return { device, created: true, confirmed: false };
   } catch (error) {
     if (error?.code !== 11000) throw error; // two first requests at once: the other one created it
-    return { device: await AttendanceDevice.findOne({ serialNumber }), created: false };
+    return { device: await AttendanceDevice.findOne({ serialNumber }), created: false, confirmed: false };
   }
 }
 
@@ -68,9 +80,16 @@ export async function listDevices(port) {
   return { devices, server: { addresses: serverAddresses(), port } };
 }
 
+/**
+ * Connect (`{ allowed: true }`) or disconnect (`false`). Connecting is for live scans: from now on,
+ * each punch is received as it's made. Punches the device made before — its stored backlog, which
+ * it sends on connecting — aren't taken in (see acceptedPunches); Download data is for those.
+ */
 export async function updateDevice(id, body) {
   const device = await findByIdOr404(AttendanceDevice, id, 'Attendance device');
   if (typeof body?.allowed !== 'boolean') throw badRequest('Send { allowed: true | false }.', { allowed: 'Must be true or false.' });
+  if (body.allowed && !device.allowed) device.connectedAt = new Date();
+  if (!body.allowed) device.connectedAt = null;
   device.allowed = body.allowed;
   return device.save();
 }
@@ -80,16 +99,14 @@ export async function deleteDevice(id) {
   await device.deleteOne(); // its punches stay
 }
 
-/* ---------- asking a device to send its punches again ---------- */
+/* ---------- Download data: asking a device for its punches over a date range ---------- */
 
 const MAX_COMMANDS = 20; // kept per device (the latest)
-const CATCH_UP_EVERY_MS = 10 * 60_000; // a reconnecting device is asked at most this often
-const CATCH_UP_MARGIN_MINUTES = 60; // a catch-up starts this long before the latest punch already here
+/** Punches made up to this long before connecting still count as live (a scan made while connecting). */
+const CONNECT_MARGIN_MS = 10 * 60_000;
+/** A download's date range takes in the device's uploads for this long after it's handed over. */
+const DOWNLOAD_WINDOW_MS = 15 * 60_000;
 
-const pad2 = (n) => String(n).padStart(2, '0');
-/** 'YYYY-MM-DD HH:mm:ss' in this computer's time — the device's own clock (see recordPunches). */
-const deviceTime = (d) =>
-  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 /** ADMS: "send me your attendance log between these two times" (through the usual ATTLOG upload). */
 const attlogQuery = (from, to) => `DATA QUERY ATTLOG StartTime=${from}\tEndTime=${to}`;
 
@@ -101,21 +118,23 @@ function queueCommand(device, kind, command, extra = {}) {
 }
 
 /**
- * Configuration › Fetch from device: asks the device to send its punches between two dates
- * (`{ from, to }`, 'YYYY-MM-DD', inclusive) again — e.g. after deleting an employee took theirs, or
- * to fill a gap. Firmware that knows the date-range query answers it; for older firmware the
- * device's bookmark is cleared too and it's told to CHECK, which makes it send everything it still
- * has. Either way the punches arrive as a normal upload, and ones already here are skipped. The
- * device gets the request when it next checks in (every few seconds while it's online).
+ * Configuration › Download data: asks the device to send its punches between two dates (`{ from,
+ * to }`, 'YYYY-MM-DD', inclusive) — what happened before it was connected, or while it was
+ * disconnected. It must be connected and in touch. Firmware that knows the date-range query answers
+ * it; for older firmware the device's bookmark is cleared too and it's told to CHECK, which makes it
+ * send everything it still has (only the range is taken in). Either way the punches arrive as normal
+ * uploads; ones already here are skipped. The device gets the request when it next checks in (every
+ * few seconds), and the command counts what arrives (`received`, `added`) for the dialog to show.
  */
-export async function requestFetch(id, body) {
+export async function requestFetch(id, body, now = new Date()) {
   const device = await findByIdOr404(AttendanceDevice, id, 'Attendance device');
   const check = new Checker();
   const from = check.date(body?.from, 'from', { required: true, requiredMessage: 'Choose the first day.' });
   const to = check.date(body?.to, 'to', { required: true, requiredMessage: 'Choose the last day.' });
   if (from && to && from > to) check.error('to', 'Must be on or after the first day.');
-  if (!device.allowed) check.error('allowed', 'Switch the device on first: its punches aren’t accepted yet.');
-  check.done('Unable to ask the device for its punches.');
+  if (!isConfirmed(device)) check.error('device', 'Connect to the device first.');
+  else if (now - device.lastSeenAt > ONLINE_MS) check.error('device', 'The device hasn’t been in touch for a while. Check that it’s on and connected to the network.');
+  check.done('Unable to download from the device.');
 
   const start = `${from} 00:00:00`;
   const end = `${to} 23:59:59`;
@@ -125,25 +144,44 @@ export async function requestFetch(id, body) {
   return device.save();
 }
 
+/** The downloads whose uploads are still coming in: handed over to the device recently. */
+const activeDownloads = (device, now) =>
+  device.commands.filter((c) => c.kind === 'fetch' && c.sentAt && now - c.sentAt <= DOWNLOAD_WINDOW_MS);
+
+/** Whether `punch` ('YYYY-MM-DD', 'HH:mm:ss') falls in a download's range. */
+const inRange = (command, punch) => {
+  const at = `${punch.date} ${punch.time}`;
+  return at >= command.from && at <= command.to;
+};
+
 /**
- * When a device (re)connects — its handshake — it's asked for everything since the latest punch
- * the app has from it (less an hour, in case its clock or upload order was off), so a gap while it
- * or the app was offline fills itself. At most every 10 minutes, only for an allowed device, and not
- * before its first punch (a device's first upload already sends everything it has). Returns whether
- * a request was queued.
+ * Which of an upload's punches are taken in: the live ones (made since the device was connected,
+ * less a margin) and the ones inside a download's range. Anything else is the device's backlog from
+ * before it was connected: acknowledged, but not stored — Download data is for those.
  */
-export async function queueCatchUp(device, now = new Date()) {
-  if (!device.allowed) return false;
-  if (device.lastCatchUpAt && now - device.lastCatchUpAt < CATCH_UP_EVERY_MS) return false;
-  if (device.commands.some((c) => c.status === 'queued')) return false;
-  device.lastCatchUpAt = now;
-  const latest = await AttendanceLog.findOne({ deviceSerial: device.serialNumber }, { punchedAt: 1 }).sort({ punchedAt: -1 }).lean();
-  if (latest) {
-    const from = deviceTime(new Date(latest.punchedAt.getTime() - CATCH_UP_MARGIN_MINUTES * 60_000));
-    queueCommand(device, 'catchUp', attlogQuery(from, deviceTime(now)), { from, to: deviceTime(now) });
+export function acceptedPunches(device, punches, now = new Date()) {
+  const liveFrom = device.connectedAt ? device.connectedAt.getTime() - CONNECT_MARGIN_MS : -Infinity;
+  const downloads = activeDownloads(device, now);
+  return punches.filter(
+    (p) => new Date(`${p.date}T${p.time}`).getTime() >= liveFrom || downloads.some((c) => inRange(c, p))
+  );
+}
+
+/**
+ * After an upload: counts its punches toward the downloads they answer — `received` (in the range)
+ * and `added` (new here) — so the Download data dialog can show progress. Returns whether any did.
+ */
+export function countDownloaded(device, punches, inserted, now = new Date()) {
+  let counted = false;
+  for (const command of activeDownloads(device, now)) {
+    const received = punches.filter((p) => inRange(command, p)).length;
+    if (received === 0) continue;
+    command.received = (command.received ?? 0) + received;
+    command.added = (command.added ?? 0) + inserted.filter((p) => inRange(command, p)).length;
+    command.lastDataAt = now;
+    counted = true;
   }
-  await device.save();
-  return Boolean(latest);
+  return counted;
 }
 
 /** GET /iclock/getrequest: the queued commands as "C:<id>:<command>" lines (now marked sent), or null. */
@@ -324,11 +362,11 @@ async function readAgainstSchedules(matched) {
 
 /**
  * Stores the punches a device sent, each read as a clock-in or clock-out for its employee.
- * Punches already stored (devices resend) are skipped. Returns how many were new and how many of
- * those are live (just punched, worth announcing).
+ * Punches already stored (devices resend) are skipped. Returns how many were new, how many of
+ * those are live (just punched, worth announcing), and the new ones themselves.
  */
 export async function recordPunches(deviceSerial, punches, now = new Date()) {
-  if (punches.length === 0) return { stored: 0, live: 0 };
+  if (punches.length === 0) return { stored: 0, live: 0, inserted: [] };
   const matchEmployee = await employeeMatcher();
   const matched = punches.map((p) => ({ ...p, employee: matchEmployee(p.pin) }));
   const readings = await readAgainstSchedules(matched);
@@ -355,7 +393,7 @@ export async function recordPunches(deviceSerial, punches, now = new Date()) {
     const other = (error.writeErrors ?? []).find((e) => (e.code ?? e.err?.code) !== 11000);
     if (other) throw error;
   }
-  return { stored: inserted.length, live: inserted.filter((d) => d.live).length };
+  return { stored: inserted.length, live: inserted.filter((d) => d.live).length, inserted };
 }
 
 /* ---------- punches nobody matched ---------- */
