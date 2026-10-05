@@ -6,10 +6,12 @@ import { onLiveChange } from '../hooks/useLiveUpdates';
 import { usePolicySettings } from '../hooks/useSettings';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { formatTime } from '../ShiftCodeManager/shiftCodeUtils';
+import { playPunchSound, unlockPunchSounds } from '../utils/punchSound';
 import EmployeeAvatar from './EmployeeAvatar';
 import classes from './AttendanceSnackbar.module.css';
 
 const MAX_SHOWN = 4; // older ones make way for new ones
+const SOUND_SPACING = 0.45; // seconds between chimes when several punches arrive together
 const ZERO_ID = '000000000000000000000000'; // "every punch so far" for the first look, when there were none
 
 /**
@@ -19,7 +21,8 @@ const ZERO_ID = '000000000000000000000000'; // "every punch so far" for the firs
  *
  * When the API says new punches arrived ('attendance' on the live-update stream), the ones after
  * the last seen are fetched; those punched just now (`live`) are shown — not an old backlog a
- * device uploads after being offline.
+ * device uploads after being offline. Each comes with a chime: rising for a clock-in, falling for
+ * a clock-out (utils/punchSound.js).
  */
 export default function AttendanceSnackbar() {
   const { view } = usePermissions('employees');
@@ -53,6 +56,8 @@ function Snackbars() {
     const show = (punches) => {
       if (punches.length === 0) return;
       setShown((list) => [...list, ...punches].slice(-MAX_SHOWN));
+      // A chime for each (rising for in, falling for out), one after another; at most MAX_SHOWN.
+      punches.slice(-MAX_SHOWN).forEach((punch, i) => playPunchSound(punch.type, i * SOUND_SPACING));
       for (const punch of punches) {
         pending.set(
           punch.id,
@@ -92,11 +97,17 @@ function Snackbars() {
       }
     };
 
+    // Chimes need the page to have been clicked or typed on once (the browser's rule).
+    window.addEventListener('pointerdown', unlockPunchSounds);
+    window.addEventListener('keydown', unlockPunchSounds);
+
     pull(); // where "new" starts: nothing from before this page opened is announced
     const unsubscribe = onLiveChange((resources) => {
       if (!resources || resources.includes('attendance')) pull();
     });
     return () => {
+      window.removeEventListener('pointerdown', unlockPunchSounds);
+      window.removeEventListener('keydown', unlockPunchSounds);
       stopped = true;
       unsubscribe();
       pending.forEach(clearTimeout);
