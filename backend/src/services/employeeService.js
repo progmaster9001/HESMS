@@ -31,6 +31,7 @@ const DIRECTORY_FIELDS = [
   'idNo', 'firstName', 'middleName', 'lastName', 'name', 'departmentId', 'position', 'status', 'statusDate',
   'sex', 'dateOfBirth', 'dateHired', 'licenseValidUntil', 'leaveCredits', 'positionHistory',
   'shiftCodeIds', // the schedule offers each person only their own shift codes
+  'shiftRanges', // …and their times of those codes (Home's "on duty now")
   'idPicture', // metadata only — the photo itself is served by GET /employees/:id/photo
 ].join(' ');
 

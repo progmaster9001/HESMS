@@ -531,3 +531,17 @@
   gap: 10px;
   min-width: 0;
 }
+
+/* Today › On duty: a person's shift time beside their shift code. */
+.shiftWithTime {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.shiftTime {
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}

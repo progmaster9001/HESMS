@@ -26,6 +26,7 @@ describe('reads follow the access matrix', () => {
     // The roster is readable, but without address, license number, documents or detailed histories (the ID picture is listed, for avatars).
     const [employee] = (await user.get('/api/employees?limit=1').expect(200)).body.data;
     assert.ok(employee.name && employee.dateOfBirth && employee.departmentId);
+    assert.ok(Array.isArray(employee.shiftCodeIds) && Array.isArray(employee.shiftRanges)); // Home's "on duty now"
     for (const hidden of ['address', 'licenseNumber', 'complianceDocs', 'otherAttachments', 'statusHistory', 'leaveCreditHistory']) {
       assert.ok(!(hidden in employee), hidden);
     }

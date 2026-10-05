@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Text, Title } from '@mantine/core';
 import DataState from '../components/DataState';
@@ -29,6 +29,7 @@ import {
   emptySchedules,
   employmentSplit,
   getDayRows,
+  onDutyNow,
   leaveBreakdown,
   licenseAlerts,
   licenseBreakdown,
@@ -118,9 +119,16 @@ function HomeView({
   const scope = useDepartmentScope();
   const scheduleCan = usePermissions('schedule');
   const employeesCan = usePermissions('employees');
+  // Re-rendered every minute, so "on duty now" follows the clock.
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setMinute((n) => n + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const today = new Date();
   const todayKey = dateKeyOf(today);
+  const yesterdayKey = dateKeyOf(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
 
   // Everything below is computed from these — the user's own slice of the data, nothing else.
   const scopedEmployees = employees.filter((e) => scope.allows(e.departmentId));
@@ -130,6 +138,12 @@ function HomeView({
   const activeEmployees = scopedEmployees.filter((e) => isStatusSchedulable(statuses, e.status));
 
   const { working, off, byPeriod } = splitDay(getDayRows({ employees: scopedEmployees, shifts, shiftCodes, dateKey: todayKey }));
+  // Within their shift's time right now (yesterday's night shifts included).
+  const workingNow = onDutyNow({
+    todayRows: working,
+    yesterdayRows: splitDay(getDayRows({ employees: scopedEmployees, shifts, shiftCodes, dateKey: yesterdayKey })).working,
+    now: today,
+  });
 
   const labelOf = (employee) => {
     const position = positionAsOf(employee, todayKey);
@@ -186,11 +200,19 @@ function HomeView({
     {
       key: 'today',
       order: 1,
-      // tabs + header + big number + shift tiles, then up to 10 people (and a "View all" button past that)
-      height: 280 + Math.min(working.length, HOME_LIST_LIMIT) * 42 + (working.length > HOME_LIST_LIMIT ? 44 : 0) + (working.length === 0 ? 40 : 0),
+      // tabs + header + big number + shift tiles, then up to 10 people on duty now (a "View all"
+      // button past that) and the "everyone with duty today" button
+      height:
+        280 +
+        Math.min(workingNow.length, HOME_LIST_LIMIT) * 42 +
+        (workingNow.length > HOME_LIST_LIMIT ? 44 : 0) +
+        (workingNow.length === 0 ? 40 : 0) +
+        (working.length > 0 ? 44 : 0),
       node: (
         <TodayCard
           rows={working}
+          nowRows={workingNow}
+          now={today}
           byPeriod={byPeriod}
           offRows={off}
           unassigned={unassigned}

@@ -63,6 +63,53 @@ export function unassignedToday({ schedules, employees, shifts, today }) {
   return employees.filter((e) => rostered.has(e.id) && !shifts[e.id]?.[dateKey]);
 }
 
+const minutesOf = (hhmm) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+/**
+ * A working row's time ranges: the employee's own for that shift code (picked on their form), or
+ * all of the code's when they have none picked; [] for a code without times.
+ */
+export function rangesOf({ employee, shift }) {
+  const all = shift.ranges ?? [];
+  const theirs = (employee.shiftRanges ?? []).filter((r) => r.shiftCodeId === shift.id).map((r) => r.rangeId);
+  const picked = all.filter((r) => theirs.includes(r.id));
+  return picked.length ? picked : all;
+}
+
+/**
+ * Who is on duty right now: today's working rows whose time range covers `now`, and yesterday's
+ * whose shift runs past midnight into it (a night shift). Each comes back with the `range` that
+ * covers now. A shift code without times can't say when it's on, so it isn't counted here.
+ */
+export function onDutyNow({ todayRows, yesterdayRows, now }) {
+  const current = now.getHours() * 60 + now.getMinutes();
+  const covering = (row, dayOffset) =>
+    rangesOf(row).find((range) => {
+      const start = dayOffset + minutesOf(range.start);
+      let end = dayOffset + minutesOf(range.end);
+      if (end <= start) end += 24 * 60;
+      return current >= start && current < end;
+    });
+  const result = [];
+  const seen = new Set();
+  for (const [rows, offset] of [
+    [todayRows, 0],
+    [yesterdayRows, -24 * 60],
+  ]) {
+    for (const row of rows) {
+      const range = covering(row, offset);
+      if (range && !seen.has(row.employee.id)) {
+        seen.add(row.employee.id);
+        result.push({ ...row, range });
+      }
+    }
+  }
+  return result;
+}
+
 /** PRC licenses that have expired or expire within `warningDays` (Configuration) — expired first. */
 export function licenseAlerts(employees, warningDays) {
   return employees

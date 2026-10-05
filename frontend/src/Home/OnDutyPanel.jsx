@@ -3,8 +3,10 @@ import { Button, Text, TextInput } from '@mantine/core';
 import Modal from '../components/Modal';
 import { useMediaQuery } from '@mantine/hooks';
 import ShiftBadge from '../ShiftCodeManager/ShiftBadge';
+import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { EmptyNote, PersonRow } from './HomeCard';
 import { HOME_LIST_LIMIT } from './homeConfig';
+import { rangesOf } from './homeUtils';
 import classes from './Home.module.css';
 
 const TILES = [
@@ -14,19 +16,27 @@ const TILES = [
   { key: 'night', label: 'Night shift' },
 ];
 
+const CalendarIcon = () => (
+  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4" />
+  </svg>
+);
+
 /**
- * "On duty today": how many employees are working today, how that splits into AM / Day / PM / Night
- * (byPeriod; "Other" only appears for a shift with no time of day, like a 24-hour duty), and who
- * they are. rows is { employee, code, shift }[] for just the working ones (see homeUtils.js's
- * splitDay) — already limited to the departments the signed-in user may see, so nothing here can
- * include anyone outside them. labelOf(employee) gives { name, position }.
+ * "On duty": who is on duty RIGHT NOW — within the time range of their assigned shift (their own
+ * time for that code, from their employee form; a night shift from yesterday counts until it
+ * ends) — with today's AM / Day / PM / Night split above. `nowRows` are those people (each with the
+ * `range` that covers now), `rows` everyone with duty today; both come from homeUtils.js and are
+ * already limited to the departments the signed-in user may see. labelOf(employee) gives
+ * { name, position }.
  *
- * The card lists only the first 10 people, as a plain list with no department labels, so a busy day
- * doesn't swamp the page; "View all" opens a dialog with everyone working today, grouped by
+ * The card lists the first 10 on duty now; "View all … on duty now" opens them all, and the
+ * outlined "Everyone with duty today" button below opens the whole day's list — both grouped by
  * department and searchable.
  */
-export default function OnDutyPanel({ rows, byPeriod, dateLabel, departments, labelOf }) {
-  const [open, setOpen] = useState(false);
+export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, departments, labelOf }) {
+  const [open, setOpen] = useState(null); // null | 'now' | 'day'
   const [query, setQuery] = useState('');
   const fullScreen = useMediaQuery('(max-width: 48em)');
 
@@ -35,29 +45,45 @@ export default function OnDutyPanel({ rows, byPeriod, dateLabel, departments, la
     const index = departments.findIndex((d) => d.id === id);
     return index === -1 ? departments.length : index;
   };
-
   // Department order, then name — a stable order, so the first 10 are always the same people.
-  const sorted = [...rows].sort(
-    (a, b) => order(a.employee.departmentId) - order(b.employee.departmentId) || a.employee.name.localeCompare(b.employee.name)
-  );
+  const sort = (list) =>
+    [...list].sort(
+      (a, b) => order(a.employee.departmentId) - order(b.employee.departmentId) || a.employee.name.localeCompare(b.employee.name)
+    );
+  const sortedNow = sort(nowRows);
+  const sortedDay = sort(rows);
   const tiles = byPeriod.other > 0 ? [...TILES, { key: 'other', label: 'Other' }] : TILES;
+  const timeNow = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
+  const dialogRows = open === 'now' ? sortedNow : sortedDay;
   const needle = query.trim().toLowerCase();
   const matches = needle
-    ? sorted.filter(({ employee }) =>
+    ? dialogRows.filter(({ employee }) =>
         [employee.name, employee.position, departmentName(employee.departmentId)].join(' ').toLowerCase().includes(needle)
       )
-    : sorted;
+    : dialogRows;
+  const close = () => {
+    setOpen(null);
+    setQuery('');
+  };
 
-  const renderRow = ({ employee, code, shift }) => {
+  // A person: their shift code, and the time of it (the one covering now, or all of theirs).
+  const renderRow = (row) => {
+    const { employee, code, shift } = row;
     const { name, position } = labelOf(employee);
+    const time = row.range ? formatRange(row.range) : rangesOf(row).map(formatRange).join(' / ');
     return (
       <PersonRow
         key={employee.id}
         employee={employee}
         name={name}
         subtitle={position}
-        right={<ShiftBadge code={code} background={shift.background} color={shift.color} title={shift.name} />}
+        right={
+          <span className={classes.shiftWithTime}>
+            {time && <span className={classes.shiftTime}>{time}</span>}
+            <ShiftBadge code={code} background={shift.background} color={shift.color} title={shift.name} />
+          </span>
+        }
       />
     );
   };
@@ -83,9 +109,9 @@ export default function OnDutyPanel({ rows, byPeriod, dateLabel, departments, la
   return (
     <>
       <div className={classes.bigCount}>
-        <span className={classes.bigNumber}>{rows.length}</span>
+        <span className={classes.bigNumber}>{nowRows.length}</span>
         <Text size="sm" c="dimmed">
-          {rows.length === 1 ? 'employee working' : 'employees working'}
+          on duty now ({timeNow}) · {rows.length} with duty today
         </Text>
       </div>
 
@@ -102,26 +128,32 @@ export default function OnDutyPanel({ rows, byPeriod, dateLabel, departments, la
         <EmptyNote>Nobody is on duty today. Shifts you save in Schedule show up here.</EmptyNote>
       ) : (
         <>
-          <div className={classes.list}>{sorted.slice(0, HOME_LIST_LIMIT).map(renderRow)}</div>
-          {rows.length > HOME_LIST_LIMIT && (
-            <Button variant="light" size="compact-md" fullWidth onClick={() => setOpen(true)}>
-              View all {rows.length} on duty
+          {nowRows.length === 0 ? (
+            <EmptyNote>Nobody&apos;s shift covers this time ({timeNow}).</EmptyNote>
+          ) : (
+            <div className={classes.list}>{sortedNow.slice(0, HOME_LIST_LIMIT).map(renderRow)}</div>
+          )}
+          {nowRows.length > HOME_LIST_LIMIT && (
+            <Button variant="light" size="compact-md" fullWidth onClick={() => setOpen('now')}>
+              View all {nowRows.length} on duty now
             </Button>
           )}
+          <Button variant="default" size="compact-md" fullWidth leftSection={<CalendarIcon />} onClick={() => setOpen('day')}>
+            Everyone with duty today · {rows.length}
+          </Button>
         </>
       )}
 
       <Modal
-        opened={open}
-        onClose={() => {
-          setOpen(false);
-          setQuery('');
-        }}
+        opened={open !== null}
+        onClose={close}
         title={
           <div>
-            <Text fw={700}>On duty today · {rows.length}</Text>
+            <Text fw={700}>
+              {open === 'now' ? `On duty now · ${nowRows.length}` : `With duty today · ${rows.length}`}
+            </Text>
             <Text size="xs" c="dimmed">
-              {dateLabel}
+              {open === 'now' ? `${dateLabel}, ${timeNow}` : dateLabel}
             </Text>
           </div>
         }
@@ -140,7 +172,7 @@ export default function OnDutyPanel({ rows, byPeriod, dateLabel, departments, la
           mb="sm"
         />
         <div className={classes.dialogList}>
-          {matches.length === 0 ? <EmptyNote>No one on duty matches that search.</EmptyNote> : renderGroups(matches)}
+          {matches.length === 0 ? <EmptyNote>No one matches that search.</EmptyNote> : renderGroups(matches)}
         </div>
       </Modal>
     </>
