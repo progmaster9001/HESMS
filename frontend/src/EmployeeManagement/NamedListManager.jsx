@@ -7,6 +7,8 @@ import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import { STATUS_COLOR_PALETTE } from './employeeUtils';
 import classes from './NamedListManager.module.css';
+import layout from './ManagerLayout.module.css';
+import { Meter, StatStrip } from './ManagerParts';
 
 /**
  * A small add / rename / delete list for a simple `{ id, name }` collection —
@@ -113,85 +115,107 @@ export default function NamedListManager({
     else setEditing(null);
   };
 
+  // The numbers across the top, and each item's share of everyone.
+  const counts = new Map(items.map((item) => [item.id, usageCount(item)]));
+  const everyone = [...counts.values()].reduce((sum, n) => sum + n, 0);
+  const scheduled = items.filter((item) => item.includedInScheduling !== false).reduce((sum, item) => sum + counts.get(item.id), 0);
+  const stats = withSchedulingFlags
+    ? [
+        { label: title === 'Status' ? 'Statuses' : title, value: items.length, note: `${protectedNames.length} built in`, color: 'var(--mantine-color-blue-6)' },
+        { label: 'Employees', value: everyone, note: 'with one of these', color: 'var(--mantine-color-teal-6)' },
+        { label: 'Can be scheduled', value: scheduled, note: 'their status is in scheduling', color: 'var(--mantine-color-grape-6)' },
+        { label: 'Not scheduled', value: everyone - scheduled, note: 'resigned, on leave and the like', color: 'var(--mantine-color-orange-6)' },
+      ]
+    : [{ label: title, value: items.length, note: `${everyone} employees`, color: 'var(--mantine-color-blue-6)' }];
+
   return (
-    <Stack gap="md" className={classes.wrap}>
+    <div className={layout.page}>
       {remove.error && (
         <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
           Unable to delete: {getErrorMessage(remove.error)}
         </Alert>
       )}
-      <div className={classes.header}>
+      <div className={layout.header}>
         {description && (
-          <Text size="xs" c="dimmed" className={classes.headerText}>
+          <Text size="xs" c="dimmed" className={layout.headerText}>
             {description}
           </Text>
         )}
-
         {allowAdd && (
-          <Button
-            leftSection={<PlusIcon width={14} height={14} />}
-            variant="light"
-            onClick={openAdd}
-            className={classes.headerAction}
-          >
+          <Button leftSection={<PlusIcon width={14} height={14} />} variant="light" onClick={openAdd} className={layout.headerAction}>
             Add {noun}
           </Button>
         )}
       </div>
 
+      <StatStrip stats={stats} />
+
       {items.length === 0 ? (
-        <Text size="sm" c="dimmed">
-          Nothing here yet.
-        </Text>
+        <div className={layout.empty}>Nothing here yet.</div>
       ) : (
-        <Stack gap={6}>
-          {items.map((item) => {
-            const count = usageCount(item);
-            const isProtected = protectedNames.includes(item.name);
-            const deleteDisabled = count > 0 || isProtected;
-            const deleteTooltip = isProtected
-              ? "Built in — can't be deleted"
-              : count > 0
-                ? 'Reassign these employees first'
-                : `Delete ${item.name}`;
-
-            return (
-              <div key={item.id} className={classes.row}>
-                {withColor && (
-                  <ColorSwatch color={`var(--mantine-color-${item.color ?? 'gray'}-6)`} size={14} className={classes.rowSwatch} />
-                )}
-                <Text size="sm" fw={500} className={classes.rowLabel} truncate>
-                  {item.name}
-                </Text>
-
-                <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
-                  {count} {count === 1 ? 'employee' : 'employees'}
-                </Badge>
-
-                <Group gap={2} wrap="nowrap">
-                  {allowEdit && (
-                    <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${item.name}`} onClick={() => openEdit(item)}>
-                      ✎
-                    </ActionIcon>
+        <div className={layout.grid}>
+          {[...items]
+            .sort((a, b) => counts.get(b.id) - counts.get(a.id))
+            .map((item) => {
+              const count = counts.get(item.id);
+              const isProtected = protectedNames.includes(item.name);
+              const deleteDisabled = count > 0 || isProtected;
+              const deleteTooltip = isProtected ? "Built in — can't be deleted" : count > 0 ? 'Reassign these employees first' : `Delete ${item.name}`;
+              const color = `var(--mantine-color-${item.color ?? 'gray'}-6)`;
+              return (
+                <div key={item.id} className={layout.card} data-accent={withColor || undefined} style={{ '--accent': color }}>
+                  <div className={layout.cardHead}>
+                    <div className={layout.cardTitle}>
+                      <Group gap={6} wrap="nowrap">
+                        <Text fw={700} truncate>
+                          {item.name}
+                        </Text>
+                        {isProtected && (
+                          <Badge variant="light" color="gray" size="xs" radius="sm" tt="none">
+                            Built in
+                          </Badge>
+                        )}
+                      </Group>
+                      <Text size="xs" c="dimmed">
+                        {everyone ? `${Math.round((count / everyone) * 100)}% of employees` : 'No employees yet'}
+                      </Text>
+                    </div>
+                    <Group gap={2} wrap="nowrap" className={layout.cardActions}>
+                      {allowEdit && (
+                        <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${item.name}`} onClick={() => openEdit(item)}>
+                          ✎
+                        </ActionIcon>
+                      )}
+                      {allowDelete && (
+                        <Tooltip label={deleteTooltip} position="left" withArrow disabled={!deleteDisabled}>
+                          <ActionIcon variant="subtle" color="red" disabled={deleteDisabled} aria-label={`Delete ${item.name}`} onClick={() => setDeleting(item)}>
+                            ✕
+                          </ActionIcon>
+                        </Tooltip>
+                      )}
+                    </Group>
+                  </div>
+                  <Group align="baseline" gap={6}>
+                    <span className={layout.bigNumber}>{count}</span>
+                    <Text size="sm" c="dimmed">
+                      {count === 1 ? 'employee' : 'employees'}
+                    </Text>
+                  </Group>
+                  <Meter share={everyone ? count / everyone : 0} color={color} />
+                  {withSchedulingFlags && (
+                    <Group gap={6}>
+                      <Badge variant="light" color={item.includedInScheduling !== false ? 'teal' : 'gray'} size="sm" radius="sm" tt="none">
+                        {item.includedInScheduling !== false ? 'In scheduling' : 'Not scheduled'}
+                      </Badge>
+                      <Badge variant="light" color={item.assignablePositionDepartment !== false ? 'blue' : 'gray'} size="sm" radius="sm" tt="none">
+                        {item.assignablePositionDepartment !== false ? 'Has a position' : 'Position optional'}
+                      </Badge>
+                    </Group>
                   )}
-                  {allowDelete && (
-                    <Tooltip label={deleteTooltip} position="left" withArrow disabled={!deleteDisabled}>
-                      <ActionIcon
-                        variant="subtle"
-                        color="red"
-                        disabled={deleteDisabled}
-                        aria-label={`Delete ${item.name}`}
-                        onClick={() => setDeleting(item)}
-                      >
-                        ✕
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
-                </Group>
-              </div>
-            );
-          })}
-        </Stack>
+                </div>
+              );
+            })}
+        </div>
       )}
 
       <Modal
@@ -276,6 +300,6 @@ export default function NamedListManager({
           setDeleting(null);
         }}
       />
-    </Stack>
+    </div>
   );
 }

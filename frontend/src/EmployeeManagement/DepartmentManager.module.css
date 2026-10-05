@@ -1,50 +1,3 @@
-.wrap {
-  max-width: 640px;
-}
-
-/* Description on the left, "Add department" pinned to the right — even once they wrap onto
-   separate lines (a narrow container, or mobile), the button's auto margin keeps it flush
-   right instead of falling back to the start of its own line. */
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.headerText {
-  flex: 1 1 200px;
-  min-width: 0;
-}
-
-.headerAction {
-  flex: 0 0 auto;
-  margin-left: auto;
-}
-
-/* ==================================================================
-   One main department — a self-contained card so its rolled-up headcount,
-   status breakdown and sub-departments all read as one unit instead of a
-   bare row of text.
-=================================================================== */
-.deptCard {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
-}
-
-.deptHead,
-.subHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .deptActions {
   flex-shrink: 0;
 }
@@ -91,43 +44,15 @@
   background-color: var(--pill-color);
 }
 
-/* ==================================================================
-   Sub-departments — nested under their main department's card, connected
-   by a rail so the "belongs to" relationship reads at a glance.
-=================================================================== */
-.subList {
+/* A sub-department row inside its department's card: name and count over a compact breakdown. */
+.subBody {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 0 0 16px;
-  margin-top: 2px;
-  border-top: 1px dashed var(--mantine-color-default-border);
+  gap: 4px;
+  min-width: 0;
 }
 
-.subCard {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-left: 3px solid var(--mantine-color-gray-4);
-  border-radius: var(--mantine-radius-sm);
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 4%, var(--mantine-color-body));
-}
-
-/* The departments are plain sections of the page rather than bordered cards: each main department is
-   set apart by a divider, and its sub-departments keep just their left rail. */
-.deptCard {
-  padding: 14px 0;
-  border: 0;
-  border-bottom: 1px solid var(--mantine-color-default-border);
-  border-radius: 0;
-}
-
-.subCard {
-  padding: 6px 0 6px 12px;
-  border: 0;
-  border-left: 3px solid var(--mantine-color-gray-4);
-  border-radius: 0;
-  background-color: transparent;
+.subCount {
+  flex-shrink: 0;
 }

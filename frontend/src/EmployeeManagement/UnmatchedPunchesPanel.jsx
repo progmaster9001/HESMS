@@ -1,7 +1,8 @@
-import { Badge, Group, Paper, Stack, Text } from '@mantine/core';
+import { Badge, Group, Stack, Text } from '@mantine/core';
 import DataState from '../components/DataState';
 import { useUnmatchedPunches } from '../hooks/useAttendance';
 import classes from './EmployeeManagement.module.css';
+import layout from './ManagerLayout.module.css';
 
 const SHOWN = 10; // the most recent User IDs listed
 
@@ -16,7 +17,7 @@ const when = (value) =>
 export default function UnmatchedPunchesPanel() {
   const unmatched = useUnmatchedPunches();
   return (
-    <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+    <div className={layout.card}>
       <Stack gap={4}>
         <Group gap={8}>
           <Text size="sm" fw={600}>
@@ -71,6 +72,6 @@ export default function UnmatchedPunchesPanel() {
           }
         </DataState>
       </Stack>
-    </Paper>
+    </div>
   );
 }

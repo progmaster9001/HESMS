@@ -6,7 +6,8 @@ import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import { departmentSelectData, formatCurrency } from './employeeUtils';
-import classes from './PositionManager.module.css';
+import layout from './ManagerLayout.module.css';
+import { StatStrip } from './ManagerParts';
 
 const emptyDraft = (departments) => ({
   name: '',
@@ -106,27 +107,89 @@ export default function PositionManager({
     else setEditing(null);
   };
 
+  // One card per department (in the departments' own order), its positions inside.
+  const groups = departmentOptions
+    .map((option) => ({ id: option.value, name: departmentById[option.value]?.name ?? option.label, items: positions.filter((p) => p.departmentId === option.value) }))
+    .filter((group) => group.items.length > 0);
+  const homeless = positions.filter((p) => !departmentById[p.departmentId]);
+  if (homeless.length > 0) groups.push({ id: 'none', name: 'No department', items: homeless });
+
+  const counts = new Map(positions.map((p) => [p.id, usageCount(p)]));
+  const filled = positions.filter((p) => counts.get(p.id) > 0).length;
+  const stats = [
+    { label: 'Positions', value: positions.length, note: `across ${groups.length} department${groups.length === 1 ? '' : 's'}`, color: 'var(--mantine-color-blue-6)' },
+    { label: 'Filled', value: filled, note: 'held by at least one employee', color: 'var(--mantine-color-teal-6)' },
+    { label: 'Vacant', value: positions.length - filled, note: 'nobody holds them yet', color: 'var(--mantine-color-orange-6)' },
+    { label: 'Signatories', value: positions.filter((p) => p.canSign).length, note: 'can sign schedules', color: 'var(--mantine-color-grape-6)' },
+    { label: 'PRC required', value: positions.filter((p) => p.requiresLicense).length, note: 'need a valid license', color: 'var(--mantine-color-red-6)' },
+  ];
+
+  const renderPosition = (position) => {
+    const count = counts.get(position.id);
+    return (
+      <div key={position.id} className={layout.row}>
+        <div className={layout.rowMain}>
+          <Text size="sm" fw={600} truncate>
+            {position.name}
+          </Text>
+          {position.suffix && (
+            <Badge variant="outline" color="gray" size="xs" radius="sm" tt="none">
+              {position.suffix}
+            </Badge>
+          )}
+          {position.canSign && (
+            <Badge variant="light" color="grape" size="xs" radius="sm" tt="none">
+              Signatory
+            </Badge>
+          )}
+          {position.requiresLicense && (
+            <Badge variant="light" color="orange" size="xs" radius="sm" tt="none">
+              PRC
+            </Badge>
+          )}
+          {salaryById[position.salaryClassificationId] && (
+            <Badge variant="light" color="teal" size="xs" radius="sm" tt="none">
+              {salaryById[position.salaryClassificationId].name}
+            </Badge>
+          )}
+        </div>
+        <Text size="xs" c={count ? undefined : 'dimmed'} fw={count ? 600 : 400} style={{ flexShrink: 0 }}>
+          {count === 0 ? 'Vacant' : `${count} ${count === 1 ? 'employee' : 'employees'}`}
+        </Text>
+        <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
+          {allowEdit && (
+            <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${position.name}`} onClick={() => openEdit(position)}>
+              ✎
+            </ActionIcon>
+          )}
+          {allowDelete && (
+            <Tooltip label={count > 0 ? 'Reassign these employees first' : `Delete ${position.name}`} position="left" withArrow disabled={count === 0}>
+              <ActionIcon variant="subtle" color="red" disabled={count > 0} aria-label={`Delete ${position.name}`} onClick={() => setDeleting(position)}>
+                ✕
+              </ActionIcon>
+            </Tooltip>
+          )}
+        </Group>
+      </div>
+    );
+  };
+
   return (
-    <Stack gap="md" className={classes.wrap}>
+    <div className={layout.page}>
       {remove.error && (
         <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
           Unable to delete: {getErrorMessage(remove.error)}
         </Alert>
       )}
-      <div className={classes.header}>
-        <Text size="xs" c="dimmed" className={classes.headerText}>
+      <div className={layout.header}>
+        <Text size="xs" c="dimmed" className={layout.headerText}>
           Each belongs to one department and one salary classification — set what a classification pays from the
           Salaries tab.
         </Text>
 
         {allowAdd && (
-          <div className={classes.headerAction}>
-            <Button
-              leftSection={<PlusIcon width={14} height={14} />}
-              variant="light"
-              onClick={openAdd}
-              disabled={departments.length === 0}
-            >
+          <div className={layout.headerAction}>
+            <Button leftSection={<PlusIcon width={14} height={14} />} variant="light" onClick={openAdd} disabled={departments.length === 0}>
               Add position
             </Button>
             {departments.length === 0 && (
@@ -138,84 +201,31 @@ export default function PositionManager({
         )}
       </div>
 
-      {positions.length === 0 ? (
-        <Text size="sm" c="dimmed">
-          Nothing here yet.
-        </Text>
-      ) : (
-        <Stack gap={6}>
-          {positions.map((position) => {
-            const count = usageCount(position);
+      <StatStrip stats={stats} />
 
+      {positions.length === 0 ? (
+        <div className={layout.empty}>Nothing here yet.</div>
+      ) : (
+        <div className={layout.columns}>
+          {groups.map((group) => {
+            const people = group.items.reduce((sum, p) => sum + counts.get(p.id), 0);
             return (
-              <div key={position.id} className={classes.row}>
-                <div className={classes.info}>
-                  <Text size="sm" fw={500} truncate>
-                    {position.name}
-                  </Text>
-                  {position.suffix && (
-                    <Badge variant="outline" color="gray" size="sm" radius="sm" tt="none">
-                      {position.suffix}
-                    </Badge>
-                  )}
-                  {position.canSign && (
-                    <Badge variant="light" color="grape" size="sm" radius="sm" tt="none">
-                      Signatory
-                    </Badge>
-                  )}
-                  {position.requiresLicense && (
-                    <Badge variant="light" color="orange" size="sm" radius="sm" tt="none">
-                      PRC required
-                    </Badge>
-                  )}
-                  {departmentById[position.departmentId] && (
-                    <Badge variant="light" color="blue" size="sm" radius="sm" tt="none">
-                      {departmentById[position.departmentId].name}
-                    </Badge>
-                  )}
-                  {salaryById[position.salaryClassificationId] && (
-                    <Badge variant="light" color="teal" size="sm" radius="sm" tt="none">
-                      {salaryById[position.salaryClassificationId].name}
-                    </Badge>
-                  )}
+              <div key={group.id} className={layout.card}>
+                <div className={layout.cardHead}>
+                  <div className={layout.cardTitle}>
+                    <Text fw={700} truncate>
+                      {group.name}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {group.items.length} position{group.items.length === 1 ? '' : 's'} · {people} employee{people === 1 ? '' : 's'}
+                    </Text>
+                  </div>
                 </div>
-                <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
-                  {count} {count === 1 ? 'employee' : 'employees'}
-                </Badge>
-                <Group gap={2} wrap="nowrap">
-                  {allowEdit && (
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      aria-label={`Edit ${position.name}`}
-                      onClick={() => openEdit(position)}
-                    >
-                      ✎
-                    </ActionIcon>
-                  )}
-                  {allowDelete && (
-                    <Tooltip
-                      label={count > 0 ? 'Reassign these employees first' : `Delete ${position.name}`}
-                      position="left"
-                      withArrow
-                      disabled={count === 0}
-                    >
-                      <ActionIcon
-                        variant="subtle"
-                        color="red"
-                        disabled={count > 0}
-                        aria-label={`Delete ${position.name}`}
-                        onClick={() => setDeleting(position)}
-                      >
-                        ✕
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
-                </Group>
+                <div className={layout.rows}>{group.items.map(renderPosition)}</div>
               </div>
             );
           })}
-        </Stack>
+        </div>
       )}
 
       <Modal
@@ -308,6 +318,6 @@ export default function PositionManager({
           setDeleting(null);
         }}
       />
-    </Stack>
+    </div>
   );
 }

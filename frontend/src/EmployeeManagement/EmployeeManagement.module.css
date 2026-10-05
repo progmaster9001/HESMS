@@ -269,17 +269,6 @@
   }
 }
 
-/* Configuration's setting panels are plain sections of the page, not bordered cards, set apart by a
-   divider (padding needs !important — Mantine sets it inline from p="md"). */
-.configPanel.configPanel {
-  border: 0;
-  border-bottom: 1px solid var(--mantine-color-default-border);
-  border-radius: 0;
-  box-shadow: none;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-
 /* A newer page/filter is loading: keep the previous rows visible, just dimmed. */
 .table[data-loading] tbody {
   opacity: 0.55;

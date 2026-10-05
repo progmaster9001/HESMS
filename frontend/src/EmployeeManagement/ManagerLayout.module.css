@@ -1,0 +1,260 @@
+/* Shared full-width layout for the Employee Management list pages (Departments, Positions,
+   Salaries, Status, Configuration): a header row, a strip of key numbers, then content as cards
+   that fill the page — several across on a wide screen, one per row on a phone. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Description on the left, the Add button on the right (staying right when they wrap). */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.headerText {
+  flex: 1 1 280px;
+  max-width: 760px;
+  min-width: 0;
+}
+
+.headerAction {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* ---------- the strip of key numbers ---------- */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--stat-color, var(--mantine-primary-color-filled)) 9%, var(--mantine-color-body)),
+    var(--mantine-color-body) 70%
+  );
+}
+
+.statLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+}
+
+.statValue {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statNote {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- cards ---------- */
+
+/* Equal-width cards, as many across as fit. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* Cards of very different heights (a long list, a short one) flow into columns instead, so no
+   row leaves a gap under a short card. */
+.columns {
+  columns: 360px;
+  column-gap: 16px;
+}
+
+.columns > * {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+  background-color: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+/* A coloured edge along the top (a status's colour, a department's accent). */
+.card[data-accent] {
+  border-top: 4px solid var(--accent);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cardTitle {
+  min-width: 0;
+}
+
+.cardActions {
+  flex-shrink: 0;
+}
+
+.bigNumber {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* A thin bar showing a share (of the largest, of everyone). */
+.meter {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.meterFill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--meter-color, var(--mantine-primary-color-filled));
+}
+
+/* Rows inside a card (a department's positions, a department's sub-departments). */
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.rowMain {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Two wide cards side by side (one per row on a narrower screen). */
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* A set number of columns (3, then 2, then 1 as the window narrows) with cards in a row the same
+   height and gaps filled by later cards, so a few cards of a known count tile with no holes. */
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: 16px;
+}
+
+@media (max-width: 1200px) {
+  .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A card twice as wide as its neighbours in .grid3 (back to one column on a phone). */
+.span2 {
+  grid-column: span 2;
+}
+
+@media (max-width: 48em) {
+  .grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .span2 {
+    grid-column: auto;
+  }
+}
+
+/* A section's heading: a title and a line under it. */
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Save bar: stays at the bottom of the window while there's more of the page below. */
+.saveBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-body);
+}
+
+.empty {
+  padding: 24px 0;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+@media (max-width: 48em) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .stat {
+    padding: 10px 12px;
+  }
+
+  .statValue {
+    font-size: 20px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+}

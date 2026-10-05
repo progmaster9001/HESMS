@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Code, Group, Loader, Paper, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Badge, Button, Code, Group, Loader, Stack, Text, TextInput } from '@mantine/core';
 import DataState from '../components/DataState';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
@@ -12,6 +12,7 @@ import {
 } from '../hooks/useAttendance';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import classes from './EmployeeManagement.module.css';
+import layout from './ManagerLayout.module.css';
 
 /** A device not in touch for this long has no signal (they check in every ~10 s). Matches the API's ONLINE_MS. */
 const ONLINE_MS = 2 * 60_000;
@@ -77,7 +78,7 @@ function useNow(ms) {
 export default function AttendanceDevicesPanel({ canEdit }) {
   const devices = useAttendanceDevices();
   return (
-    <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+    <div className={layout.card}>
       <Stack gap={4}>
         <Text size="sm" fw={600}>
           Attendance devices
@@ -86,7 +87,7 @@ export default function AttendanceDevicesPanel({ canEdit }) {
           {() => <DeviceList data={devices.data} canEdit={canEdit} />}
         </DataState>
       </Stack>
-    </Paper>
+    </div>
   );
 }
 

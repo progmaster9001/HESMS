@@ -26,7 +26,8 @@ import classes from './AppLayout.module.css';
  */
 // Narrow, list-or-form pages that would leave most of a wide desktop screen empty: on desktop they sit
 // centred with a little more breathing room (phones are unaffected — see AppLayout.module.css).
-const CENTERED_PATHS = ['/departments', '/positions', '/salaries', '/status', '/employees-config', '/holidays', '/users', '/settings'];
+// (Departments, Positions, Salaries, Status and Configuration fill the page with cards instead.)
+const CENTERED_PATHS = ['/holidays', '/users', '/settings'];
 
 const BLEED_PATHS = [
   '/schedule',

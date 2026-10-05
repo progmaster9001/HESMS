@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Button, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
@@ -8,13 +8,15 @@ import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import { tallyByStatus } from './employeeUtils';
 import classes from './DepartmentManager.module.css';
+import layout from './ManagerLayout.module.css';
+import { StatStrip } from './ManagerParts';
 
 /**
  * A proportion bar plus one count pill per status — e.g. "18 Active, 2 Maternity Leave" instead
  * of a single opaque headcount — so a department's number answers "who", not just "how many".
  * Reused for both a main department's rolled-up total and a sub-department's own headcount.
  */
-function StatusBreakdown({ employees, statuses }) {
+function StatusBreakdown({ employees, statuses, compact = false }) {
   const tally = tallyByStatus(employees, statuses);
 
   if (tally.length === 0) {
@@ -25,18 +27,32 @@ function StatusBreakdown({ employees, statuses }) {
     );
   }
 
+  const bar = (
+    <div className={classes.statusBar}>
+      {tally.map((entry) => (
+        <div
+          key={entry.name}
+          className={classes.statusSegment}
+          style={{ flexGrow: entry.count, backgroundColor: `var(--mantine-color-${entry.color}-5)` }}
+          title={`${entry.name}: ${entry.count}`}
+        />
+      ))}
+    </div>
+  );
+  if (compact) {
+    return (
+      <Stack gap={4}>
+        {bar}
+        <Text size="xs" c="dimmed" truncate>
+          {tally.map((entry) => `${entry.count} ${entry.name}`).join(' · ')}
+        </Text>
+      </Stack>
+    );
+  }
+
   return (
     <Stack gap={6}>
-      <div className={classes.statusBar}>
-        {tally.map((entry) => (
-          <div
-            key={entry.name}
-            className={classes.statusSegment}
-            style={{ flexGrow: entry.count, backgroundColor: `var(--mantine-color-${entry.color}-5)` }}
-            title={`${entry.name}: ${entry.count}`}
-          />
-        ))}
-      </div>
+      {bar}
       <div className={classes.statusLegend}>
         {tally.map((entry) => (
           <div key={entry.name} className={classes.statusPill} style={{ '--pill-color': `var(--mantine-color-${entry.color}-6)` }}>
@@ -181,25 +197,26 @@ export default function DepartmentManager({
     </Group>
   );
 
+  // A sub-department: a compact row inside its main department's card.
   const renderSub = (sub) => {
     const direct = directEmployeesOf(sub.id);
     const canDelete = direct.length === 0;
     const deleteTooltip = direct.length > 0 ? 'Reassign these employees first' : `Delete ${sub.name}`;
 
     return (
-      <div key={sub.id} className={classes.subCard}>
-        <div className={classes.subHead}>
-          <Text size="sm" fw={600} truncate>
-            {sub.name}
-          </Text>
-          <Group gap={8} wrap="nowrap" align="center">
-            <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
+      <div key={sub.id} className={layout.row}>
+        <div className={classes.subBody}>
+          <Group justify="space-between" gap={8} wrap="nowrap">
+            <Text size="sm" fw={600} truncate>
+              {sub.name}
+            </Text>
+            <Text size="xs" c="dimmed" className={classes.subCount}>
               {direct.length} assigned
-            </Badge>
-            {renderActions(sub, { showAddSub: false, canDelete, deleteTooltip })}
+            </Text>
           </Group>
+          <StatusBreakdown employees={direct} statuses={statuses} compact />
         </div>
-        <StatusBreakdown employees={direct} statuses={statuses} />
+        {renderActions(sub, { showAddSub: false, canDelete, deleteTooltip })}
       </div>
     );
   };
@@ -213,42 +230,66 @@ export default function DepartmentManager({
       direct.length > 0 ? 'Reassign these employees first' : children.length > 0 ? "Remove its sub-departments first" : `Delete ${main.name}`;
 
     return (
-      <div key={main.id} className={classes.deptCard}>
-        <div className={classes.deptHead}>
-          <div>
-            <Text fw={700} size="sm">
+      <div key={main.id} className={layout.card}>
+        <div className={layout.cardHead}>
+          <div className={layout.cardTitle}>
+            <Text fw={700} truncate>
               {main.name}
             </Text>
-            {children.length > 0 && (
-              <Text size="xs" c="dimmed">
-                {children.length} sub-department{children.length === 1 ? '' : 's'} · counted in the total below
-              </Text>
-            )}
+            <Text size="xs" c="dimmed">
+              {children.length > 0
+                ? `${children.length} sub-department${children.length === 1 ? '' : 's'}`
+                : 'No sub-departments'}
+            </Text>
           </div>
-          <Group gap={8} wrap="nowrap" align="center">
-            <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
-              {rolledUp.length} {rolledUp.length === 1 ? 'employee' : 'employees'}
-            </Badge>
-            {renderActions(main, { showAddSub: true, canDelete, deleteTooltip })}
-          </Group>
+          <div className={layout.cardActions}>{renderActions(main, { showAddSub: true, canDelete, deleteTooltip })}</div>
         </div>
 
+        {scope.allows(main.id) && (
+          <Group align="baseline" gap={6}>
+            <span className={layout.bigNumber}>{rolledUp.length}</span>
+            <Text size="sm" c="dimmed">
+              {rolledUp.length === 1 ? 'employee' : 'employees'}
+              {children.length > 0 && ', sub-departments included'}
+            </Text>
+          </Group>
+        )}
         <StatusBreakdown employees={rolledUp} statuses={statuses} />
 
-        {children.length > 0 && <div className={classes.subList}>{children.map(renderSub)}</div>}
+        {children.length > 0 && <div className={layout.rows}>{children.map(renderSub)}</div>}
       </div>
     );
   };
 
+  // The strip of key numbers, over what this user may see.
+  const visibleIds = new Set(departments.filter((d) => scope.allows(d.id)).map((d) => d.id));
+  const inVisible = employees.filter((e) => visibleIds.has(e.departmentId));
+  const subCount = departments.filter((d) => d.parentId && scope.allows(d.id)).length;
+  const sizes = mainDepartments.map((main) => ({
+    name: main.name,
+    count: [main.id, ...subsOf(main.id).map((c) => c.id)].reduce((sum, id) => sum + directEmployeesOf(id).length, 0),
+  }));
+  const largest = sizes.reduce((best, d) => (d.count > (best?.count ?? -1) ? d : best), null);
+  const stats = [
+    { label: 'Departments', value: mainDepartments.length, note: `${subCount} sub-department${subCount === 1 ? '' : 's'}`, color: 'var(--mantine-color-blue-6)' },
+    { label: 'Employees', value: inVisible.length, note: 'in these departments', color: 'var(--mantine-color-teal-6)' },
+    ...(largest && largest.count > 0
+      ? [{ label: 'Largest', value: largest.name, note: `${largest.count} employees`, color: 'var(--mantine-color-grape-6)' }]
+      : []),
+    ...(!scope.limited
+      ? [{ label: 'Without a department', value: employees.filter((e) => !e.departmentId).length, note: 'e.g. trainees not yet placed', color: 'var(--mantine-color-orange-6)' }]
+      : []),
+  ];
+
   return (
-    <Stack gap="md" className={classes.wrap}>
+    <div className={layout.page}>
       {remove.error && (
         <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
           Unable to delete: {getErrorMessage(remove.error)}
         </Alert>
       )}
-      <div className={classes.header}>
-        <Text size="xs" c="dimmed" className={classes.headerText}>
+      <div className={layout.header}>
+        <Text size="xs" c="dimmed" className={layout.headerText}>
           Used to group the schedule and shift codes. Split one into sub-departments (e.g. Nursing → ICU, ER, Ward)
           for finer-grained scheduling — a sub-department works everywhere a department does.
         </Text>
@@ -258,19 +299,19 @@ export default function DepartmentManager({
             leftSection={<PlusIcon width={14} height={14} />}
             variant="light"
             onClick={() => openAdd()}
-            className={classes.headerAction}
+            className={layout.headerAction}
           >
             Add department
           </Button>
         )}
       </div>
 
+      <StatStrip stats={stats} />
+
       {mainDepartments.length === 0 ? (
-        <Text size="sm" c="dimmed">
-          Nothing here yet.
-        </Text>
+        <div className={layout.empty}>Nothing here yet.</div>
       ) : (
-        <Stack gap="md">{mainDepartments.map(renderMain)}</Stack>
+        <div className={layout.columns}>{mainDepartments.map(renderMain)}</div>
       )}
 
       <Modal
@@ -327,6 +368,6 @@ export default function DepartmentManager({
           setDeleting(null);
         }}
       />
-    </Stack>
+    </div>
   );
 }

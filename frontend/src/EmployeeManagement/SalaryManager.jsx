@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Group, NumberInput, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Button, Group, NumberInput, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import { formatCurrency } from './employeeUtils';
-import classes from './SalaryManager.module.css';
+import layout from './ManagerLayout.module.css';
+import { Meter, StatStrip } from './ManagerParts';
 
 /**
  * Salary classifications — named pay tiers (e.g. "Minimum Salary", "Head
@@ -20,6 +21,8 @@ import classes from './SalaryManager.module.css';
 export default function SalaryManager({
   classifications,
   usageCount,
+  positionsOf = () => [], // the positions on a classification (shown on its card)
+  unclassifiedCount = 0, // positions with no classification yet
   onAdd,
   onSave,
   onRemove,
@@ -76,87 +79,94 @@ export default function SalaryManager({
     else setEditing(null);
   };
 
+  // Highest pay first, so the cards read as a pay scale.
+  const ordered = [...classifications].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0));
+  const amounts = classifications.map((c) => Number(c.amount)).filter((n) => Number.isFinite(n) && n > 0);
+  const highest = amounts.length ? Math.max(...amounts) : 0;
+  const lowest = amounts.length ? Math.min(...amounts) : 0;
+  const linked = classifications.reduce((sum, c) => sum + usageCount(c), 0);
+  const stats = [
+    { label: 'Classifications', value: classifications.length, note: 'pay tiers', color: 'var(--mantine-color-blue-6)' },
+    { label: 'Highest', value: highest ? formatCurrency(highest) : '—', note: ordered[0]?.name ?? '', color: 'var(--mantine-color-teal-6)' },
+    { label: 'Lowest', value: lowest ? formatCurrency(lowest) : '—', note: ordered.filter((c) => Number(c.amount) > 0).at(-1)?.name ?? '', color: 'var(--mantine-color-orange-6)' },
+    {
+      label: 'Positions on a tier',
+      value: linked,
+      note: unclassifiedCount ? `${unclassifiedCount} without one` : 'every position has one',
+      color: 'var(--mantine-color-grape-6)',
+    },
+  ];
+
   return (
-    <Stack gap="md" className={classes.wrap}>
+    <div className={layout.page}>
       {remove.error && (
         <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
           Unable to delete: {getErrorMessage(remove.error)}
         </Alert>
       )}
-      <div className={classes.header}>
-        <Text size="xs" c="dimmed" className={classes.headerText}>
+      <div className={layout.header}>
+        <Text size="xs" c="dimmed" className={layout.headerText}>
           Pay tiers a position can be assigned to, e.g. "Minimum Salary" or "Head Designation Salary" — set each
           one's amount here, then pick it for a position from the Positions tab.
         </Text>
-
         {allowAdd && (
-          <Button
-            leftSection={<PlusIcon width={14} height={14} />}
-            variant="light"
-            onClick={openAdd}
-            className={classes.headerAction}
-          >
+          <Button leftSection={<PlusIcon width={14} height={14} />} variant="light" onClick={openAdd} className={layout.headerAction}>
             Add classification
           </Button>
         )}
       </div>
 
-      {classifications.length === 0 ? (
-        <Text size="sm" c="dimmed">
-          Nothing here yet.
-        </Text>
-      ) : (
-        <Stack gap={6}>
-          {classifications.map((classification) => {
-            const count = usageCount(classification);
+      <StatStrip stats={stats} />
 
+      {classifications.length === 0 ? (
+        <div className={layout.empty}>Nothing here yet.</div>
+      ) : (
+        <div className={layout.grid}>
+          {ordered.map((classification) => {
+            const count = usageCount(classification);
+            const names = positionsOf(classification).map((p) => p.name);
+            const amount = Number(classification.amount) || 0;
             return (
-              <div key={classification.id} className={classes.row}>
-                <div className={classes.info}>
-                  <Text size="sm" fw={500} truncate>
-                    {classification.name}
-                  </Text>
-                  <Text size="sm" c="dimmed">
-                    {formatCurrency(classification.amount) || 'Not set'}
-                  </Text>
-                </div>
-                <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
-                  {count} {count === 1 ? 'position' : 'positions'}
-                </Badge>
-                <Group gap={2} wrap="nowrap">
-                  {allowEdit && (
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      aria-label={`Edit ${classification.name}`}
-                      onClick={() => openEdit(classification)}
-                    >
-                      ✎
-                    </ActionIcon>
-                  )}
-                  {allowDelete && (
-                    <Tooltip
-                      label={count > 0 ? 'Reassign these positions first' : `Delete ${classification.name}`}
-                      position="left"
-                      withArrow
-                      disabled={count === 0}
-                    >
-                      <ActionIcon
-                        variant="subtle"
-                        color="red"
-                        disabled={count > 0}
-                        aria-label={`Delete ${classification.name}`}
-                        onClick={() => setDeleting(classification)}
-                      >
-                        ✕
+              <div key={classification.id} className={layout.card}>
+                <div className={layout.cardHead}>
+                  <div className={layout.cardTitle}>
+                    <Text fw={700} truncate>
+                      {classification.name}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {count} position{count === 1 ? '' : 's'}
+                    </Text>
+                  </div>
+                  <Group gap={2} wrap="nowrap" className={layout.cardActions}>
+                    {allowEdit && (
+                      <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${classification.name}`} onClick={() => openEdit(classification)}>
+                        ✎
                       </ActionIcon>
-                    </Tooltip>
-                  )}
-                </Group>
+                    )}
+                    {allowDelete && (
+                      <Tooltip label={count > 0 ? 'Reassign these positions first' : `Delete ${classification.name}`} position="left" withArrow disabled={count === 0}>
+                        <ActionIcon variant="subtle" color="red" disabled={count > 0} aria-label={`Delete ${classification.name}`} onClick={() => setDeleting(classification)}>
+                          ✕
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
+                  </Group>
+                </div>
+                <div>
+                  <span className={layout.bigNumber}>{formatCurrency(classification.amount) || 'Not set'}</span>
+                </div>
+                <Meter
+                  share={highest ? amount / highest : 0}
+                  color="var(--mantine-color-teal-6)"
+                  label={highest ? `${Math.round((amount / highest) * 100)}% of the highest tier` : 'No amounts set'}
+                />
+                <Text size="xs" c="dimmed" lineClamp={2}>
+                  {names.length ? names.join(' · ') : 'No positions on this tier yet.'}
+                </Text>
               </div>
             );
           })}
-        </Stack>
+        </div>
       )}
 
       <Modal
@@ -212,6 +222,6 @@ export default function SalaryManager({
           setDeleting(null);
         }}
       />
-    </Stack>
+    </div>
   );
 }

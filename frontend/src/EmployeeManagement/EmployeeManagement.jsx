@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Group, NumberInput, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Alert, Button, NumberInput, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { PROTECTED_STATUS_NAMES } from '../constants/policy';
@@ -25,6 +25,7 @@ import NamedListManager from './NamedListManager';
 import PositionManager from './PositionManager';
 import SalaryManager from './SalaryManager';
 import classes from './EmployeeManagement.module.css';
+import layout from './ManagerLayout.module.css';
 
 const DESCRIPTIONS = {
   departments: 'The departments (and sub-departments) people can be assigned to.',
@@ -155,6 +156,8 @@ function SalariesView({ can }) {
         <SalaryManager
           classifications={salaryClassifications.data}
           usageCount={(c) => positions.data.filter((p) => p.salaryClassificationId === c.id).length}
+          positionsOf={(c) => positions.data.filter((p) => p.salaryClassificationId === c.id)}
+          unclassifiedCount={positions.data.filter((p) => !p.salaryClassificationId).length}
           allowAdd={can.add}
           allowEdit={can.edit}
           allowDelete={can.delete}
@@ -199,24 +202,32 @@ function PolicyView({ can }) {
   return (
     <DataState state={policy} loadingLabel="Loading configuration…" errorTitle="Unable to load configuration.">
       {() => (
-        <Stack gap="lg">
+        <div className={layout.page}>
+          <div className={layout.sectionHead}>
+            <Text fw={700}>Employee policy</Text>
+            <Text size="xs" c="dimmed">
+              Leave credits, the overtime limit, PRC reminders and the attendance rules. Saved together with Save
+              configuration.
+            </Text>
+          </div>
           <PolicyForm saved={policy.data} canEdit={can.edit} />
-          <AttendanceDevicesPanel canEdit={can.edit} />
-          <UnmatchedPunchesPanel />
-        </Stack>
+
+          <div className={layout.sectionHead}>
+            <Text fw={700}>Fingerprint attendance</Text>
+            <Text size="xs" c="dimmed">
+              The devices that send clock-ins and clock-outs, and punches from User IDs no employee has.
+            </Text>
+          </div>
+          <div className={layout.grid2}>
+            <AttendanceDevicesPanel canEdit={can.edit} />
+            <UnmatchedPunchesPanel />
+          </div>
+        </div>
       )}
     </DataState>
   );
 }
 
-/**
- * `baseLeaveCredits`, `workingDayThresholdPerPeriod` and `licenseExpiryWarningDays` are policy
- * settings — a Regular employee's yearly leave accrual, the max working days allowed in one
- * schedule period before the Employee Form's shift summary panel flags someone as overtime, and how
- * many days before a PRC license expires it's flagged "Expires soon". The four attendance rules
- * (ATTENDANCE_FIELDS) apply to every shift time range. The fields are a local draft,
- * committed only on Save, so a value mid-edit never takes effect just from typing.
- */
 /** The attendance rules on Configuration, in minutes (see DEFAULT_POLICY in the backend's lib/domain.js). */
 const ATTENDANCE_FIELDS = [
   { field: 'clockInWindowMinutes', label: 'Clock-in opens before start', max: 720 },
@@ -235,6 +246,15 @@ const clockTime = (minutes) => {
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
 
+/**
+ * `baseLeaveCredits`, `workingDayThresholdPerPeriod` and `licenseExpiryWarningDays` are policy
+ * settings — a Regular employee's yearly leave accrual, the max working days allowed in one
+ * schedule period before the Employee Form's shift summary panel flags someone as overtime, and how
+ * many days before a PRC license expires it's flagged "Expires soon". The four attendance rules
+ * (ATTENDANCE_FIELDS) apply to every shift time range. The fields are a local draft, committed
+ * only on Save, so a value mid-edit never takes effect just from typing. Laid out as a grid of
+ * cards, with the Save bar staying at the bottom of the window.
+ */
 function PolicyForm({ saved, canEdit }) {
   const [draft, setDraft] = useState(saved);
   const save = useAsyncAction();
@@ -247,8 +267,9 @@ function PolicyForm({ saved, canEdit }) {
     draft.attendanceSnackbarSeconds !== saved.attendanceSnackbarSeconds;
 
   return (
-    <Stack gap="lg">
-      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+    <div className={layout.page}>
+      <div className={layout.grid3}>
+      <div className={layout.card}>
         <Stack gap={4}>
           <Text size="sm" fw={600}>
             Leave credit policy
@@ -275,9 +296,9 @@ function PolicyForm({ saved, canEdit }) {
             onChange={(value) => setDraft((d) => ({ ...d, baseLeaveCredits: Number(value) || 0 }))}
           />
         </Stack>
-      </Paper>
+      </div>
 
-      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+      <div className={layout.card}>
         <Stack gap={4}>
           <Text size="sm" fw={600}>
             Working day threshold
@@ -304,9 +325,9 @@ function PolicyForm({ saved, canEdit }) {
             rightSectionWidth={36}
           />
         </Stack>
-      </Paper>
+      </div>
 
-      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+      <div className={layout.card}>
         <Stack gap={4}>
           <Text size="sm" fw={600}>
             PRC license reminder
@@ -339,9 +360,9 @@ function PolicyForm({ saved, canEdit }) {
             rightSectionWidth={44}
           />
         </Stack>
-      </Paper>
+      </div>
 
-      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+      <div className={`${layout.card} ${layout.span2}`}>
         <Stack gap={4}>
           <Text size="sm" fw={600}>
             Clock-in and clock-out
@@ -383,9 +404,9 @@ function PolicyForm({ saved, canEdit }) {
             <b>{clockTime(EXAMPLE_END + draft.clockOutWindowMinutes)}</b>.
           </Text>
         </Stack>
-      </Paper>
+      </div>
 
-      <Paper withBorder radius="md" p="md" maw={460} className={classes.configPanel}>
+      <div className={layout.card}>
         <Stack gap={4}>
           <Text size="sm" fw={600}>
             Attendance snackbar
@@ -415,26 +436,26 @@ function PolicyForm({ saved, canEdit }) {
             rightSectionWidth={40}
           />
         </Stack>
-      </Paper>
+      </div>
+
+      </div>
 
       {save.error && Object.keys(fieldErrors).length === 0 && (
-        <Alert color="red" variant="light" radius="md" maw={460} role="alert">
+        <Alert color="red" variant="light" radius="md" role="alert">
           Configuration not saved: {getErrorMessage(save.error)}
         </Alert>
       )}
 
-      <Group>
-        {canEdit && (
+      {canEdit && (
+        <div className={layout.saveBar}>
+          <Text size="xs" c={dirty ? 'orange' : 'dimmed'} fw={dirty ? 600 : 400}>
+            {dirty ? 'Unsaved changes' : 'All changes saved'}
+          </Text>
           <Button onClick={() => save.run(() => updatePolicySettings(draft))} disabled={!dirty} loading={save.pending}>
             Save configuration
           </Button>
-        )}
-        {dirty && (
-          <Text size="xs" c="dimmed">
-            Unsaved changes
-          </Text>
-        )}
-      </Group>
-    </Stack>
+        </div>
+      )}
+    </div>
   );
 }
