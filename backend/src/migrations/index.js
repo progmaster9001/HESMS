@@ -1,5 +1,5 @@
 import { logger } from '../lib/logger.js';
-import { Department, Employee, Holiday, ShiftCode } from '../models/index.js';
+import { AttendanceDevice, Department, Employee, Holiday, ShiftCode } from '../models/index.js';
 
 /**
  * One-off data changes that existing databases need after an update. Run on API startup (after
@@ -10,6 +10,7 @@ export async function runMigrations() {
   await shiftCodesPerEmployee();
   await shiftRangesPerEmployee();
   await holidaysRepeatYearly();
+  await devicesConnectedAt();
 }
 
 /**
@@ -95,4 +96,16 @@ async function holidaysRepeatYearly() {
   }
   await Holiday.collection.bulkWrite(updates);
   logger.info(`Migration: holidays now repeat every year (${byName.size} holidays; ${dropped} duplicate later-year entries removed).`);
+}
+
+/**
+ * Devices are now connected (Connect dialog) with a `connectedAt`, confirmed by their next check-in.
+ * A device switched on before that has none: it counts as connected since its last contact, so it
+ * isn't left "Connecting…" and Download data works. Done once: while such a device remains.
+ */
+async function devicesConnectedAt() {
+  const result = await AttendanceDevice.collection.updateMany({ allowed: true, connectedAt: { $in: [null] } }, [
+    { $set: { connectedAt: { $ifNull: ['$lastSeenAt', '$$NOW'] } } },
+  ]);
+  if (result.modifiedCount > 0) logger.info(`Migration: ${result.modifiedCount} attendance device(s) already switched on now count as connected.`);
 }

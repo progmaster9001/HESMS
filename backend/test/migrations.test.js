@@ -3,7 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import { startTestApp } from './helpers.js';
 
 const { runMigrations } = await import('../src/migrations/index.js');
-const { Department, Employee, Holiday, ShiftCode } = await import('../src/models/index.js');
+const { AttendanceDevice, Department, Employee, Holiday, ShiftCode } = await import('../src/models/index.js');
 
 let ctx;
 before(async () => {
@@ -74,5 +74,18 @@ describe('migration: holidays repeat every year', () => {
     await Holiday.collection.updateOne({ name: 'Christmas Day' }, { $set: { active: false } });
     await runMigrations();
     assert.equal((await Holiday.collection.findOne({ name: 'Christmas Day' })).active, false);
+  });
+});
+
+describe('migration: devices switched on before Connect existed', () => {
+  it('count as connected since their last contact; others are left alone', async () => {
+    const seen = new Date('2026-10-04T08:00:00');
+    await AttendanceDevice.collection.insertMany([
+      { serialNumber: 'OLD-ON', allowed: true, lastSeenAt: seen, commands: [] },
+      { serialNumber: 'OLD-OFF', allowed: false, lastSeenAt: seen, commands: [] },
+    ]);
+    await runMigrations();
+    assert.deepEqual((await AttendanceDevice.collection.findOne({ serialNumber: 'OLD-ON' })).connectedAt, seen);
+    assert.equal((await AttendanceDevice.collection.findOne({ serialNumber: 'OLD-OFF' })).connectedAt, undefined);
   });
 });
