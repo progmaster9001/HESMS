@@ -33,8 +33,9 @@ import classes from './CreateScheduleForm.module.css';
  * disabled until at least one of them is actually checked, since a schedule with nobody newly in
  * it isn't one worth creating.
  *
- * Also picks who signs the printout — up to two employees from the department (see
- * SignatoryPicker.jsx); the approver set in Print Settings always signs third. Saved on the schedule as
+ * Also picks who signs the printout — employees from the department, as many as Print Settings
+ * leaves for each schedule (see SignatoryPicker.jsx); its standing signatories and the approver
+ * follow on every schedule. Saved on the schedule as
  * `signatoryIds`.
  *
  * Optionally starts from a preset (see PresetsDialog.jsx): choosing one switches to its
@@ -57,7 +58,7 @@ export default function CreateScheduleForm({
 }) {
   const [departmentId, setDepartmentId] = useState(null);
   const [presetId, setPresetId] = useState(null);
-  // Up to two employees (ids, in the order picked) who sign the printout — see SignatoryPicker.jsx.
+  // The employees (ids, in the order picked) who sign the printout — see SignatoryPicker.jsx.
   const [signatoryIds, setSignatoryIds] = useState([]);
   // Fixed to the month being browsed (this form only mounts while the dialog is open).
   const year = initialYear;

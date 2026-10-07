@@ -19,8 +19,8 @@ import classes from './CreateScheduleForm.module.css';
  * any month/period; whether each of its people is actually free is only decided when a schedule is
  * created from it. `presets` is `{ [id]: { id, name, departmentId, employeeIds, signatoryIds } }`.
  *
- * A preset also carries its signatories — up to two of its department's employees who sign the
- * printout (the approver set in Print Settings always signs third; see SignatoryPicker.jsx).
+ * A preset also carries its signatories — its department's employees who sign the printout, as
+ * many as Print Settings leaves for each schedule (see SignatoryPicker.jsx).
  *
  * Opens on the list of existing presets (edit / delete each, or add a new one); adding or editing
  * swaps the dialog to the editor — name, department tree, and the same searchable employee

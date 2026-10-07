@@ -3,14 +3,16 @@
 export const PAGE_MARGIN_MM = 10;
 
 /**
- * Every printed schedule has exactly three signature lines: up to two employees picked from the
- * schedule's department (in Create Schedule or a preset — see SignatoryPicker.jsx), then the
- * approver, who always signs last: a name and position set once on the Print Settings page
- * (approverName / approverTitle below), the same for every schedule.
+ * A printed schedule has at most MAX_SIGNATORIES signature lines (as the API's lib/domain.js):
+ *   1. the employees picked for that schedule (Create Schedule, a preset or its Signatories
+ *      dialog — SignatoryPicker.jsx), labelled by `signatoryLabels` in the order they're picked;
+ *   2. the standing signatories switched on in Print Settings — the same person on every schedule,
+ *      each with their own label;
+ *   3. the approver: a name and position typed in Print Settings, always last, always "Approved by:".
+ * So each schedule picks MAX_SIGNATORIES - 1 - (standing ones on): 4 down to 2.
  */
-export const MAX_EMPLOYEE_SIGNATORIES = 2;
-export const SIGNATORY_COUNT = MAX_EMPLOYEE_SIGNATORIES + 1;
-export const SIGNATORY_LABELS = ['Prepared by:', 'Reviewed by:'];
+export const MAX_SIGNATORIES = 5;
+export const SIGNATORY_LABELS = ['Prepared by:', 'Reviewed by:', 'Checked by:', 'Noted by:'];
 export const APPROVER_LABEL = 'Approved by:';
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -39,11 +41,26 @@ export const DEFAULT_PRINT_SETTINGS = {
   showLegend: true, // the shift codes used in the schedule, explained under the table
   showSignatoryLabels: true, // "Prepared by:" / "Reviewed by:" / "Approved by:" above the signatures
   paper: 'a4', // key of PAPER_SIZES
-  approverName: '', // the third, mandatory signature (required when saving)
+  signatoryLabels: SIGNATORY_LABELS, // the lines picked per schedule, in the order they're picked
+  // Up to two people who sign every schedule while switched on (an employee whose position can sign).
+  standingSignatories: [
+    { enabled: false, employeeId: '', label: 'Noted by:' },
+    { enabled: false, employeeId: '', label: 'Recommending approval:' },
+  ],
+  approverName: '', // the last, mandatory signature (required when saving)
   approverTitle: 'Medical Director', // its position
 };
 
-/** The third signature line, from the print settings. */
+/** The standing signatories switched on with someone chosen. */
+export const activeStanding = (settings) => (settings?.standingSignatories ?? []).filter((s) => s.enabled && s.employeeId);
+
+/** How many signatories each schedule picks: the lines left after the standing ones and the approver. */
+export const scheduleSignatorySlots = (settings) => MAX_SIGNATORIES - 1 - activeStanding(settings).length;
+
+/** The label of the `index`th signatory picked for a schedule. */
+export const signatoryLabel = (settings, index) => settings?.signatoryLabels?.[index] ?? SIGNATORY_LABELS[index] ?? '';
+
+/** The last signature line, from the print settings. */
 export const approverSignatory = (settings) => ({
   id: 'approver',
   label: APPROVER_LABEL,
@@ -51,10 +68,18 @@ export const approverSignatory = (settings) => ({
   title: settings?.approverTitle || DEFAULT_PRINT_SETTINGS.approverTitle,
 });
 
-/** What the Print Settings preview shows: two blank employee lines, then the approver being set. */
-export const previewSignatories = (settings) => [
-  { id: 'preview-1', label: SIGNATORY_LABELS[0], name: '', title: '' },
-  { id: 'preview-2', label: SIGNATORY_LABELS[1], name: '', title: '' },
+/**
+ * What the Print Settings preview shows: a blank line for each one picked per schedule, then the
+ * standing signatories (`standing`, already resolved to names), then the approver being set.
+ */
+export const previewSignatories = (settings, standing = []) => [
+  ...Array.from({ length: scheduleSignatorySlots(settings) }, (_, i) => ({
+    id: `preview-${i}`,
+    label: signatoryLabel(settings, i),
+    name: '',
+    title: '',
+  })),
+  ...standing,
   approverSignatory(settings),
 ];
 

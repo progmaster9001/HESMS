@@ -24,10 +24,11 @@
   border: 1px dashed #c4c4c4;
 }
 
+/* Up to five signatures, always in one row: each up to 56mm wide, narrowing to share the page. */
 .signatories {
   display: flex;
-  flex-wrap: wrap;
-  gap: calc(8 * var(--mm)) calc(14 * var(--mm));
+  flex-wrap: nowrap;
+  gap: calc(10 * var(--mm));
   align-items: flex-end;
   justify-content: center;
   break-inside: avoid;
@@ -35,7 +36,8 @@
 }
 
 .signatory {
-  width: calc(56 * var(--mm));
+  flex: 0 1 calc(56 * var(--mm));
+  min-width: 0;
   font-size: calc(3 * var(--mm));
   line-height: 1.25;
 }

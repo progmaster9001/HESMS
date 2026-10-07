@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { startTestApp } from './helpers.js';
+
+const { Employee, Position } = await import('../src/models/index.js');
+
+let ctx;
+let admin;
+
+before(async () => {
+  ctx = await startTestApp();
+});
+after(() => ctx.stop());
+beforeEach(async () => {
+  await ctx.reset();
+  admin = await ctx.signIn();
+});
+
+const approver = { approverName: 'Juan Dela Cruz, MD', approverTitle: 'Medical Director' };
+const savePrint = (fields) => admin.put('/api/settings/print').send({ ...approver, ...fields });
+
+/** An employee in a position that can sign (made so here), and one whose position can't. */
+async function signerAndNot() {
+  const signer = await Employee.findOne({ position: { $nin: ['', null] } }).lean();
+  await Position.updateMany({}, { $set: { canSign: false } });
+  await Position.updateOne({ name: signer.position }, { $set: { canSign: true } });
+  const other = await Employee.findOne({ position: { $nin: [signer.position, '', null] } }).lean();
+  return { signer: String(signer._id), other: String(other._id) };
+}
+
+const fakeIds = (n) => Array.from({ length: n }, (_, i) => `aaaaaaaaaaaaaaaaaaaaaa${String(i).padStart(2, '0')}`);
+
+describe('signatories: up to five lines', () => {
+  it('saves editable labels and standing signatories, who must be able to sign', async () => {
+    const { signer, other } = await signerAndNot();
+
+    const saved = (
+      await savePrint({
+        signatoryLabels: ['Prepared by:', 'Checked by:', 'Verified by:', 'Noted by:'],
+        standingSignatories: [{ enabled: true, employeeId: signer, label: 'Noted by:' }, { enabled: false, employeeId: '', label: 'Recommending approval:' }],
+      }).expect(200)
+    ).body.data;
+    assert.deepEqual(saved.signatoryLabels, ['Prepared by:', 'Checked by:', 'Verified by:', 'Noted by:']);
+    assert.deepEqual(saved.standingSignatories[0], { enabled: true, employeeId: signer, label: 'Noted by:' });
+
+    const notSigning = await savePrint({ standingSignatories: [{ enabled: true, employeeId: other, label: 'Noted by:' }] }).expect(422);
+    assert.ok(notSigning.body.error.fields['standingSignatories.0.employeeId']);
+    const nobody = await savePrint({ standingSignatories: [{ enabled: true, employeeId: '', label: 'Noted by:' }] }).expect(422);
+    assert.ok(nobody.body.error.fields['standingSignatories.0.employeeId']);
+    const long = await savePrint({ signatoryLabels: ['x'.repeat(41)] }).expect(422);
+    assert.ok(long.body.error.fields['signatoryLabels.0']);
+  });
+
+  it('each schedule picks the lines left: 4, fewer with standing signatories, never one of them', async () => {
+    const { signer } = await signerAndNot();
+    const [department] = (await admin.get('/api/departments')).body.data;
+    const schedule = (signatoryIds) => ({ departmentId: department.id, year: 2030, month: 0, period: 1, name: 'Signers', employeeIds: [], signatoryIds });
+
+    const five = await admin.post('/api/schedules').send(schedule(fakeIds(5))).expect(422);
+    assert.match(five.body.error.fields.signatoryIds, /at most 4/);
+
+    await savePrint({ standingSignatories: [{ enabled: true, employeeId: signer, label: 'Noted by:' }] }).expect(200);
+    const four = await admin.post('/api/schedules').send(schedule(fakeIds(4))).expect(422);
+    assert.match(four.body.error.fields.signatoryIds, /at most 3/);
+    const standing = await admin.post('/api/schedules').send(schedule([signer])).expect(422);
+    assert.match(standing.body.error.fields.signatoryIds, /already signs every schedule/);
+  });
+});

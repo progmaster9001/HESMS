@@ -2,7 +2,10 @@ import { usePermissions } from '../Layout/PermissionsContext';
 import { useState } from 'react';
 import DataState from '../components/DataState';
 import useAsyncAction from '../hooks/useAsyncAction';
+import { useEmployeeDirectory } from '../hooks/useEmployees';
+import { usePositions } from '../hooks/usePositions';
 import { savePrintSettings, usePrintSettings } from '../hooks/useSettings';
+import { isSignatoryEligible, standingSignatoryLines } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import {
   Alert,
@@ -13,6 +16,7 @@ import {
   Paper,
   Select,
   SegmentedControl,
+  SimpleGrid,
   Slider,
   Stack,
   Switch,
@@ -24,10 +28,14 @@ import {
   DEFAULT_PRINT_SETTINGS,
   APPROVER_LABEL,
   MAX_IMAGE_BYTES,
+  MAX_SIGNATORIES,
   PAPER_SIZES,
+  SIGNATORY_LABELS,
   fileToDataUrl,
   previewSignatories,
   getPaper,
+  scheduleSignatorySlots,
+  signatoryLabel,
 } from '../ScheduleTable/printUtilsProperties';
 import classes from './PrintSettings.module.css';
 
@@ -51,7 +59,8 @@ function Section({ title, description, children }) {
 
 /**
  * Standalone screen (not a modal) for editing what appears on a printed schedule:
- * the header image, page and title, and the third signature (the other two come from each schedule).
+ * the header image, page and title, and the signatories: the labels of those picked per schedule,
+ * up to two standing signatories (on every schedule while switched on) and the approver.
  *
  * Edits are a local draft — the preview follows them live — until Save (PUT /settings/print);
  * only then do printed schedules (on every device) use them. Discard throws the draft away, and
@@ -69,13 +78,20 @@ export default function PrintSettings() {
 }
 
 const FIELDS = Object.keys(DEFAULT_PRINT_SETTINGS);
-const sameSettings = (a, b) => FIELDS.every((key) => a[key] === b[key]);
+// The labels and standing signatories are lists: compared by content.
+const sameSettings = (a, b) => FIELDS.every((key) => a[key] === b[key] || JSON.stringify(a[key]) === JSON.stringify(b[key]));
+const todayKey = () => new Date().toISOString().slice(0, 10);
 
 function PrintSettingsForm({ saved }) {
   const [settings, setSettings] = useState(saved); // the draft the form and preview show
   const [imageError, setImageError] = useState('');
   const save = useAsyncAction();
   const paper = getPaper(settings.paper);
+  // Who can be a standing signatory: anyone in a position that can sign.
+  const directory = useEmployeeDirectory();
+  const positions = usePositions();
+  const signers = directory.data.filter((employee) => isSignatoryEligible(positions.data, employee));
+  const slots = scheduleSignatorySlots(settings);
   // Print Settings privileges (Users > Access matrix): without Edit the controls are locked and the
   // preview is just for looking at.
   const can = usePermissions('print');
@@ -90,7 +106,7 @@ function PrintSettingsForm({ saved }) {
 
   const dirty = !sameSettings(settings, saved);
   const fieldErrors = getFieldErrors(save.error);
-  // The third signature is mandatory: Save first checks both of its fields are filled in.
+  // Checked before saving: the approver's name and position, and someone for each standing signatory switched on.
   const [approverErrors, setApproverErrors] = useState({});
   const update = (patch) => {
     setSettings((s) => ({ ...s, ...patch }));
@@ -101,16 +117,41 @@ function PrintSettingsForm({ saved }) {
     });
     save.reset();
   };
-  // Back to the default layout; who approves isn't layout, so the approver is kept.
-  const reset = () => update({ ...DEFAULT_PRINT_SETTINGS, approverName: settings.approverName, approverTitle: settings.approverTitle });
+  // Back to the default layout; who signs isn't layout, so the approver and standing signatories are kept.
+  const reset = () =>
+    update({
+      ...DEFAULT_PRINT_SETTINGS,
+      approverName: settings.approverName,
+      approverTitle: settings.approverTitle,
+      standingSignatories: settings.standingSignatories,
+    });
+  const setLabel = (index, value) =>
+    update({ signatoryLabels: SIGNATORY_LABELS.map((_, i) => (i === index ? value : signatoryLabel(settings, i))) });
+  const setStanding = (index, patch) => {
+    update({ standingSignatories: settings.standingSignatories.map((s, i) => (i === index ? { ...s, ...patch } : s)) });
+    setApproverErrors((errors) => {
+      const next = { ...errors };
+      delete next[`standingSignatories.${index}.employeeId`];
+      return next;
+    });
+  };
   const handleSave = () => {
     const missing = {};
-    if (!settings.approverName.trim()) missing.approverName = "Enter the third signatory's name.";
-    if (!settings.approverTitle.trim()) missing.approverTitle = "Enter the third signatory's position.";
+    if (!settings.approverName.trim()) missing.approverName = "Enter the approver's name.";
+    if (!settings.approverTitle.trim()) missing.approverTitle = "Enter the approver's position.";
+    settings.standingSignatories.forEach((s, i) => {
+      if (s.enabled && !s.employeeId) missing[`standingSignatories.${i}.employeeId`] = 'Choose who signs, or switch this off.';
+    });
     setApproverErrors(missing);
     if (Object.keys(missing).length > 0) return;
     // Saved trimmed, and the form shows it trimmed too, so it matches what's saved.
-    const trimmed = { ...settings, approverName: settings.approverName.trim(), approverTitle: settings.approverTitle.trim() };
+    const trimmed = {
+      ...settings,
+      approverName: settings.approverName.trim(),
+      approverTitle: settings.approverTitle.trim(),
+      signatoryLabels: SIGNATORY_LABELS.map((_, i) => signatoryLabel(settings, i).trim()),
+      standingSignatories: settings.standingSignatories.map((s) => ({ ...s, label: s.label.trim() })),
+    };
     setSettings(trimmed);
     save.run(() => savePrintSettings(trimmed));
   };
@@ -237,45 +278,125 @@ function PrintSettingsForm({ saved }) {
             </Stack>
           </Section>
 
-          {/* The first two signatories are chosen per schedule (Create Schedule / Preset); the third,
-              mandatory one is set here, once, for every printed schedule. */}
+          {/* Up to five lines: the ones picked for each schedule (labelled here), the standing ones
+              (the same person on every schedule) and the approver, always last. */}
           <Section
             title="Signatories"
-            description="Three signature lines, shown in one row at the bottom of the page."
+            description={`Up to ${MAX_SIGNATORIES} signature lines, in one row at the bottom of the page.`}
           >
-            <Stack gap="sm">
-              <Text size="sm">
-                <b>Two employees</b> from the schedule's department, chosen when you create a schedule or set up a preset.
-              </Text>
+            <Stack gap="md">
               <Checkbox
                 label="Show the signature labels"
-                description="“Prepared by:”, “Reviewed by:” and “Approved by:” above the signature lines."
+                description="The label above each signature line, e.g. “Prepared by:”."
                 checked={settings.showSignatoryLabels}
                 onChange={(e) => update({ showSignatoryLabels: e.currentTarget.checked })}
               />
-              <Text size="sm">
-                <b>The third signature ({APPROVER_LABEL.replace(':', '')})</b> is on every printed schedule:
-              </Text>
-              <TextInput
-                label="Name"
-                placeholder="e.g. Juan Dela Cruz, MD"
-                variant="filled"
-                required
-                maxLength={120}
-                value={settings.approverName}
-                error={approverErrors.approverName ?? fieldErrors.approverName}
-                onChange={(e) => update({ approverName: e.currentTarget.value })}
-              />
-              <TextInput
-                label="Position"
-                placeholder="e.g. Medical Director"
-                variant="filled"
-                required
-                maxLength={120}
-                value={settings.approverTitle}
-                error={approverErrors.approverTitle ?? fieldErrors.approverTitle}
-                onChange={(e) => update({ approverTitle: e.currentTarget.value })}
-              />
+
+              <div>
+                <Text size="sm" fw={600}>
+                  Picked for each schedule · {slots}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  Employees from the schedule's department, chosen when you create a schedule, in a preset or in its
+                  Signatories dialog. Labelled in the order they're picked.
+                </Text>
+                <SimpleGrid cols={2} spacing="xs" verticalSpacing="xs" mt={8}>
+                  {Array.from({ length: slots }, (_, i) => (
+                    <TextInput
+                      key={i}
+                      label={`Line ${i + 1}`}
+                      variant="filled"
+                      maxLength={40}
+                      value={signatoryLabel(settings, i)}
+                      error={fieldErrors[`signatoryLabels.${i}`]}
+                      onChange={(e) => setLabel(i, e.currentTarget.value)}
+                    />
+                  ))}
+                </SimpleGrid>
+              </div>
+
+              <div>
+                <Text size="sm" fw={600}>
+                  On every schedule
+                </Text>
+                <Text size="xs" c="dimmed">
+                  Up to two people, from positions that can sign, who sign every printed schedule after its own
+                  signatories. Each one switched on leaves one line fewer to pick per schedule.
+                </Text>
+                <Stack gap="sm" mt={8}>
+                  {settings.standingSignatories.map((standing, i) => {
+                    const other = settings.standingSignatories[1 - i]?.employeeId;
+                    return (
+                      <div key={i} className={classes.standing}>
+                        <Switch
+                          label={`Signatory ${i + 1}`}
+                          checked={standing.enabled}
+                          onChange={(e) => setStanding(i, { enabled: e.currentTarget.checked })}
+                        />
+                        <SimpleGrid cols={2} spacing="xs">
+                          <TextInput
+                            label="Label"
+                            variant="filled"
+                            maxLength={40}
+                            value={standing.label}
+                            error={fieldErrors[`standingSignatories.${i}.label`]}
+                            onChange={(e) => setStanding(i, { label: e.currentTarget.value })}
+                            disabled={!standing.enabled}
+                          />
+                          <Select
+                            label="Who signs"
+                            placeholder="Choose someone"
+                            variant="filled"
+                            searchable
+                            clearable
+                            nothingFoundMessage="No one in a position that can sign"
+                            data={signers
+                              .filter((e) => e.id !== other)
+                              .map((e) => ({ value: e.id, label: e.position ? `${e.name} — ${e.position}` : e.name }))}
+                            value={standing.employeeId || null}
+                            onChange={(employeeId) => setStanding(i, { employeeId: employeeId ?? '' })}
+                            error={
+                              approverErrors[`standingSignatories.${i}.employeeId`] ?? fieldErrors[`standingSignatories.${i}.employeeId`]
+                            }
+                            disabled={!standing.enabled}
+                          />
+                        </SimpleGrid>
+                      </div>
+                    );
+                  })}
+                </Stack>
+              </div>
+
+              <div>
+                <Text size="sm" fw={600}>
+                  {APPROVER_LABEL} the approver
+                </Text>
+                <Text size="xs" c="dimmed">
+                  On every printed schedule, always the last signature. Its label doesn't change.
+                </Text>
+                <SimpleGrid cols={2} spacing="xs" mt={8}>
+                  <TextInput
+                    label="Name"
+                    placeholder="e.g. Juan Dela Cruz, MD"
+                    variant="filled"
+                    required
+                    maxLength={120}
+                    value={settings.approverName}
+                    error={approverErrors.approverName ?? fieldErrors.approverName}
+                    onChange={(e) => update({ approverName: e.currentTarget.value })}
+                  />
+                  <TextInput
+                    label="Position"
+                    placeholder="e.g. Medical Director"
+                    variant="filled"
+                    required
+                    maxLength={120}
+                    value={settings.approverTitle}
+                    error={approverErrors.approverTitle ?? fieldErrors.approverTitle}
+                    onChange={(e) => update({ approverTitle: e.currentTarget.value })}
+                  />
+                </SimpleGrid>
+              </div>
             </Stack>
           </Section>
 
@@ -323,7 +444,11 @@ function PrintSettingsForm({ saved }) {
               <div className={classes.previewTable}>Schedule table prints here</div>
               {settings.showLegend && <div className={classes.previewLegend}>Legend of the shift codes used prints here</div>}
               <div className={classes.previewSpacer} />
-              <PrintSignatories signatories={previewSignatories(settings)} showLabels={settings.showSignatoryLabels} placeholder />
+              <PrintSignatories
+                signatories={previewSignatories(settings, standingSignatoryLines(directory.data, todayKey(), positions.data, settings))}
+                showLabels={settings.showSignatoryLabels}
+                placeholder
+              />
             </div>
           </div>
         </div>

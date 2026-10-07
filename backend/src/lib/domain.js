@@ -68,6 +68,16 @@ export const HOLIDAY_TYPES = ['regular', 'specialNonWorking', 'specialWorking'];
 /** Print settings choices (ScheduleTable/printUtilsProperties.js). */
 export const PAPER_KEYS = ['a4', 'letter', 'folio', 'f4', 'legal'];
 export const HEADER_ALIGNS = ['left', 'center', 'right'];
+/**
+ * A printed schedule has at most MAX_SIGNATORIES signature lines: the ones picked for that schedule
+ * (Create Schedule / its Signatories dialog), then the standing ones switched on in Print Settings
+ * (the same person on every schedule), then the approver, always last. So each schedule picks
+ * MAX_SIGNATORIES - 1 - (standing ones switched on): 4 down to 2.
+ */
+export const MAX_SIGNATORIES = 5;
+export const STANDING_SIGNATORIES = 2;
+export const MAX_SIGNATORY_LABEL = 40;
+
 export const DEFAULT_PRINT_SETTINGS = {
   headerImage: '',
   headerAlign: 'center',
@@ -76,10 +86,23 @@ export const DEFAULT_PRINT_SETTINGS = {
   showLegend: true, // the used shift codes, explained under the table
   showSignatoryLabels: true, // "Prepared by:" / "Reviewed by:" / "Approved by:" above the signatures
   paper: 'a4',
-  // The third, mandatory signature on every printed schedule ("Approved by:").
+  // The labels of the lines picked per schedule, in the order they're picked.
+  signatoryLabels: ['Prepared by:', 'Reviewed by:', 'Checked by:', 'Noted by:'],
+  // Up to two people who sign every schedule while switched on: an employee in a position that can
+  // sign, with their own label. Printed after the schedule's own signatories, before the approver.
+  standingSignatories: [
+    { enabled: false, employeeId: '', label: 'Noted by:' },
+    { enabled: false, employeeId: '', label: 'Recommending approval:' },
+  ],
+  // The last, mandatory signature on every printed schedule ("Approved by:" — not editable).
   approverName: '',
   approverTitle: 'Medical Director',
 };
+
+/** The standing signatories switched on with someone chosen. */
+export const activeStanding = (print) => (print?.standingSignatories ?? []).filter((s) => s.enabled && s.employeeId);
+/** How many signatories each schedule picks, given the print settings. */
+export const scheduleSignatorySlots = (print) => MAX_SIGNATORIES - 1 - activeStanding(print).length;
 export const DEFAULT_BRANDING = { logoImage: '', appName: '' };
 
 /** Usernames are single words (constants/auth.js). */

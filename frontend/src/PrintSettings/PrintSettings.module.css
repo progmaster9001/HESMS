@@ -130,3 +130,13 @@
 .previewSpacer {
   height: calc(12 * var(--mm));
 }
+
+/* A standing signatory: its switch, then its label and who signs. */
+.standing {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}

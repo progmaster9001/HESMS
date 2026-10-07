@@ -1,8 +1,9 @@
-import { ADMIN_ROLE } from '../lib/domain.js';
+import { ADMIN_ROLE, activeStanding, scheduleSignatorySlots } from '../lib/domain.js';
 import { badRequest, forbidden, validationError } from '../lib/httpErrors.js';
 import { Checker, isObjectId, isValidDate } from '../lib/validation.js';
 import { Department, Employee, Position, Preset, Schedule, Shift, ShiftCode, Status } from '../models/index.js';
 import { assertInScope, findByIdOr404, isTaken } from './common.js';
+import { getSettings } from './settingsService.js';
 
 /**
  * Schedules (a department's roster for one half-month period) and the shifts assigned within
@@ -10,7 +11,8 @@ import { assertInScope, findByIdOr404, isTaken } from './common.js';
  *   - a schedule name is unique within its period (other periods may reuse it)
  *   - an employee is on at most one schedule per period
  *   - a roster holds only the department's (or its sub-departments') schedulable employees
- *   - up to two signatories, from the roster's department, in a position that can sign
+ *   - signatories from the roster's department, in a position that can sign: as many as the lines
+ *     Print Settings leaves for each schedule (2–4), none of them a standing signatory
  *   - shifts stay inside the schedule's period and roster, use existing codes, and never push
  *     anyone past their leave credits
  *   - a past month's schedules (before the current month) are locked: only Admins and users
@@ -137,9 +139,19 @@ async function schedulableMembers(departmentId) {
   return new Map(members.map((e) => [String(e._id), e]));
 }
 
-/** Signatories: at most two roster-department members whose position can sign. */
+/**
+ * Signatories: roster-department members whose position can sign — at most the lines left after
+ * Print Settings' standing signatories and the approver — and none of the standing ones (they
+ * already sign every schedule).
+ */
 async function checkSignatories(check, signatoryIds, members) {
-  if (signatoryIds.length > 2) return check.error('signatoryIds', 'Choose at most two signatories.');
+  const print = await getSettings('print');
+  const slots = scheduleSignatorySlots(print);
+  if (signatoryIds.length > slots) return check.error('signatoryIds', `Choose at most ${slots} signatories.`);
+  const standing = new Set(activeStanding(print).map((s) => s.employeeId));
+  if (signatoryIds.some((id) => standing.has(id))) {
+    return check.error('signatoryIds', 'Someone chosen already signs every schedule (Print Settings).');
+  }
   const signing = new Set((await Position.find({ canSign: true }, { name: 1 }).lean()).map((p) => p.name));
   for (const id of signatoryIds) {
     const member = members.get(id);

@@ -4,10 +4,12 @@ import {
   DEFAULT_PRINT_SETTINGS,
   HEADER_ALIGNS,
   MAX_INLINE_IMAGE_CHARS,
+  MAX_SIGNATORY_LABEL,
   PAPER_KEYS,
+  STANDING_SIGNATORIES,
 } from '../lib/domain.js';
-import { Checker } from '../lib/validation.js';
-import { Setting } from '../models/index.js';
+import { Checker, isObjectId } from '../lib/validation.js';
+import { Employee, Position, Setting } from '../models/index.js';
 
 /**
  * Organisation-wide settings — one record per kind, shared by every client (never per user or per
@@ -91,6 +93,62 @@ export async function updateBranding(body) {
   return save('branding', value);
 }
 
+/** A signature label: optional text, at most MAX_SIGNATORY_LABEL characters. */
+function label(check, value, field, fallback) {
+  if (value === undefined || value === null) return fallback;
+  if (typeof value !== 'string') {
+    check.error(field, 'Must be text.');
+    return fallback;
+  }
+  const text = value.trim();
+  if (text.length > MAX_SIGNATORY_LABEL) check.error(field, `At most ${MAX_SIGNATORY_LABEL} characters.`);
+  return text;
+}
+
+/** The labels of the lines picked per schedule (4; missing ones keep their defaults). */
+function signatoryLabels(check, value) {
+  const given = check.array(value, 'signatoryLabels', { max: DEFAULT_PRINT_SETTINGS.signatoryLabels.length });
+  return DEFAULT_PRINT_SETTINGS.signatoryLabels.map((fallback, i) => label(check, given[i], `signatoryLabels.${i}`, fallback));
+}
+
+/**
+ * The standing signatories (2): each switched on or off, with a label and the employee who signs —
+ * required while on, and in a position that can sign (Employee Management › Positions).
+ */
+async function standingSignatories(check, value) {
+  const given = check.array(value, 'standingSignatories', { max: STANDING_SIGNATORIES });
+  const rows = DEFAULT_PRINT_SETTINGS.standingSignatories.map((fallback, i) => {
+    const row = given[i] && typeof given[i] === 'object' ? given[i] : {};
+    const field = `standingSignatories.${i}`;
+    const employeeId = typeof row.employeeId === 'string' ? row.employeeId : '';
+    if (employeeId && !isObjectId(employeeId)) check.error(`${field}.employeeId`, 'Not a valid reference.');
+    return {
+      enabled: check.boolean(row.enabled, `${field}.enabled`, false),
+      employeeId,
+      label: label(check, row.label, `${field}.label`, fallback.label),
+    };
+  });
+  const chosen = rows.filter((r) => r.employeeId && isObjectId(r.employeeId));
+  if (chosen.length > 0) {
+    const employees = await Employee.find({ _id: { $in: chosen.map((r) => r.employeeId) } }, { position: 1 }).lean();
+    const signing = new Set((await Position.find({ canSign: true }, { name: 1 }).lean()).map((p) => p.name));
+    rows.forEach((row, i) => {
+      if (!row.employeeId) return;
+      const employee = employees.find((e) => String(e._id) === row.employeeId);
+      if (!employee || !signing.has(employee.position)) {
+        check.error(`standingSignatories.${i}.employeeId`, 'Choose someone in a position that can sign.');
+      }
+    });
+  }
+  rows.forEach((row, i) => {
+    if (row.enabled && !row.employeeId) check.error(`standingSignatories.${i}.employeeId`, 'Choose who signs, or switch this off.');
+  });
+  if (chosen.length === 2 && chosen[0].employeeId === chosen[1].employeeId) {
+    check.error('standingSignatories.1.employeeId', 'Already the other standing signatory.');
+  }
+  return rows;
+}
+
 export async function updatePrint(body) {
   const check = new Checker();
   const value = {
@@ -105,17 +163,19 @@ export async function updatePrint(body) {
     showLegend: check.boolean(body.showLegend, 'showLegend', DEFAULT_PRINT_SETTINGS.showLegend),
     showSignatoryLabels: check.boolean(body.showSignatoryLabels, 'showSignatoryLabels', DEFAULT_PRINT_SETTINGS.showSignatoryLabels),
     paper: check.oneOf(body.paper, 'paper', PAPER_KEYS, { fallback: DEFAULT_PRINT_SETTINGS.paper }),
-    // Every printed schedule ends with this signature, so both are required.
+    // Every printed schedule ends with the approver's signature ("Approved by:"), so both are required.
     approverName: check.string(body.approverName, 'approverName', {
       required: true,
       max: 120,
-      requiredMessage: "Enter the third signatory's name.",
+      requiredMessage: "Enter the approver's name.",
     }),
     approverTitle: check.string(body.approverTitle, 'approverTitle', {
       required: true,
       max: 120,
-      requiredMessage: "Enter the third signatory's position.",
+      requiredMessage: "Enter the approver's position.",
     }),
+    signatoryLabels: signatoryLabels(check, body.signatoryLabels),
+    standingSignatories: await standingSignatories(check, body.standingSignatories),
   };
   check.done('Unable to save print settings.');
   return save('print', value);

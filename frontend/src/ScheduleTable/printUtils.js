@@ -1,4 +1,4 @@
-import { PAGE_MARGIN_MM, SIGNATORY_COUNT, getPaper } from './printUtilsProperties';
+import { PAGE_MARGIN_MM, getPaper } from './printUtilsProperties';
 
 /** Plain hex tints for paper (the screen version uses theme variables). */
 export const TONE_HEX = {
@@ -33,13 +33,9 @@ export const LEGEND_ITEM_WIDTH = 62;
  * pages and the signatories follow the table.
  */
 export function estimateFitsOnePage({ settings, employeeCount, legendCount = 0, notes = '', size }) {
-  const SIGNATORY_WIDTH = 56;
-  const SIGNATORY_GAP = 14;
+  // The signatures share one row (they narrow to fit, PrintPage.module.css), however many there are.
   const SIGNATORY_HEIGHT = 30;
-
-  const perRow = Math.max(1, Math.floor((size.width + SIGNATORY_GAP) / (SIGNATORY_WIDTH + SIGNATORY_GAP)));
-  const signatoryRows = Math.ceil(SIGNATORY_COUNT / perRow);
-  const signatories = signatoryRows ? signatoryRows * SIGNATORY_HEIGHT + (signatoryRows - 1) * 8 + 12 : 0;
+  const signatories = SIGNATORY_HEIGHT + 12;
 
   const header = settings.headerImage ? settings.headerImageHeight + 4 : 0;
   const title = settings.showTitle ? 14 : 0;

@@ -1,5 +1,5 @@
 import { FOOTER_ROWS, MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
-import { MAX_EMPLOYEE_SIGNATORIES, SIGNATORY_LABELS, approverSignatory } from './printUtilsProperties';
+import { activeStanding, approverSignatory, scheduleSignatorySlots, signatoryLabel } from './printUtilsProperties';
 
 /* ---------- small helpers ---------- */
 
@@ -245,27 +245,38 @@ export const withSuffix = (name, suffix) => (suffix ? `${name}, ${suffix}` : nam
 export const isSignatoryEligible = (positions, employee) =>
   Boolean(positions.find((p) => p.name === employee.position)?.canSign);
 
+/** One signature line for an employee: their name (with their position's suffix) and position as of `asOfDateKey`. */
+function signatoryLine(employee, label, asOfDateKey, positions, id = employee.id) {
+  const title = positionAsOf(employee, asOfDateKey) || employee.position || '';
+  return { id, label, name: withSuffix(employee.name, suffixOf(positions, title)), title };
+}
+
+/** Print Settings' standing signatories that are switched on, as signature lines (anyone since deleted is left out). */
+export function standingSignatoryLines(employees, asOfDateKey, positions = [], printSettings) {
+  return activeStanding(printSettings)
+    .map((standing, i) => {
+      const employee = employees.find((e) => e.id === standing.employeeId);
+      return employee ? signatoryLine(employee, standing.label, asOfDateKey, positions, `standing-${i}`) : null;
+    })
+    .filter(Boolean);
+}
+
 /**
- * The signature lines to print for a schedule: the (up to two) employees chosen as signatories —
- * by id, in order, skipping anyone who's since been deleted — each with their name and position as
- * of `asOfDateKey` (the name followed by that position's suffix, e.g. "Jasmine Alcantara, RN"), then
- * the constant Medical Director last. See printUtilsProperties.js.
+ * The signature lines to print for a schedule (at most five — see printUtilsProperties.js): the
+ * employees chosen for it — by id, in order, skipping anyone since deleted or who's a standing
+ * signatory, and as many as the lines left — labelled in order, then the standing signatories
+ * switched on in Print Settings, then the approver. Names and positions are as of `asOfDateKey`
+ * (the name followed by that position's suffix, e.g. "Jasmine Alcantara, RN").
  */
 export function buildSignatories(employees, signatoryIds = [], asOfDateKey, positions = [], printSettings) {
+  const standingIds = new Set(activeStanding(printSettings).map((s) => s.employeeId));
   const chosen = signatoryIds
+    .filter((id) => !standingIds.has(id))
     .map((id) => employees.find((e) => e.id === id))
     .filter(Boolean)
-    .slice(0, MAX_EMPLOYEE_SIGNATORIES)
-    .map((employee, index) => {
-      const title = positionAsOf(employee, asOfDateKey) || employee.position || '';
-      return {
-        id: employee.id,
-        label: SIGNATORY_LABELS[index],
-        name: withSuffix(employee.name, suffixOf(positions, title)),
-        title,
-      };
-    });
-  return [...chosen, approverSignatory(printSettings)];
+    .slice(0, scheduleSignatorySlots(printSettings))
+    .map((employee, index) => signatoryLine(employee, signatoryLabel(printSettings, index), asOfDateKey, positions));
+  return [...chosen, ...standingSignatoryLines(employees, asOfDateKey, positions, printSettings), approverSignatory(printSettings)];
 }
 
 /**
