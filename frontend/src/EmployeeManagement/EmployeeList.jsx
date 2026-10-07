@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import Modal from '../components/Modal';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { motion } from 'framer-motion';
@@ -26,6 +26,7 @@ import {
   formatDate,
   getLicenseStatus,
   getStatusColor,
+  nameWithMiddleInitial,
 } from './employeeUtils';
 import classes from './EmployeeManagement.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
@@ -64,6 +65,23 @@ export default function EmployeeList({ can }) {
   );
 }
 
+/** The columns the list can be sorted by (GET /employees ?sortBy=). */
+const SORT_KEYS = ['name', 'idNo', 'sex', 'dateOfBirth', 'age', 'position', 'department', 'dateHired', 'employment', 'status'];
+
+/** A column header that sorts the list by its column: an arrow shows the column and direction in use. */
+function SortableTh({ label, className, active, order, onSort }) {
+  return (
+    <Table.Th className={className} aria-sort={active ? (order === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <UnstyledButton className={classes.sortButton} data-active={active || undefined} onClick={onSort}>
+        {label}
+        <span className={classes.sortArrow} aria-hidden>
+          {active ? (order === 'asc' ? '▲' : '▼') : '↕'}
+        </span>
+      </UnstyledButton>
+    </Table.Th>
+  );
+}
+
 function EmployeeListView({ can, departments, positions, statuses }) {
   const navigate = useNavigate();
   // When a license counts as "Expires soon" (Configuration); the default until it has loaded.
@@ -76,6 +94,28 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const departmentFilter = searchParams.get('department') ?? 'all';
   const statusFilter = searchParams.get('status') ?? 'all';
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  // The column the list is sorted by (?sort=age, ?order=desc): its header shows an arrow. Clicking
+  // a header sorts by it, again reverses it, a third time goes back to the usual order.
+  const sortBy = SORT_KEYS.includes(searchParams.get('sort')) ? searchParams.get('sort') : '';
+  const sortOrder = searchParams.get('order') === 'desc' ? 'desc' : 'asc';
+  const toggleSort = (key) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (sortBy !== key) {
+          next.set('sort', key);
+          next.delete('order');
+        } else if (sortOrder === 'asc') {
+          next.set('order', 'desc');
+        } else {
+          next.delete('sort');
+          next.delete('order');
+        }
+        next.delete('page');
+        return next;
+      },
+      { replace: true }
+    );
 
   const setParam = (key, value, { resetPage = true } = {}) => {
     setSearchParams(
@@ -139,6 +179,8 @@ function EmployeeListView({ can, departments, positions, statuses }) {
     department: departmentFilter,
     status: statusFilter,
     departmentIds: scope.limited ? [...scope.ids] : undefined,
+    sortBy,
+    sortOrder,
   });
   const { pagination } = employees;
   const rows = employees.data;
@@ -279,17 +321,25 @@ function EmployeeListView({ can, departments, positions, statuses }) {
         >
           <Table.Thead>
             <Table.Tr>
-              <Table.Th className={classes.stickyEmployee}>Employee</Table.Th>
-              <Table.Th>ID</Table.Th>
-              <Table.Th>Sex</Table.Th>
-              <Table.Th>Date of birth</Table.Th>
-              <Table.Th>Age</Table.Th>
-              <Table.Th>Position</Table.Th>
-              <Table.Th>License No.</Table.Th>
-              <Table.Th>Department</Table.Th>
-              <Table.Th>Date hired</Table.Th>
-              <Table.Th>Employment</Table.Th>
-              <Table.Th>Status</Table.Th>
+              {[
+                ['name', 'Employee', classes.stickyEmployee],
+                ['idNo', 'ID'],
+                ['sex', 'Sex'],
+                ['dateOfBirth', 'Date of birth'],
+                ['age', 'Age'],
+                ['position', 'Position'],
+                [null, 'License No.'],
+                ['department', 'Department'],
+                ['dateHired', 'Date hired'],
+                ['employment', 'Employment'],
+                ['status', 'Status'],
+              ].map(([key, label, className]) =>
+                key ? (
+                  <SortableTh key={label} label={label} className={className} active={sortBy === key} order={sortOrder} onSort={() => toggleSort(key)} />
+                ) : (
+                  <Table.Th key={label}>{label}</Table.Th>
+                )
+              )}
               <Table.Th className={classes.headLeft}>Address</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -424,7 +474,7 @@ function EmployeeRow({ employee, position, departmentById, statuses, licenseWarn
         <div className={classes.employee}>
           <EmployeeAvatar employee={employee} size={32} />
           <Text size="sm" fw={600} truncate title={employee.name || undefined} className={classes.employeeName}>
-            {employee.name || 'Untitled'}
+            {nameWithMiddleInitial(employee) || 'Untitled'}
           </Text>
         </div>
       </Table.Td>

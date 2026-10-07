@@ -16,7 +16,7 @@ const EMPTY = [];
  *
  * Refetches by itself after any employee mutation.
  */
-export function useEmployees({ page = 1, limit = DEFAULT_PAGE_SIZE, search = '', department, status, departmentIds } = {}) {
+export function useEmployees({ page = 1, limit = DEFAULT_PAGE_SIZE, search = '', department, status, departmentIds, sortBy, sortOrder } = {}) {
   const revision = useRevision(employeeDirectoryStore);
   const query = useQuery(
     api.getEmployees,
@@ -27,6 +27,8 @@ export function useEmployees({ page = 1, limit = DEFAULT_PAGE_SIZE, search = '',
       department: department && department !== 'all' ? department : undefined,
       status: status && status !== 'all' ? status : undefined,
       departmentIds,
+      sortBy: sortBy || undefined,
+      sortOrder: sortBy ? sortOrder : undefined,
     },
     { revision }
   );

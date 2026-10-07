@@ -119,6 +119,18 @@ export function calculateAge(dateOfBirth) {
 export const PROBATION_MONTHS = 6;
 
 /**
+ * "Jose T. Uy": the first name, the middle name as an initial, then the last name — for lists, where
+ * full middle names crowd the column. Falls back to the stored full name.
+ */
+export function nameWithMiddleInitial(employee) {
+  const first = employee?.firstName?.trim();
+  const last = employee?.lastName?.trim();
+  if (!first && !last) return employee?.name ?? '';
+  const middle = employee?.middleName?.trim();
+  return [first, middle ? `${middle[0].toUpperCase()}.` : '', last].filter(Boolean).join(' ');
+}
+
+/**
  * 'Probationary' for the first PROBATION_MONTHS after dateHired, 'Regular'
  * after that. Returns null when there's no (valid) hire date yet.
  */

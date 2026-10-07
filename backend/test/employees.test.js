@@ -77,6 +77,27 @@ describe('GET /api/employees — pagination, search, filter, sort', () => {
     assert.deepEqual(asc, [...asc].sort((a, b) => a.localeCompare(b)));
     assert.deepEqual(desc, [...asc].reverse());
   });
+
+  it('sorts by age, employment and department name too, page after page', async () => {
+    const all = (path) => admin.get(`/api/employees?${path.includes('limit=') ? '' : 'limit=100&'}${path}`).then((r) => r.body.data);
+
+    // Age: youngest first = latest date of birth first.
+    const byAge = (await all('sortBy=age')).map((e) => e.dateOfBirth).filter(Boolean);
+    assert.deepEqual(byAge, [...byAge].sort().reverse());
+
+    // Employment: the most recently hired (Probationary) first.
+    const byEmployment = (await all('sortBy=employment')).map((e) => e.dateHired).filter(Boolean);
+    assert.deepEqual(byEmployment, [...byEmployment].sort().reverse());
+
+    // Department: by the department's name, and the pages join up without gaps or repeats.
+    const names = new Map((await admin.get('/api/departments')).body.data.map((d) => [d.id, d.name]));
+    const byDepartment = await all('sortBy=department');
+    const order = byDepartment.map((e) => names.get(e.departmentId)).filter(Boolean); // no department last
+    assert.deepEqual(order, [...order].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
+    const paged = [...(await all('sortBy=department&sortOrder=desc&limit=7&page=1')), ...(await all('sortBy=department&sortOrder=desc&limit=7&page=2'))];
+    const fullDesc = await all('sortBy=department&sortOrder=desc');
+    assert.deepEqual(paged.map((e) => e.id), fullDesc.slice(0, 14).map((e) => e.id));
+  });
 });
 
 describe('employee CRUD', () => {

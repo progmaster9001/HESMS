@@ -139,7 +139,6 @@ export default function CreateScheduleForm({
     if (!chosen) return;
     setDepartmentId(chosen.departmentId);
     setError('');
-    onShowEmployeesChange?.(true);
     // Same department as before doesn't change the selection key, so apply the preset directly too.
     const scope = departmentScopeIds(departments, chosen.departmentId);
     const elsewhere = assignedElsewhereIds(schedules, year, month, period);

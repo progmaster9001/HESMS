@@ -170,6 +170,41 @@
   border-bottom: 1px solid var(--line-strong);
 }
 
+/* A header that sorts by its column: the arrow is faint until the column is the one in use. */
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.sortButton:hover,
+.sortButton[data-active] {
+  color: var(--mantine-color-text);
+}
+
+.sortButton:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.sortArrow {
+  font-size: 9px;
+  opacity: 0.35;
+}
+
+.sortButton:hover .sortArrow,
+.sortButton[data-active] .sortArrow {
+  opacity: 1;
+}
+
+.sortButton[data-active] .sortArrow {
+  color: var(--mantine-primary-color-filled);
+}
+
 .table th.headLeft,
 .table td.addressCell {
   max-width: 220px;

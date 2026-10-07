@@ -8,17 +8,28 @@ import { attachUnmatchedPunches } from './attendanceService.js';
 import { assertInScope, findByIdOr404 } from './common.js';
 import { deleteFiles, employeeFileIds, openFile } from './fileService.js';
 
-/** Fields a client may sort by (?sortBy=). Anything else is a 400 — no arbitrary field names reach MongoDB. */
+/**
+ * What a client may sort by (?sortBy=) → [the stored field, whether its order runs opposite]. Anything
+ * else is a 400 — no arbitrary field names reach MongoDB. Age is the date of birth backwards (youngest
+ * first); employment is the date hired backwards (Probationary — hired within six months — before
+ * Regular, then by how recently). Department sorts by the department's name (sortByDepartment).
+ */
 const SORTABLE = {
-  name: 'name',
-  lastName: 'lastName',
-  idNo: 'idNo',
-  position: 'position',
-  status: 'status',
-  dateHired: 'dateHired',
-  dateOfBirth: 'dateOfBirth',
-  createdAt: 'createdAt',
+  name: ['name'],
+  lastName: ['lastName'],
+  idNo: ['idNo'],
+  sex: ['sex'],
+  position: ['position'],
+  status: ['status'],
+  dateHired: ['dateHired'],
+  dateOfBirth: ['dateOfBirth'],
+  age: ['dateOfBirth', true],
+  employment: ['dateHired', true],
+  department: ['departmentId'],
+  createdAt: ['createdAt'],
 };
+/** Text compared as people read it: "E-2" before "E-10", letters regardless of case. */
+const COLLATION = { locale: 'en', numericOrdering: true };
 const SEARCHABLE = ['name', 'idNo', 'position', 'address'];
 
 /**
@@ -83,8 +94,39 @@ function parseSort(query) {
   if (!SORTABLE[sortBy]) fields.sortBy = `Must be one of: ${Object.keys(SORTABLE).join(', ')}.`;
   if (!['asc', 'desc'].includes(sortOrder)) fields.sortOrder = 'Must be asc or desc.';
   if (Object.keys(fields).length > 0) throw badRequest('Invalid sort parameters.', fields);
-  const direction = sortOrder === 'desc' ? -1 : 1;
-  return { [SORTABLE[sortBy]]: direction, _id: direction }; // _id breaks ties so pages never overlap
+  const [field, opposite] = SORTABLE[sortBy];
+  const direction = (sortOrder === 'desc' ? -1 : 1) * (opposite ? -1 : 1);
+  return { sortBy, direction, sort: { [field]: direction, _id: direction } }; // _id breaks ties so pages never overlap
+}
+
+/**
+ * One page of employees in order of their department's name (then their own; no department last),
+ * `direction` 1 or -1.
+ * Department names live on the departments, so the matching employees' ids are ordered here and
+ * only the page's records are fetched.
+ */
+async function sortByDepartment(filter, { direction, skip, limit, select }) {
+  const [departments, matching] = await Promise.all([
+    Department.find({}, { name: 1 }).lean(),
+    Employee.find(filter, { departmentId: 1, name: 1 }).lean(),
+  ]);
+  const nameOf = new Map(departments.map((d) => [String(d._id), d.name]));
+  const compare = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }).compare;
+  // Anyone without a department comes last, whichever way.
+  const deptName = (e) => nameOf.get(String(e.departmentId)) ?? null;
+  const ordered = matching.sort(
+    (a, b) =>
+      (deptName(a) === null) - (deptName(b) === null) ||
+      direction * compare(deptName(a) ?? '', deptName(b) ?? '') ||
+      compare(a.name ?? '', b.name ?? '') ||
+      direction * String(a._id).localeCompare(String(b._id))
+  );
+  const ids = ordered.slice(skip, skip + limit).map((e) => e._id);
+  const find = Employee.find({ _id: { $in: ids } });
+  if (select) find.select(select);
+  const page = await find;
+  const byId = new Map(page.map((e) => [String(e._id), e]));
+  return { data: ids.map((id) => byId.get(String(id))).filter(Boolean), total: matching.length };
 }
 
 /**
@@ -93,10 +135,15 @@ function parseSort(query) {
  */
 export async function listEmployees(query, scope, { fullRecords = true } = {}) {
   const { page, limit, skip } = parsePagination(query);
-  const sort = parseSort(query);
+  const { sortBy, direction, sort } = parseSort(query);
   const filter = await buildFilter(query, scope);
 
-  const find = Employee.find(filter).collation({ locale: 'en' }).sort(sort).skip(skip).limit(limit);
+  if (sortBy === 'department') {
+    const { data, total } = await sortByDepartment(filter, { direction, skip, limit, select: fullRecords ? null : DIRECTORY_FIELDS });
+    return { data, pagination: buildPagination({ page, limit, total }) };
+  }
+
+  const find = Employee.find(filter).collation(COLLATION).sort(sort).skip(skip).limit(limit);
   if (!fullRecords) find.select(DIRECTORY_FIELDS);
   const [data, total] = await Promise.all([
     find,
