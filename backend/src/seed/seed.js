@@ -49,11 +49,16 @@ export async function databaseHasData() {
   return counts.some((n) => n > 0);
 }
 
-async function wipe() {
+/**
+ * Deletes all the app's data: every record, uploaded file and sign-in session (`migrations` too, with
+ * `everything`: a database about to be set up from scratch). Development only — refused when
+ * NODE_ENV=production. Used by `npm run seed -- --reset` and `npm run db:empty`.
+ */
+export async function wipeDatabase({ everything = false } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing to reset a production database.');
   await Promise.all(MODELS.map((Model) => Model.deleteMany({})));
   const db = mongoose.connection.db;
-  for (const name of ['attachments.files', 'attachments.chunks', 'sessions']) {
+  for (const name of ['attachments.files', 'attachments.chunks', 'sessions', ...(everything ? ['migrations'] : [])]) {
     await db.collection(name).deleteMany({});
   }
 }
@@ -64,7 +69,7 @@ export async function seedDatabase({ reset = false, stress = 0 } = {}) {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Sample data is for development only. To set up a production database, run `npm run create-admin`.');
   }
-  if (reset) await wipe();
+  if (reset) await wipeDatabase();
   else if (await databaseHasData()) {
     throw new Error('The database already has data — nothing was changed. Use `npm run seed -- --reset` to start over (development only).');
   }

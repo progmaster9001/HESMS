@@ -68,6 +68,7 @@ forwards `/api` to the API.
 | `npm run db:dev` | Portable local MongoDB (development only) |
 | `npm run seed` | Load sample data into an **empty** database |
 | `npm run seed -- --reset` | Wipe the app's data and reload the sample (refused when `NODE_ENV=production`) |
+| `npm run db:empty` | Delete **all** the app's data, leaving an empty database like a brand-new install (asks you to type the database's name first; `-- --yes` skips that; refused when `NODE_ENV=production`). Then `npm run create-admin` for the first account |
 | `npm run seed -- --stress=50` | Sample data plus 50 extra employees per department, with today's shifts (layout testing) |
 | `npm run simulate` | Fill a **separate** database (`hhesms_sim`) with a production-sized simulated hospital (see below) |
 | `npm run dev:sim` | Like `npm run dev`, but serving that simulation database instead of your real one |

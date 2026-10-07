@@ -14,6 +14,7 @@
     "dev:sim": "node --watch scripts/devSim.js",
     "db:dev": "node scripts/devDatabase.js",
     "seed": "node scripts/seed.js",
+    "db:empty": "node scripts/emptyDatabase.js",
     "simulate": "node scripts/simulate.js",
     "create-admin": "node scripts/createAdmin.js",
     "punch": "node scripts/punch.js",
