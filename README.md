@@ -156,7 +156,8 @@ In the sample data, Human Resource and User start with no privileges. Tick them 
 | --- | --- |
 | `npm test` | Runs the API tests against a throwaway in-memory database (your data isn't touched) |
 | `npm run create-admin -- --username=jdoe --name="Juan Dela Cruz"` | Creates an Admin (asks for the password); also adds the statuses the app needs |
-| `npm run create-admin -- --username=jdoe --reset-password` | Sets a new password for an account, e.g. a locked-out admin |
+| `npm run create-admin -- --username=jdoe --reset-password` | Sets a new password for an account, e.g. a locked-out admin (also reactivates it) |
+| `npm run set-password -- --username=jdoe` | Gives any account a new password and signs it out everywhere; `--allow-weak` skips the password rules |
 | `npm run add-punch -- E-0003 "2026-09-15 07:55" "2026-09-15 16:05"` | Test only: writes punches for an employee (ID number or User ID) straight into the **simulation** database, at any date, e.g. last month. `npm run punch` can't do that: a connected device only sends live scans. Reload the employee's page to see it |
 | `npm run punch -- 2` | Pretends to be a biometric device and sends a fingerprint punch for User ID 2 (employee E-002) right now (`--face` for a face scan). Several at once: `npm run punch -- 2 35`; one after another: `npm run punch -- 2:in 2:out 35 --every 5` (seconds apart; `:in`/`:out` is the device key for that punch, `--out` for all). `--at 14:00` (or `--at "2026-10-04 14:00:00"`) for another time; only punches from the last 15 minutes show a snackbar. `--port` only if the API runs on another port (`npm run dev` and `npm run dev:sim` both use 5000). The first time, **Connect** to **TEST-DEVICE** in Settings › Biometric devices and run it again; a punch `--at` a time before you connected isn't taken in (like a real device's backlog). Use it against the simulation (`npm run dev:sim`); punches are stored like real ones |
 

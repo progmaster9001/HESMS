@@ -4,6 +4,7 @@ import { ADMIN_ROLE } from '../src/lib/domain.js';
 import { HttpError } from '../src/lib/httpErrors.js';
 import { logger } from '../src/lib/logger.js';
 import { createUser, ensureEssentialRecords, resetPassword } from '../src/services/userService.js';
+import { readNewPassword } from './terminal.js';
 
 /**
  * Sets up a real (production) database without the sample data: creates an Admin account plus
@@ -25,49 +26,6 @@ function parseArgs(argv) {
   return args;
 }
 
-/** Reads a line from the terminal without echoing it. */
-function promptHidden(question) {
-  return new Promise((resolve, reject) => {
-    const { stdin, stdout } = process;
-    if (!stdin.isTTY) {
-      reject(new Error('No terminal to ask for the password — set ADMIN_PASSWORD instead.'));
-      return;
-    }
-    stdout.write(question);
-    stdin.setRawMode(true);
-    stdin.resume();
-    stdin.setEncoding('utf8');
-    let value = '';
-    const onData = (chunk) => {
-      for (const char of chunk) {
-        if (char === '\r' || char === '\n') {
-          stdin.setRawMode(false);
-          stdin.pause();
-          stdin.off('data', onData);
-          stdout.write('\n');
-          resolve(value);
-          return;
-        }
-        if (char === '\u0003') {
-          stdout.write('\n');
-          process.exit(130); // Ctrl+C
-        }
-        if (char === '\u007f' || char === '\b') value = value.slice(0, -1);
-        else value += char;
-      }
-    };
-    stdin.on('data', onData);
-  });
-}
-
-async function readPassword() {
-  if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
-  const first = await promptHidden('New password: ');
-  const second = await promptHidden('Repeat password: ');
-  if (first !== second) throw new Error('The passwords did not match — nothing was changed.');
-  return first;
-}
-
 const args = parseArgs(process.argv.slice(2));
 const usage =
   'Usage: npm run create-admin -- --username=<name> --name="<full name>" [--email=<email>]\n' +
@@ -78,7 +36,7 @@ try {
   if (typeof args.username !== 'string' || !args.username) throw new Error(`--username is required.\n${usage}`);
   if (!args['reset-password'] && (typeof args.name !== 'string' || !args.name)) throw new Error(`--name is required.\n${usage}`);
 
-  const password = await readPassword();
+  const password = await readNewPassword('ADMIN_PASSWORD');
   await connectDatabase(config.mongodbUri);
 
   if (args['reset-password']) {

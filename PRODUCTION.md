@@ -436,7 +436,8 @@ database refuse to run, and the development tools aren't installed (`--omit=dev`
 | --- | --- |
 | `npm start` | Works — but it's what the *HHESMS API* service already runs. Don't start a second copy (port 5000 is taken); restart the service instead (4.6) |
 | `npm run create-admin -- --username=… --name="…"` | Works: adds an Admin account (asks for the password) |
-| `npm run create-admin -- --username=… --reset-password` | Works: sets a new password for an account — the way back in if every admin is locked out |
+| `npm run create-admin -- --username=… --reset-password` | Works: sets a new password for an account — the way back in if every admin is locked out (also reactivates it) |
+| `npm run set-password -- --username=…` | Works: gives any account a new password (typed twice, hidden) and signs it out on every device. Add `--allow-weak` to skip the password rules |
 | `npm run seed`, `seed -- --reset`, `db:empty` | Refused (they'd replace or wipe real data) |
 | `npm run simulate`, `dev:sim` | Refused (development only) |
 | `npm run punch`, `add-punch` | Refused (test punches would land in real attendance) |

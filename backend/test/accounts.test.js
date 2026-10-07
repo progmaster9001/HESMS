@@ -173,3 +173,31 @@ describe('settings', () => {
     assert.ok((await admin.put('/api/settings/policy').send({ baseLeaveCredits: -1, workingDayThresholdPerPeriod: 0 }).expect(422)).body.error.fields.baseLeaveCredits);
   });
 });
+
+describe('npm run set-password', () => {
+  it('sets a new password, skips the rules only when asked, and signs the account out everywhere', async () => {
+    const mongoose = (await import('mongoose')).default;
+    const { User } = await import('../src/models/index.js');
+    const { setPassword } = await import('../src/services/userService.js');
+    const user = await User.findOne({ username: 'user' }).lean();
+    const sessions = mongoose.connection.collection('sessions');
+    // As connect-mongo stores them: the session as JSON text.
+    await sessions.insertMany([
+      { _id: 'a', session: JSON.stringify({ cookie: {}, userId: String(user._id) }) },
+      { _id: 'b', session: JSON.stringify({ cookie: {}, userId: String(user._id) }) },
+      { _id: 'c', session: JSON.stringify({ cookie: {}, userId: 'someone-else' }) },
+    ]);
+
+    await assert.rejects(setPassword('user', 'abc'), (error) => Boolean(error.fields?.password));
+    assert.equal(await sessions.countDocuments(), 3); // refused: nothing changed
+
+    const result = await setPassword('USER', 'abc', { allowWeak: true });
+    assert.match(result.weak, /at least 8/);
+    assert.equal(result.sessionsEnded, 2);
+    assert.deepEqual((await sessions.find().toArray()).map((s) => s._id), ['c']);
+    await ctx.signIn('user', 'abc');
+    await ctx.request().post('/api/auth/login').send({ username: 'user', password: 'user1234' }).expect(401);
+
+    await sessions.deleteMany({});
+  });
+});

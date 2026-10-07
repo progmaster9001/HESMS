@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 import { ADMIN_ROLE, USERNAME_PATTERN } from '../lib/domain.js';
 import { conflict, notFound, validationError } from '../lib/httpErrors.js';
 import { passwordProblem } from '../lib/passwords.js';
@@ -96,6 +97,38 @@ export async function resetPassword(username, password) {
   user.active = true;
   await user.save();
   return user;
+}
+
+/**
+ * `npm run set-password`: gives any account a new password and signs it out everywhere (so anyone
+ * signed in with the old one is out). The password must pass the usual rules — unless `allowWeak`,
+ * which only requires 1–200 characters (an administrator's deliberate choice, from the server's
+ * command line). A deactivated account stays deactivated. Returns `{ user, weak, sessionsEnded }`,
+ * `weak` being the rule it didn't meet, if any.
+ */
+export async function setPassword(username, password, { allowWeak = false } = {}) {
+  const user = await User.findOne({ username }).collation(CASE_INSENSITIVE);
+  if (!user) throw notFound('User');
+  if (typeof password !== 'string' || password.length === 0 || password.length > 200) {
+    throw validationError({ password: 'Password must be 1–200 characters.' }, 'Unable to set the password.');
+  }
+  const weak = passwordProblem(password, { username: user.username });
+  if (weak && !allowWeak) throw validationError({ password: weak }, 'Unable to set the password.');
+  user.passwordHash = await hashPassword(password);
+  await user.save();
+  return { user, weak, sessionsEnded: await endSessions(user._id) };
+}
+
+/**
+ * Signs a user out on every device: deletes their sessions (stored by connect-mongo in `sessions`,
+ * as JSON text holding their userId). Returns how many there were.
+ */
+async function endSessions(userId) {
+  const id = String(userId);
+  const { deletedCount } = await mongoose.connection.collection('sessions').deleteMany({
+    $or: [{ session: { $regex: `"userId":"${id}"` } }, { 'session.userId': id }],
+  });
+  return deletedCount;
 }
 
 export async function createUser(body) {
