@@ -47,6 +47,9 @@ const fail = (message) => {
   process.exit(1);
 };
 
+// Made-up punches would land in real attendance: development only, like seed and simulate.
+if (process.env.NODE_ENV === 'production') fail('Test punches are for development only (NODE_ENV=production).');
+
 const punches = positionals.map((arg) => {
   const [pin, key = values.out ? 'out' : 'in'] = arg.split(':');
   if (!/^[A-Za-z0-9-]{1,32}$/.test(pin) || !['in', 'out'].includes(key)) fail(`"${arg}" isn't a User ID (like 2, 2:in or 2:out).`);

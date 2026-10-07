@@ -427,6 +427,24 @@ certificate the devices trust), and it starts after the API.
 The screens update as soon as `npm run build` finishes (Caddy serves the new files); people just
 reload the page.
 
+### 4.8 Backend commands on the server
+
+With `NODE_ENV=production` in `backend\.env`, the commands that would put made-up data in the real
+database refuse to run, and the development tools aren't installed (`--omit=dev`):
+
+| Command (in `backend`) | In production |
+| --- | --- |
+| `npm start` | Works — but it's what the *HHESMS API* service already runs. Don't start a second copy (port 5000 is taken); restart the service instead (4.6) |
+| `npm run create-admin -- --username=… --name="…"` | Works: adds an Admin account (asks for the password) |
+| `npm run create-admin -- --username=… --reset-password` | Works: sets a new password for an account — the way back in if every admin is locked out |
+| `npm run seed`, `seed -- --reset`, `db:empty` | Refused (they'd replace or wipe real data) |
+| `npm run simulate`, `dev:sim` | Refused (development only) |
+| `npm run punch`, `add-punch` | Refused (test punches would land in real attendance) |
+| `npm run dev` | Don't: it's `npm start` that restarts on every file change, for development |
+| `npm run db:dev`, `npm test` | Not available: they need the development tools, which aren't installed |
+
+Database work (backups, restores) is done with MongoDB's own tools — 1.6.
+
 ---
 
 ## When something goes wrong
