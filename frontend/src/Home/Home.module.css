@@ -331,37 +331,62 @@
 }
 
 /* ---------- Holidays card: a month calendar beside that month's list ---------- */
-/* Holidays and Birthdays side by side above the other cards, each as wide as a column of the
-   grid below (so Holidays doesn't stretch across the page); one above the other where the grid
-   becomes one column. Each card fills its slot's height. */
+/* The first row: Today on half of it, Holidays and Birthdays a quarter each. Narrower, Today
+   takes the row and the other two share the next; on a phone everything stacks. Each card fills
+   its slot's height. */
 .topRow {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'today holidays birthdays';
   gap: 16px; /* the page itself spaces it from the cards below (.page gap) */
 }
 
+.topToday {
+  grid-area: today;
+}
+
+.topHolidays {
+  grid-area: holidays;
+}
+
+.topBirthdays {
+  grid-area: birthdays;
+}
+
+.topToday,
 .topHolidays,
 .topBirthdays {
   display: flex;
   min-width: 0;
 }
 
-@media (max-width: 62em) {
+@media (max-width: 75em) {
   .topRow {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'today today'
+      'holidays birthdays';
   }
 }
 
+@media (max-width: 48em) {
+  .topRow {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'today' 'holidays' 'birthdays';
+  }
+}
+
+.topToday > *,
 .topHolidays > *,
 .topBirthdays > * {
   flex: 1;
 }
 
-/* Calendar and list side by side, as a pair centred in the card, on every screen size: on a phone
-   the calendar shrinks (down to 140px) rather than the list dropping underneath it. */
+/* Calendar and list side by side, as a pair centred in the card, when there's room; in a narrow
+   card (a quarter of the first row) the list drops under the calendar. */
 .holidayLayout {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 24px;
 }
@@ -438,7 +463,7 @@
 
 .holidayList {
   display: flex;
-  flex: 0 1 360px;
+  flex: 1 1 200px;
   flex-direction: column;
   gap: 10px;
   min-width: 0;

@@ -198,31 +198,6 @@ function HomeView({
 
   const cards = [
     {
-      key: 'today',
-      order: 1,
-      // tabs + header + big number + shift tiles, then up to 5 people on duty now (a "View all"
-      // button past that) and the "everyone with duty today" button
-      height:
-        280 +
-        Math.min(workingNow.length, HOME_LIST_LIMIT) * 42 +
-        (workingNow.length > HOME_LIST_LIMIT ? 44 : 0) +
-        (workingNow.length === 0 ? 40 : 0) +
-        (working.length > 0 ? 44 : 0),
-      node: (
-        <TodayCard
-          rows={working}
-          nowRows={workingNow}
-          now={today}
-          byPeriod={byPeriod}
-          offRows={off}
-          unassigned={unassigned}
-          dateLabel={dateLabel}
-          departments={scopedDepartments}
-          labelOf={labelOf}
-        />
-      ),
-    },
-    {
       key: 'trend',
       order: 2,
       height: hasPeriod ? 390 : EMPTY,
@@ -291,9 +266,23 @@ function HomeView({
         </div>
       </div>
 
-      {/* Holidays come first, with this month's birthdays beside them (under them on a narrow
-          screen), above the two columns of cards. */}
+      {/* The first row: who's on duty today (half the width), then the holidays and this month's
+          birthdays (a quarter each) — above the two columns of cards. On a narrower screen Today
+          takes the whole row with the other two under it, and on a phone they stack. */}
       <div className={classes.topRow}>
+        <div className={classes.topToday}>
+          <TodayCard
+            rows={working}
+            nowRows={workingNow}
+            now={today}
+            byPeriod={byPeriod}
+            offRows={off}
+            unassigned={unassigned}
+            dateLabel={dateLabel}
+            departments={scopedDepartments}
+            labelOf={labelOf}
+          />
+        </div>
         <div className={classes.topHolidays}>
           <HolidaysCard holidays={holidays} today={today} />
         </div>
