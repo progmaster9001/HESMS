@@ -54,9 +54,14 @@ export default function CreateScheduleForm({
   initialMonth,
   onSave,
   onCancel,
-  onShowEmployeesChange,
 }) {
-  const [departmentId, setDepartmentId] = useState(null);
+  // A user limited to one department (Users page) starts with it chosen. Their reach is that
+  // department plus its sub-departments: the one they can pick whose parent they can't.
+  const [departmentId, setDepartmentId] = useState(() => {
+    if (!selectableIds) return null;
+    const roots = departments.filter((d) => selectableIds.has(d.id) && !(d.parentId && selectableIds.has(d.parentId)));
+    return roots.length === 1 ? roots[0].id : null;
+  });
   const [presetId, setPresetId] = useState(null);
   // The employees (ids, in the order picked) who sign the printout — see SignatoryPicker.jsx.
   const [signatoryIds, setSignatoryIds] = useState([]);
@@ -126,10 +131,6 @@ export default function CreateScheduleForm({
     setPresetId(null);
     setSignatoryIds([]); // they're picked from the department, so a new one starts clean
     setError('');
-    // Tells the dialog (ScheduleBrowser) whether the employee column is now showing, so it can
-    // only widen itself once there's actually a second column's worth of content to show —
-    // staying at its normal size while just the department/name/month fields are visible.
-    onShowEmployeesChange?.(Boolean(value));
   };
 
   const choosePreset = (value) => {
@@ -272,17 +273,26 @@ export default function CreateScheduleForm({
             )}
           </Stack>
 
-          {departmentId && (
-            <Input.Wrapper
-              label="Who's in this schedule"
-              className={classes.employeeColumn}
-              description={
-                departmentMembers.length === 0
-                  ? undefined
-                  : "Not-yet-assigned employees are listed first and pre-checked — uncheck anyone not needed this period. Employees already in another schedule for this department/period are locked out at the bottom."
-              }
-            >
-              {departmentMembers.length === 0 ? (
+          {/* Always shown (the dialog opens at full size); until a department is chosen it says so. */}
+          <Input.Wrapper
+            label="Who's in this schedule"
+            className={classes.employeeColumn}
+            description={
+              !departmentId || departmentMembers.length === 0
+                ? undefined
+                : "Not-yet-assigned employees are listed first and pre-checked — uncheck anyone not needed this period. Employees already in another schedule for this department/period are locked out at the bottom."
+            }
+          >
+            {!departmentId ? (
+              <div className={classes.employeePlaceholder}>
+                <Text size="sm" fw={600}>
+                  Select a department first
+                </Text>
+                <Text size="xs" c="dimmed">
+                  Its employees are listed here to choose from.
+                </Text>
+              </div>
+            ) : departmentMembers.length === 0 ? (
                 <Text size="sm" c="dimmed" mt={4}>
                   Nobody's assigned to this department yet.
                 </Text>
@@ -296,8 +306,7 @@ export default function CreateScheduleForm({
                   departmentName={departmentName}
                 />
               )}
-            </Input.Wrapper>
-          )}
+          </Input.Wrapper>
         </Group>
 
         {submitError && (

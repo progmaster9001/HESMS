@@ -137,14 +137,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   const viewingPastMonth = browser.year * 12 + browser.month < now.getFullYear() * 12 + now.getMonth();
   const canCreate = can.add && (!viewingPastMonth || isAdmin);
   const [managingPresets, setManagingPresets] = useState(false);
-  // The dialog only needs to be wide once it actually has a second column (the employee picker)
-  // to show — staying at its normal size for the handful of fields shown before a department is
-  // chosen keeps it from looming over the page for no reason.
-  const [showingEmployees, setShowingEmployees] = useState(false);
-  const openCreate = () => {
-    setShowingEmployees(false);
-    setCreating(true);
-  };
+  // The dialog opens at full size, its employee column showing from the start.
+  const openCreate = () => setCreating(true);
 
   // A schedule filed under a sub-department (e.g. ICU) is shown under its main department
   // (Nursing) here — the list is grouped by the main departments people think in.
@@ -280,8 +274,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
             Create schedule
           </Text>
         }
-        size={showingEmployees ? '95vw' : 'lg'}
-        classNames={showingEmployees ? { content: classes.tallContent, body: classes.tallBody } : undefined}
+        size="95vw"
+        classNames={{ content: classes.tallContent, body: classes.tallBody }}
         radius="lg"
         padding="xl"
         centered
@@ -300,7 +294,6 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
             initialMonth={browser.month}
             onSave={handleCreateSchedule}
             onCancel={() => setCreating(false)}
-            onShowEmployeesChange={setShowingEmployees}
           />
         )}
       </Modal>

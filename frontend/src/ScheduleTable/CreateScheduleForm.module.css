@@ -61,6 +61,22 @@
   min-width: 0;
 }
 
+/* Before a department is chosen: where the employees will be, and what to do first. */
+.employeePlaceholder {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 220px;
+  margin-top: 4px;
+  padding: 24px;
+  text-align: center;
+  border: 1px dashed var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
 /* One row per candidate employee — the whole row (not just the checkbox) toggles selection,
    since the label wraps everything in it. */
 .candidateRow {

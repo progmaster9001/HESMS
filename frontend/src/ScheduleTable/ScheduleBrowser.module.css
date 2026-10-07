@@ -129,7 +129,7 @@
   }
 }
 
-/* Create Schedule dialog, once its employee column is showing on a wide screen: a fixed height (as
+/* Create Schedule dialog on a wide screen: a fixed height (as
    tall as fits the window, up to a cap) that the form fills, so the employee list can stretch to
    the dialog's height. Doubled selectors so these win over Mantine's own modal styles. */
 @media (min-width: 62em) {
