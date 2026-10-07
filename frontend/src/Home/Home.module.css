@@ -382,18 +382,11 @@
   flex: 1;
 }
 
-/* Calendar and list side by side, as a pair centred in the card, when there's room; in a narrow
-   card (a quarter of the first row) the list drops under the calendar. */
-.holidayLayout {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 24px;
-}
-
+/* The calendar fills the card, up to a comfortable size, centred. */
 .holidayCalendar {
-  flex: 0 1 252px;
-  min-width: 140px;
+  width: 100%;
+  max-width: 340px;
+  margin-inline: auto;
 }
 
 .calendarMonth {
@@ -461,28 +454,25 @@
   border-radius: 50%;
 }
 
-.holidayList {
-  display: flex;
-  flex: 1 1 200px;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
+/* A marked day's tooltip: a small light card (the date, then each holiday with its kind). */
+.holidayTip {
+  --tooltip-bg: var(--mantine-color-body);
+  --tooltip-color: var(--mantine-color-text);
+
+  max-width: 260px;
+  padding: 10px 12px;
+  white-space: normal;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  box-shadow: var(--mantine-shadow-md);
 }
 
-.holidayItem {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+.holidayTipArrow {
+  border: 1px solid var(--mantine-color-default-border);
 }
 
-.holidayItem:last-child {
-  border-bottom: 0;
-}
-
-.holidayDate {
+.holidayTipDate {
+  margin-bottom: 6px;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -490,22 +480,34 @@
   color: var(--mantine-color-dimmed);
 }
 
-.holidayWeekday {
-  font-weight: 500;
+.holidayTipRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.holidayName {
+.holidayTipRow + .holidayTipRow {
+  margin-top: 6px;
+}
+
+.holidayTipRow .legendDot {
+  flex: none;
+  margin-top: 5px;
+}
+
+.holidayTipName {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
 }
 
-/* Phones: a smaller calendar and list, so the two still fit side by side. */
-@media (max-width: 36em) {
-  .holidayLayout {
-    gap: 12px;
-  }
+.holidayTipType {
+  font-size: 11.5px;
+  font-weight: 500;
+}
 
+/* Phones: a smaller calendar. */
+@media (max-width: 36em) {
   .calendarHead {
     font-size: 9px;
   }
@@ -530,23 +532,6 @@
     gap: 2px 8px;
     font-size: 9.5px;
   }
-
-  .holidayList {
-    gap: 8px;
-  }
-
-  .holidayDate {
-    font-size: 10px;
-  }
-
-  .holidayName {
-    font-size: 12px;
-  }
-}
-
-/* A long type badge ("Special non-working holiday") is cut short rather than widening the list. */
-.holidayItem > * {
-  max-width: 100%;
 }
 
 /* The header graphic (e.g. the Birthdays card's cake) beside a card's title. */

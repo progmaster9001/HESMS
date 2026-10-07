@@ -95,6 +95,42 @@
   border-bottom-right-radius: var(--mantine-radius-lg);
 }
 
+/* The table stays white in dark mode, like the printout, for easier reading: everything inside it
+   is drawn with the light theme's colours. (Declared here, on the same element as the tokens above,
+   so --surface & co. pick these up.) */
+:global([data-mantine-color-scheme='dark']) .scroller {
+  --mantine-color-body: #fff;
+  --mantine-color-text: #000;
+  --mantine-color-dimmed: var(--mantine-color-gray-6);
+  --mantine-color-default-border: var(--mantine-color-gray-4);
+  --mantine-color-default-hover: var(--mantine-color-gray-0);
+  /* The initials circles' colours (scheduleUtils.js AVATAR_COLORS), as in the light theme. */
+  --mantine-color-teal-light: var(--mantine-color-teal-1);
+  --mantine-color-teal-light-color: var(--mantine-color-teal-9);
+  --mantine-color-indigo-light: var(--mantine-color-indigo-1);
+  --mantine-color-indigo-light-color: var(--mantine-color-indigo-9);
+  --mantine-color-grape-light: var(--mantine-color-grape-1);
+  --mantine-color-grape-light-color: var(--mantine-color-grape-9);
+  --mantine-color-orange-light: var(--mantine-color-orange-1);
+  --mantine-color-orange-light-color: var(--mantine-color-orange-9);
+  --mantine-color-cyan-light: var(--mantine-color-cyan-1);
+  --mantine-color-cyan-light-color: var(--mantine-color-cyan-9);
+  --mantine-color-pink-light: var(--mantine-color-pink-1);
+  --mantine-color-pink-light-color: var(--mantine-color-pink-9);
+  --mantine-color-lime-light: var(--mantine-color-lime-1);
+  --mantine-color-lime-light-color: var(--mantine-color-lime-9);
+  --mantine-color-violet-light: var(--mantine-color-violet-1);
+  --mantine-color-violet-light-color: var(--mantine-color-violet-9);
+  --mantine-color-blue-light: var(--mantine-color-blue-1);
+  --mantine-color-blue-light-color: var(--mantine-color-blue-9);
+  --mantine-color-red-light: var(--mantine-color-red-1);
+  --mantine-color-red-light-color: var(--mantine-color-red-9);
+
+  color: var(--mantine-color-text);
+  color-scheme: light;
+  background-color: var(--mantine-color-body);
+}
+
 .scroller[data-compact] {
   --id-w: 0px;
   --name-w: 190px;
@@ -331,16 +367,6 @@
   margin-top: -13px;
   border-radius: 9px;
   pointer-events: none;
-}
-
-/* Extra breathing room at the two ends of the day-cell block: the first shift column sits flush
-   against the sticky Employee column, and the last sits flush against the Totals section. */
-.employeeCell + .dayCell .chipSlot {
-  left: 8px;
-}
-
-.dayCell:has(+ .totalStart) .chipSlot {
-  right: 8px;
 }
 
 .chip {
