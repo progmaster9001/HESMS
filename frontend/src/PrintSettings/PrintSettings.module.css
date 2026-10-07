@@ -29,6 +29,7 @@
 .body {
   display: grid;
   grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  align-items: start; /* the preview only as tall as itself, so it can stay in view (below) */
   gap: 28px;
   padding: var(--app-content-padding-top) var(--app-page-padding-x) var(--app-content-padding-bottom);
 }
@@ -48,10 +49,14 @@
 }
 
 
-/* ---------- preview: a scaled-down mock of the real page ---------- */
+/* ---------- preview: a scaled-down mock of the real page ----------
+   Beside the settings it stays in view while they scroll: pinned just under the sticky toolbar
+   (--toolbar-h, measured in PrintSettings.jsx), and never taller than the window. */
 .previewPane {
   position: sticky;
-  top: 0;
+  top: calc(var(--toolbar-h, 0px) + 16px);
+  max-height: calc(100vh - var(--toolbar-h, 0px) - 32px);
+  overflow-y: auto;
   display: flex;
   align-items: flex-start;
   justify-content: center;

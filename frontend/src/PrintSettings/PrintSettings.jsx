@@ -1,5 +1,5 @@
 import { usePermissions } from '../Layout/PermissionsContext';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import DataState from '../components/DataState';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { useEmployeeDirectory } from '../hooks/useEmployees';
@@ -96,6 +96,18 @@ function PrintSettingsForm({ saved }) {
   // preview is just for looking at.
   const can = usePermissions('print');
 
+  // The preview stays in view under the sticky toolbar while the settings scroll: it needs the
+  // toolbar's height, which changes (the "Unsaved changes" line, wrapping on a narrow window).
+  const toolbarRef = useRef(null);
+  const [toolbarHeight, setToolbarHeight] = useState(0);
+  useEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar) return undefined;
+    const observer = new ResizeObserver(() => setToolbarHeight(toolbar.offsetHeight));
+    observer.observe(toolbar);
+    return () => observer.disconnect();
+  }, []);
+
   // When the saved settings change underneath (someone saved them on another device), follow
   // them — unless there are unsaved edits here, which are never overwritten.
   const [base, setBase] = useState(saved);
@@ -183,8 +195,8 @@ function PrintSettingsForm({ saved }) {
   };
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
-      <div className={classes.toolbar}>
+    <Paper withBorder radius="lg" shadow="xs" className={classes.card} style={{ '--toolbar-h': `${toolbarHeight}px` }}>
+      <div ref={toolbarRef} className={classes.toolbar}>
         <Text size="xs" c="dimmed">
           {dirty && 'Unsaved changes — the preview shows them; printing uses them once saved.'}
         </Text>
