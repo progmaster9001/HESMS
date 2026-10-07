@@ -43,7 +43,6 @@ import {
   departmentIdByName,
   departmentSelectData,
   employmentType,
-  formatCurrency,
   formatDate,
   formatMobileNumber,
   formatLeaveCredits,
@@ -56,6 +55,7 @@ import {
   newEmployeeDraft,
   normalizeMobileNumber,
   positionsForDepartment,
+  salaryLabel,
   suggestIdNo,
   suggestRenewalValidUntil,
   validateEmployee,
@@ -944,7 +944,7 @@ export default function EmployeeForm({
                   </Text>
                   <Badge variant="light" color="teal" size="sm" radius="sm" tt="none" fw={700}>
                     {salaryClassification
-                      ? `${salaryClassification.name} — ${formatCurrency(salaryClassification.amount) || 'not set'}`
+                      ? salaryLabel(salaryClassification)
                       : 'Salary not set'}
                   </Badge>
                 </Group>
@@ -989,7 +989,7 @@ export default function EmployeeForm({
                   </Text>
                   <Badge variant="light" color="teal" size="sm" radius="sm" tt="none" fw={700}>
                     {salaryClassification
-                      ? `${salaryClassification.name} — ${formatCurrency(salaryClassification.amount) || 'not set'}`
+                      ? salaryLabel(salaryClassification)
                       : 'Salary not set'}
                   </Badge>
                 </Group>

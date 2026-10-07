@@ -78,6 +78,16 @@ describe('positions and statuses', () => {
     const minimum = await byName('/api/salary-classifications', 'Minimum Salary');
     await admin.delete(`/api/salary-classifications/${minimum.id}`).expect(409);
   });
+
+  it('salary classifications keep an optional fixed daily rate', async () => {
+    const created = (await admin.post('/api/salary-classifications').send({ name: 'Day Rate Tier', amount: 18000, dailyRate: 695.5 }).expect(201)).body.data;
+    assert.equal(created.dailyRate, 695.5);
+    const unset = (await admin.post('/api/salary-classifications').send({ name: 'No Day Rate', amount: 15000 }).expect(201)).body.data;
+    assert.equal(unset.dailyRate, 0);
+    const edited = (await admin.put(`/api/salary-classifications/${created.id}`).send({ name: 'Day Rate Tier', amount: 18000, dailyRate: 700 }).expect(200)).body.data;
+    assert.equal(edited.dailyRate, 700);
+    assert.ok((await admin.post('/api/salary-classifications').send({ name: 'Y', amount: 1, dailyRate: -1 }).expect(422)).body.error.fields.dailyRate);
+  });
 });
 
 describe('shift codes', () => {

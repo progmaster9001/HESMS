@@ -10,6 +10,8 @@ async function validate(body, current) {
   const fields = {
     name: check.string(body.name, 'name', { required: true, max: 100, requiredMessage: 'Enter a classification name.' }),
     amount: check.number(body.amount, 'amount', { required: true, min: 0, max: 100_000_000, message: 'Enter an amount of 0 or more.' }),
+    // Optional: a fixed daily rate, entered as is (0 = not set).
+    dailyRate: check.number(body.dailyRate, 'dailyRate', { min: 0, max: 10_000_000, fallback: 0, message: 'Enter a daily rate of 0 or more.' }),
   };
   check.done('Unable to save salary classification.');
   if (await isTaken(SalaryClassification, 'name', fields.name, { excludeId: current?._id })) {

@@ -143,8 +143,8 @@ function SalariesView({ can }) {
           allowAdd={can.add}
           allowEdit={can.edit}
           allowDelete={can.delete}
-          onAdd={(name, amount) => createSalaryClassification({ name, amount })}
-          onSave={(id, name, amount) => updateSalaryClassification(id, { name, amount })}
+          onAdd={(name, amount, dailyRate) => createSalaryClassification({ name, amount, dailyRate })}
+          onSave={(id, name, amount, dailyRate) => updateSalaryClassification(id, { name, amount, dailyRate })}
           onRemove={deleteSalaryClassification}
         />
       )}

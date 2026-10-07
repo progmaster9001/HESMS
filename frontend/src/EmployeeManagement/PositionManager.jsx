@@ -5,7 +5,7 @@ import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
-import { departmentSelectData, formatCurrency } from './employeeUtils';
+import { departmentSelectData, salaryLabel } from './employeeUtils';
 import layout from './ManagerLayout.module.css';
 import { StatStrip } from './ManagerParts';
 
@@ -54,7 +54,7 @@ export default function PositionManager({
   const salaryById = Object.fromEntries(salaryClassifications.map((s) => [s.id, s]));
   const salaryOptions = salaryClassifications.map((s) => ({
     value: s.id,
-    label: `${s.name} (${formatCurrency(s.amount) || 'not set'})`,
+    label: salaryLabel(s),
   }));
 
   const isDuplicate = (name, ignoreId) =>

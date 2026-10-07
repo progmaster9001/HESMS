@@ -33,6 +33,7 @@ export default function SalaryManager({
   const [editing, setEditing] = useState(null); // null | { id: null } (add) | { id } (edit)
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
+  const [dailyRate, setDailyRate] = useState('');
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(null);
   // onAdd / onSave / onRemove are API calls (promises) — these track them.
@@ -46,6 +47,7 @@ export default function SalaryManager({
     setEditing({ id: null });
     setName('');
     setAmount('');
+    setDailyRate('');
     setError('');
   };
 
@@ -53,6 +55,7 @@ export default function SalaryManager({
     setEditing({ id: classification.id });
     setName(classification.name);
     setAmount(classification.amount || '');
+    setDailyRate(classification.dailyRate || '');
     setError('');
   };
 
@@ -69,11 +72,16 @@ export default function SalaryManager({
       setError('That classification already exists.');
       return;
     }
-    const numericAmount = typeof amount === 'number' ? amount : Number(amount);
-    const safeAmount = Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : 0;
+    // Blank or invalid amounts are saved as 0 (not set).
+    const money = (value) => {
+      const n = typeof value === 'number' ? value : Number(value);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    };
+    const safeAmount = money(amount);
+    const safeDaily = money(dailyRate);
 
     const failure = await save.run(() =>
-      editing.id === null ? onAdd(trimmedName, safeAmount) : onSave(editing.id, trimmedName, safeAmount)
+      editing.id === null ? onAdd(trimmedName, safeAmount, safeDaily) : onSave(editing.id, trimmedName, safeAmount, safeDaily)
     );
     if (failure) setError(getSingleFieldError(failure, 'name'));
     else setEditing(null);
@@ -154,6 +162,25 @@ export default function SalaryManager({
                 </div>
                 <div>
                   <span className={layout.bigNumber}>{formatCurrency(classification.amount) || 'Not set'}</span>
+                  <Text span size="sm" c="dimmed">
+                    {' '}
+                    / month
+                  </Text>
+                  <Text size="sm" fw={600} mt={2}>
+                    {Number(classification.dailyRate) > 0 ? (
+                      <>
+                        {formatCurrency(classification.dailyRate)}
+                        <Text span size="sm" c="dimmed" fw={400}>
+                          {' '}
+                          / day
+                        </Text>
+                      </>
+                    ) : (
+                      <Text span size="sm" c="dimmed" fw={400}>
+                        No daily rate
+                      </Text>
+                    )}
+                  </Text>
                 </div>
                 <Meter
                   share={highest ? amount / highest : 0}
@@ -200,6 +227,19 @@ export default function SalaryManager({
               hideControls
               value={amount}
               onChange={setAmount}
+            />
+            <NumberInput
+              label="Daily fixed rate"
+              description="Optional — the pay per day, entered as is (not worked out from the monthly amount)."
+              placeholder="e.g. 695"
+              variant="filled"
+              prefix="₱"
+              thousandSeparator=","
+              decimalScale={2}
+              min={0}
+              hideControls
+              value={dailyRate}
+              onChange={setDailyRate}
             />
           </Stack>
           <Group justify="flex-end" gap="xs" mt="md">

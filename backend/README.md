@@ -377,7 +377,7 @@ Each has `GET` (list), `POST` (create), `PUT /:id` (update) and `DELETE /:id`. T
 | --- | --- | --- |
 | Department | `{ name, parentId }` | Unique name. Parent must be a main department. A department with sub-departments can't become one. Listed with each main department followed by its subs. **Delete → 409** while it has employees, sub-departments, positions or schedules. On delete it is removed from user scopes, and its presets are deleted |
 | Position | `{ name, suffix, requiresLicense, canSign, departmentId, salaryClassificationId }` | Unique name. **Rename cascades** to employees. Delete → 409 while held |
-| Salary classification | `{ name, amount ≥ 0 }` | Unique name. Delete → 409 while positions use it |
+| Salary classification | `{ name, amount ≥ 0, dailyRate ≥ 0 }` | Unique name. `amount` is monthly; `dailyRate` is a fixed daily rate entered as is (optional, 0 = not set). Delete → 409 while positions use it |
 | Status | `{ name, color, includedInScheduling, assignablePositionDepartment }` | Unique name; `color` from the palette. **Rename cascades** to employees. Delete → 409 for `Active`/`Resigned`, or while held |
 | Shift code | `{ name, code, background, color, group, period, isHoliday, consumesLeaveCredit, value, ranges[{id,start,end}] }` | `code` is unique (case-insensitive) and stored uppercase; times are `HH:mm`. Which employees can be given it is each employee's `shiftCodeIds`, and which of its ranges they work their `shiftRanges` (removing a range takes it off everyone; anyone left with none gets all of them). On delete it's taken off every employee; recorded shifts keep their code |
 

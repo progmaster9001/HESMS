@@ -143,6 +143,16 @@ export function employmentType(dateHired) {
   return new Date() >= regularSince ? 'Regular' : 'Probationary';
 }
 
+/**
+ * A pay tier in a line: "Minimum Salary — ₱15,000 · ₱695/day" (the daily rate only when it's set),
+ * for the pickers and the employee form.
+ */
+export function salaryLabel(classification) {
+  const monthly = formatCurrency(classification.amount) || 'not set';
+  const daily = Number(classification.dailyRate) > 0 ? ` · ${formatCurrency(classification.dailyRate)}/day` : '';
+  return `${classification.name} — ${monthly}${daily}`;
+}
+
 /** '2026-01-05' -> 'Jan 5, 2026'. Empty/invalid dates return ''. */
 export function formatDate(value) {
   const date = parseDate(value);
