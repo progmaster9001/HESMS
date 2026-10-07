@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { BarChart, DonutChart } from '@mantine/charts';
 import { ActionIcon, Alert, Badge, Group, Loader, Paper, ScrollArea, SegmentedControl, Table, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
@@ -48,6 +49,13 @@ const dayAfter = (key) => {
  * end) — or the whole month. Opens on the period today is in.
  */
 const currentPeriod = (date) => (date.getDate() <= 15 ? '1' : '2');
+const PERIODS = ['1', '2', 'month'];
+/** { year, month (0–11) } from ?year=&month= (month 1–12), or null when they aren't a real month. */
+const monthFromAddress = (params) => {
+  const year = Number(params.get('year'));
+  const month = Number(params.get('month')) - 1;
+  return Number.isInteger(year) && year >= 2000 && year <= 2100 && Number.isInteger(month) && month >= 0 && month <= 11 ? { year, month } : null;
+};
 const periodKeys = ({ year, month }, period) => {
   const keys = monthDays(year, month);
   if (period === '1') return keys.slice(0, 15);
@@ -75,8 +83,11 @@ const percent = (ratio) => (ratio === null ? '—' : `${Math.round(ratio * 100)}
 export default function EmployeeAttendance({ employee, shifts, shiftCodes, policy }) {
   const now = new Date();
   const thisMonth = { year: now.getFullYear(), month: now.getMonth() };
-  const [shown, setShown] = useState(thisMonth);
-  const [period, setPeriod] = useState(() => currentPeriod(now));
+  // Opens on the month and period in the address when there are some (?year=2026&month=10&period=1,
+  // month 1–12: from a schedule's table), otherwise on this month and the period today is in.
+  const [searchParams] = useSearchParams();
+  const [shown, setShown] = useState(() => monthFromAddress(searchParams) ?? thisMonth);
+  const [period, setPeriod] = useState(() => (PERIODS.includes(searchParams.get('period')) ? searchParams.get('period') : currentPeriod(now)));
   const periodLength = periodKeys(shown, '2').length;
   // Months ahead can be opened too (planned schedules; their days show as upcoming), up to a year.
   const lastMonth = addMonths(thisMonth, MONTHS_AHEAD);

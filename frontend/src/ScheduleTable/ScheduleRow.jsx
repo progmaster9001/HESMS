@@ -10,10 +10,11 @@ import EmployeeAvatar from '../components/EmployeeAvatar';
  * One employee row. ID, name (with its position's suffix) and position are read-only;
  * only the shift cells are interactive. Position shown is whatever they held as of this
  * period, not necessarily their current one — see `positionAsOf`. With `onOpenEmployee` (the
- * signed-in user may view employees), the name links to their page's Attendance & shifts tab; the
- * callback gets the click first and can `preventDefault()` it (unsaved edits).
+ * signed-in user may view employees), the name links to their page's Attendance & shifts tab, opened
+ * on this schedule's month and period (`attendanceQuery`); the callback gets the click first and can
+ * `preventDefault()` it (unsaved edits).
  */
-export default function ScheduleRow({ employee, positions = [], days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee }) {
+export default function ScheduleRow({ employee, positions = [], days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '' }) {
   const position = positionAsOf(employee, days[days.length - 1]?.key);
   // The suffix (e.g. RN) of the position they held that period, shown after their name.
   const displayName = withSuffix(employee.name, suffixOf(positions, position));
@@ -29,7 +30,7 @@ export default function ScheduleRow({ employee, positions = [], days, shifts, to
       <Table.Td className={cx(classes.stickyName, classes.employeeCell)}>
         {onOpenEmployee ? (
           <Link
-            to={`/employees/${employee.id}?tab=attendance`}
+            to={`/employees/${employee.id}?tab=attendance${attendanceQuery ? `&${attendanceQuery}` : ''}`}
             className={cx(classes.employee, classes.employeeLink)}
             title={`${displayName}: attendance and shifts`}
             onClick={(event) => onOpenEmployee(event, employee)}

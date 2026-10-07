@@ -88,6 +88,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // With Employees view, a name opens that employee's Attendance & shifts tab — asking first when
   // there are unsaved edits here, which leaving would lose.
   const canViewEmployees = usePermissions('employees').view;
+  // The employee page opens on this schedule's month (1–12 in the address) and period.
+  const attendanceQuery = `year=${schedule.year}&month=${schedule.month + 1}&period=${schedule.period}`;
   const [leavingFor, setLeavingFor] = useState(null); // an employee whose page to open, past the unsaved edits
   const openEmployee = (event, employee) => {
     if (!schedule.isDirty || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab keeps this one
@@ -306,7 +308,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         description={`This schedule has unsaved changes. Opening ${leavingFor?.name ?? 'the employee'}'s page throws them away.`}
         confirmLabel="Leave"
         onCancel={() => setLeavingFor(null)}
-        onConfirm={() => navigate(`/employees/${leavingFor.id}?tab=attendance`)}
+        onConfirm={() => navigate(`/employees/${leavingFor.id}?tab=attendance&${attendanceQuery}`)}
       />
 
       <ConfirmDeleteModal
@@ -385,6 +387,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     onChange={schedule.setShift}
                     locked={schedule.isLocked || !can.edit}
                     onOpenEmployee={canViewEmployees ? openEmployee : undefined}
+                    attendanceQuery={attendanceQuery}
                   />
                 ))}
               </Table.Tbody>
