@@ -4,7 +4,7 @@ const unwrap = (body) => body.data;
 const devicePath = (id) => `/attendance/devices/${encodeURIComponent(id)}`;
 
 /**
- * Fingerprint punches: [{ id, employee: { id, idNo, name, idPicture } | null, pin, date, time,
+ * Biometric punches (fingerprint, face…): [{ id, employee: { id, idNo, name, idPicture } | null, pin, date, time,
  * type: 'in' | 'out', source, shiftCode, rangeStart, rangeEnd, lateMinutes, undertimeMinutes, live }].
  * Newest first, or with `after` (a punch id) the ones received after it, oldest first.
  */
@@ -16,6 +16,19 @@ export const updateAttendanceDevice = (id, changes) => apiClient.put(devicePath(
 export const deleteAttendanceDevice = (id) => apiClient.delete(devicePath(id));
 /** Ask a device to send its punches between two dates ('YYYY-MM-DD') again; it gets the request when it next checks in. */
 export const fetchFromDevice = (id, range) => apiClient.post(`${devicePath(id)}/fetch`, range).then(unwrap);
+
+/**
+ * The punches dated `from`…`to` ('YYYY-MM-DD') in the attendance software's database file
+ * (att2000.mdb / att.accdb), taken in. Returns { found, added, alreadyHad, unmatched, people }.
+ */
+export const importAttendanceDatabase = (file, { from, to, password }) => {
+  const form = new FormData();
+  form.append('from', from);
+  form.append('to', to);
+  if (password) form.append('password', password);
+  form.append('file', file, file.name);
+  return apiClient.post('/attendance/import', form).then(unwrap);
+};
 
 /** { since: 'YYYY-MM-DD' | null }: the date of the first punch ever recorded (days before it aren't absences). */
 export const getAttendanceTracking = () => apiClient.get('/attendance/tracking').then(unwrap);

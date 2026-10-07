@@ -35,7 +35,7 @@ export function createApp({ sessionStore } = {}) {
     })
   );
 
-  // Attendance devices (fingerprint terminals) push punches here; they poll every few seconds, so
+  // Attendance devices (fingerprint and face terminals) push punches here; they poll every few seconds, so
   // they're kept out of the request log and never get a session (see routes/deviceRoutes.js).
   app.use('/iclock', createDeviceRouter());
 

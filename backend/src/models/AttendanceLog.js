@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 /**
- * One fingerprint (or card/face) punch sent by an attendance device (see routes/deviceRoutes.js).
+ * One fingerprint, face or card punch sent by an attendance device (see routes/deviceRoutes.js).
  * Stored as the device reported it — its serial number, the User ID (`pin`) and its local date and
  * time — plus how the app read it when it arrived:
  *

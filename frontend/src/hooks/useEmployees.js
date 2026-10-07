@@ -85,7 +85,7 @@ async function uploadPendingFiles(employee) {
 export async function createEmployee(employee) {
   const { id: _clientId, ...data } = employee; // eslint-disable-line no-unused-vars -- the server assigns ids
   const created = await api.createEmployee(await uploadPendingFiles(data));
-  // Saving can attach fingerprint punches that were waiting for their User ID.
+  // Saving can attach biometric punches that were waiting for their User ID.
   await invalidate(employeeDirectoryStore, unmatchedPunchesStore);
   return created;
 }

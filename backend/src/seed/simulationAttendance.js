@@ -2,7 +2,7 @@ import { DEFAULT_POLICY } from '../lib/domain.js';
 import { createRng } from './simulationData.js';
 
 /**
- * Fingerprint punches for the simulated hospital (see simulate.js): a clock-in and a clock-out for
+ * Biometric punches (fingerprint, face, card) for the simulated hospital (see simulate.js): a clock-in and a clock-out for
  * every worked shift up to `until`, the way the API would have stored them (AttendanceLog), so the
  * Attendance tab has something realistic to chart. simulate.js fills the whole schedule window (to the
  * end of this month, or further with --ahead), so every month can be looked at. Each employee gets a punctuality habit —

@@ -17,8 +17,6 @@ import { createStatus, deleteStatus, updateStatus, useStatuses } from '../hooks/
 import useAsyncAction from '../hooks/useAsyncAction';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
-import AttendanceDevicesPanel from './AttendanceDevicesPanel';
-import UnmatchedPunchesPanel from './UnmatchedPunchesPanel';
 import DepartmentManager from './DepartmentManager';
 import EmployeeList from './EmployeeList';
 import NamedListManager from './NamedListManager';
@@ -211,17 +209,9 @@ function PolicyView({ can }) {
             </Text>
           </div>
           <PolicyForm saved={policy.data} canEdit={can.edit} />
-
-          <div className={layout.sectionHead}>
-            <Text fw={700}>Fingerprint attendance</Text>
-            <Text size="xs" c="dimmed">
-              The devices that send clock-ins and clock-outs, and punches from User IDs no employee has.
-            </Text>
-          </div>
-          <div className={layout.grid2}>
-            <AttendanceDevicesPanel canEdit={can.edit} />
-            <UnmatchedPunchesPanel />
-          </div>
+          <Text size="xs" c="dimmed">
+            The biometric devices that send clock-ins and clock-outs are in Settings › Biometric devices.
+          </Text>
         </div>
       )}
     </DataState>
@@ -413,7 +403,7 @@ function PolicyForm({ saved, canEdit }) {
           </Text>
           <Text size="xs" c="dimmed">
             How long the &quot;… clocked in&quot; / &quot;… clocked out&quot; notice stays on screen when someone punches on
-            a fingerprint device. It can also be closed sooner with its ×.
+            a fingerprint or face device. It can also be closed sooner with its ×.
           </Text>
           <NumberInput
             aria-label="Seconds before the attendance snackbar closes"

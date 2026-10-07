@@ -16,14 +16,17 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /**
  * Everything prints in landscape (the schedule is wide), so these are
- * landscape width x height in millimetres.
- * Folio is the 8.5 x 13 in "long bond" size used in the Philippines.
+ * landscape width x height in millimetres. `css` is the page size the print asks for: the
+ * standard name where there is one, so the printer's own paper of that name is matched exactly.
+ * `dialog` is what to pick as Paper size in the print dialog. Folio is the 8.5 x 13 in "long bond"
+ * size used in the Philippines; F4 is the slightly narrower 210 x 330 mm one, also sold as folio.
  */
 export const PAPER_SIZES = {
-  a4: { label: 'A4 (297 × 210 mm)', width: 297, height: 210 },
-  letter: { label: 'Letter (11 × 8.5 in)', width: 279.4, height: 215.9 },
-  folio: { label: 'Folio / long bond (13 × 8.5 in)', width: 330.2, height: 215.9 },
-  legal: { label: 'Legal (14 × 8.5 in)', width: 355.6, height: 215.9 },
+  a4: { label: 'A4 (297 × 210 mm)', width: 297, height: 210, css: 'A4 landscape', dialog: 'A4' },
+  letter: { label: 'Letter (11 × 8.5 in)', width: 279.4, height: 215.9, css: 'letter landscape', dialog: 'Letter' },
+  folio: { label: 'Folio / long bond (13 × 8.5 in)', width: 330.2, height: 215.9, css: '330.2mm 215.9mm', dialog: 'Folio or Long (8.5 × 13 in)' },
+  f4: { label: 'F4 (330 × 210 mm)', width: 330, height: 210, css: '330mm 210mm', dialog: 'F4 (210 × 330 mm)' },
+  legal: { label: 'Legal (14 × 8.5 in)', width: 355.6, height: 215.9, css: 'legal landscape', dialog: 'Legal (8.5 × 14 in)' },
 };
 
 export const ALIGN_JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' };

@@ -65,7 +65,7 @@ export const PAGE_ACTIONS = {
 export const HOLIDAY_TYPES = ['regular', 'specialNonWorking', 'specialWorking'];
 
 /** Print settings choices (ScheduleTable/printUtilsProperties.js). */
-export const PAPER_KEYS = ['a4', 'letter', 'folio', 'legal'];
+export const PAPER_KEYS = ['a4', 'letter', 'folio', 'f4', 'legal'];
 export const HEADER_ALIGNS = ['left', 'center', 'right'];
 export const DEFAULT_PRINT_SETTINGS = {
   headerImage: '',

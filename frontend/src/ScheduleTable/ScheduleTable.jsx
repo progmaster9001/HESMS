@@ -85,6 +85,15 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // Schedule privileges (Users > Access matrix): Edit covers filling in shifts, Save and Clear;
   // Delete covers Delete schedule. Without Edit the cells are locked, same as a past month's.
   const can = usePermissions('schedule');
+  // With Employees view, a name opens that employee's Attendance & shifts tab — asking first when
+  // there are unsaved edits here, which leaving would lose.
+  const canViewEmployees = usePermissions('employees').view;
+  const [leavingFor, setLeavingFor] = useState(null); // an employee whose page to open, past the unsaved edits
+  const openEmployee = (event, employee) => {
+    if (!schedule.isDirty || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab keeps this one
+    event.preventDefault();
+    setLeavingFor(employee);
+  };
   const canUnlockPast = useCanUnlockPastSchedules();
   const scope = useDepartmentScope();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -273,6 +282,15 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
       />
 
       <ConfirmDeleteModal
+        opened={leavingFor !== null}
+        title="Leave without saving?"
+        description={`This schedule has unsaved changes. Opening ${leavingFor?.name ?? 'the employee'}'s page throws them away.`}
+        confirmLabel="Leave"
+        onCancel={() => setLeavingFor(null)}
+        onConfirm={() => navigate(`/employees/${leavingFor.id}?tab=attendance`)}
+      />
+
+      <ConfirmDeleteModal
         opened={confirmingDiscard}
         title="Discard unsaved changes?"
         description="Every shift you've changed since the last save goes back to what's saved. This can't be undone."
@@ -347,6 +365,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     options={schedule.shiftCodesByEmployee[employee.id] ?? NO_OPTIONS}
                     onChange={schedule.setShift}
                     locked={schedule.isLocked || !can.edit}
+                    onOpenEmployee={canViewEmployees ? openEmployee : undefined}
                   />
                 ))}
               </Table.Tbody>

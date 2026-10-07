@@ -6,7 +6,7 @@ import { attendanceDevicesStore, invalidate, unmatchedPunchesStore } from './sto
 
 const NO_DEVICES = { devices: [], server: { addresses: [], port: null } };
 
-/** The fingerprint devices that have contacted the API, and where to point a new one. */
+/** The biometric devices that have contacted the API, and where to point a new one. */
 export function useAttendanceDevices() {
   return useResource(attendanceDevicesStore, NO_DEVICES);
 }
@@ -39,6 +39,13 @@ export function useDevicesPolling(active, ms = 2000) {
     const timer = setInterval(() => invalidate(attendanceDevicesStore), ms);
     return () => clearInterval(timer);
   }, [active, ms]);
+}
+
+/** Import from the attendance software's database: see api.importAttendanceDatabase. */
+export async function importAttendanceDatabase(file, range) {
+  const result = await api.importAttendanceDatabase(file, range);
+  await invalidate(unmatchedPunchesStore);
+  return result;
 }
 
 /** Forget a device (its punches stay); if it calls again it reappears, not allowed. */

@@ -3,13 +3,14 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 /**
- * `npm run punch -- <User ID> [<User ID>…]` — pretends to be a fingerprint device and sends punches
+ * `npm run punch -- <User ID> [<User ID>…]` — pretends to be a biometric (fingerprint or face) device and sends punches
  * to the API running on this computer, the way a ZKTeco device does (ADMS push to /iclock). For
  * trying out attendance without a device:
  *
  *   npm run punch -- 2                         # User ID 2 (employee E-002) punches now
  *   npm run punch -- 2 --out                   # pressing the device's Check-Out key
- *   npm run punch -- 2 35                      # two employees punching at the same moment
+ *   npm run punch -- 2 --face                  # a face scan instead of a fingerprint
+ *   npm run punch -- 2 35                   # two employees punching at the same moment
  *   npm run punch -- 2 35 7 --every 3          # one after another, 3 seconds apart
  *   npm run punch -- 2:in 2:out --every 5      # the same employee in, then out 5 seconds later
  *   npm run punch -- 2 35 --at 14:00           # at 2:00 PM today (or --at "2026-10-04 14:00:00")
@@ -20,7 +21,7 @@ import { parseArgs } from 'node:util';
  * A snackbar only shows for punches made in the last 15 minutes, so ones sent with --at an earlier
  * time are stored without one.
  *
- * The first time, the test device appears on Employee Management › Configuration and its punches
+ * The first time, the test device appears on Settings › Biometric devices and its punches
  * are refused: Connect to it there (its Connect dialog waits for a check-in, which this script's
  * next run makes) and run the command again. Like a real device's backlog, a punch dated before it
  * was connected (--at an earlier time) isn't taken in. Punches are stored like real ones, so
@@ -33,6 +34,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     out: { type: 'boolean', default: false },
+    face: { type: 'boolean', default: false },
     at: { type: 'string' },
     every: { type: 'string', default: '0' },
     port: { type: 'string', default: process.env.PORT || '5000' },
@@ -51,7 +53,7 @@ const punches = positionals.map((arg) => {
   return { pin, out: key === 'out' };
 });
 if (punches.length === 0) {
-  fail('Usage: npm run punch -- <User ID>[:in|:out] … [--out] [--every <seconds>] [--at "HH:mm" | "YYYY-MM-DD HH:mm:ss"] [--port 5000] [--sn TEST-DEVICE]');
+  fail('Usage: npm run punch -- <User ID>[:in|:out] … [--out] [--face] [--every <seconds>] [--at "HH:mm" | "YYYY-MM-DD HH:mm:ss"] [--port 5000] [--sn TEST-DEVICE]');
 }
 
 const every = Number(values.every);
@@ -74,8 +76,10 @@ const at = startTime();
 
 const base = `http://localhost:${values.port}/iclock`;
 const sn = encodeURIComponent(values.sn);
-const line = ({ pin, out }, when) => `${pin}\t${stamp(when)}\t${out ? 1 : 0}\t1\t0\t0\t0`;
-const describe = ({ pin, out }, when) => `User ID ${pin} at ${stamp(when)}${out ? ' (Check-Out key)' : ''}`;
+// The verify field says how they were identified: 1 fingerprint, 15 face (ZKTeco's numbering).
+const line = ({ pin, out }, when) => `${pin}\t${stamp(when)}\t${out ? 1 : 0}\t${values.face ? 15 : 1}\t0\t0\t0`;
+const describe = ({ pin, out }, when) =>
+  `User ID ${pin} at ${stamp(when)}${values.face ? ' (face)' : ''}${out ? ' (Check-Out key)' : ''}`;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** One upload of punch lines; false (with a message) if the device isn't accepted yet. */
@@ -87,7 +91,7 @@ async function send(lines) {
   });
   const reply = await response.text();
   if (response.status === 403) {
-    console.log(`Device ${values.sn} isn't connected yet: Connect to it in Employee Management › Configuration, then run this again.`);
+    console.log(`Device ${values.sn} isn't connected yet: Connect to it in Settings › Biometric devices, then run this again.`);
     return false;
   }
   if (!response.ok) throw new Error(`${response.status} ${reply}`);

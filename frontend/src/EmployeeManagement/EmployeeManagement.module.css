@@ -15,10 +15,10 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--mantine-color-body);
+  background: var(--app-header-bg);
   border-top-left-radius: var(--mantine-radius-lg);
   border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--app-header-border);
 }
 
 /* The Employees search + filters + Add button. One right-aligned row on a wide screen (an auto
@@ -166,9 +166,9 @@
   height: 48px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--mantine-color-dimmed);
-  background-color: var(--surface-muted);
-  border-bottom: 1px solid var(--line-strong);
+  color: var(--app-thead-text);
+  background-color: var(--app-thead-bg);
+  border-bottom: 1px solid var(--app-thead-line);
 }
 
 .table th.headLeft,
@@ -286,26 +286,3 @@
   border-top: 1px solid var(--mantine-color-default-border);
 }
 
-/* Configuration › Attendance devices: one row per device. */
-.deviceList {
-  display: flex;
-  flex-direction: column;
-  margin-top: 6px;
-}
-
-.deviceRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
-.deviceRow:last-child {
-  border-bottom: 0;
-}
-
-.deviceInfo {
-  flex: 1;
-  min-width: 0;
-}

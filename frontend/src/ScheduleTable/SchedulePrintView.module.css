@@ -1,0 +1,15 @@
+/* The printed version, on screen: the paper on a grey desk. */
+.frame {
+  overflow: hidden;
+  padding: 16px;
+  border-radius: var(--mantine-radius-md);
+  background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-8));
+}
+
+/* The page at its real size (mm), scaled from its top-left corner to the frame's width. */
+.paper {
+  box-sizing: border-box;
+  background-color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  transform-origin: top left;
+}

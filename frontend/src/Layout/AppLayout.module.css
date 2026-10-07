@@ -37,8 +37,8 @@
   gap: 12px;
   height: 52px;
   padding: 0 14px;
-  background-color: var(--mantine-color-body);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  color: #fff;
+  background: var(--app-sidebar-bg);
 }
 
 .mobileTitle {
@@ -69,35 +69,6 @@
   .main[data-bleed] {
     padding: 0;
     background-color: var(--mantine-color-body); /* a short page doesn't end in a grey strip */
-  }
-}
-
-/* Desktop only: the page is centred at a readable width (its content never filled more than that
-   anyway) with extra space around it and inside it, on the plain page background rather than as a
-   bordered card. The inner spacing is the shared page tokens, bumped for this subtree. The page's
-   container is the animated wrapper's only child. */
-@media (min-width: 48.0625em) {
-  .main[data-centered] {
-    --app-page-padding-x: 32px;
-    --app-page-padding-top: 28px;
-    --app-page-padding-bottom: 22px;
-    --app-form-content-padding-x: 40px;
-    --app-form-content-padding-top: 26px;
-    --app-form-content-padding-bottom: 40px;
-
-    padding: 32px;
-    background-color: var(--mantine-color-body);
-  }
-
-  .main[data-centered] > div {
-    max-width: 720px;
-    margin-inline: auto;
-  }
-
-  .main[data-centered] > div > * {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
   }
 }
 

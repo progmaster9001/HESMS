@@ -11,8 +11,9 @@ import {
   useDevicesPolling,
 } from '../hooks/useAttendance';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
-import classes from './EmployeeManagement.module.css';
-import layout from './ManagerLayout.module.css';
+import layout from '../EmployeeManagement/ManagerLayout.module.css';
+import { StatStrip } from '../EmployeeManagement/ManagerParts';
+import classes from './BiometricSettings.module.css';
 
 /** A device not in touch for this long has no signal (they check in every ~10 s). Matches the API's ONLINE_MS. */
 const ONLINE_MS = 2 * 60_000;
@@ -70,28 +71,22 @@ function useNow(ms) {
 }
 
 /**
- * The fingerprint devices that send punches (ZKTeco ADMS "push"), on Configuration: how to point a
- * device at this computer, connecting to it (live scans from then on), disconnecting, and Download
- * data for earlier punches. A device shows up here on its first contact; nothing it sends is stored
- * until it's connected.
+ * Settings › Biometric devices: the devices that send punches — fingerprint or face (ZKTeco ADMS
+ * "push"). The numbers across the top, how to point a device at this computer next to `aside` (the
+ * attendance-database import), then a card per device: connecting to it (live scans from then on),
+ * disconnecting, and Download data for earlier punches. A device shows up here on its first contact;
+ * nothing it sends is stored until it's connected.
  */
-export default function AttendanceDevicesPanel({ canEdit }) {
+export default function AttendanceDevicesPanel({ canEdit, unmatchedCount = 0, aside = null }) {
   const devices = useAttendanceDevices();
   return (
-    <div className={layout.card}>
-      <Stack gap={4}>
-        <Text size="sm" fw={600}>
-          Attendance devices
-        </Text>
-        <DataState state={devices} loadingLabel="Loading devices…" errorTitle="Unable to load attendance devices.">
-          {() => <DeviceList data={devices.data} canEdit={canEdit} />}
-        </DataState>
-      </Stack>
-    </div>
+    <DataState state={devices} loadingLabel="Loading devices…" errorTitle="Unable to load attendance devices.">
+      {() => <DeviceList data={devices.data} canEdit={canEdit} unmatchedCount={unmatchedCount} aside={aside} />}
+    </DataState>
   );
 }
 
-function DeviceList({ data, canEdit }) {
+function DeviceList({ data, canEdit, unmatchedCount, aside }) {
   const { devices, server } = data;
   const now = useNow(15_000);
   // The open dialog: { kind: 'connect' | 'disconnect' | 'download' | 'remove', id }. The dialogs
@@ -102,77 +97,111 @@ function DeviceList({ data, canEdit }) {
   const current = dialog && devices.find((d) => d.id === dialog.id);
   const addresses = server.addresses.length ? server.addresses : ["this computer's IP address"];
 
+  const states = devices.map((device) => deviceState(device, now).key);
+  const stats = [
+    { label: 'Devices', value: devices.length, note: 'have made contact', color: 'var(--mantine-color-blue-6)' },
+    { label: 'Connected', value: states.filter((s) => s !== 'disconnected').length, note: 'their scans come in live', color: 'var(--mantine-color-teal-6)' },
+    { label: 'Online now', value: states.filter((s) => s === 'connected').length, note: 'in touch in the last 2 min', color: 'var(--mantine-color-grape-6)' },
+    { label: 'Unmatched User IDs', value: unmatchedCount, note: 'punches no employee has', color: 'var(--mantine-color-orange-6)' },
+  ];
+
   return (
     <>
-      <Text size="xs" c="dimmed">
-        Fingerprint devices send each clock-in and clock-out here. On the device, open{' '}
-        <b>Comm. › Cloud Server Setting</b> (ADMS) and set the server address to{' '}
-        {addresses.map((address, i) => (
-          <span key={address}>
-            {i > 0 && ' or '}
-            <Code>{address}</Code>
-          </span>
-        ))}
-        , port <Code>{server.port ?? 5000}</Code>, HTTPS off. It appears below once it makes contact; then Connect to
-        receive its scans live, and use Download data for earlier punches. The device&apos;s User ID must be the
-        employee&apos;s ID number (for E-002, User ID 2).
-      </Text>
+      <StatStrip stats={stats} />
 
-      {devices.length === 0 ? (
-        <Text size="sm" c="dimmed" py="sm">
-          No device has made contact yet.
+      <div className={layout.grid2}>
+        <div className={layout.card}>
+          <div className={layout.cardHead}>
+            <div className={layout.cardTitle}>
+              <Text fw={700}>Setting up a device</Text>
+              <Text size="xs" c="dimmed">
+                Fingerprint and face scans alike
+              </Text>
+            </div>
+          </div>
+          <ol className={classes.steps}>
+            <li>
+              On the device, open <b>Comm. › Cloud Server Setting</b> (ADMS).
+            </li>
+            <li>
+              Server address{' '}
+              {addresses.map((address, i) => (
+                <span key={address}>
+                  {i > 0 && ' or '}
+                  <Code>{address}</Code>
+                </span>
+              ))}
+              , port <Code>{server.port ?? 5000}</Code>, HTTPS off.
+            </li>
+            <li>It appears under Devices once it makes contact. Connect to it to receive its scans live.</li>
+            <li>
+              Each person&apos;s User ID on the device must be their ID number (User ID 2 for E-002). Download data
+              fetches earlier punches.
+            </li>
+          </ol>
+        </div>
+        {aside}
+      </div>
+
+      <div className={layout.sectionHead}>
+        <Text fw={700}>Devices</Text>
+        <Text size="xs" c="dimmed">
+          Every device that has contacted this computer.
         </Text>
+      </div>
+      {devices.length === 0 ? (
+        <div className={layout.empty}>No device has made contact yet.</div>
       ) : (
-        <div className={classes.deviceList}>
+        <div className={layout.grid}>
           {devices.map((device) => {
             const state = deviceState(device, now);
             const download = downloadStatus(device);
             return (
-              <div key={device.id} className={classes.deviceRow}>
-                <div className={classes.deviceInfo}>
-                  <Group gap={6} wrap="nowrap">
-                    <Text size="sm" fw={600} ff="monospace" truncate>
+              <div key={device.id} className={layout.card} data-accent style={{ '--accent': `var(--mantine-color-${state.color}-6)` }}>
+                <div className={layout.cardHead}>
+                  <div className={layout.cardTitle}>
+                    <Text fw={700} ff="monospace" truncate>
                       {device.serialNumber}
                     </Text>
-                    <Badge size="xs" variant="light" color={state.color}>
-                      {state.label}
-                    </Badge>
-                  </Group>
-                  <Text size="xs" c="dimmed" truncate>
-                    Last contact {lastContact(device.lastSeenAt)}
-                    {device.lastAddress && ` · ${device.lastAddress}`}
-                  </Text>
-                  {download && (
-                    <Text size="xs" c={download.color}>
-                      {download.text}
+                    <Text size="xs" c="dimmed" truncate>
+                      Last contact {lastContact(device.lastSeenAt)}
+                      {device.lastAddress && ` · ${device.lastAddress}`}
                     </Text>
-                  )}
-                  {canEdit && (
-                    <Group gap={4} mt={6} wrap="wrap">
-                      {device.allowed ? (
-                        <Button variant="light" color="gray" size="compact-xs" onClick={() => open('disconnect', device)}>
-                          Disconnect
-                        </Button>
-                      ) : (
-                        <Button variant="light" size="compact-xs" onClick={() => open('connect', device)}>
-                          Connect
-                        </Button>
-                      )}
-                      <Button
-                        variant="light"
-                        size="compact-xs"
-                        disabled={state.key !== 'connected'}
-                        title={state.key === 'connected' ? undefined : 'Connect to the device first'}
-                        onClick={() => open('download', device)}
-                      >
-                        Download data…
-                      </Button>
-                      <Button variant="subtle" color="red" size="compact-xs" onClick={() => open('remove', device)}>
-                        Remove
-                      </Button>
-                    </Group>
-                  )}
+                  </div>
+                  <Badge size="sm" variant="light" color={state.color} className={layout.cardActions}>
+                    {state.label}
+                  </Badge>
                 </div>
+                {download && (
+                  <Text size="xs" c={download.color}>
+                    {download.text}
+                  </Text>
+                )}
+                {canEdit && (
+                  <Group gap={6} wrap="wrap">
+                    {device.allowed ? (
+                      <Button variant="light" color="gray" size="xs" onClick={() => open('disconnect', device)}>
+                        Disconnect
+                      </Button>
+                    ) : (
+                      <Button variant="light" size="xs" onClick={() => open('connect', device)}>
+                        Connect
+                      </Button>
+                    )}
+                    <Button
+                      variant="light"
+                      size="xs"
+                      disabled={state.key !== 'connected'}
+                      title={state.key === 'connected' ? undefined : 'Connect to the device first'}
+                      onClick={() => open('download', device)}
+                    >
+                      Download data…
+                    </Button>
+                    <Button variant="subtle" color="red" size="xs" onClick={() => open('remove', device)}>
+                      Remove
+                    </Button>
+                  </Group>
+                )}
               </div>
             );
           })}
@@ -249,7 +278,7 @@ function ConnectDialog({ device, server, onClose }) {
         {step === 'ask' && (
           <>
             <Text size="sm">
-              Once connected, each fingerprint scan on this device is received as it happens. Punches made before now
+              Once connected, each fingerprint or face scan on this device is received as it happens. Punches made before now
               aren&apos;t taken in; use <b>Download data</b> for those.
             </Text>
             {connect.error && (

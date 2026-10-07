@@ -52,7 +52,7 @@ export const rolesStore = createResourceStore(getRoles);
 export const accessMatrixStore = createResourceStore(getAccessMatrix);
 
 export const policySettingsStore = createResourceStore(getPolicySettings);
-/** { devices, server: { addresses, port } } — the fingerprint devices on Configuration. */
+/** { devices, server: { addresses, port } } — the biometric devices on Settings. */
 export const attendanceDevicesStore = createResourceStore(getAttendanceDevices);
 /** User IDs whose punches matched no employee (Configuration). */
 export const unmatchedPunchesStore = createResourceStore(getUnmatchedPunches);

@@ -2,50 +2,79 @@
   background-color: var(--mantine-color-body);
 }
 
+/* The title and the folder tabs under it stay at the top while the page scrolls. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--app-header-bg);
+  border-top-left-radius: var(--mantine-radius-lg);
+  border-top-right-radius: var(--mantine-radius-lg);
+  border-bottom: 1px solid var(--app-header-border);
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--app-toolbar-gap);
-  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-page-padding-bottom);
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background-color: var(--mantine-color-body);
-  border-top-left-radius: var(--mantine-radius-lg);
-  border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  padding: var(--app-page-padding-top) var(--app-page-padding-x) 12px;
+}
+
+.toolbarAction {
+  margin-left: auto;
 }
 
 .title {
   letter-spacing: -0.01em;
+  color: var(--app-header-title);
 }
 
 .body {
-  max-width: 640px;
   padding: var(--app-form-content-padding-top) var(--app-form-content-padding-x) var(--app-form-content-padding-bottom);
 }
 
-.row {
+/* A user card: their initials in their role's colour, then name and username. */
+.person {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
-  padding: 8px 8px 8px 12px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-sm);
+  min-width: 0;
 }
 
-.row + .row {
-  margin-top: 6px;
+.avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background-color: var(--avatar-color);
+  border-radius: 50%;
 }
 
 .info {
   display: flex;
   flex-direction: column;
-  flex: 1;
   min-width: 0;
+}
+
+/* A deactivated user's card is faded (its "Deactivated" badge says why). */
+[data-inactive] > .tags,
+[data-inactive] .person {
+  opacity: 0.55;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 /* On a phone this page is the page itself, not an inset card: no border, rounded corners or shadow
@@ -57,52 +86,12 @@
     box-shadow: none;
   }
 
-  .toolbar {
+  .header {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
   }
-}
 
-/* List rows aren't bordered cards: just a divider between them. */
-.row {
-  padding-left: 0;
-  border: 0;
-  border-bottom: 1px solid var(--mantine-color-default-border);
-  border-radius: 0;
-}
-
-/* A deactivated user's name and details are faded (the "Deactivated" badge says why). */
-.row[data-inactive] .info {
-  opacity: 0.55;
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.rowActions {
-  flex: none;
-}
-
-/* On a phone the name and username keep the first line (beside Edit / Delete) and the tags drop
-   to a line of their own underneath, so however many there are, the name is never squeezed out. */
-@media (max-width: 48em) {
-  .row {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-
-  .info {
-    flex: 1 1 0;
-  }
-
-  .tags {
-    flex: 1 1 100%;
-    order: 2;
-    justify-content: flex-start;
+  .body {
+    padding: 16px 14px 24px;
   }
 }

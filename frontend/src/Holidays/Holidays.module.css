@@ -13,10 +13,10 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--mantine-color-body);
+  background: var(--app-header-bg);
   border-top-left-radius: var(--mantine-radius-lg);
   border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--app-header-border);
 }
 
 .toolbarActions {
@@ -25,14 +25,26 @@
 
 .title {
   letter-spacing: -0.01em;
+  color: var(--app-header-title);
 }
 
 .body {
-  max-width: 640px;
   padding: var(--app-form-content-padding-top) var(--app-form-content-padding-x) var(--app-form-content-padding-bottom);
 }
 
-/* One holiday: date, name, type. A button when it can be opened. */
+/* A month card's heading; the current month's card is outlined in the theme colour. */
+.monthHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.monthCard[data-current] {
+  border-color: var(--mantine-primary-color-filled) !important;
+  box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
+}
+
+/* One holiday: date, name and kind. A button when it can be opened. */
 .row {
   display: flex;
   align-items: center;
@@ -45,7 +57,8 @@
   text-align: left;
   background: none;
   border: 0;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-top: 1px solid var(--mantine-color-default-border);
+  border-radius: 0;
 }
 
 button.row {
@@ -61,13 +74,19 @@ button.row:focus-visible {
   outline-offset: -2px;
 }
 
+/* The day in its kind's colour (red regular, orange special non-working, blue special working). */
 .dateBox {
   display: flex;
   flex: none;
   flex-direction: column;
   align-items: center;
-  width: 40px;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   line-height: 1.1;
+  color: var(--type-color);
+  border: 1px solid var(--type-color);
+  border-radius: var(--mantine-radius-md);
 }
 
 .dateDay {
@@ -76,18 +95,15 @@ button.row:focus-visible {
 }
 
 .dateWeekday {
-  font-size: 11px;
-  color: var(--mantine-color-dimmed);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
 .name {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.typeBadge {
-  flex: none;
 }
 
 /* A switched-off holiday: still listed (so it can be switched back on), greyed out. */

@@ -1,0 +1,62 @@
+/* Folder tabs: each a rounded-top tab resting on the header's bottom line. The open one is the
+   page's own color and covers the line under it, so it reads as the front folder opening onto the
+   page below; the others sit behind it, tinted and dimmer. */
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0 var(--app-page-padding-x);
+  margin-bottom: -1px;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border: 1px solid var(--app-header-border);
+  border-radius: 10px 10px 0 0;
+  background-color: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.04));
+  color: var(--app-header-title);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.tab:hover {
+  background-color: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.08));
+}
+
+.tab[aria-selected='true'] {
+  z-index: 1;
+  height: 42px;
+  border-bottom-color: var(--mantine-color-body);
+  background-color: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+@media (max-width: 48em) {
+  /* The tabs share the width on a phone. */
+  .tabs {
+    padding: 0 12px;
+  }
+
+  .tab {
+    flex: 1;
+    justify-content: center;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}

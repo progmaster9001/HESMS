@@ -430,17 +430,28 @@ On the device: *Comm. › Cloud Server Setting* — server address = this comput
 | `POST /iclock/devicecmd?SN=…` | Reports results: `ID=1&Return=0&CMD=DATA`, one per line | Recorded on the command (Return below 0 = failed); `OK` |
 
 A device is listed on its first contact (`AttendanceDevice`) but its punches are refused until it's
-connected on Employee Management › Configuration (`allowed`, `connectedAt`): the endpoints can't
+connected on Settings › Biometric devices (`allowed`, `connectedAt`): the endpoints can't
 authenticate, so this is what stops anything else on the network from posting punches. Connecting
 is for **live scans**: confirmed by the device's next check-in (`lastSeenAt` ≥ `connectedAt`), and
 from then on each scan is received as it's made. Earlier punches come only from **Download data**.
 Unhandled `/iclock` requests are acknowledged and logged (method, path, start of the body), so a
 device that answers on another endpoint shows in the server's output. Other tables (operation logs, user
-info) are acknowledged and dropped; **no fingerprints or photos are stored**, only times.
+info) are acknowledged and dropped; **no fingerprints, face templates or photos are stored**, only times.
+Fingerprint and face scans arrive the same way (ATTLOG); the verify field says which (`verifyMode`:
+1 fingerprint, 15 face, 4 card…) and is shown with each punch.
+
+**Importing from the attendance software's database** (`POST /api/attendance/import`, multipart: `file`,
+`from`, `to`, optional `password`; Settings edit privilege): for when a device's logs were cleared.
+ZKTeco's desktop software (ZKTime 5.0, ZKAccess…) keeps every punch it downloaded in `att2000.mdb` /
+`att.accdb`: `CHECKINOUT` (USERID, CHECKTIME, CHECKTYPE, VERIFYCODE, sn) joined to `USERINFO`
+(USERID → Badgenumber, the device User ID). It is read with `mdb-reader` (pure JavaScript, no Access
+driver needed), never changed or kept. The punches in the date range are stored like a device's,
+under their device's serial (`ACCESS-DB` when the row has none), skipping any already here from
+any device, and never announced. Up to 512 MB.
 
 Each punch (`AttendanceLog`) is stored once (device + User ID + time is unique; devices resend) and read when it arrives:
 
-* **Employee**: the User ID is the ID number: the same text (`E-002`) or the same number (`2`, `002`), when only one employee has that number. Unmatched punches are kept with no employee, listed on Configuration, and attached when an employee is added (or edited) with that ID number — read against their schedule then; punches dated before their date hired stay unmatched. A punch that already belongs to someone never moves.
+* **Employee**: the User ID is the ID number: the same text (`E-002`) or the same number (`2`, `002`), when only one employee has that number. Unmatched punches are kept with no employee, listed on Settings › Biometric devices, and attached when an employee is added (or edited) with that ID number — read against their schedule then; punches dated before their date hired stay unmatched. A punch that already belongs to someone never moves.
 * **In or out** (as stored, for the snackbar): from the employee's scheduled shifts (the day before, that day and the next) and their time ranges. A punch from `clockInWindowMinutes` before a range's start up to its midpoint is a clock-in, after the midpoint up to `clockOutWindowMinutes` past its end a clock-out; the nearest start/end wins. Late = in more than `lateGraceMinutes` after the start (counted from the start), undertime = out more than `undertimeGraceMinutes` before the end. Nothing fits (no shift, outside the windows): the device's In/Out key.
 * **Live**: punched within 15 minutes of arriving. Open apps announce only live punches, not a backlog uploaded later. The device's time is read as this computer's local time, so keep its clock right.
 

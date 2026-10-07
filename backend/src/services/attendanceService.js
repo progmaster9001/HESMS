@@ -7,7 +7,7 @@ import { findByIdOr404 } from './common.js';
 import { getSettings } from './settingsService.js';
 
 /**
- * Attendance from fingerprint devices: storing the punches they send (routes/deviceRoutes.js),
+ * Attendance from biometric devices (fingerprint, face): storing the punches they send (routes/deviceRoutes.js),
  * telling a clock-in from a clock-out, and the devices allowed to send them.
  */
 
@@ -59,7 +59,7 @@ export async function touchDevice(serialNumber, rawAddress) {
   }
   try {
     const device = await AttendanceDevice.create({ serialNumber, lastSeenAt: now, lastAddress: address });
-    logger.info(`Attendance device ${serialNumber} (${address}) made contact; connect it on Employee Management › Configuration.`);
+    logger.info(`Attendance device ${serialNumber} (${address}) made contact; connect it on Settings › Biometric devices.`);
     return { device, created: true, confirmed: false };
   } catch (error) {
     if (error?.code !== 11000) throw error; // two first requests at once: the other one created it
@@ -118,7 +118,7 @@ function queueCommand(device, kind, command, extra = {}) {
 }
 
 /**
- * Configuration › Download data: asks the device to send its punches between two dates (`{ from,
+ * Settings › Biometric devices › Download data: asks the device to send its punches between two dates (`{ from,
  * to }`, 'YYYY-MM-DD', inclusive) — what happened before it was connected, or while it was
  * disconnected. It must be connected and in touch. Firmware that knows the date-range query answers
  * it; for older firmware the device's bookmark is cleared too and it's told to CHECK, which makes it
@@ -363,9 +363,10 @@ async function readAgainstSchedules(matched) {
 /**
  * Stores the punches a device sent, each read as a clock-in or clock-out for its employee.
  * Punches already stored (devices resend) are skipped. Returns how many were new, how many of
- * those are live (just punched, worth announcing), and the new ones themselves.
+ * those are live (just punched, worth announcing), and the new ones themselves. `announce: false`
+ * (an import from the attendance software's database) never marks any as live.
  */
-export async function recordPunches(deviceSerial, punches, now = new Date()) {
+export async function recordPunches(deviceSerial, punches, now = new Date(), { announce = true } = {}) {
   if (punches.length === 0) return { stored: 0, live: 0, inserted: [] };
   const matchEmployee = await employeeMatcher();
   const matched = punches.map((p) => ({ ...p, employee: matchEmployee(p.pin) }));
@@ -379,7 +380,7 @@ export async function recordPunches(deviceSerial, punches, now = new Date()) {
       punchedAt,
       employeeId: employee?._id ?? null,
       ...readings[i],
-      live: Math.abs(now - punchedAt) <= LIVE_MINUTES * 60_000,
+      live: announce && Math.abs(now - punchedAt) <= LIVE_MINUTES * 60_000,
     };
   });
 
@@ -525,6 +526,7 @@ export async function listAttendance(query, scope) {
         : null,
       pin: log.pin,
       deviceSerial: log.deviceSerial,
+      verifyMode: log.verifyMode ?? 0, // 1 fingerprint, 15 face, 4 card, 0 password… (ZKTeco numbering)
       date: log.date,
       time: log.time,
       punchedAt: log.punchedAt,

@@ -1,0 +1,51 @@
+/* Settings › Biometric devices. */
+
+/* Setting up a device: numbered steps. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.steps li::marker {
+  font-weight: 700;
+  color: var(--mantine-primary-color-filled);
+}
+
+/* Unmatched punches: the User IDs in columns, as many across as fit. */
+.unmatchedGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
+}
+
+.unmatchedItem {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-left: 3px solid var(--mantine-color-orange-5);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* Import from the attendance database: the file picker and the date range side by side. */
+.importFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+}
+
+.importResult {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.importNumber {
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}

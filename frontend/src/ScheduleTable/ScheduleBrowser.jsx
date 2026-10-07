@@ -17,7 +17,9 @@ import CreateScheduleForm from './CreateScheduleForm';
 import { ADMIN_ROLE } from '../constants/roles';
 import { useDepartmentScope, usePermissions, usePermissionsState } from '../Layout/PermissionsContext';
 import { visibleDepartments } from '../Layout/permissions';
+import { PrinterIcon } from '../Layout/Icons';
 import PresetsDialog from './PresetsDialog';
+import SchedulePrintView from './SchedulePrintView';
 import ScheduleBrowserNav from './ScheduleBrowserNav';
 import useScheduleBrowser from './useScheduleBrowser';
 import classes from './ScheduleBrowser.module.css';
@@ -128,6 +130,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   );
   const browser = useScheduleBrowser({ departments, employees, shifts, shiftCodes, schedules: scopedSchedules });
   const [creating, setCreating] = useState(false);
+  const [viewingPrint, setViewingPrint] = useState(null); // a schedule id: its printed version is open
   // A past month is locked (see useSchedule): only an Admin can create a schedule there. The API
   // enforces it.
   const isAdmin = usePermissionsState().role === ADMIN_ROLE;
@@ -236,19 +239,35 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                           <Table.Td key={col.key}>{row[col.key]}</Table.Td>
                         ))}
                         <Table.Td>
-                          <Tooltip label="View schedule" position="left" withArrow openDelay={300}>
-                            <ActionIcon
-                              variant="subtle"
-                              color="gray"
-                              aria-label="View schedule"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                goToTable(row.schedule.id);
-                              }}
-                            >
-                              <ViewIcon />
-                            </ActionIcon>
-                          </Tooltip>
+                          <Group gap={2} wrap="nowrap" justify="center">
+                            <Tooltip label="View schedule" position="left" withArrow openDelay={300}>
+                              <ActionIcon
+                                variant="subtle"
+                                color="gray"
+                                aria-label="View schedule"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  goToTable(row.schedule.id);
+                                }}
+                              >
+                                <ViewIcon />
+                              </ActionIcon>
+                            </Tooltip>
+                            {/* The printed version: only a view, so open for past months too. */}
+                            <Tooltip label="View printed version" position="left" withArrow openDelay={300}>
+                              <ActionIcon
+                                variant="subtle"
+                                color="gray"
+                                aria-label="View printed version"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setViewingPrint(row.schedule.id);
+                                }}
+                              >
+                                <PrinterIcon width={18} height={18} />
+                              </ActionIcon>
+                            </Tooltip>
+                          </Group>
                         </Table.Td>
                       </MotionTr>
                     ))}
@@ -259,6 +278,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
           </div>
         ))}
       </div>
+
+      {viewingPrint && <SchedulePrintView scheduleId={viewingPrint} onClose={() => setViewingPrint(null)} />}
 
       <Modal
         opened={creating}

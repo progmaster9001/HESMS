@@ -15,6 +15,9 @@ import { createLoginLimiters } from '../middleware/loginLimiter.js';
 import { announces, streamChanges } from '../lib/changeFeed.js';
 import { MAX_FILE_BYTES } from '../services/fileService.js';
 
+/** The largest attendance database accepted for import (they grow by a few MB a year). */
+const MAX_DATABASE_BYTES = 512 * 1024 * 1024;
+
 /**
  * Every API route. WRITING requires the role's privilege on the matching access-matrix page
  * (Admin always passes). READING needs a session plus, where a resource belongs to one page, that
@@ -30,6 +33,7 @@ import { MAX_FILE_BYTES } from '../services/fileService.js';
 export function createApiRouter() {
   const api = Router();
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: 1 } });
+  const databaseUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_DATABASE_BYTES, files: 1 } });
 
   /* ---- public ---- */
   api.get('/health', (_req, res) => {
@@ -50,7 +54,7 @@ export function createApiRouter() {
   api.get('/employees', employees.listEmployees); // open: dashboard + schedules need the roster (limited fields without Employees view)
   api.get('/employees/:id', allow('employees', 'view'), employees.getEmployee);
   api.get('/employees/:id/photo', employees.getEmployeePhoto); // avatars: visible wherever the name is (scope still applies)
-  // Saving an employee can attach fingerprint punches that were waiting for their User ID.
+  // Saving an employee can attach biometric punches that were waiting for their User ID.
   api.post('/employees', allow('employees', 'add'), announces('employees', 'attendance'), employees.createEmployee);
   api.put('/employees/:id', allow('employees', 'edit'), announces('employees', 'attendance'), employees.updateEmployee);
   api.delete('/employees/:id', allow('employees', 'delete'), announces('employees', 'shifts', 'schedules', 'presets', 'attendance'), employees.deleteEmployee);
@@ -116,15 +120,17 @@ export function createApiRouter() {
   api.get('/access-matrix', accounts.getAccessMatrix); // own role's row only, unless the user manages Users
   api.put('/access-matrix', allow('users', 'edit'), announces('accessMatrix'), accounts.updateAccessMatrix);
 
-  // Fingerprint punches (received from devices at /iclock, see routes/deviceRoutes.js): personal
+  // Biometric punches (fingerprint, face, card) (received from devices at /iclock, see routes/deviceRoutes.js): personal
   // data, so only for roles that may view employees, within their departments.
   api.get('/attendance', allow('employees', 'view'), attendance.listAttendance);
   api.get('/attendance/tracking', allow('employees', 'view'), attendance.trackingSince);
-  api.get('/attendance/unmatched', allow('employeesConfig', 'view'), attendance.listUnmatched);
-  api.get('/attendance/devices', allow('employeesConfig', 'view'), attendance.listDevices);
-  api.put('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.updateDevice);
-  api.delete('/attendance/devices/:id', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.deleteDevice);
-  api.post('/attendance/devices/:id/fetch', allow('employeesConfig', 'edit'), announces('attendanceDevices'), attendance.requestFetch);
+  api.get('/attendance/unmatched', allow('settings', 'view'), attendance.listUnmatched);
+  api.get('/attendance/devices', allow('settings', 'view'), attendance.listDevices);
+  api.put('/attendance/devices/:id', allow('settings', 'edit'), announces('attendanceDevices'), attendance.updateDevice);
+  api.delete('/attendance/devices/:id', allow('settings', 'edit'), announces('attendanceDevices'), attendance.deleteDevice);
+  api.post('/attendance/devices/:id/fetch', allow('settings', 'edit'), announces('attendanceDevices'), attendance.requestFetch);
+  // The attendance software's database (att2000.mdb / att.accdb), read for punches the device no longer has.
+  api.post('/attendance/import', allow('settings', 'edit'), databaseUpload.single('file'), announces('attendance'), attendance.importDatabase);
 
   api.get('/settings/policy', settings.getPolicy);
   api.put('/settings/policy', allow('employeesConfig', 'edit'), announces('policy'), settings.updatePolicy);

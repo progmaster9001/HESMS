@@ -7,10 +7,10 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--mantine-color-body);
+  background: var(--app-header-bg);
   border-top-left-radius: var(--mantine-radius-lg);
   border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--app-header-border);
 }
 
 .toolbar {
@@ -22,58 +22,9 @@
   padding: var(--app-page-padding-top) var(--app-page-padding-x) 12px;
 }
 
-/* Folder tabs: each a rounded-top tab resting on the header's bottom line. The open one is the
-   page's own color and covers the line under it, so it reads as the front folder opening onto the
-   page below; the others sit behind it, tinted and dimmer. */
-.tabs {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  padding: 0 var(--app-page-padding-x);
-  margin-bottom: -1px;
-}
-
-.tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 18px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: 10px 10px 0 0;
-  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
-  color: var(--mantine-color-dimmed);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.tab:hover {
-  color: var(--mantine-color-text);
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-5));
-}
-
-.tab[aria-selected='true'] {
-  z-index: 1;
-  height: 42px;
-  border-bottom-color: var(--mantine-color-body);
-  background-color: var(--mantine-color-body);
-  color: var(--mantine-color-text);
-  font-weight: 600;
-}
-
-.tab:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
-}
-
 .title {
   letter-spacing: -0.01em;
+  color: var(--app-header-title);
 }
 
 /* Position · ID stays on one line (cut short with an ellipsis), with the status badge beside it. */
@@ -121,18 +72,6 @@
   .header {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
-  }
-
-  /* Two tabs share the width on a phone. */
-  .tabs {
-    padding: 0 12px;
-  }
-
-  .tab {
-    flex: 1;
-    justify-content: center;
-    padding: 0 10px;
-    font-size: 13px;
   }
 
   /* The employee's name and the Delete employee button share one row: the name block takes the

@@ -28,9 +28,29 @@
   --app-form-content-padding-top: 20px;
   --app-form-content-padding-bottom: 32px;
 
-  /* The app shell's own canvas, a shade off-white so a page's white Paper cards read as
-     distinct surfaces sitting on top of it rather than blending into the background. */
-  --app-shell-bg: #f4f6f7;
+  /* The app shell's own canvas, a teal-grey shade so a page's white Paper cards read as distinct
+     surfaces sitting on top of it rather than blending into the background. */
+  --app-shell-bg: #e8f1f0;
+
+  /* The colour theme. Plain colours and rgba() only (no color-mix() / light-dark()), so Windows 7's
+     browsers show it too.
+     Page headers — each page's sticky toolbar — in a teal-to-sky wash, their titles in deep teal. */
+  --app-header-bg: linear-gradient(115deg, #c9f2e6 0%, #dcf5ef 42%, #e2f0fb 100%);
+  --app-header-border: #93d9c4;
+  --app-header-title: #08594a;
+  /* Table column headings. */
+  --app-thead-bg: #ddf3ed;
+  --app-thead-text: #0b5c4c;
+  --app-thead-line: #9ed8c7;
+  /* The sidebar: deep teal, light text. */
+  --app-sidebar-bg: linear-gradient(185deg, #0a4a43 0%, #0b5e52 55%, #0b7563 100%);
+  --app-sidebar-text: rgba(255, 255, 255, 0.88);
+  --app-sidebar-muted: rgba(255, 255, 255, 0.62);
+  --app-sidebar-hover: rgba(255, 255, 255, 0.1);
+  --app-sidebar-active: rgba(255, 255, 255, 0.18);
+  --app-sidebar-line: rgba(255, 255, 255, 0.14);
+  /* A card's heading strip (Holidays, Users, Settings, Employee Management's cards). */
+  --app-card-head-bg: linear-gradient(115deg, #e9f8f3 0%, #f2f9fc 100%);
 }
 
 /* Dark mode swaps the same token. (Declared per scheme rather than with light-dark() because a
@@ -38,4 +58,12 @@
    its light value.) */
 :root[data-mantine-color-scheme='dark'] {
   --app-shell-bg: var(--mantine-color-dark-8);
+  --app-header-bg: linear-gradient(115deg, rgba(18, 184, 134, 0.22) 0%, rgba(18, 184, 134, 0.1) 50%, rgba(34, 139, 230, 0.12) 100%), var(--mantine-color-dark-7);
+  --app-header-border: rgba(56, 217, 169, 0.32);
+  --app-header-title: var(--mantine-color-teal-3);
+  --app-thead-bg: #1c3632;
+  --app-thead-text: var(--mantine-color-teal-2);
+  --app-thead-line: rgba(56, 217, 169, 0.32);
+  --app-sidebar-bg: linear-gradient(185deg, #0b2f2b 0%, #0c3a35 60%, #0d4740 100%);
+  --app-card-head-bg: linear-gradient(115deg, rgba(18, 184, 134, 0.14) 0%, rgba(34, 139, 230, 0.08) 100%), var(--mantine-color-dark-7);
 }

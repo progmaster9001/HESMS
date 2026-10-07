@@ -100,7 +100,7 @@ export async function simulateDatabase(options = {}) {
     }))
   );
 
-  // Fingerprint punches for every worked shift in the schedule window — the rest of this month
+  // Biometric punches (fingerprint, face, card) for every worked shift in the schedule window — the rest of this month
   // (and any months ahead) too, so every month's attendance can be looked at — from one (allowed)
   // simulated device.
   const now = new Date();

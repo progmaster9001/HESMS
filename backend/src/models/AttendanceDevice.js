@@ -6,7 +6,7 @@ const { Schema } = mongoose;
 /**
  * An attendance device (ZKTeco and compatible, using the ADMS "push" protocol) that has contacted
  * the API. A device appears here on its first contact, but its punches are only accepted once
- * someone connects it on Employee Management › Configuration (`allowed`) — the device endpoints
+ * someone connects it on Settings › Biometric devices (`allowed`) — the device endpoints
  * can't sign in, so this list is what keeps anything else on the network from posting punches.
  *
  *   connectedAt  when it was connected: its live scans from then on are received; its backlog from

@@ -15,7 +15,7 @@ import {
  * The endpoints attendance devices call: ZKTeco's ADMS / "PUSH" protocol (also used by many
  * compatible brands). On the device: Menu › Comm. › Cloud Server Setting — server address = this
  * computer's IP, port = the API's port (5000), HTTPS off. Mounted at /iclock, outside /api: devices
- * can't sign in, so instead each device must be connected on Employee Management › Configuration
+ * can't sign in, so instead each device must be connected on Settings › Biometric devices
  * before its punches are accepted (see AttendanceDevice).
  *
  *   GET  /iclock/cdata?SN=…            handshake: the device asks for its options

@@ -18,6 +18,7 @@ import ConfirmDeleteModal from './ConfirmDeleteModal';
 import EmployeeForm from './EmployeeForm';
 import classes from './EmployeeDetail.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
+import FolderTabs from '../components/FolderTabs';
 
 // The charts are only loaded once the Attendance tab is opened.
 const EmployeeAttendance = lazy(() => import('./EmployeeAttendance'));
@@ -243,30 +244,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
         )}
       </div>
 
-      <div role="tablist" aria-label="Employee record" className={classes.tabs}>
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            id={`employee-tab-${t.key}`}
-            aria-selected={tab === t.key}
-            aria-controls={`employee-panel-${t.key}`}
-            tabIndex={tab === t.key ? 0 : -1}
-            className={classes.tab}
-            onClick={() => openTab(t.key)}
-            onKeyDown={(event) => {
-              if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-              const next = TABS[(TABS.findIndex((x) => x.key === tab) + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
-              openTab(next.key);
-              document.getElementById(`employee-tab-${next.key}`)?.focus();
-            }}
-          >
-            {t.icon}
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </div>
+      <FolderTabs id="employee" label="Employee record" tabs={TABS} value={tab} onChange={openTab} />
       </div>
 
       {remove.error && (
@@ -278,7 +256,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
       <ConfirmDeleteModal
         opened={confirmingDelete}
         title={`Delete ${employee.name || 'this employee'}?`}
-        description="This can't be undone. It also removes them from the schedule and deletes their fingerprint punches (a device can send those again: Configuration › Attendance devices › Fetch from device)."
+        description="This can't be undone. It also removes them from the schedule and deletes their biometric punches (a device can send those again: Settings › Biometric devices › Download data)."
         onCancel={() => setConfirmingDelete(false)}
         onConfirm={handleDelete}
       />

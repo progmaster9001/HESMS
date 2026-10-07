@@ -24,11 +24,6 @@ import classes from './AppLayout.module.css';
  *     ...
  *   </Route>
  */
-// Narrow, list-or-form pages that would leave most of a wide desktop screen empty: on desktop they sit
-// centred with a little more breathing room (phones are unaffected — see AppLayout.module.css).
-// (Departments, Positions, Salaries, Status and Configuration fill the page with cards instead.)
-const CENTERED_PATHS = ['/holidays', '/users', '/settings'];
-
 const BLEED_PATHS = [
   '/schedule',
   '/shift-codes',
@@ -73,8 +68,6 @@ export default function AppLayout({ logoImage, appName, currentUser, onLogout })
   // stylesheet drops its card look under the same breakpoint.)
   const bleed = BLEED_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
-  const centered = CENTERED_PATHS.includes(pathname);
-
   const { section, leaf } = findNavMeta(pathname);
   const title = leaf ? (section ? `${section.label} / ${leaf.label}` : leaf.label) : '';
 
@@ -93,12 +86,12 @@ export default function AppLayout({ logoImage, appName, currentUser, onLogout })
       <div className={classes.content} data-offset={!isMobile ? (sidebarExpanded ? 'full' : 'rail') : undefined}>
         {isMobile && (
           <div className={classes.mobileBar}>
-            <Burger opened={mobileOpened} onClick={toggleMobile} size="sm" aria-label="Toggle navigation" />
+            <Burger opened={mobileOpened} onClick={toggleMobile} size="sm" color="#fff" aria-label="Toggle navigation" />
             <span className={classes.mobileTitle}>{title}</span>
           </div>
         )}
 
-        <main className={classes.main} data-bleed={bleed || undefined} data-centered={centered || undefined}>
+        <main className={classes.main} data-bleed={bleed || undefined}>
           {allowed ? (
             <AnimatedOutlet />
           ) : fallbackPath ? (

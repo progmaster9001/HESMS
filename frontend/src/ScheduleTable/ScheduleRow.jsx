@@ -1,4 +1,5 @@
 import { Table } from '@mantine/core';
+import { Link } from 'react-router-dom';
 import ShiftCell from './ShiftCell';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { cx, formatCount, positionAsOf, suffixOf, toneVars, withSuffix } from './scheduleUtils';
@@ -8,9 +9,11 @@ import EmployeeAvatar from '../components/EmployeeAvatar';
 /**
  * One employee row. ID, name (with its position's suffix) and position are read-only;
  * only the shift cells are interactive. Position shown is whatever they held as of this
- * period, not necessarily their current one — see `positionAsOf`.
+ * period, not necessarily their current one — see `positionAsOf`. With `onOpenEmployee` (the
+ * signed-in user may view employees), the name links to their page's Attendance & shifts tab; the
+ * callback gets the click first and can `preventDefault()` it (unsaved edits).
  */
-export default function ScheduleRow({ employee, positions = [], days, shifts, totals, showMeta, shiftByCode, options, onChange, locked }) {
+export default function ScheduleRow({ employee, positions = [], days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee }) {
   const position = positionAsOf(employee, days[days.length - 1]?.key);
   // The suffix (e.g. RN) of the position they held that period, shown after their name.
   const displayName = withSuffix(employee.name, suffixOf(positions, position));
@@ -24,17 +27,32 @@ export default function ScheduleRow({ employee, positions = [], days, shifts, to
       )}
 
       <Table.Td className={cx(classes.stickyName, classes.employeeCell)}>
-        <div className={classes.employee}>
-          <EmployeeAvatar employee={employee} size={32} />
-          <div className={classes.employeeText}>
-            <span className={classes.employeeName} title={displayName}>
-              {displayName}
-            </span>
-            <span className={classes.employeePosition} title={position}>
-              {position}
-            </span>
+        {onOpenEmployee ? (
+          <Link
+            to={`/employees/${employee.id}?tab=attendance`}
+            className={cx(classes.employee, classes.employeeLink)}
+            title={`${displayName}: attendance and shifts`}
+            onClick={(event) => onOpenEmployee(event, employee)}
+          >
+            <EmployeeAvatar employee={employee} size={32} />
+            <div className={classes.employeeText}>
+              <span className={classes.employeeName}>{displayName}</span>
+              <span className={classes.employeePosition}>{position}</span>
+            </div>
+          </Link>
+        ) : (
+          <div className={classes.employee}>
+            <EmployeeAvatar employee={employee} size={32} />
+            <div className={classes.employeeText}>
+              <span className={classes.employeeName} title={displayName}>
+                {displayName}
+              </span>
+              <span className={classes.employeePosition} title={position}>
+                {position}
+              </span>
+            </div>
           </div>
-        </div>
+        )}
       </Table.Td>
 
       {days.map((day) => {

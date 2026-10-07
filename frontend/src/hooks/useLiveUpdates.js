@@ -53,7 +53,7 @@ const STORES_BY_RESOURCE = {
 const ALL_STORES = [...new Set(Object.values(STORES_BY_RESOURCE).flat())];
 
 /**
- * For changes that aren't a cached store — new fingerprint punches ('attendance') — a component
+ * For changes that aren't a cached store — new biometric punches ('attendance') — a component
  * can listen to the same stream: `listener(resources)` runs on every change notice, with
  * `resources` null after a reconnect (anything may have changed meanwhile).
  *

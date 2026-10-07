@@ -7,6 +7,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // Windows 7 computers can't run a browser newer than Chrome / Edge 109 (or Firefox 115 ESR):
+    // the build is written for those too. (color-mix() is handled in postcss.config.cjs.)
+    build: {
+      target: ['chrome109', 'edge109', 'firefox115', 'safari15'],
+    },
     server: {
       // Bind to every network interface (not just localhost) so other devices on the same
       // Wi-Fi network can reach the dev server at http://<this-machine's-LAN-IP>:5173.

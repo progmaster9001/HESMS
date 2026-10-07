@@ -293,7 +293,7 @@ function PrintSettingsForm({ saved }) {
                 value={settings.paper}
                 onChange={(value) => value !== null && update({ paper: value })}
                 allowDeselect={false}
-                description="Prints in landscape."
+                description={`Prints in landscape. In the print dialog, set Paper size to ${paper.dialog}.`}
               />
               <Switch
                 label="Show schedule name and period above the table"

@@ -137,7 +137,7 @@ export async function createEmployee(body, scope) {
 }
 
 /**
- * Fingerprint punches that arrived before anyone had their User ID go to whoever has it now (a new
+ * Biometric punches (fingerprint, face, card) that arrived before anyone had their User ID go to whoever has it now (a new
  * hire enrolled on the device first, an ID number fixed). The employee is already saved, so a
  * failure here is only logged.
  */
@@ -145,7 +145,7 @@ async function attachEarlierPunches() {
   try {
     await attachUnmatchedPunches();
   } catch (error) {
-    logger.error('Could not attach earlier fingerprint punches', error);
+    logger.error('Could not attach earlier biometric punches', error);
   }
 }
 
@@ -166,10 +166,10 @@ export async function updateEmployee(id, body, scope) {
 }
 
 /**
- * Deleting an employee also deletes their shifts, fingerprint punches and attachments, and takes
+ * Deleting an employee also deletes their shifts, biometric punches and attachments, and takes
  * them off every schedule and preset roster (and signatory list) — references are removed first so
  * nothing is ever left pointing at a missing employee. Punches still on a device can be sent again
- * (Configuration › Attendance devices › Fetch from device): they come back unmatched, or to whoever
+ * (Settings › Biometric devices › Fetch from device): they come back unmatched, or to whoever
  * has that User ID by then.
  */
 export async function deleteEmployee(id, scope) {

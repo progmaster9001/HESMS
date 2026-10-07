@@ -1,41 +1,104 @@
 import { useState } from 'react';
-import { Alert, Button, Divider, FileButton, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, FileButton, Group, Paper, Text, TextInput, Title } from '@mantine/core';
+import { useSearchParams } from 'react-router-dom';
 import DataState from '../components/DataState';
+import FolderTabs from '../components/FolderTabs';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { saveBrandingSettings, useBrandingSettings } from '../hooks/useSettings';
+import { CalendarIcon } from '../Layout/Icons';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { MAX_IMAGE_BYTES, fileToDataUrl } from '../ScheduleTable/printUtilsProperties';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
+import layout from '../EmployeeManagement/ManagerLayout.module.css';
+import BiometricSettings from './BiometricSettings';
 import classes from './Settings.module.css';
 
+const tabIcon = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+const SlidersIcon = () => (
+  <svg {...tabIcon}>
+    <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+    <circle cx="16" cy="6" r="2" />
+    <circle cx="10" cy="12" r="2" />
+    <circle cx="18" cy="18" r="2" />
+  </svg>
+);
+const ScanIcon = () => (
+  <svg {...tabIcon}>
+    <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+    <circle cx="12" cy="10" r="2.5" />
+    <path d="M8 16c.8-1.6 2.3-2.5 4-2.5s3.2.9 4 2.5" />
+  </svg>
+);
+
+/** Settings' folder tabs: the app-wide look, and the biometric (fingerprint / face) devices. */
+const TABS = [
+  { key: 'general', label: 'General', icon: <SlidersIcon /> },
+  { key: 'devices', label: 'Biometric devices', icon: <ScanIcon /> },
+];
+
 /**
- * App-wide settings — the sidebar logo and its label. A standalone page (not a modal), the same
- * way Print Settings is its own page rather than a dialog: it's a standing preference, not a
- * one-off action. Who can sign in lives on its own separate "Users" page instead of nested under
- * here, not this one.
- *
- * Edits are a local draft until Save (PUT /settings/branding) — the sidebar, the login page and
- * every other device then pick up the new logo/label. Discard throws the draft away.
+ * App-wide settings, in two folder tabs: General — the sidebar logo and its label — and Biometric
+ * devices — the fingerprint / face devices that send clock-ins and clock-outs, importing from the
+ * attendance software's database, and punches no employee matches. The open tab is in the address
+ * (?tab=devices). Settings privileges (Users › Access matrix) cover both; without Edit the controls
+ * are locked.
  *
  *   <Settings />
  */
 export default function Settings() {
+  const can = usePermissions('settings');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'devices' ? 'devices' : 'general';
+  const openTab = (key) =>
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params);
+        if (key === 'general') next.delete('tab');
+        else next.set('tab', key);
+        return next;
+      },
+      { replace: true }
+    );
+
+  return (
+    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
+      <div className={classes.header}>
+        <div className={classes.toolbar}>
+          <div>
+            <Title order={2} className={classes.title}>
+              Settings
+            </Title>
+            <Text size="sm" c="dimmed" mt={2}>
+              App-wide preferences, and the biometric devices that send clock-ins and clock-outs.
+            </Text>
+          </div>
+        </div>
+        <FolderTabs id="settings" label="Settings" tabs={TABS} value={tab} onChange={openTab} />
+      </div>
+
+      <div role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`} className={classes.body}>
+        {tab === 'general' ? <GeneralSettings canEdit={can.edit} /> : <BiometricSettings canEdit={can.edit} />}
+      </div>
+    </Paper>
+  );
+}
+
+/** General: the sidebar logo and label. Edits are a local draft until Save (PUT /settings/branding). */
+function GeneralSettings({ canEdit }) {
   const branding = useBrandingSettings();
   return (
-    <DataState state={branding} loadingLabel="Loading settings…" errorTitle="Unable to load settings." card>
-      {() => <SettingsForm saved={branding.settings} />}
+    <DataState state={branding} loadingLabel="Loading settings…" errorTitle="Unable to load settings.">
+      {() => <BrandingForm saved={branding.settings} canEdit={canEdit} />}
     </DataState>
   );
 }
 
 const sameBranding = (a, b) => a.logoImage === b.logoImage && a.appName === b.appName;
 
-function SettingsForm({ saved }) {
+function BrandingForm({ saved, canEdit }) {
   const [draft, setDraft] = useState(saved);
   const [imageError, setImageError] = useState('');
   const save = useAsyncAction();
-  // Settings privileges (Users > Access matrix): without Edit the controls are locked.
-  const can = usePermissions('settings');
 
   // When the saved settings change underneath (someone saved them on another device), follow
   // them — unless there are unsaved edits here, which are never overwritten.
@@ -81,30 +144,24 @@ function SettingsForm({ saved }) {
   };
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
-      <div className={classes.toolbar}>
-        <div>
-          <Title order={2} className={classes.title}>
-            Settings
-          </Title>
-          <Text size="sm" c="dimmed" mt={2}>
-            App-wide preferences.
-          </Text>
-        </div>
+    <div className={layout.page}>
+      <div className={layout.sectionHead}>
+        <Text fw={700}>Sidebar</Text>
+        <Text size="xs" c="dimmed">
+          The logo and name at the top of the sidebar, also shown on the sign-in page.
+        </Text>
       </div>
 
-      <div className={classes.body}>
-        <fieldset disabled={!can.edit} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-        <Stack gap="lg">
-          <div>
-            <Text size="sm" fw={600}>
-              Sidebar logo
-            </Text>
-            <Text size="xs" c="dimmed">
-              Shown at the top of the sidebar, in place of the default mark.
-            </Text>
-
-            <Group gap="md" align="center" mt={10}>
+      <fieldset disabled={!canEdit} className={classes.fieldset}>
+        <div className={layout.grid3}>
+          <div className={layout.card}>
+            <div>
+              <Text fw={700}>Sidebar logo</Text>
+              <Text size="xs" c="dimmed">
+                Shown at the top of the sidebar, in place of the default mark.
+              </Text>
+            </div>
+            <Group gap="md" align="center">
               <div className={classes.logoPreview} data-empty={!draft.logoImage || undefined}>
                 {draft.logoImage ? (
                   <img src={draft.logoImage} alt="" className={classes.logoPreviewImage} />
@@ -114,76 +171,85 @@ function SettingsForm({ saved }) {
                   </Text>
                 )}
               </div>
-
-              <Stack gap={6}>
-                <Group gap="xs">
-                  <FileButton onChange={handleFile} accept="image/png,image/jpeg,image/webp,image/svg+xml">
-                    {(props) => (
-                      <Button variant="light" {...props}>
-                        {draft.logoImage ? 'Replace logo' : 'Upload logo'}
-                      </Button>
-                    )}
-                  </FileButton>
-                  {draft.logoImage && (
-                    <Button variant="subtle" color="red" onClick={() => set({ logoImage: '' })}>
-                      Remove
+              <Group gap="xs">
+                <FileButton onChange={handleFile} accept="image/png,image/jpeg,image/webp,image/svg+xml">
+                  {(props) => (
+                    <Button variant="light" {...props}>
+                      {draft.logoImage ? 'Replace logo' : 'Upload logo'}
                     </Button>
                   )}
-                </Group>
-                {(imageError || fieldErrors.logoImage) && (
-                  <Text size="xs" c="red">
-                    {imageError || fieldErrors.logoImage}
-                  </Text>
+                </FileButton>
+                {draft.logoImage && (
+                  <Button variant="subtle" color="red" onClick={() => set({ logoImage: '' })}>
+                    Remove
+                  </Button>
                 )}
-              </Stack>
+              </Group>
             </Group>
+            {(imageError || fieldErrors.logoImage) && (
+              <Text size="xs" c="red">
+                {imageError || fieldErrors.logoImage}
+              </Text>
+            )}
           </div>
 
-          <Divider />
-
-          <div>
-            <Text size="sm" fw={600}>
-              Sidebar label
-            </Text>
-            <Text size="xs" c="dimmed">
-              Shown next to the logo when the sidebar is expanded. Leave it blank to show just the
-              logo on its own.
-            </Text>
+          <div className={layout.card}>
+            <div>
+              <Text fw={700}>Sidebar label</Text>
+              <Text size="xs" c="dimmed">
+                Shown next to the logo when the sidebar is expanded. Leave it blank to show just the logo on its own.
+              </Text>
+            </div>
             <TextInput
               placeholder="e.g. Hofilena Hospital"
               variant="filled"
               value={draft.appName}
               error={fieldErrors.appName}
               onChange={(e) => set({ appName: e.currentTarget.value })}
-              maw={320}
-              mt={10}
             />
           </div>
 
-          {save.error && Object.keys(fieldErrors).length === 0 && (
-            <Alert color="red" variant="light" radius="md" role="alert">
-              Settings not saved: {getErrorMessage(save.error)}
-            </Alert>
-          )}
-
-          {can.edit && (
-            <Group gap="sm">
-              <Button onClick={handleSave} disabled={!dirty} loading={save.pending}>
-                Save
-              </Button>
-              <Button variant="default" onClick={handleDiscard} disabled={!dirty || save.pending}>
-                Discard
-              </Button>
-              {dirty && (
-                <Text size="xs" c="dimmed">
-                  Unsaved changes
-                </Text>
+          <div className={layout.card}>
+            <div>
+              <Text fw={700}>Preview</Text>
+              <Text size="xs" c="dimmed">
+                How the top of the sidebar looks{dirty ? ' once saved' : ''}.
+              </Text>
+            </div>
+            <div className={classes.brandPreview}>
+              <div className={classes.brandLogo} data-default={!draft.logoImage || undefined}>
+                {draft.logoImage ? <img src={draft.logoImage} alt="" className={classes.logoPreviewImage} /> : <CalendarIcon width={24} height={24} />}
+              </div>
+              {draft.appName.trim() && (
+                <div className={classes.brandText}>
+                  <span className={classes.brandName}>{draft.appName.trim()}</span>
+                  <span className={classes.brandSub}>Employee and Scheduling Management System</span>
+                </div>
               )}
-            </Group>
-          )}
-        </Stack>
-        </fieldset>
-      </div>
-    </Paper>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      {save.error && Object.keys(fieldErrors).length === 0 && (
+        <Alert color="red" variant="light" radius="md" role="alert">
+          Settings not saved: {getErrorMessage(save.error)}
+        </Alert>
+      )}
+
+      {canEdit && (
+        <div className={layout.saveBar}>
+          <Text size="xs" c={dirty ? 'orange' : 'dimmed'} fw={dirty ? 600 : 400}>
+            {dirty ? 'Unsaved changes' : 'All changes saved'}
+          </Text>
+          <Button variant="default" onClick={handleDiscard} disabled={!dirty || save.pending}>
+            Discard
+          </Button>
+          <Button onClick={handleSave} disabled={!dirty} loading={save.pending}>
+            Save
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

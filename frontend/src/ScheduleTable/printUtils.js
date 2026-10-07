@@ -17,7 +17,7 @@ export const TONE_HEX = {
 export const buildPrintCss = (paperKey) => {
   const paper = getPaper(paperKey);
   return `
-@page { size: ${paper.width}mm ${paper.height}mm; margin: ${PAGE_MARGIN_MM}mm; }
+@page { size: ${paper.css}; margin: ${PAGE_MARGIN_MM}mm; }
 @media print {
   html, body { background: #fff !important; }
   body > *:not([data-print-root]) { display: none !important; }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BarChart, DonutChart } from '@mantine/charts';
-import { ActionIcon, Alert, Badge, Group, Loader, Paper, ScrollArea, Table, Text } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Group, Loader, Paper, ScrollArea, SegmentedControl, Table, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { Bar, CartesianGrid, Cell, ComposedChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { ChartBox, ChartKey, LegendList } from '../Home/charts/ChartParts';
@@ -14,10 +14,11 @@ import {
   arrivalHistogram,
   buildAttendanceDays,
   clockLabel,
-  punchKey,
   durationLabel,
   monthDays,
+  punchKey,
   summarizeAttendance,
+  verifyMethod,
 } from './attendanceUtils';
 import EmployeeScheduleSummary from './EmployeeScheduleSummary';
 import { getEmployeeShiftMap } from './employeeScheduleUtils';
@@ -43,19 +44,41 @@ const dayAfter = (key) => {
   d.setDate(d.getDate() + 1);
   return toDateKey(d.getFullYear(), d.getMonth(), d.getDate());
 };
+/**
+ * Which days of the month are shown: a schedule period — the 1st (days 1–15) or the 2nd (16 to the
+ * end) — or the whole month. Opens on the period today is in.
+ */
+const currentPeriod = (date) => (date.getDate() <= 15 ? '1' : '2');
+const periodKeys = ({ year, month }, period) => {
+  const keys = monthDays(year, month);
+  if (period === '1') return keys.slice(0, 15);
+  if (period === '2') return keys.slice(15);
+  return keys;
+};
+const SHORT_MONTH = (month) => MONTH_NAMES[month].slice(0, 3);
+/** "Oct 1–15", "Oct 16–31" or "October". */
+const spanLabel = ({ year, month }, period) => {
+  const keys = periodKeys({ year, month }, period);
+  if (period === 'month') return MONTH_NAMES[month];
+  return `${SHORT_MONTH(month)} ${Number(keys[0].slice(8))}–${Number(keys[keys.length - 1].slice(8))}`;
+};
+
 const percent = (ratio) => (ratio === null ? '—' : `${Math.round(ratio * 100)}%`);
 
 /**
- * The employee page's "Attendance & shifts" tab: their fingerprint punches for a month, read against
- * their schedule — totals, a day-by-day picture of scheduled vs. actual times, punctuality, minutes
- * late or short, how early they tend to arrive, the last six months, and every punch — next to the
- * workload summary (EmployeeScheduleSummary). Punches are fetched for the month and the five before
- * it (the trend) and refetched when new ones arrive.
+ * The employee page's "Attendance & shifts" tab: their biometric (fingerprint or face) punches for a
+ * schedule period — the 1st (1–15) or 2nd (16–end), the one today is in to start with — or the whole
+ * month, read against their schedule: totals, a day-by-day picture of scheduled vs. actual times,
+ * punctuality, minutes late or short, how early they tend to arrive, the last six months, and every
+ * punch — next to the workload summary (EmployeeScheduleSummary). Punches are fetched for the month
+ * and the five before it (the trend) and refetched when new ones arrive.
  */
 export default function EmployeeAttendance({ employee, shifts, shiftCodes, policy }) {
   const now = new Date();
   const thisMonth = { year: now.getFullYear(), month: now.getMonth() };
   const [shown, setShown] = useState(thisMonth);
+  const [period, setPeriod] = useState(() => currentPeriod(now));
+  const periodLength = periodKeys(shown, '2').length;
   // Months ahead can be opened too (planned schedules; their days show as upcoming), up to a year.
   const lastMonth = addMonths(thisMonth, MONTHS_AHEAD);
   const atLastMonth = shown.year === lastMonth.year && shown.month === lastMonth.month;
@@ -82,9 +105,22 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
         <div>
           <Text fw={700}>Attendance</Text>
           <Text size="xs" c="dimmed">
-            Fingerprint clock-ins and clock-outs, read against their schedule and the rules on Configuration.
+            Fingerprint and face clock-ins and clock-outs, read against their schedule and the rules on Configuration.
           </Text>
         </div>
+        <Group gap="sm" wrap="wrap" className={classes.pickers}>
+        <SegmentedControl
+          size="xs"
+          radius="md"
+          value={period}
+          onChange={setPeriod}
+          aria-label="Days shown"
+          data={[
+            { value: '1', label: '1st period · 1–15' },
+            { value: '2', label: `2nd period · 16–${15 + periodLength}` },
+            { value: 'month', label: 'Whole month' },
+          ]}
+        />
         <Group gap={4} wrap="nowrap" className={classes.monthPicker}>
           <ActionIcon variant="default" aria-label="Previous month" onClick={() => setShown((m) => addMonths(m, -1))}>
             <ChevronIcon direction="left" />
@@ -95,6 +131,7 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
           <ActionIcon variant="default" aria-label="Next month" disabled={atLastMonth} onClick={() => setShown((m) => addMonths(m, 1))}>
             <ChevronIcon direction="right" />
           </ActionIcon>
+        </Group>
         </Group>
       </div>
 
@@ -118,6 +155,7 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
           shiftCodes={shiftCodes}
           policy={policy}
           shown={shown}
+          period={period}
           punches={attendance.punches}
           since={attendance.since}
           now={now}
@@ -128,12 +166,15 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
   );
 }
 
-function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, punches, since, now, workload }) {
+function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period, punches, since, now, workload }) {
   const shiftMap = getEmployeeShiftMap(shifts, employee.id);
   // A few hundred punches over six months: cheap enough to work out on every render.
-  const daysOf = ({ year, month }) =>
-    buildAttendanceDays({ dateKeys: monthDays(year, month), employee, shiftMap, shiftCodes, punches, trackingSince: since, policy, now });
-  const days = daysOf(shown);
+  const daysOf = ({ year, month }, keys = monthDays(year, month)) =>
+    buildAttendanceDays({ dateKeys: keys, employee, shiftMap, shiftCodes, punches, trackingSince: since, policy, now });
+  // The days shown: the period picked (or the whole month). The trend stays whole months.
+  const keys = periodKeys(shown, period);
+  const days = daysOf(shown, keys);
+  const span = period === 'month' ? 'this month' : 'this period';
   const summary = summarizeAttendance(days);
   const trend = Array.from({ length: TREND_MONTHS }, (_, i) => {
     const m = addMonths(shown, i - (TREND_MONTHS - 1));
@@ -141,10 +182,10 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, punches
     return { month: MONTH_NAMES[m.month].slice(0, 3), ...Object.fromEntries(COUNTED.map((s) => [DAY_STATUSES[s].label, totals.byStatus[s]])) };
   });
 
-  const monthStart = toDateKey(shown.year, shown.month, 1);
-  const monthEnd = lastDayKey(shown);
+  const spanStart = keys[0];
+  const spanEnd = keys[keys.length - 1];
   const monthPunches = punches
-    .filter((p) => p.date >= monthStart && p.date <= monthEnd)
+    .filter((p) => p.date >= spanStart && p.date <= spanEnd)
     .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
   // How each punch reads now — clock-in, clock-out or a repeat for a shift — from the same day rows
   // as the charts, so the list agrees with them even for punches that arrived late.
@@ -159,31 +200,35 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, punches
     <>
       {!since ? (
         <Alert color="blue" variant="light" radius="md">
-          No fingerprint punches have been recorded yet. Once a device is connected (Employee Management › Configuration ›
-          Attendance devices) and they punch in, this fills in.
+          No punches have been recorded yet. Once a fingerprint or face device is connected (Settings › Biometric devices)
+          and they punch in, this fills in.
         </Alert>
       ) : (
-        since > monthStart && (
+        since > spanStart && (
           <Text size="xs" c="dimmed">
             Attendance has been recorded since {new Date(`${since}T00:00:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}; earlier days aren&apos;t judged.
           </Text>
         )
       )}
 
-      <StatTiles summary={summary} />
+      <Text size="sm" fw={600} className={classes.spanTitle}>
+        {spanLabel(shown, period)} {shown.year}
+      </Text>
+
+      <StatTiles summary={summary} span={span} />
 
       <div className={classes.grid}>
         <Card title="Clock-in and clock-out" subtitle="Their scheduled time each day, and when they actually clocked in and out" wide>
-          <DailyTimesChart days={days} />
+          <DailyTimesChart days={days} span={span} />
         </Card>
         <Card title="Punctuality" subtitle="How each scheduled day went">
-          <PunctualityDonut summary={summary} />
+          <PunctualityDonut summary={summary} span={span} />
         </Card>
         <Card title="Late and undertime" subtitle="Minutes past the start, or short of the end, per day" wide>
-          <LateUndertimeChart days={days} />
+          <LateUndertimeChart days={days} span={span} />
         </Card>
         <Card title="Arrival" subtitle="Clock-ins compared with the shift's start">
-          <ArrivalChart days={days} grace={policy.lateGraceMinutes} />
+          <ArrivalChart days={days} grace={policy.lateGraceMinutes} span={span} />
         </Card>
         <Card title={`Last ${TREND_MONTHS} months`} subtitle="Scheduled days by how they went" wide>
           <TrendChart trend={trend} />
@@ -191,10 +236,10 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, punches
         <div className={classes.gridItem}>{workload}</div>
         <Card
           title="Punches"
-          subtitle={`All ${monthPunches.length} this month, newest first`}
+          subtitle={`All ${monthPunches.length} ${span}, newest first`}
           full
         >
-          <PunchLog punches={monthPunches} readings={readings} />
+          <PunchLog punches={monthPunches} readings={readings} span={span} />
         </Card>
       </div>
     </>
@@ -219,7 +264,7 @@ function Card({ title, subtitle, wide, full, children }) {
   );
 }
 
-function StatTiles({ summary }) {
+function StatTiles({ summary, span }) {
   const arrival = summary.averageArrival;
   const tiles = [
     {
@@ -239,7 +284,7 @@ function StatTiles({ summary }) {
     {
       label: 'Usual arrival',
       value: arrival === null ? '—' : arrival <= 0 ? `${durationLabel(-arrival)} early` : `${durationLabel(arrival)} late`,
-      note: `${summary.workedHours.toFixed(1)} h clocked this month`,
+      note: `${summary.workedHours.toFixed(1)} h clocked ${span}`,
     },
   ];
   return (
@@ -281,7 +326,7 @@ const PHONE_ROW_HEIGHT = 20; // per day, when the days run down the page
  * is outlined and described under the chart. The day comes from the bar itself — the chart
  * library's own hover tooltip matched bars to the wrong day once the chart was turned on its side.
  */
-function DailyTimesChart({ days }) {
+function DailyTimesChart({ days, span }) {
   const phone = useMediaQuery('(max-width: 48em)');
   const [selected, setSelected] = useState(null); // a date key
   const pick = (item) => setSelected(item?.payload?.date ?? null);
@@ -300,7 +345,7 @@ function DailyTimesChart({ days }) {
     return { ...d, label: phone ? `${d.day} ${weekday}` : String(d.day), scheduled: d.start !== null ? [d.start / 60, d.end / 60] : null, worked };
   });
   const hours = rows.flatMap((r) => [...(r.scheduled ?? []), ...(r.worked ?? [])]);
-  if (hours.length === 0) return <Text size="sm" c="dimmed">No working shifts scheduled this month.</Text>;
+  if (hours.length === 0) return <Text size="sm" c="dimmed">No working shifts scheduled {span}.</Text>;
   const low = Math.max(0, Math.floor(Math.min(...hours)) - 1);
   const high = Math.ceil(Math.max(...hours)) + 1;
   const step = high - low > 14 || phone ? 4 : 2;
@@ -313,7 +358,7 @@ function DailyTimesChart({ days }) {
     { name: 'Absent (scheduled, no punches)', color: 'var(--viz-critical)' },
   ];
   return (
-    <ChartBox label="Scheduled and actual clock times for each day of the month.">
+    <ChartBox label={`Scheduled and actual clock times for each day of ${span}.`}>
       <div className={classes.dailyChart}>
         <ResponsiveContainer width="100%" height={phone ? rows.length * PHONE_ROW_HEIGHT + 30 : 280}>
           {/* Two category axes over the same days (one hidden), so the actual bar sits on top of the
@@ -452,9 +497,9 @@ function DayDetails({ row, phone }) {
 
 /* ---------- the other charts ---------- */
 
-function PunctualityDonut({ summary }) {
+function PunctualityDonut({ summary, span }) {
   const slices = COUNTED.map((s) => ({ key: s, name: DAY_STATUSES[s].label, value: summary.byStatus[s], color: DAY_STATUSES[s].color }));
-  if (summary.scheduled === 0) return <Text size="sm" c="dimmed">No scheduled days to judge this month.</Text>;
+  if (summary.scheduled === 0) return <Text size="sm" c="dimmed">No scheduled days to judge {span}.</Text>;
   return (
     <ChartBox label={`Scheduled days: ${slices.map((s) => `${s.value} ${s.name.toLowerCase()}`).join(', ')}.`}>
       <div className={classes.donutRow}>
@@ -472,13 +517,13 @@ function PunctualityDonut({ summary }) {
   );
 }
 
-function LateUndertimeChart({ days }) {
+function LateUndertimeChart({ days, span }) {
   const rows = days.map((d) => ({ day: String(d.day), Late: d.lateMinutes, Undertime: d.undertimeMinutes }));
   const series = [
     { name: 'Late', color: DAY_STATUSES.late.color },
     { name: 'Undertime', color: DAY_STATUSES.undertime.color },
   ];
-  if (!rows.some((r) => r.Late || r.Undertime)) return <Text size="sm" c="dimmed">Never late or short this month.</Text>;
+  if (!rows.some((r) => r.Late || r.Undertime)) return <Text size="sm" c="dimmed">Never late or short {span}.</Text>;
   return (
     <ChartBox label="Minutes late and minutes of undertime per day.">
       <BarChart
@@ -505,9 +550,9 @@ const ARRIVAL_SERIES = [
   { name: 'Late', color: DAY_STATUSES.late.color },
 ];
 
-function ArrivalChart({ days, grace }) {
+function ArrivalChart({ days, grace, span }) {
   const counts = arrivalHistogram(days, grace);
-  if (!counts.some((r) => r.Days)) return <Text size="sm" c="dimmed">No clock-ins this month.</Text>;
+  if (!counts.some((r) => r.Days)) return <Text size="sm" c="dimmed">No clock-ins {span}.</Text>;
   const rows = counts.map((r) => (r.bucket === 'Late' ? { bucket: r.bucket, Days: 0, Late: r.Days } : { ...r, Late: 0 }));
   return (
     <ChartBox label={`Clock-ins by how early or late: ${counts.map((r) => `${r.Days} ${r.bucket}`).join(', ')}.`}>
@@ -548,9 +593,9 @@ const ROLE_BADGE = {
   repeat: { label: 'Repeat', color: 'gray' },
 };
 
-/** The month's punches (it scrolls), each read against the schedule (`readings`, by punchKey). */
-function PunchLog({ punches, readings }) {
-  if (punches.length === 0) return <Text size="sm" c="dimmed">No punches this month.</Text>;
+/** The punches of the days shown (it scrolls), each read against the schedule (`readings`, by punchKey). */
+function PunchLog({ punches, readings, span }) {
+  if (punches.length === 0) return <Text size="sm" c="dimmed">No punches {span}.</Text>;
   return (
     <ScrollArea.Autosize mah={360} type="auto">
       <Table striped highlightOnHover verticalSpacing={6} fz="sm" className={classes.log}>
@@ -559,6 +604,7 @@ function PunchLog({ punches, readings }) {
             <Table.Th>Date</Table.Th>
             <Table.Th>Time</Table.Th>
             <Table.Th>Punch</Table.Th>
+            <Table.Th>By</Table.Th>
             <Table.Th>Shift</Table.Th>
             <Table.Th>Note</Table.Th>
           </Table.Tr>
@@ -577,6 +623,7 @@ function PunchLog({ punches, readings }) {
                     {badge.label}
                   </Badge>
                 </Table.Td>
+                <Table.Td c="dimmed">{verifyMethod(p) || '—'}</Table.Td>
                 <Table.Td>{row ? `${row.code} ${clockLabel(row.start)}–${clockLabel(row.end)}` : '—'}</Table.Td>
                 <Table.Td>
                   {reading?.role === 'in' && row.lateMinutes > 0 ? (

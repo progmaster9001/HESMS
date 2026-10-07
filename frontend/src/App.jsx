@@ -108,7 +108,7 @@ function SignedInApp({ currentUser, logoImage, appName }) {
             canUnlockPast: currentUser.role === ADMIN_ROLE || Boolean(currentUser.canUnlockPastSchedules),
           }}
         >
-          {/* "… clocked in": fingerprint punches, announced on every page. */}
+          {/* "… clocked in": biometric punches, announced on every page. */}
           <AttendanceSnackbar />
           <Routes>
             <Route element={<AppLayout logoImage={logoImage} appName={appName} currentUser={currentUser} onLogout={logout} />}>

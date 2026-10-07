@@ -7,6 +7,7 @@ import { usePolicySettings } from '../hooks/useSettings';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { formatTime } from '../ShiftCodeManager/shiftCodeUtils';
 import { playPunchSound, unlockPunchSounds } from '../utils/punchSound';
+import { verifyMethod } from '../EmployeeManagement/attendanceUtils';
 import EmployeeAvatar from './EmployeeAvatar';
 import classes from './AttendanceSnackbar.module.css';
 
@@ -16,7 +17,7 @@ const ZERO_ID = '000000000000000000000000'; // "every punch so far" for the firs
 
 /**
  * "Juan Dela Cruz clocked in" — a snackbar, on whatever page is open, whenever someone punches on a
- * fingerprint device. Only for roles that may view employees (attendance is personal data), and
+ * biometric (fingerprint or face) device. Only for roles that may view employees (attendance is personal data), and
  * the API only returns punches within the user's departments.
  *
  * When the API says new punches arrived ('attendance' on the live-update stream), the ones after
@@ -159,6 +160,7 @@ function PunchSnackbar({ punch, onClose }) {
         </div>
         <div className={classes.detail}>
           {formatTime(punch.time.slice(0, 5))} · {shift}
+          {verifyMethod(punch) && ` · ${verifyMethod(punch)}`}
           {flag && <span className={classes.flag}> · {flag}</span>}
         </div>
       </div>

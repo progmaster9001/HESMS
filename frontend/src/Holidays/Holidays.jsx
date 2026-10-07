@@ -10,11 +10,13 @@ import { usePermissions } from '../Layout/PermissionsContext';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { MONTHS } from '../ScheduleTable/scheduleConfig';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
+import layout from '../EmployeeManagement/ManagerLayout.module.css';
+import { StatStrip } from '../EmployeeManagement/ManagerParts';
 import classes from './Holidays.module.css';
 
 /**
  * The Holidays page: each holiday's name, date and kind (regular, special non-working, special
- * working), one year at a time, grouped by month. They're shown on Home's holiday calendar. A
+ * working), one year at a time — the year's numbers and the next holiday, then a card per month. They're shown on Home's holiday calendar. A
  * holiday repeats every year unless it's set to its one year (for dates that move, like Holy
  * Week), and can be switched off — then it's greyed out here and left off Home.
  * Add / edit / delete follow the "Holidays" privileges (Users › Access matrix); opening a holiday
@@ -47,10 +49,29 @@ function HolidaysView({ holidays }) {
     ...new Set([thisYear - 1, thisYear, thisYear + 1, ...holidays.filter((h) => h.repeatsYearly === false).map((h) => Number(h.date.slice(0, 4)))]),
   ].sort();
   const inYear = holidaysInYear(holidays, year);
+  // All twelve months, so the year reads at a glance (an empty month says so).
   const byMonth = MONTHS.map((label, month) => ({
     label,
     items: inYear.filter((h) => Number(h.date.slice(5, 7)) === month + 1),
-  })).filter((group) => group.items.length > 0);
+  }));
+
+  // The numbers across the top: the year's active holidays by kind, and the next one coming.
+  const active = inYear.filter((h) => h.active !== false);
+  const countOf = (value) => active.filter((h) => h.type === value).length;
+  const today = todayKey();
+  const next = holidaysInYear(holidays, thisYear, { activeOnly: true }).find((h) => h.date >= today)
+    ?? holidaysInYear(holidays, thisYear + 1, { activeOnly: true })[0];
+  const daysUntil = next ? Math.round((parseKey(next.date) - parseKey(today)) / 86_400_000) : null;
+  const stats = [
+    { label: `Holidays in ${year}`, value: active.length, note: inYear.length > active.length ? `${inYear.length - active.length} switched off` : 'all active', color: 'var(--mantine-color-teal-6)' },
+    ...HOLIDAY_TYPES.map((type) => ({ label: type.short, value: countOf(type.value), note: type.label.toLowerCase(), color: `var(--mantine-color-${type.color}-6)` })),
+    {
+      label: 'Next holiday',
+      value: next ? parseKey(next.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—',
+      note: next ? `${next.name} · ${daysUntil === 0 ? 'today' : daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`}` : 'none coming up',
+      color: 'var(--mantine-color-grape-6)',
+    },
+  ];
 
   const canOpen = can.edit || can.delete;
 
@@ -87,60 +108,70 @@ function HolidaysView({ holidays }) {
       </div>
 
       <div className={classes.body}>
-        {byMonth.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            No holidays in {year} yet.
-          </Text>
-        ) : (
-          <Stack gap="lg">
-            {byMonth.map((group) => (
-              <div key={group.label}>
-                <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb={4}>
-                  {group.label}
-                </Text>
-                {group.items.map((holiday) => {
-                  const date = parseKey(holiday.date);
-                  const type = holidayType(holiday.type);
-                  const content = (
-                    <>
-                      <div className={classes.dateBox}>
-                        <span className={classes.dateDay}>{date.getDate()}</span>
-                        <span className={classes.dateWeekday}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</span>
-                      </div>
-                      <div className={classes.name}>
-                        <Text size="sm" fw={500}>
-                          {holiday.name}
-                        </Text>
-                        <Text size="xs" c="dimmed">
-                          {holiday.repeatsYearly === false ? `${year} only` : 'Every year'}
-                          {holiday.active === false && ' · Off'}
-                        </Text>
-                      </div>
-                      <Badge variant="light" color={holiday.active === false ? 'gray' : type.color} size="sm" radius="sm" tt="none" className={classes.typeBadge}>
-                        {type.short}
+        <div className={layout.page}>
+          <StatStrip stats={stats} />
+          <div className={layout.grid}>
+            {byMonth.map((group, month) => {
+              const isCurrent = year === thisYear && month === new Date().getMonth();
+              return (
+                <div key={group.label} className={`${layout.card} ${classes.monthCard}`} data-current={isCurrent || undefined}>
+                  <div className={classes.monthHead}>
+                    <Text fw={700}>{group.label}</Text>
+                    {isCurrent && (
+                      <Badge size="xs" variant="filled" radius="sm">
+                        This month
                       </Badge>
-                    </>
-                  );
-                  return canOpen ? (
-                    <button
-                      key={holiday.id}
-                      type="button"
-                      className={classes.row}
-                      data-inactive={holiday.active === false || undefined}
-                      onClick={() => setEditing(holiday)}
-                    >
-                      {content}
-                    </button>
-                  ) : (
-                    <div key={holiday.id} className={classes.row} data-inactive={holiday.active === false || undefined}>
-                      {content}
+                    )}
+                    <Text size="xs" c="dimmed" ml="auto">
+                      {group.items.length === 0 ? 'None' : `${group.items.length} holiday${group.items.length === 1 ? '' : 's'}`}
+                    </Text>
+                  </div>
+                  {group.items.length > 0 && (
+                    <div>
+                      {group.items.map((holiday) => {
+                        const date = parseKey(holiday.date);
+                        const type = holidayType(holiday.type);
+                        const content = (
+                          <>
+                            <div className={classes.dateBox} style={{ '--type-color': `var(--mantine-color-${holiday.active === false ? 'gray' : type.color}-6)` }}>
+                              <span className={classes.dateDay}>{date.getDate()}</span>
+                              <span className={classes.dateWeekday}>{date.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                            </div>
+                            <div className={classes.name}>
+                              <Text size="sm" fw={500}>
+                                {holiday.name}
+                              </Text>
+                              <Text size="xs" c="dimmed">
+                                {type.short}
+                                {holiday.repeatsYearly === false ? ` · ${year} only` : ''}
+                                {holiday.active === false && ' · Off'}
+                              </Text>
+                            </div>
+                          </>
+                        );
+                        return canOpen ? (
+                          <button
+                            key={holiday.id}
+                            type="button"
+                            className={classes.row}
+                            data-inactive={holiday.active === false || undefined}
+                            onClick={() => setEditing(holiday)}
+                          >
+                            {content}
+                          </button>
+                        ) : (
+                          <div key={holiday.id} className={classes.row} data-inactive={holiday.active === false || undefined}>
+                            {content}
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            ))}
-          </Stack>
-        )}
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       <HolidayDialog

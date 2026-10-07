@@ -1,7 +1,7 @@
 import { toDateKey } from '../ScheduleTable/scheduleUtils';
 
 /**
- * Turning one employee's fingerprint punches (GET /attendance) and their schedule into what the
+ * Turning one employee's biometric punches (GET /attendance) and their schedule into what the
  * Attendance tab charts: one row per day, how that day went, and totals.
  *
  * Each day is worked out here, from the punches' times against the schedule as it is NOW and the
@@ -46,6 +46,10 @@ const dayBefore = (key) => {
 const minutesFrom = (dateKey, punch) => dayDiff(dateKey, punch.date) * MINUTES_PER_DAY + toMinutes(punch.time);
 /** A punch's identity, to match it between the punch list and the day rows. */
 export const punchKey = (p) => p.id ?? `${p.date} ${p.time}`;
+
+/** How the device identified them (its verify mode, ZKTeco's numbering), or '' when it didn't say. */
+const VERIFY_METHODS = { 0: 'Password', 1: 'Fingerprint', 2: 'Card', 3: 'Password', 4: 'Card', 15: 'Face', 25: 'Palm' };
+export const verifyMethod = (punch) => VERIFY_METHODS[punch?.verifyMode] ?? '';
 
 /** Every date key of a month (`month` 0–11). */
 export function monthDays(year, month) {

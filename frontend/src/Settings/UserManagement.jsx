@@ -8,7 +8,6 @@ import {
   Group,
   Paper,
   PasswordInput,
-  SegmentedControl,
   Select,
   Stack,
   Switch,
@@ -36,9 +35,19 @@ import {
 import { useDepartments } from '../hooks/useDepartments';
 import { createUser, deleteUser, updateUser, useUsers } from '../hooks/useUsers';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
+import FolderTabs from '../components/FolderTabs';
+import layout from '../EmployeeManagement/ManagerLayout.module.css';
+import { StatStrip } from '../EmployeeManagement/ManagerParts';
+import { getInitials } from '../ScheduleTable/scheduleUtils';
 import AccessMatrix from './AccessMatrix';
 import DepartmentChecklist from './DepartmentChecklist';
 import classes from './UserManagement.module.css';
+
+/** The page's folder tabs: the accounts, and what each role may do. */
+const TABS = [
+  { key: 'users', label: 'Users' },
+  { key: 'matrix', label: 'Access matrix' },
+];
 
 // Admin is always teal; every other role takes the next color in this list, by its place in the roles list.
 const ROLE_PALETTE = ['violet', 'blue', 'orange', 'grape', 'cyan', 'pink', 'lime', 'indigo'];
@@ -48,7 +57,7 @@ const ROLE_PALETTE = ['violet', 'blue', 'orange', 'grape', 'cyan', 'pink', 'lime
  * use this app, distinct from Employees (Employee Management), who are the hospital staff being
  * scheduled, not people who sign in here. Each user has a username and password for the login page
  * (kept in memory as plain text — a demo-grade gate, not real security) plus a role. The "Users"
- * tab is the roster; the "Access matrix" tab (see AccessMatrix.jsx) is where what each role may do
+ * folder tab is the roster, a card per user under the page's numbers; the "Access matrix" tab (see AccessMatrix.jsx) is where what each role may do
  * is ticked. The email is optional. When editing a user, leaving the password blank keeps their current one.
  *
  * What the acting user can do here follows their own privileges for this page (Add user, the ✎
@@ -240,6 +249,21 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     }
   };
 
+  const limitedCount = (user) => user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length;
+  const activeUsers = users.filter((u) => u.active !== false);
+  const stats = [
+    { label: 'Users', value: users.length, note: 'can be signed in with', color: 'var(--mantine-color-blue-6)' },
+    { label: 'Active', value: activeUsers.length, note: users.length > activeUsers.length ? `${users.length - activeUsers.length} deactivated` : 'none deactivated', color: 'var(--mantine-color-teal-6)' },
+    { label: 'Admins', value: users.filter((u) => u.role === ADMIN_ROLE).length, note: 'full access', color: 'var(--mantine-color-grape-6)' },
+    { label: 'Roles', value: roles.length, note: 'set in the Access matrix', color: 'var(--mantine-color-orange-6)' },
+    {
+      label: 'Limited',
+      value: users.filter((u) => u.scope?.limited && u.role !== ADMIN_ROLE).length,
+      note: 'to specific departments',
+      color: 'var(--mantine-color-cyan-6)',
+    },
+  ];
+
   const deleteTooltip = (user) => {
     if (isSelf(user)) return "Can't delete the account you're signed in with";
     if (isLastAdmin(user)) return "Can't delete the only Admin";
@@ -248,36 +272,35 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
 
   return (
     <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
-      <div className={classes.toolbar}>
-        <div>
-          <Title order={2} className={classes.title}>
-            Users
-          </Title>
-          <Text size="sm" c="dimmed" mt={2}>
-            {tab === 'users' ? 'Who can sign in and use this app.' : 'What each role is allowed to do, page by page.'}
-          </Text>
+      <div className={classes.header}>
+        <div className={classes.toolbar}>
+          <div>
+            <Title order={2} className={classes.title}>
+              Users
+            </Title>
+            <Text size="sm" c="dimmed" mt={2}>
+              {tab === 'users' ? 'Who can sign in and use this app.' : 'What each role is allowed to do, page by page.'}
+            </Text>
+          </div>
+          {tab === 'users' && can.add && (
+            <Button leftSection={<PlusIcon width={14} height={14} />} onClick={openAdd} className={classes.toolbarAction}>
+              Add user
+            </Button>
+          )}
         </div>
-        {tab === 'users' && can.add && (
-          <Button leftSection={<PlusIcon width={14} height={14} />} onClick={openAdd}>
-            Add user
-          </Button>
-        )}
-      </div>
-
-      <div className={classes.body}>
-        <SegmentedControl
-          mb="md"
-          data={[
-            { value: 'users', label: 'Users' },
-            { value: 'matrix', label: 'Access matrix' },
-          ]}
+        <FolderTabs
+          id="users"
+          label="Users"
+          tabs={TABS}
           value={tab}
           onChange={(value) => {
             if (tab === 'matrix' && value !== 'matrix' && matrixDirty) setLeavingMatrix(true);
             else setTab(value);
           }}
         />
+      </div>
 
+      <div role="tabpanel" id={`users-panel-${tab}`} aria-labelledby={`users-tab-${tab}`} className={classes.body}>
         {tab === 'matrix' ? (
           <AccessMatrix
             roles={roles}
@@ -292,90 +315,113 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
             canAdd={can.add}
             canDelete={can.delete}
           />
-        ) : users.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            Nothing here yet.
-          </Text>
         ) : (
-          <Stack gap={6}>
+          <div className={layout.page}>
+            <StatStrip stats={stats} />
             {deleteError && (
               <Alert color="red" variant="light" radius="md" withCloseButton onClose={() => setDeleteError('')} role="alert">
                 {deleteError}
               </Alert>
             )}
-            {users.map((user) => (
-              <div key={user.id} className={classes.row} data-inactive={user.active === false || undefined}>
-                <div className={classes.info}>
-                  <Text size="sm" fw={500} truncate>
-                    {user.name}
-                  </Text>
-                  <Text size="xs" c="dimmed" truncate>
-                    @{user.username}
-                    {user.email ? ` · ${user.email}` : ''}
-                  </Text>
-                </div>
-                {/* The user's tags: beside the name on a wide screen, on a line of their own under it on a phone. */}
-                <div className={classes.tags}>
-                  {user.scope?.limited && user.role !== ADMIN_ROLE && (
-                    <Tooltip
-                      withArrow
-                      multiline
-                      maw={260}
-                      label={`Only: ${user.scope.departmentIds
-                        .map((id) => departments.find((d) => d.id === id)?.name)
-                        .filter(Boolean)
-                        .join(', ') || 'no departments'}`}
+            {users.length === 0 ? (
+              <div className={layout.empty}>Nothing here yet.</div>
+            ) : (
+              <div className={layout.grid}>
+                {users.map((user) => {
+                  const color = roleColor(user.role);
+                  return (
+                    <div
+                      key={user.id}
+                      className={layout.card}
+                      data-accent
+                      data-inactive={user.active === false || undefined}
+                      style={{ '--accent': `var(--mantine-color-${user.active === false ? 'gray' : color}-6)` }}
                     >
-                      <Badge variant="outline" color="gray" size="sm" radius="sm" tt="none">
-                        Limited · {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length}{' '}
-                        {user.scope.departmentIds.filter((id) => departments.some((d) => d.id === id)).length === 1
-                          ? 'department'
-                          : 'departments'}
-                      </Badge>
-                    </Tooltip>
-                  )}
-                  {user.active === false && (
-                    <Tooltip withArrow label="Can't sign in until reactivated">
-                      <Badge variant="outline" color="red" size="sm" radius="sm" tt="none">
-                        Deactivated
-                      </Badge>
-                    </Tooltip>
-                  )}
-                  {user.canUnlockPastSchedules && user.role !== ADMIN_ROLE && (
-                    <Tooltip withArrow label="Can unlock and edit past months' schedules">
-                      <Badge variant="outline" color="orange" size="sm" radius="sm" tt="none">
-                        Unlocks past
-                      </Badge>
-                    </Tooltip>
-                  )}
-                  <Badge variant="light" color={roleColor(user.role)} size="sm" radius="sm" tt="none">
-                    {user.role}
-                  </Badge>
-                </div>
-                <Group gap={2} wrap="nowrap" className={classes.rowActions}>
-                  {can.edit && (
-                    <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${user.name}`} onClick={() => openEdit(user)}>
-                      ✎
-                    </ActionIcon>
-                  )}
-                  {can.delete && (
-                    <Tooltip label={deleteTooltip(user)} position="left" withArrow>
-                      <ActionIcon
-                        variant="subtle"
-                        color="red"
-                        aria-label={`Delete ${user.name}`}
-                        disabled={isLastAdmin(user) || isSelf(user)}
-                        data-disabled={isLastAdmin(user) || isSelf(user) || undefined}
-                        onClick={() => setDeleting(user)}
-                      >
-                        ✕
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
-                </Group>
+                      <div className={layout.cardHead}>
+                        <div className={classes.person}>
+                          <div className={classes.avatar} style={{ '--avatar-color': `var(--mantine-color-${color}-6)` }}>
+                            {getInitials(user.name)}
+                          </div>
+                          <div className={classes.info}>
+                            <Text fw={700} truncate>
+                              {user.name}
+                              {isSelf(user) && (
+                                <Text span size="xs" c="dimmed" fw={400}>
+                                  {' '}
+                                  (you)
+                                </Text>
+                              )}
+                            </Text>
+                            <Text size="xs" c="dimmed" truncate>
+                              @{user.username}
+                            </Text>
+                          </div>
+                        </div>
+                        <Group gap={2} wrap="nowrap" className={layout.cardActions}>
+                          {can.edit && (
+                            <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${user.name}`} onClick={() => openEdit(user)}>
+                              ✎
+                            </ActionIcon>
+                          )}
+                          {can.delete && (
+                            <Tooltip label={deleteTooltip(user)} position="left" withArrow>
+                              <ActionIcon
+                                variant="subtle"
+                                color="red"
+                                aria-label={`Delete ${user.name}`}
+                                disabled={isLastAdmin(user) || isSelf(user)}
+                                data-disabled={isLastAdmin(user) || isSelf(user) || undefined}
+                                onClick={() => setDeleting(user)}
+                              >
+                                ✕
+                              </ActionIcon>
+                            </Tooltip>
+                          )}
+                        </Group>
+                      </div>
+                      <Text size="xs" c="dimmed" truncate>
+                        {user.email || 'No email'}
+                      </Text>
+                      <div className={classes.tags}>
+                        <Badge variant="light" color={color} size="sm" radius="sm" tt="none">
+                          {user.role}
+                        </Badge>
+                        {user.scope?.limited && user.role !== ADMIN_ROLE && (
+                          <Tooltip
+                            withArrow
+                            multiline
+                            maw={260}
+                            label={`Only: ${user.scope.departmentIds
+                              .map((id) => departments.find((d) => d.id === id)?.name)
+                              .filter(Boolean)
+                              .join(', ') || 'no departments'}`}
+                          >
+                            <Badge variant="outline" color="gray" size="sm" radius="sm" tt="none">
+                              Limited · {limitedCount(user)} {limitedCount(user) === 1 ? 'department' : 'departments'}
+                            </Badge>
+                          </Tooltip>
+                        )}
+                        {user.active === false && (
+                          <Tooltip withArrow label="Can't sign in until reactivated">
+                            <Badge variant="outline" color="red" size="sm" radius="sm" tt="none">
+                              Deactivated
+                            </Badge>
+                          </Tooltip>
+                        )}
+                        {user.canUnlockPastSchedules && user.role !== ADMIN_ROLE && (
+                          <Tooltip withArrow label="Can unlock and edit past months' schedules">
+                            <Badge variant="outline" color="orange" size="sm" radius="sm" tt="none">
+                              Unlocks past
+                            </Badge>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
-          </Stack>
+            )}
+          </div>
         )}
       </div>
 

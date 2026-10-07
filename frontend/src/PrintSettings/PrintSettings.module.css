@@ -12,10 +12,10 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--mantine-color-body);
+  background: var(--app-header-bg);
   border-top-left-radius: var(--mantine-radius-lg);
   border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--app-header-border);
 }
 
 /* Pinned to the toolbar's right edge — even once .toolbar wraps it onto a line of its
