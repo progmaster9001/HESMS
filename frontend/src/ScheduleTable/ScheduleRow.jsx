@@ -5,6 +5,7 @@ import { TOTAL_COLUMNS } from './scheduleConfig';
 import { cx, formatCount, positionAsOf, suffixOf, toneVars, withSuffix } from './scheduleUtils';
 import classes from './ScheduleTable.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
+import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
 
 /**
  * One employee row. ID, name (with its position's suffix) and position are read-only;
@@ -16,8 +17,9 @@ import EmployeeAvatar from '../components/EmployeeAvatar';
  */
 export default function ScheduleRow({ employee, positions = [], days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '' }) {
   const position = positionAsOf(employee, days[days.length - 1]?.key);
-  // The suffix (e.g. RN) of the position they held that period, shown after their name.
-  const displayName = withSuffix(employee.name, suffixOf(positions, position));
+  // "Jose T. Uy, RN": the middle name as an initial, and the suffix (e.g. RN) of the position they
+  // held that period after the name.
+  const displayName = withSuffix(nameWithMiddleInitial(employee), suffixOf(positions, position));
 
   return (
     <Table.Tr>

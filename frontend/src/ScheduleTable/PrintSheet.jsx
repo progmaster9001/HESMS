@@ -1,3 +1,4 @@
+import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
 import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
 import { getSheetSize } from './printUtilsProperties';
 import { FOOTER_ROWS, TOTAL_COLUMNS } from './scheduleConfig';
@@ -89,7 +90,7 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
               <td className={classes.idCell}>{employee.idNo}</td>
               <td className={classes.employeeCell}>
                 <span className={classes.employeeName}>
-                  {withSuffix(employee.name, suffixOf(positions, positionAsOf(employee, days[days.length - 1]?.key)))}
+                  {withSuffix(nameWithMiddleInitial(employee), suffixOf(positions, positionAsOf(employee, days[days.length - 1]?.key)))}
                 </span>
                 <span className={classes.employeePosition}>{positionAsOf(employee, days[days.length - 1]?.key)}</span>
               </td>

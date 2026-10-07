@@ -1,3 +1,4 @@
+import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
 import { FOOTER_ROWS, MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
 import { activeStanding, approverSignatory, scheduleSignatorySlots, signatoryLabel } from './printUtilsProperties';
 
@@ -245,10 +246,10 @@ export const withSuffix = (name, suffix) => (suffix ? `${name}, ${suffix}` : nam
 export const isSignatoryEligible = (positions, employee) =>
   Boolean(positions.find((p) => p.name === employee.position)?.canSign);
 
-/** One signature line for an employee: their name (with their position's suffix) and position as of `asOfDateKey`. */
+/** One signature line for an employee: their name (middle initial, position's suffix) and position as of `asOfDateKey`. */
 function signatoryLine(employee, label, asOfDateKey, positions, id = employee.id) {
   const title = positionAsOf(employee, asOfDateKey) || employee.position || '';
-  return { id, label, name: withSuffix(employee.name, suffixOf(positions, title)), title };
+  return { id, label, name: withSuffix(nameWithMiddleInitial(employee), suffixOf(positions, title)), title };
 }
 
 /** Print Settings' standing signatories that are switched on, as signature lines (anyone since deleted is left out). */
