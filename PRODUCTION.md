@@ -1,0 +1,441 @@
+# Running HHESMS for real use (one Windows PC on a private network)
+
+This guide sets HHESMS up on **one Windows PC** (the "server PC") inside the hospital's own network,
+with no cloud. Everyone else — other PCs, phones, tablets — opens the app in a browser, by the
+server PC's address. The biometric devices send punches to the same PC.
+
+Three programs run on the server PC, each as a Windows **service** (started by Windows itself — see
+[Part 4](#part-4-making-everything-start-by-itself)):
+
+| Program | What it does | Address |
+| --- | --- | --- |
+| **MongoDB** | The database: every record, document and picture | `127.0.0.1:27017` — this PC only |
+| **HHESMS API** (the `backend` folder) | The app's server: sign-in, rules, data | `127.0.0.1:5000`, and `:5000/iclock` for the devices |
+| **Caddy** (web server) | Sends the app's screens, passes data requests to the API, encrypts (HTTPS) | `https://<server PC's IP>` — what everyone opens |
+
+```
+ phones / PCs ──https──▶ Caddy :443 ──┬─ screens (frontend\dist)
+                                      └─ /api ──▶ HHESMS API :5000 ──▶ MongoDB :27017
+ biometric devices ──http──────────────────────▶ HHESMS API :5000/iclock
+```
+
+Throughout, replace:
+
+* `192.168.1.200` with the server PC's IP address (`ipconfig` → the IPv4 address of its Wi-Fi or
+  Ethernet adapter), and
+* `C:\HHESMS` with where the project is. **Keep it out of a user's Desktop or Documents** — a
+  server's files belong in a plain folder like `C:\HHESMS`, where the services can always reach them
+  and nobody tidies them away.
+
+Commands marked **(Administrator)** need PowerShell opened with *Run as administrator*.
+
+---
+
+## Part 1: MongoDB (the database)
+
+### 1.1 Stop the development database
+
+If `npm run db:dev` is running, stop it (Ctrl+C in its window). It uses the same port (27017) as the
+real MongoDB, which can't start while it runs.
+
+> **Keeping the data you already have?** While `npm run db:dev` is still running, install the
+> Database Tools (1.2, item 3) and export it first:
+>
+> ```powershell
+> mongodump --uri="mongodb://127.0.0.1:27017/hhesms" --out=C:\hhesms-export
+> ```
+>
+> Then stop `db:dev`; 1.5 loads it into the real database.
+
+### 1.2 Install
+
+Download and install these three (all free, from mongodb.com):
+
+1. **MongoDB Community Server** — mongodb.com/try/download/community → version 8.0, Windows x64,
+   package `msi`. In the installer:
+   * **Complete** setup;
+   * leave **"Install MongoD as a Service"** ticked, *Run service as Network Service user*;
+   * keep the default data folder (`C:\Program Files\MongoDB\Server\8.0\data\`);
+   * *Install MongoDB Compass* is optional — a visual browser for the database.
+2. **MongoDB Shell (mongosh)** — mongodb.com/try/download/shell, the Windows `msi`. A command line for
+   the few setup commands below.
+3. **MongoDB Database Tools** — mongodb.com/try/download/database-tools, the Windows `msi`. Gives you
+   `mongodump` and `mongorestore`, for backups.
+
+MongoDB now runs as the Windows service **MongoDB**: it starts when the PC starts, with no window.
+
+### 1.3 Check it
+
+In a new PowerShell window:
+
+```powershell
+mongosh
+```
+
+At the `test>` prompt, `db.runCommand({ ping: 1 })` should answer `{ ok: 1 }`. Then `exit`.
+
+### 1.4 Turn on passwords
+
+Out of the box MongoDB accepts connections without a password (only from this PC, but still).
+
+1. Create two accounts — one for you to administer it, one the app uses (only its own database).
+   Run `mongosh`, then:
+
+   ```js
+   use admin
+   db.createUser({ user: "dbadmin", pwd: passwordPrompt(), roles: ["root"] })
+
+   use hhesms
+   db.createUser({ user: "hhesms", pwd: passwordPrompt(), roles: [{ role: "readWrite", db: "hhesms" }] })
+   exit
+   ```
+
+   Each `passwordPrompt()` asks for a password. Write both down somewhere safe. Use long passwords of
+   letters and numbers — symbols such as `@ : / ? #` would need encoding in the address below.
+
+2. Switch the checks on. Open Notepad **as Administrator**, open
+   `C:\Program Files\MongoDB\Server\8.0\bin\mongod.cfg` and add at the end:
+
+   ```yaml
+   security:
+     authorization: enabled
+   ```
+
+   Leave the `net:` → `bindIp: 127.0.0.1` lines as they are: MongoDB only accepts connections from
+   this PC.
+
+3. Restart it **(Administrator)**:
+
+   ```powershell
+   Restart-Service MongoDB
+   ```
+
+The app's connection address is now:
+
+```
+mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/hhesms?authSource=hhesms
+```
+
+### 1.5 Bringing in existing data (optional)
+
+If you exported in 1.1:
+
+```powershell
+mongorestore --uri="mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/?authSource=hhesms" --nsInclude="hhesms.*" C:\hhesms-export
+```
+
+Skip this for a clean start — Part 2 creates the first account instead.
+
+### 1.6 Backups — don't skip this
+
+The database holds every record *and* every uploaded document and picture. One backup:
+
+```powershell
+mongodump --uri="mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/hhesms?authSource=hhesms" --out="D:\HHESMS-backups\$(Get-Date -Format yyyy-MM-dd)"
+```
+
+* Make it automatic with **Task Scheduler**: *Create Basic Task* → *Daily* → *Start a program* →
+  program `powershell.exe`, arguments `-NoProfile -Command "<the mongodump command above>"`.
+* Copy the backups to another drive or PC regularly — a backup on the same disk doesn't survive that
+  disk failing.
+* Restoring: the same `mongorestore` as in 1.5, pointed at the backup's folder, plus `--drop` (which
+  replaces what's there).
+
+---
+
+## Part 2: The HHESMS API (the backend)
+
+In `C:\HHESMS\backend`:
+
+1. Install it (the development-only packages are left out):
+
+   ```powershell
+   npm install --omit=dev
+   ```
+
+2. Create a new secret for signing people in — copy what it prints:
+
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+   ```
+
+3. Edit `backend\.env` (Notepad):
+
+   ```ini
+   NODE_ENV=production
+   PORT=5000
+   MONGODB_URI=mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/hhesms?authSource=hhesms
+   SESSION_SECRET=<what step 2 printed>
+   CLIENT_URL=https://192.168.1.200
+   TRUST_PROXY=1
+   ```
+
+   `CLIENT_URL` is the address people will open (Part 3). `TRUST_PROXY=1` tells the API that Caddy
+   sits in front of it.
+
+4. Create the first admin account — unless you restored existing data in 1.5. It asks for the
+   password:
+
+   ```powershell
+   npm run create-admin -- --username=yourname --name="Your Name"
+   ```
+
+   Never run `npm run seed` or `npm run simulate` here: they're for development, and refuse to run in
+   production anyway.
+
+5. Try it:
+
+   ```powershell
+   npm start
+   ```
+
+   It should print *API listening on …*. Stop it with Ctrl+C — Part 4 makes it run by itself.
+
+---
+
+## Part 3: Caddy (the web server in front)
+
+### 3.1 Why a web server
+
+The app is two pieces:
+
+* **the API** (Part 2) — answers data requests under `/api`;
+* **the screens** — `npm run build` in `frontend` turns them into plain files in `frontend\dist`
+  (HTML, JavaScript, CSS). Plain files don't do anything by themselves: something has to hand them to
+  the browser. In development the Vite dev server does it; for real use, a web server does.
+
+The web server, at one address (`https://192.168.1.200`):
+
+1. hands the screens (`frontend\dist`) to the browser;
+2. passes every request under `/api` on to the API (port 5000);
+3. answers addresses like `/employees/123` with the app's main page, so reloading and links work;
+4. provides **HTTPS** (an encrypted connection).
+
+**Why HTTPS matters:** in production the API only hands out the sign-in cookie over HTTPS, so
+passwords and sign-ins can't be read by anyone else on the network (anyone on the same Wi-Fi could
+otherwise). Over plain `http://`, signing in doesn't stick.
+
+**Why Caddy:** a private network has no domain name, so a normal public certificate isn't
+available. Caddy is a single program that makes its own certificate for the server PC's IP address,
+with a short settings file. Each device then trusts Caddy's certificate once (3.5).
+
+### 3.2 Install
+
+Download Caddy from caddyserver.com/download (Windows amd64) and save it as `C:\caddy\caddy.exe`.
+
+Caddy keeps its certificate in a data folder. Use one fixed folder, `C:\caddy\data` — otherwise it
+depends on which Windows account runs Caddy, and the service (Part 4) would make a different
+certificate from the one you tested with. Every Caddy command below sets it first.
+
+### 3.3 Build the screens
+
+In `C:\HHESMS\frontend`:
+
+```powershell
+npm install
+npm run build
+```
+
+### 3.4 The settings file
+
+Create `C:\caddy\Caddyfile` (Notepad — *Save as type: All files*, so it doesn't become `.txt`):
+
+```
+https://192.168.1.200 {
+    tls internal
+
+    request_body {
+        max_size 600MB
+    }
+
+    handle /api/* {
+        reverse_proxy 127.0.0.1:5000 {
+            flush_interval -1
+        }
+    }
+
+    handle {
+        root * C:\HHESMS\frontend\dist
+        encode gzip
+        try_files {path} /index.html
+        file_server
+    }
+}
+```
+
+* `tls internal` — Caddy makes its own certificate for this IP address;
+* `max_size 600MB` — room for the attendance-database import (up to 512 MB);
+* `flush_interval -1` — live updates (clock-in snackbars, changes from other devices) stream through
+  instead of being held back;
+* `try_files … /index.html` — job 3 in 3.1.
+
+Try it **(Administrator)**, with the API running (`npm start` in `backend`, or its service):
+
+```powershell
+cd C:\caddy
+$env:XDG_DATA_HOME = "C:\caddy\data"
+.\caddy.exe run
+```
+
+On the server PC, open `https://192.168.1.200` — the sign-in page. (A certificate warning is expected
+until 3.5.) Stop Caddy with Ctrl+C.
+
+### 3.5 Trusting the certificate (once per device)
+
+* **The server PC** **(Administrator)**:
+
+  ```powershell
+  $env:XDG_DATA_HOME = "C:\caddy\data"
+  C:\caddy\caddy.exe trust
+  ```
+
+* **Every other device** needs Caddy's certificate file,
+  `C:\caddy\data\caddy\pki\authorities\local\root.crt` — copy it over (USB, shared folder, email):
+  * **Windows PC** — double-click `root.crt` → *Install Certificate* → *Local Machine* → *Place all
+    certificates in the following store* → **Trusted Root Certification Authorities**.
+  * **Android** — *Settings → Security → More security settings → Encryption & credentials → Install
+    a certificate → CA certificate* (menu names vary a little by phone).
+  * **iPhone / iPad** — open the file (AirDrop or email) → *Settings → Profile Downloaded → Install*,
+    then *Settings → General → About → Certificate Trust Settings* → switch it on.
+
+Without this the app still opens, but behind a security warning.
+
+### 3.6 Firewall **(Administrator)**
+
+```powershell
+New-NetFirewallRule -DisplayName "HHESMS web (443)" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "HHESMS devices (5000)" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Private
+```
+
+Port 5000 is for the biometric devices, which keep sending straight to `http://192.168.1.200:5000`
+(Settings › Biometric devices shows what to enter on a device). In Windows' network settings, the
+network should be set to **Private**.
+
+### 3.7 A fixed address
+
+In the router, add a **DHCP reservation** (sometimes "static lease") for the server PC, so its IP
+never changes. Otherwise, after a restart it may get another one — and the bookmarks, the certificate
+and the devices all point at the old address.
+
+---
+
+## Part 4: Making everything start by itself
+
+### 4.1 What a service is, and why
+
+Right now the API and Caddy only run while their PowerShell windows stay open: close a window, log
+out, or restart the PC, and the app is gone. A **Windows service** is a program that Windows itself
+starts and looks after:
+
+* it starts when the PC **boots** — before anyone logs in;
+* it runs with **no window**, so nobody closes it by accident;
+* Windows **restarts it** if it crashes;
+* you can see, start and stop it in the **Services** window (`services.msc`).
+
+MongoDB's installer already made itself a service (Part 1). The API and Caddy are ordinary programs,
+so a small tool turns them into services: **NSSM** (the "Non-Sucking Service Manager"). You tell it
+*which program to run, from which folder, with which settings*, and it registers that with Windows
+as a service.
+
+### 4.2 Get NSSM
+
+Download it from nssm.cc (the latest release zip), and copy `win64\nssm.exe` to `C:\nssm\nssm.exe`.
+
+Find where Node.js is installed (you'll need the path):
+
+```powershell
+(Get-Command node).Source
+```
+
+Usually `C:\Program Files\nodejs\node.exe`.
+
+### 4.3 The API as a service **(Administrator)**
+
+```powershell
+mkdir C:\HHESMS\backend\logs
+C:\nssm\nssm.exe install HHESMS-API "C:\Program Files\nodejs\node.exe" "src\server.js"
+C:\nssm\nssm.exe set HHESMS-API AppDirectory "C:\HHESMS\backend"
+C:\nssm\nssm.exe set HHESMS-API DisplayName "HHESMS API"
+C:\nssm\nssm.exe set HHESMS-API AppStdout "C:\HHESMS\backend\logs\api.log"
+C:\nssm\nssm.exe set HHESMS-API AppStderr "C:\HHESMS\backend\logs\api.log"
+C:\nssm\nssm.exe set HHESMS-API AppRotateFiles 1
+C:\nssm\nssm.exe set HHESMS-API AppRotateBytes 10485760
+C:\nssm\nssm.exe set HHESMS-API AppRotateOnline 1
+C:\nssm\nssm.exe set HHESMS-API DependOnService MongoDB
+C:\nssm\nssm.exe start HHESMS-API
+```
+
+Line by line:
+
+| Line | Means |
+| --- | --- |
+| `mkdir …\logs` | a folder for what the API prints |
+| `install HHESMS-API "…node.exe" "src\server.js"` | a new service named *HHESMS-API* that runs `node src\server.js` — exactly what `npm start` does |
+| `AppDirectory` | run it from the `backend` folder, so it finds its files — it reads `backend\.env` by itself |
+| `DisplayName` | the name shown in the Services window |
+| `AppStdout` / `AppStderr` | write everything it prints (normally shown in its window) into `logs\api.log` |
+| `AppRotateFiles` / `AppRotateBytes` / `AppRotateOnline` | start a new log file once it passes 10 MB, even while running, so it can't fill the disk |
+| `DependOnService MongoDB` | at boot, start it only after MongoDB is running |
+| `start` | start it now |
+
+### 4.4 Caddy as a service **(Administrator)**
+
+```powershell
+C:\nssm\nssm.exe install HHESMS-Web "C:\caddy\caddy.exe" "run --config C:\caddy\Caddyfile"
+C:\nssm\nssm.exe set HHESMS-Web AppDirectory "C:\caddy"
+C:\nssm\nssm.exe set HHESMS-Web DisplayName "HHESMS Web (Caddy)"
+C:\nssm\nssm.exe set HHESMS-Web AppEnvironmentExtra "XDG_DATA_HOME=C:\caddy\data"
+C:\nssm\nssm.exe set HHESMS-Web AppStdout "C:\caddy\caddy.log"
+C:\nssm\nssm.exe set HHESMS-Web AppStderr "C:\caddy\caddy.log"
+C:\nssm\nssm.exe set HHESMS-Web AppRotateFiles 1
+C:\nssm\nssm.exe set HHESMS-Web AppRotateBytes 10485760
+C:\nssm\nssm.exe set HHESMS-Web AppRotateOnline 1
+C:\nssm\nssm.exe set HHESMS-Web DependOnService HHESMS-API
+C:\nssm\nssm.exe start HHESMS-Web
+```
+
+The same pattern; `AppEnvironmentExtra` gives it the fixed data folder from 3.2 (so it uses the same
+certificate the devices trust), and it starts after the API.
+
+### 4.5 Check it worked
+
+1. Open **Services** (`Win + R` → `services.msc`): *MongoDB*, *HHESMS API* and *HHESMS Web (Caddy)*
+   should all say **Running**, startup type **Automatic**.
+2. Open `https://192.168.1.200` from a phone.
+3. **Restart the server PC**, don't log in, and open it from the phone again. If it loads, everything
+   starts by itself.
+
+### 4.6 Day to day
+
+| To… | Run **(Administrator)** |
+| --- | --- |
+| see whether it's running | `Get-Service MongoDB, HHESMS-API, HHESMS-Web` |
+| restart the API (e.g. after an update) | `C:\nssm\nssm.exe restart HHESMS-API` |
+| stop / start it | `C:\nssm\nssm.exe stop HHESMS-API` / `… start HHESMS-API` |
+| see what went wrong | open `C:\HHESMS\backend\logs\api.log` (Caddy: `C:\caddy\caddy.log`) |
+| change a setting in `backend\.env` | edit it, then restart the API |
+| change the Caddyfile | edit it, then `C:\nssm\nssm.exe restart HHESMS-Web` |
+| remove a service | `C:\nssm\nssm.exe remove HHESMS-API confirm` |
+
+### 4.7 Updating HHESMS
+
+1. Back up the database (1.6).
+2. Bring in the new code (`git pull`, or copy the files over).
+3. `npm install --omit=dev` in `backend`; `npm install` and `npm run build` in `frontend`.
+4. `C:\nssm\nssm.exe restart HHESMS-API`.
+
+The screens update as soon as `npm run build` finishes (Caddy serves the new files); people just
+reload the page.
+
+---
+
+## When something goes wrong
+
+| Symptom | Look at |
+| --- | --- |
+| The page doesn't open from a phone | Is *HHESMS Web* running? Firewall rule for 443 (3.6)? Same network? Right IP (3.7)? |
+| "Your connection is not private" | The device doesn't trust Caddy's certificate yet (3.5) |
+| Page opens, but "Unable to reach the server" | *HHESMS API* stopped — read `backend\logs\api.log` |
+| Signing in doesn't stick | Opened over `http://` instead of `https://`, or `CLIENT_URL` doesn't match the address used |
+| API log says it can't reach MongoDB | Is the *MongoDB* service running? Password in `MONGODB_URI` right (1.4)? |
+| Devices don't send punches | Firewall rule for 5000 (3.6); the device's server address is `192.168.1.200`, port `5000` |

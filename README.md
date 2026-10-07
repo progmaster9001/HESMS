@@ -173,6 +173,10 @@ data) as look-only. Experiment in `hhesms_sim` instead.
 
 ## 4. Building and running for production
 
+> **Setting it up on one Windows PC in the hospital's own network (no cloud)?** Follow
+> [PRODUCTION.md](PRODUCTION.md): MongoDB, the API, the Caddy web server with HTTPS, and making them all
+> start by themselves, step by step. This section is the general overview.
+
 Development mode (`npm run dev`) is for working on the app, not for real users. For production:
 
 ### 4.1 A real MongoDB
