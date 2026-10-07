@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { BarChart, DonutChart } from '@mantine/charts';
 import { ActionIcon, Alert, Badge, Group, Loader, Paper, ScrollArea, SegmentedControl, Table, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { Bar, CartesianGrid, Cell, ComposedChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { ChartBox, ChartKey, LegendList } from '../Home/charts/ChartParts';
 import { COUNT_AXIS, SLIM_BARS } from '../Home/charts/chartConfig';
 import { useEmployeeAttendance } from '../hooks/useAttendance';
@@ -316,7 +315,6 @@ const SCHEDULED_FILL = {
 const PUNCH_MARK_MINUTES = 20; // a lone clock-in or clock-out is drawn this long, so it shows
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-const PHONE_ROW_HEIGHT = 20; // per day, when the days run down the page
 
 /**
  * Days across, times down (earlier at the top) — or, on a phone, where 30 days side by side are
@@ -329,7 +327,6 @@ const PHONE_ROW_HEIGHT = 20; // per day, when the days run down the page
 function DailyTimesChart({ days, span }) {
   const phone = useMediaQuery('(max-width: 48em)');
   const [selected, setSelected] = useState(null); // a date key
-  const pick = (item) => setSelected(item?.payload?.date ?? null);
   const rows = days.map((d) => {
     let worked = null;
     if (d.in !== null && d.out !== null) worked = [d.in / 60, d.out / 60];
@@ -357,94 +354,60 @@ function DailyTimesChart({ days, span }) {
     ...COUNTED.filter((s) => s !== 'absent').map((s) => ({ name: DAY_STATUSES[s].label, color: DAY_STATUSES[s].color })),
     { name: 'Absent (scheduled, no punches)', color: 'var(--viz-critical)' },
   ];
+  // Where an hour sits along the time axis, as a percentage (earliest at the top / left).
+  const at = (h) => `${((h - low) / (high - low)) * 100}%`;
+  const barStyle = (range, color) => ({ '--from': at(range[0]), '--to': at(range[1]), backgroundColor: color });
+
+  // Plain HTML and CSS (no charting library): it lays itself out as the card resizes, with no
+  // script running, and picking a day only redraws the day columns.
   return (
     <ChartBox label={`Scheduled and actual clock times for each day of ${span}.`}>
-      <div className={classes.dailyChart}>
-        <ResponsiveContainer width="100%" height={phone ? rows.length * PHONE_ROW_HEIGHT + 30 : 280}>
-          {/* Two category axes over the same days (one hidden), so the actual bar sits on top of the
-              scheduled one instead of beside it. */}
-          <ComposedChart
-            data={rows}
-            layout={phone ? 'vertical' : 'horizontal'}
-            margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
-            barGap={0}
-            accessibilityLayer={false}
-          >
-            <CartesianGrid vertical={phone} horizontal={!phone} stroke="var(--mantine-color-default-border)" />
-            {phone ? (
-              <>
-                <YAxis yAxisId="day" type="category" dataKey="label" tickLine={false} axisLine={false} interval={0} width={50} tick={{ fontSize: 11, fill: 'var(--mantine-color-dimmed)' }} />
-                <YAxis yAxisId="worked" type="category" dataKey="label" hide />
-                <XAxis
-                  type="number"
-                  orientation="top"
-                  domain={[low, high]}
-                  ticks={ticks}
-                  tickFormatter={(h) => clockLabel(h * 60)}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: 'var(--mantine-color-dimmed)' }}
-                />
-              </>
-            ) : (
-              <>
-                <XAxis xAxisId="day" dataKey="label" tickLine={false} axisLine={false} interval={0} tick={{ fontSize: 10, fill: 'var(--mantine-color-dimmed)' }} />
-                <XAxis xAxisId="worked" dataKey="label" hide />
-                <YAxis
-                  reversed
-                  domain={[low, high]}
-                  ticks={ticks}
-                  tickFormatter={(h) => clockLabel(h * 60)}
-                  tickLine={false}
-                  axisLine={false}
-                  width={48}
-                  tick={{ fontSize: 11, fill: 'var(--mantine-color-dimmed)' }}
-                />
-              </>
-            )}
-            <Bar
-              {...(phone ? { yAxisId: 'day' } : { xAxisId: 'day' })}
-              dataKey="scheduled"
-              maxBarSize={phone ? 16 : 20}
-              radius={4}
-              isAnimationActive={false}
-              onMouseEnter={pick}
-              onClick={pick}
-              style={{ cursor: 'pointer' }}
-            >
-              {rows.map((r) => (
-                <Cell
-                  key={r.date}
-                  fill={SCHEDULED_FILL[r.status] ?? 'var(--viz-muted-soft-strong)'}
-                  {...(r.date === selected ? SELECTED_OUTLINE : {})}
-                />
-              ))}
-            </Bar>
-            <Bar
-              {...(phone ? { yAxisId: 'worked' } : { xAxisId: 'worked' })}
-              dataKey="worked"
-              maxBarSize={phone ? 8 : 10}
-              radius={3}
-              isAnimationActive={false}
-              onMouseEnter={pick}
-              onClick={pick}
-              style={{ cursor: 'pointer' }}
-            >
-              {rows.map((r) => (
-                <Cell key={r.date} fill={DAY_STATUSES[r.status]?.color ?? 'var(--viz-blue)'} />
-              ))}
-            </Bar>
-          </ComposedChart>
-        </ResponsiveContainer>
+      <div className={classes.dt} data-vertical={phone || undefined}>
+        <div className={classes.dtTicks} aria-hidden>
+          {ticks.map((h) => (
+            <span key={h} className={classes.dtTick} style={{ '--at': at(h) }}>
+              {clockLabel(h * 60)}
+            </span>
+          ))}
+        </div>
+        <div className={classes.dtPlot}>
+          <div className={classes.dtLines} aria-hidden>
+            {ticks.map((h) => (
+              <span key={h} className={classes.dtLine} style={{ '--at': at(h) }} />
+            ))}
+          </div>
+          <div className={classes.dtDays}>
+            {rows.map((r) => (
+              <button
+                key={r.date}
+                type="button"
+                className={classes.dtDay}
+                data-selected={r.date === selected || undefined}
+                aria-label={`${r.label}: ${STATUS_TEXT[r.status] ?? ''}`}
+                aria-pressed={r.date === selected}
+                onMouseEnter={() => setSelected(r.date)}
+                onFocus={() => setSelected(r.date)}
+                onClick={() => setSelected(r.date)}
+              >
+                <span className={classes.dtTrack}>
+                  {r.scheduled && (
+                    <span className={`${classes.dtBar} ${classes.dtScheduled}`} style={barStyle(r.scheduled, SCHEDULED_FILL[r.status] ?? 'var(--viz-muted-soft-strong)')} />
+                  )}
+                  {r.worked && (
+                    <span className={`${classes.dtBar} ${classes.dtWorked}`} style={barStyle(r.worked, DAY_STATUSES[r.status]?.color ?? 'var(--viz-blue)')} />
+                  )}
+                </span>
+                <span className={classes.dtLabel}>{r.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <DayDetails row={rows.find((r) => r.date === selected)} phone={phone} />
       <ChartKey series={key} />
     </ChartBox>
   );
 }
-
-/** The selected day's bar: outlined, so it's clear which day the details are about. */
-const SELECTED_OUTLINE = { stroke: 'var(--mantine-color-text)', strokeWidth: 1.5 };
 
 const STATUS_TEXT = {
   ...Object.fromEntries(Object.entries(DAY_STATUSES).map(([k, v]) => [k, v.label])),

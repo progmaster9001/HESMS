@@ -110,7 +110,7 @@ function HolidaysView({ holidays }) {
       <div className={classes.body}>
         <div className={layout.page}>
           <StatStrip stats={stats} />
-          <div className={layout.grid}>
+          <div className={layout.columns}>
             {byMonth.map((group, month) => {
               const isCurrent = year === thisYear && month === new Date().getMonth();
               return (

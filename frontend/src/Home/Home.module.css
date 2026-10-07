@@ -236,6 +236,12 @@
 
 .chart {
   min-width: 0;
+  overflow-x: clip; /* a chart wider than its box for a moment, mid-resize */
+}
+
+/* The chart at the width it was last drawn at (see ChartParts.jsx ChartBox). */
+.chartInner {
+  min-width: 0;
 }
 
 .chartTools {
@@ -331,55 +337,19 @@
 }
 
 /* ---------- Holidays card: a month calendar beside that month's list ---------- */
-/* The first row: Today on half of it, Holidays and Birthdays a quarter each. Narrower, Today
-   takes the row and the other two share the next; on a phone everything stacks. Each card fills
-   its slot's height. */
-.topRow {
+/* Holidays and Birthdays side by side at the top of the right column, each only as tall as its
+   content; one above the other on a phone. */
+.pair {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: 'today holidays birthdays';
-  gap: 16px; /* the page itself spaces it from the cards below (.page gap) */
-}
-
-.topToday {
-  grid-area: today;
-}
-
-.topHolidays {
-  grid-area: holidays;
-}
-
-.topBirthdays {
-  grid-area: birthdays;
-}
-
-.topToday,
-.topHolidays,
-.topBirthdays {
-  display: flex;
-  min-width: 0;
-}
-
-@media (max-width: 75em) {
-  .topRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas:
-      'today today'
-      'holidays birthdays';
-  }
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
 }
 
 @media (max-width: 48em) {
-  .topRow {
+  .pair {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'today' 'holidays' 'birthdays';
   }
-}
-
-.topToday > *,
-.topHolidays > *,
-.topBirthdays > * {
-  flex: 1;
 }
 
 /* The calendar fills the card, up to a comfortable size, centred. */

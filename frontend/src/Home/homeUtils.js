@@ -148,7 +148,8 @@ export function emptySchedules({ schedules, shifts, today }) {
  * try every possible split and keep the most even one — a greedy "tallest first" fit can leave one
  * column well short. `items` are `{ key, order, height }` where `height` is an estimate in px (good
  * enough to avoid a big hole under one column, not pixel-exact); each column comes back in the
- * cards' natural `order`, with the first card always in the left column.
+ * cards' natural `order`, with the first card always in the left column. A card with `column`
+ * (0 left, 1 right) always goes in that column.
  */
 export function balanceColumns(items) {
   const GAP = 16;
@@ -159,6 +160,7 @@ export function balanceColumns(items) {
     const left = [];
     const right = [];
     items.forEach((item, index) => ((mask >> index) & 1 ? right : left).push(item));
+    if (items.some((item, index) => item.column !== undefined && item.column !== ((mask >> index) & 1))) continue;
     const difference = Math.abs(columnHeight(left) - columnHeight(right));
     if (!best || difference < best.difference) best = { difference, columns: [left, right] };
   }

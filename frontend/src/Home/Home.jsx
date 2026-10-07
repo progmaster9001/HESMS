@@ -198,14 +198,57 @@ function HomeView({
 
   const cards = [
     {
-      key: 'trend',
+      key: 'today',
+      order: 1,
+      column: 0, // the top of the left column
+      // tabs + header + big number + shift tiles, then up to 5 people on duty now (a "View all"
+      // button past that) and the "everyone with duty today" button
+      height:
+        280 +
+        Math.min(workingNow.length, HOME_LIST_LIMIT) * 42 +
+        (workingNow.length > HOME_LIST_LIMIT ? 44 : 0) +
+        (workingNow.length === 0 ? 40 : 0) +
+        (working.length > 0 ? 44 : 0),
+      node: (
+        <TodayCard
+          rows={working}
+          nowRows={workingNow}
+          now={today}
+          byPeriod={byPeriod}
+          offRows={off}
+          unassigned={unassigned}
+          dateLabel={dateLabel}
+          departments={scopedDepartments}
+          labelOf={labelOf}
+        />
+      ),
+    },
+    {
+      key: 'holidaysBirthdays',
       order: 2,
+      column: 1, // the top of the right column: Holidays and Birthdays side by side, each its own height
+      height: Math.max(340, 90 + rowsOf(birthdays.length)),
+      node: (
+        <div className={classes.pair}>
+          <HolidaysCard holidays={holidays} today={today} />
+          <BirthdaysCard
+            birthdays={birthdays}
+            labelOf={labelOf}
+            canViewEmployees={employeesCan.view}
+            monthIndex={today.getMonth()}
+          />
+        </div>
+      ),
+    },
+    {
+      key: 'trend',
+      order: 3,
       height: hasPeriod ? 390 : EMPTY,
       node: chart(<PeriodTrendCard days={periodDays} counts={periodCounts} todayKey={todayKey} />, hasPeriod ? 390 : EMPTY),
     },
     {
       key: 'team',
-      order: 3,
+      order: 4,
       height: 400,
       node: chart(
         <TeamCard statuses={statusData} profile={profileData} positions={positionData} licenses={licenseData} leave={leaveData} />,
@@ -214,7 +257,7 @@ function HomeView({
     },
     {
       key: 'attention',
-      order: 4,
+      order: 5,
       height:
         90 +
         (licenses.length ? section(licenses.length) : 0) +
@@ -263,36 +306,6 @@ function HomeView({
               View employees
             </Button>
           )}
-        </div>
-      </div>
-
-      {/* The first row: who's on duty today (half the width), then the holidays and this month's
-          birthdays (a quarter each) — above the two columns of cards. On a narrower screen Today
-          takes the whole row with the other two under it, and on a phone they stack. */}
-      <div className={classes.topRow}>
-        <div className={classes.topToday}>
-          <TodayCard
-            rows={working}
-            nowRows={workingNow}
-            now={today}
-            byPeriod={byPeriod}
-            offRows={off}
-            unassigned={unassigned}
-            dateLabel={dateLabel}
-            departments={scopedDepartments}
-            labelOf={labelOf}
-          />
-        </div>
-        <div className={classes.topHolidays}>
-          <HolidaysCard holidays={holidays} today={today} />
-        </div>
-        <div className={classes.topBirthdays}>
-          <BirthdaysCard
-            birthdays={birthdays}
-            labelOf={labelOf}
-            canViewEmployees={employeesCan.view}
-            monthIndex={today.getMonth()}
-          />
         </div>
       </div>
 

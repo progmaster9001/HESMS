@@ -103,15 +103,200 @@
   }
 }
 
-.dailyChart {
-  width: 100%;
+/* ---------- Clock-in and clock-out: plain HTML ----------
+   The times run down the plot (earliest at the top) with a column per day; on a phone the days run
+   down the page instead and the times across. Each bar is placed by --from / --to (percentages
+   along the time axis, set inline), so resizing is pure layout. */
+.dt {
+  --track: 248px; /* the plot's height (days across) */
+  --label: 22px; /* the day labels under it */
+  --label-w: 54px; /* the day labels beside the rows (phone) */
+
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  padding-top: 8px;
+  user-select: none;
+}
+
+.dtTicks {
+  position: relative;
+  height: var(--track);
+}
+
+.dtTick {
+  position: absolute;
+  top: var(--at);
+  right: 8px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.dtPlot {
+  position: relative;
   min-width: 0;
 }
 
-/* Tapping a bar focuses one of the chart's inner layers (focusable only by pointer, tabindex -1), which
-   drew the browser's focus ring around the whole plot. The selected bar's own outline shows the choice. */
-.dailyChart :global(.recharts-wrapper) :focus {
-  outline: none;
+.dtLines {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--track);
+  pointer-events: none;
+}
+
+.dtLine {
+  position: absolute;
+  top: var(--at);
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.dtDays {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.dtDay {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+}
+
+.dtDay:hover,
+.dtDay[data-selected] {
+  background-color: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.05));
+}
+
+.dtDay:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.dtTrack {
+  position: relative;
+  height: var(--track);
+}
+
+.dtLabel {
+  height: var(--label);
+  overflow: hidden;
+  font-size: 10px;
+  line-height: var(--label);
+  color: var(--mantine-color-dimmed);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* A bar: from --from to --to along the time axis, centred across the day. */
+.dtBar {
+  position: absolute;
+  top: var(--from);
+  left: 50%;
+  height: max(2px, calc(var(--to) - var(--from)));
+  transform: translateX(-50%);
+}
+
+.dtScheduled {
+  width: min(20px, 70%);
+  border-radius: 4px;
+}
+
+.dtWorked {
+  width: min(10px, 36%);
+  border-radius: 3px;
+}
+
+/* The picked day: its scheduled bar outlined, so it's clear which day the details are about. */
+.dtDay[data-selected] .dtScheduled {
+  box-shadow: 0 0 0 1.5px var(--mantine-color-text);
+}
+
+/* Phone: a row per day (label, then its bars across), the times along the top. */
+.dt[data-vertical] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dt[data-vertical] .dtTicks {
+  height: 18px;
+  margin-left: var(--label-w);
+}
+
+.dt[data-vertical] .dtTick {
+  top: auto;
+  right: auto;
+  bottom: 4px;
+  left: var(--at);
+  transform: translateX(-50%);
+}
+
+.dt[data-vertical] .dtLines {
+  top: 0;
+  bottom: 0;
+  left: var(--label-w);
+  height: auto;
+}
+
+.dt[data-vertical] .dtLine {
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: var(--at);
+  border-top: 0;
+  border-left: 1px solid var(--mantine-color-default-border);
+}
+
+.dt[data-vertical] .dtDays {
+  grid-auto-flow: row;
+  grid-auto-rows: 20px;
+}
+
+.dt[data-vertical] .dtDay {
+  flex-direction: row;
+}
+
+.dt[data-vertical] .dtLabel {
+  flex: none;
+  order: -1;
+  width: var(--label-w);
+  height: auto;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: left;
+}
+
+.dt[data-vertical] .dtTrack {
+  flex: 1;
+  height: auto;
+}
+
+.dt[data-vertical] .dtBar {
+  top: 50%;
+  left: var(--from);
+  width: max(2px, calc(var(--to) - var(--from)));
+  transform: translateY(-50%);
+}
+
+.dt[data-vertical] .dtScheduled {
+  height: 14px;
+}
+
+.dt[data-vertical] .dtWorked {
+  height: 7px;
 }
 
 .donutRow {

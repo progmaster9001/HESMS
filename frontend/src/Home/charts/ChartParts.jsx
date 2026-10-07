@@ -1,15 +1,45 @@
+import { useEffect, useRef, useState } from 'react';
 import { Skeleton } from '@mantine/core';
 import { EmptyNote } from '../HomeCard';
 import classes from '../Home.module.css';
 
+/** How long the width must hold still before the charts redraw at it. */
+const SETTLE_MS = 150;
+
 /**
  * Wraps a chart so a screen reader gets a one-line summary of what it shows (the picture itself is
  * not readable), and so it can shrink without forcing the card wider.
+ *
+ * Charts redraw themselves (in script) whenever their width changes — on every frame while a window
+ * is being resized, which made pages with several charts stutter. So the chart keeps the width it
+ * was last drawn at while its box is being resized (clipped, briefly) and redraws once at the new
+ * width when resizing pauses.
  */
 export function ChartBox({ label, children }) {
+  const ref = useRef(null);
+  const [width, setWidth] = useState(null); // px; null until first measured
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return undefined;
+    let timer;
+    const observer = new ResizeObserver(([entry]) => {
+      const next = Math.floor(entry.contentRect.width);
+      clearTimeout(timer);
+      timer = setTimeout(() => setWidth(next), SETTLE_MS);
+    });
+    observer.observe(box);
+    setWidth(Math.floor(box.getBoundingClientRect().width));
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
+
   return (
-    <div className={classes.chart} role="img" aria-label={label}>
-      {children}
+    <div ref={ref} className={classes.chart} role="img" aria-label={label}>
+      <div className={classes.chartInner} style={width === null ? undefined : { width }}>
+        {children}
+      </div>
     </div>
   );
 }
