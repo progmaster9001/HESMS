@@ -1,3 +1,7 @@
+.heading {
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
 /* The printed version, on screen: the paper on a grey desk. */
 .frame {
   overflow: hidden;

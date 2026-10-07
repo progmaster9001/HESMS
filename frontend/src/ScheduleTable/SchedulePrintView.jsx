@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Button, Group, Text } from '@mantine/core';
+import { Text } from '@mantine/core';
 import DataState from '../components/DataState';
 import Modal from '../components/Modal';
 import { combineResources } from '../hooks/resourceStore';
@@ -10,7 +10,6 @@ import { useScheduleById, useShifts } from '../hooks/useSchedules';
 import { usePrintSettings } from '../hooks/useSettings';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import PrintSheet from './PrintSheet';
-import SchedulePrint from './SchedulePrint';
 import { PAGE_MARGIN_MM, getPaper, getSheetSize } from './printUtilsProperties';
 import { buildSignatories } from './scheduleUtils';
 import useSchedule from './useSchedule';
@@ -21,7 +20,8 @@ const PX_PER_MM = 96 / 25.4;
 /**
  * Browse schedules › the printed version of a schedule, to look at: the same sheet Print makes
  * (header image, table, legend, notes, signatories) on the paper set in Print Settings, scaled to
- * the window. Only a view, so it opens for any month, past ones included; Print prints it as is.
+ * the window. Only for looking at (printing is from the schedule itself), so it opens for any month,
+ * past ones included.
  *
  *   <SchedulePrintView scheduleId={id} onClose={() => setViewing(null)} />
  */
@@ -70,7 +70,6 @@ function PrintView({ record, departments, employees, positions, shiftCodes, save
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
   const paper = getPaper(settings.paper);
   const sheet = getSheetSize(settings.paper);
-  const [printRequestId, setPrintRequestId] = useState(0);
 
   // The paper at its real size, scaled to the dialog's width (and its height measured, so
   // the space it takes up matches the scaled look).
@@ -96,15 +95,12 @@ function PrintView({ record, departments, employees, positions, shiftCodes, save
 
   return (
     <>
-      <Group justify="space-between" align="flex-start" gap="sm" mb="sm">
-        <div>
-          <Text fw={600}>{record.name || schedule.department?.name}</Text>
-          <Text size="xs" c="dimmed">
-            {rangeLabel} · {paper.label}, landscape (Print Settings). In the print dialog, set Paper size to {paper.dialog}.
-          </Text>
-        </div>
-        <Button onClick={() => setPrintRequestId((id) => id + 1)}>Print</Button>
-      </Group>
+      <div className={classes.heading}>
+        <Text fw={600}>{record.name || schedule.department?.name}</Text>
+        <Text size="xs" c="dimmed">
+          {rangeLabel} · {paper.label}, landscape
+        </Text>
+      </div>
 
       <div ref={frameRef} className={classes.frame}>
         <div style={{ height: fit.height || undefined }}>
@@ -130,16 +126,6 @@ function PrintView({ record, departments, employees, positions, shiftCodes, save
           </div>
         </div>
       </div>
-
-      <SchedulePrint
-        schedule={schedule}
-        rangeLabel={rangeLabel}
-        settings={settings}
-        signatories={signatories}
-        positions={positions}
-        notes={record.notes ?? ''}
-        requestId={printRequestId}
-      />
     </>
   );
 }

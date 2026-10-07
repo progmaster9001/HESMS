@@ -331,25 +331,25 @@
 }
 
 /* ---------- Holidays card: a month calendar beside that month's list ---------- */
-/* Holidays and Birthdays side by side above the other cards; Birthdays drops underneath once
-   there's no longer room for both (a phone, a narrow window). Each card fills its slot's height. */
+/* Holidays and Birthdays side by side above the other cards, each as wide as a column of the
+   grid below (so Holidays doesn't stretch across the page); one above the other where the grid
+   becomes one column. Each card fills its slot's height. */
 .topRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px; /* the page itself spaces it from the cards below (.page gap) */
 }
 
-.topHolidays {
+.topHolidays,
+.topBirthdays {
   display: flex;
-  flex: 999 1 600px;
   min-width: 0;
 }
 
-.topBirthdays {
-  display: flex;
-  flex: 1 1 300px;
-  min-width: 0;
+@media (max-width: 62em) {
+  .topRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .topHolidays > *,

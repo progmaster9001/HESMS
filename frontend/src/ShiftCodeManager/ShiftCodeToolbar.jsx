@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Text, TextInput } from '@mantine/core';
+import { Badge, Button, Group, TextInput } from '@mantine/core';
 import { PlusIcon, SearchIcon } from './Icons';
 import classes from './ShiftCodeManager.module.css';
 
@@ -12,10 +12,6 @@ export default function ShiftCodeToolbar({ search, onSearchChange, shown, total,
         <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
           {countLabel}
         </Badge>
-        <Text size="sm" c="dimmed" mt={4}>
-          Create a code once, then give it to the employees who work it, from the Shifts button on their employee
-          form.
-        </Text>
       </div>
 
       <Group gap="sm" align="flex-end" justify="flex-end" wrap="nowrap" className={classes.toolbarAction}>

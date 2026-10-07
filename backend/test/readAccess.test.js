@@ -57,6 +57,17 @@ describe('reads follow the access matrix', () => {
     await user.get(`/api/files/${upload.body.data.fileId}`).expect(200);
   });
 
+  it('attendance needs its own "view", on top of Employees', async () => {
+    const user = await ctx.signIn('user');
+    await grant('User', { employees: { view: true } });
+    await user.get('/api/attendance').expect(403);
+    await user.get('/api/attendance/tracking').expect(403);
+
+    await grant('User', { employees: { view: true }, attendance: { view: true } });
+    await user.get('/api/attendance').expect(200);
+    await user.get('/api/attendance/tracking').expect(200);
+  });
+
   it('Schedule "view" unlocks presets, a single schedule and print settings', async () => {
     const accounting = dept('Accounting');
     const members = (await admin.get(`/api/employees?department=${accounting.id}`)).body.data;

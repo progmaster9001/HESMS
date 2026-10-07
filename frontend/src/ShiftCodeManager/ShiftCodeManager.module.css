@@ -15,10 +15,10 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--app-header-bg);
+  background-color: var(--mantine-color-body);
   border-top-left-radius: var(--mantine-radius-lg);
   border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--app-header-border);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 /* Pinned to the toolbar's right edge — even once .toolbar wraps it onto a line of its own
@@ -113,11 +113,11 @@
   height: var(--head-h);
 }
 
-/* td (not th) uses min-height instead of a fixed height, so a row with several
-   department badges can grow instead of clipping them. */
+/* td (not th) has no fixed height, so a row with several badges can grow instead of clipping
+   them; the padding gives each shift room above and below. */
 .table td {
   height: auto;
-  min-height: var(--row-h);
+  padding-block: 12px;
 }
 
 .table tbody tr {
@@ -145,7 +145,7 @@
 
 /* header */
 .table thead th {
-  --row-bg: var(--app-thead-bg);
+  --row-bg: var(--surface-muted);
 
   position: sticky;
   top: 0;
@@ -154,8 +154,8 @@
   padding: 0 8px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--app-thead-text);
-  border-bottom: 1px solid var(--app-thead-line);
+  color: var(--mantine-color-dimmed);
+  border-bottom: 1px solid var(--line-strong);
 }
 
 /* first column stays visible while scrolling sideways */
@@ -192,7 +192,7 @@
    Shift label cell
 =================================================================== */
 .table td.labelCell {
-  padding: 0 20px;
+  padding: 12px 20px;
   text-align: left;
 }
 

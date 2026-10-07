@@ -32,11 +32,6 @@
   margin-left: auto;
 }
 
-/* "Oct 1–15 2026" over the totals. */
-.spanTitle {
-  color: var(--app-header-title);
-}
-
 .monthLabel {
   min-width: 120px;
   text-align: center;

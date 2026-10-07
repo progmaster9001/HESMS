@@ -83,7 +83,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const { days } = schedule;
   const navigate = useNavigate();
   // Schedule privileges (Users > Access matrix): Edit covers filling in shifts, Save and Clear;
-  // Delete covers Delete schedule. Without Edit the cells are locked, same as a past month's.
+  // Delete covers Delete schedule. Without Edit the schedule doesn't open at all (see below).
   const can = usePermissions('schedule');
   // With Employees view, a name opens that employee's Attendance & shifts tab — asking first when
   // there are unsaved edits here, which leaving would lose.
@@ -149,6 +149,25 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const minWidth = `calc(${showMeta ? 'var(--id-w) + ' : ''}var(--name-w) + ${
     days.length
   } * var(--cell-w) + ${TOTAL_COLUMNS.length} * var(--total-w))`;
+
+  // Opening a schedule takes the Schedule Edit privilege (anyone who sees the list can look at its
+  // printed version there instead) — even by typing its URL.
+  if (!can.edit) {
+    return (
+      <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
+        <div className={classes.promptState}>
+          <Text fw={600}>You can&apos;t open schedules</Text>
+          <Text size="sm" c="dimmed">
+            Opening a schedule needs the Schedule Edit privilege. You can still view its printed version from the schedule
+            list (the eye button).
+          </Text>
+          <Button variant="light" mt="sm" onClick={goBackToBrowser}>
+            Back to schedules
+          </Button>
+        </div>
+      </Paper>
+    );
+  }
 
   // A schedule for a department outside the signed-in user's limit (Users page) isn't theirs to open
   // — even by typing its URL.

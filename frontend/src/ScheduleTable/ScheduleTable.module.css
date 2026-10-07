@@ -13,15 +13,14 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--app-header-bg);
+  background-color: var(--mantine-color-body);
   border-top-left-radius: var(--mantine-radius-lg);
   border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--app-header-border);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 .title {
   letter-spacing: -0.01em;
-  color: var(--app-header-title);
 }
 
 /* Top row: Back to schedules at the left, Delete then Save at the right (Save is the last thing
@@ -185,9 +184,8 @@
    Header (two sticky rows)
 =================================================================== */
 .table thead th {
-  --row-bg: var(--app-thead-bg);
+  --row-bg: var(--surface-muted);
 
-  color: var(--app-thead-text);
   position: sticky;
   z-index: 5;
   font-weight: 600;
@@ -197,23 +195,23 @@
   top: 0;
   height: var(--group-h);
   font-size: 12px;
-  color: var(--app-thead-text);
+  color: var(--mantine-color-dimmed);
   border-bottom-color: transparent;
 }
 
 .table .headRow th {
   top: var(--group-h);
   height: var(--head-h);
-  border-bottom: 1px solid var(--app-thead-line);
+  border-bottom: 1px solid var(--line-strong);
 }
 
 .table thead th.headLeft {
   padding: 0 16px 14px;
   font-size: 12px;
-  color: var(--app-thead-text);
+  color: var(--mantine-color-dimmed);
   text-align: left;
   vertical-align: bottom;
-  border-bottom: 1px solid var(--app-thead-line);
+  border-bottom: 1px solid var(--line-strong);
 }
 
 /* top-left corner cells must sit above everything else */

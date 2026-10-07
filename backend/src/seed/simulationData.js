@@ -606,6 +606,7 @@ export function buildSimulationData({ employees: total = 250, months = 6, ahead 
       name: 'Human Resource',
       privileges: {
         employees: all(['view', 'add', 'edit', 'delete']),
+        attendance: all(['view']),
         departments: all(['view', 'add', 'edit']),
         positions: all(['view', 'add', 'edit']),
         salaries: all(['view', 'add', 'edit']),
@@ -623,6 +624,7 @@ export function buildSimulationData({ employees: total = 250, months = 6, ahead 
         print: all(['view']),
         shiftCodes: all(['view']),
         employees: all(['view']),
+        attendance: all(['view']),
       },
     },
     { name: 'User', privileges: {} },

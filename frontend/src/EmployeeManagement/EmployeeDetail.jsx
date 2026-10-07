@@ -102,6 +102,8 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
   // Employees privileges (Users > Access matrix): without Edit the form is read-only, without
   // Delete there's no Delete button.
   const can = usePermissions('employees');
+  // The Attendance & shifts tab has its own privilege (Users > Access matrix > Attendance & shifts).
+  const canSeeAttendance = usePermissions('attendance').view;
   const scope = useDepartmentScope();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const remove = useAsyncAction();
@@ -137,7 +139,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
   // The open tab lives in the address (?tab=attendance), so a reload or a shared link keeps it;
   // switching replaces the entry rather than adding one for Back to step through.
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get('tab') === 'attendance' ? 'attendance' : 'info';
+  const tab = canSeeAttendance && searchParams.get('tab') === 'attendance' ? 'attendance' : 'info';
   const openTab = (key) =>
     setSearchParams(
       (params) => {
@@ -244,7 +246,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
         )}
       </div>
 
-      <FolderTabs id="employee" label="Employee record" tabs={TABS} value={tab} onChange={openTab} />
+      {canSeeAttendance && <FolderTabs id="employee" label="Employee record" tabs={TABS} value={tab} onChange={openTab} />}
       </div>
 
       {remove.error && (

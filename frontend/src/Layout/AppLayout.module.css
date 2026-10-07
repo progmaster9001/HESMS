@@ -37,8 +37,8 @@
   gap: 12px;
   height: 52px;
   padding: 0 14px;
-  color: #fff;
-  background: var(--app-sidebar-bg);
+  background-color: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 .mobileTitle {

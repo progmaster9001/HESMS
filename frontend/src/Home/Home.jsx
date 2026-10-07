@@ -200,7 +200,7 @@ function HomeView({
     {
       key: 'today',
       order: 1,
-      // tabs + header + big number + shift tiles, then up to 10 people on duty now (a "View all"
+      // tabs + header + big number + shift tiles, then up to 5 people on duty now (a "View all"
       // button past that) and the "everyone with duty today" button
       height:
         280 +
@@ -244,7 +244,7 @@ function HomeView({
         90 +
         (licenses.length ? section(licenses.length) : 0) +
         (overtime.length ? section(overtime.length) : 0) +
-        (emptyOnes.length ? 40 + emptyOnes.length * 26 : 0) +
+        (emptyOnes.length ? 40 + Math.min(emptyOnes.length, HOME_LIST_LIMIT) * 26 + (emptyOnes.length > HOME_LIST_LIMIT ? 36 : 0) : 0) +
         (licenses.length + overtime.length + emptyOnes.length === 0 ? 40 : 0),
       node: (
         <AttentionCard
@@ -254,6 +254,7 @@ function HomeView({
           labelOf={labelOf}
           departmentName={departmentName}
           canViewEmployees={employeesCan.view}
+          canOpenSchedules={scheduleCan.edit}
           threshold={workingDayThresholdPerPeriod}
           licenseWarningDays={licenseExpiryWarningDays}
         />

@@ -239,9 +239,11 @@ function BrandingForm({ saved, canEdit }) {
 
       {canEdit && (
         <div className={layout.saveBar}>
-          <Text size="xs" c={dirty ? 'orange' : 'dimmed'} fw={dirty ? 600 : 400}>
-            {dirty ? 'Unsaved changes' : 'All changes saved'}
-          </Text>
+          {dirty && (
+            <Text size="xs" c="orange" fw={600}>
+              Unsaved changes
+            </Text>
+          )}
           <Button variant="default" onClick={handleDiscard} disabled={!dirty || save.pending}>
             Discard
           </Button>

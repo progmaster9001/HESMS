@@ -25,15 +25,6 @@ import SalaryManager from './SalaryManager';
 import classes from './EmployeeManagement.module.css';
 import layout from './ManagerLayout.module.css';
 
-const DESCRIPTIONS = {
-  departments: 'The departments (and sub-departments) people can be assigned to.',
-  positions:
-    'Job titles, which department and salary classification each belongs to, and the suffix that comes with each one (e.g. RN).',
-  salaries: 'Pay tiers positions are assigned to, shown on the employee form.',
-  status: 'Employment status, shown as a badge on each employee.',
-  'employees-config': 'Policy settings used elsewhere in Employee Management and the employee form.',
-};
-
 /**
  * Manage the people who show up in the schedule — plus the Departments, Positions, Salary
  * classifications and Statuses they're picked from, and the leave/overtime policy. Which one
@@ -59,20 +50,13 @@ export default function EmployeeManagement({ view = 'employees' }) {
       {view === 'employees' ? (
         <EmployeeList can={can} />
       ) : (
-        <>
-          <div className={classes.toolbar}>
-            <Text size="sm" c="dimmed">
-              {DESCRIPTIONS[view]}
-            </Text>
-          </div>
-          <div className={classes.listPane}>
-            {view === 'departments' && <DepartmentsView can={can} />}
-            {view === 'positions' && <PositionsView can={can} />}
-            {view === 'salaries' && <SalariesView can={can} />}
-            {view === 'status' && <StatusesView can={can} />}
-            {view === 'employees-config' && <PolicyView can={can} />}
-          </div>
-        </>
+        <div className={classes.listPane}>
+          {view === 'departments' && <DepartmentsView can={can} />}
+          {view === 'positions' && <PositionsView can={can} />}
+          {view === 'salaries' && <SalariesView can={can} />}
+          {view === 'status' && <StatusesView can={can} />}
+          {view === 'employees-config' && <PolicyView can={can} />}
+        </div>
       )}
     </Paper>
   );
@@ -209,9 +193,6 @@ function PolicyView({ can }) {
             </Text>
           </div>
           <PolicyForm saved={policy.data} canEdit={can.edit} />
-          <Text size="xs" c="dimmed">
-            The biometric devices that send clock-ins and clock-outs are in Settings › Biometric devices.
-          </Text>
         </div>
       )}
     </DataState>
@@ -438,9 +419,11 @@ function PolicyForm({ saved, canEdit }) {
 
       {canEdit && (
         <div className={layout.saveBar}>
-          <Text size="xs" c={dirty ? 'orange' : 'dimmed'} fw={dirty ? 600 : 400}>
-            {dirty ? 'Unsaved changes' : 'All changes saved'}
-          </Text>
+          {dirty && (
+            <Text size="xs" c="orange" fw={600}>
+              Unsaved changes
+            </Text>
+          )}
           <Button onClick={() => save.run(() => updatePolicySettings(draft))} disabled={!dirty} loading={save.pending}>
             Save configuration
           </Button>

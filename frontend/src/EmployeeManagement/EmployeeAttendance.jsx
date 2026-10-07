@@ -211,7 +211,7 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period,
         )
       )}
 
-      <Text size="sm" fw={600} className={classes.spanTitle}>
+      <Text size="sm" fw={600}>
         {spanLabel(shown, period)} {shown.year}
       </Text>
 

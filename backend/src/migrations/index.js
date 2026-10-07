@@ -1,5 +1,7 @@
+import mongoose from 'mongoose';
+import { ADMIN_ROLE } from '../lib/domain.js';
 import { logger } from '../lib/logger.js';
-import { AttendanceDevice, Department, Employee, Holiday, ShiftCode } from '../models/index.js';
+import { AttendanceDevice, Department, Employee, Holiday, Role, ShiftCode } from '../models/index.js';
 
 /**
  * One-off data changes that existing databases need after an update. Run on API startup (after
@@ -11,6 +13,7 @@ export async function runMigrations() {
   await shiftRangesPerEmployee();
   await holidaysRepeatYearly();
   await devicesConnectedAt();
+  await attendancePrivilege();
 }
 
 /**
@@ -108,4 +111,23 @@ async function devicesConnectedAt() {
     { $set: { connectedAt: { $ifNull: ['$lastSeenAt', '$$NOW'] } } },
   ]);
   if (result.modifiedCount > 0) logger.info(`Migration: ${result.modifiedCount} attendance device(s) already switched on now count as connected.`);
+}
+
+/**
+ * Seeing an employee's attendance (their Attendance & shifts tab, the punches, the clock-in
+ * snackbar) became its own privilege, `attendance`; until then Employees › View covered it. Roles
+ * that could view employees keep seeing attendance. Done once (recorded in `migrations`), so a
+ * role it's later unticked for stays unticked.
+ */
+async function attendancePrivilege() {
+  const done = mongoose.connection.collection('migrations');
+  if (await done.findOne({ _id: 'attendancePrivilege' })) return;
+  const result = await Role.collection.updateMany(
+    { name: { $ne: ADMIN_ROLE }, 'privileges.employees.view': true, 'privileges.attendance': { $exists: false } },
+    { $set: { 'privileges.attendance': { view: true } } }
+  );
+  await done.insertOne({ _id: 'attendancePrivilege', at: new Date() });
+  if (result.modifiedCount > 0) {
+    logger.info(`Migration: ${result.modifiedCount} role(s) that can view employees can now see their attendance (Users › Access matrix › Attendance & shifts).`);
+  }
 }

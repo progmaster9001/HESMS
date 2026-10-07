@@ -1,4 +1,46 @@
-/* Settings › Biometric devices. */
+/* Settings › Biometric devices: plain sections (no cards), ruled off from each other. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ruled {
+  padding-top: 20px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* Setting up a device beside Import from the attendance database (one above the other when narrow). */
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 24px 48px;
+  align-items: start;
+}
+
+/* One row per device. */
+.deviceList {
+  display: flex;
+  flex-direction: column;
+}
+
+.deviceRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.deviceRow:first-child {
+  padding-top: 0;
+}
+
+.deviceRow:last-child {
+  border-bottom: 0;
+}
 
 /* Setting up a device: numbered steps. */
 .steps {
@@ -20,15 +62,13 @@
 .unmatchedGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 8px;
+  gap: 0 32px;
 }
 
 .unmatchedItem {
   min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-left: 3px solid var(--mantine-color-orange-5);
-  border-radius: var(--mantine-radius-md);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 /* Import from the attendance database: the file picker and the date range side by side. */

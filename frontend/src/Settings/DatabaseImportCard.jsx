@@ -42,7 +42,7 @@ export default function DatabaseImportCard({ canEdit }) {
   };
 
   return (
-    <div className={layout.card}>
+    <section className={classes.section}>
       <div className={layout.cardHead}>
         <div className={layout.cardTitle}>
           <Text fw={700}>Import from the attendance database</Text>
@@ -161,6 +161,6 @@ export default function DatabaseImportCard({ canEdit }) {
           )}
         </Stack>
       </Modal>
-    </div>
+    </section>
   );
 }

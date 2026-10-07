@@ -106,11 +106,11 @@ function DeviceList({ data, canEdit, unmatchedCount, aside }) {
   ];
 
   return (
-    <>
+    <div className={layout.page}>
       <StatStrip stats={stats} />
 
-      <div className={layout.grid2}>
-        <div className={layout.card}>
+      <div className={classes.split}>
+        <section className={classes.section}>
           <div className={layout.cardHead}>
             <div className={layout.cardTitle}>
               <Text fw={700}>Setting up a device</Text>
@@ -139,81 +139,83 @@ function DeviceList({ data, canEdit, unmatchedCount, aside }) {
               fetches earlier punches.
             </li>
           </ol>
-        </div>
+        </section>
         {aside}
       </div>
 
-      <div className={layout.sectionHead}>
-        <Text fw={700}>Devices</Text>
-        <Text size="xs" c="dimmed">
-          Every device that has contacted this computer.
-        </Text>
-      </div>
-      {devices.length === 0 ? (
-        <div className={layout.empty}>No device has made contact yet.</div>
-      ) : (
-        <div className={layout.grid}>
-          {devices.map((device) => {
-            const state = deviceState(device, now);
-            const download = downloadStatus(device);
-            return (
-              <div key={device.id} className={layout.card} data-accent style={{ '--accent': `var(--mantine-color-${state.color}-6)` }}>
-                <div className={layout.cardHead}>
-                  <div className={layout.cardTitle}>
-                    <Text fw={700} ff="monospace" truncate>
-                      {device.serialNumber}
-                    </Text>
-                    <Text size="xs" c="dimmed" truncate>
-                      Last contact {lastContact(device.lastSeenAt)}
-                      {device.lastAddress && ` · ${device.lastAddress}`}
-                    </Text>
-                  </div>
-                  <Badge size="sm" variant="light" color={state.color} className={layout.cardActions}>
-                    {state.label}
-                  </Badge>
-                </div>
-                {download && (
-                  <Text size="xs" c={download.color}>
-                    {download.text}
-                  </Text>
-                )}
-                {canEdit && (
-                  <Group gap={6} wrap="wrap">
-                    {device.allowed ? (
-                      <Button variant="light" color="gray" size="xs" onClick={() => open('disconnect', device)}>
-                        Disconnect
-                      </Button>
-                    ) : (
-                      <Button variant="light" size="xs" onClick={() => open('connect', device)}>
-                        Connect
-                      </Button>
-                    )}
-                    <Button
-                      variant="light"
-                      size="xs"
-                      disabled={state.key !== 'connected'}
-                      title={state.key === 'connected' ? undefined : 'Connect to the device first'}
-                      onClick={() => open('download', device)}
-                    >
-                      Download data…
-                    </Button>
-                    <Button variant="subtle" color="red" size="xs" onClick={() => open('remove', device)}>
-                      Remove
-                    </Button>
-                  </Group>
-                )}
-              </div>
-            );
-          })}
+      <section className={`${classes.section} ${classes.ruled}`}>
+        <div className={layout.sectionHead}>
+          <Text fw={700}>Devices</Text>
+          <Text size="xs" c="dimmed">
+            Every device that has contacted this computer.
+          </Text>
         </div>
-      )}
+        {devices.length === 0 ? (
+          <div className={layout.empty}>No device has made contact yet.</div>
+        ) : (
+          <div className={classes.deviceList}>
+            {devices.map((device) => {
+              const state = deviceState(device, now);
+              const download = downloadStatus(device);
+              return (
+                <div key={device.id} className={classes.deviceRow}>
+                  <div className={layout.cardHead}>
+                    <div className={layout.cardTitle}>
+                      <Text fw={700} ff="monospace" truncate>
+                        {device.serialNumber}
+                      </Text>
+                      <Text size="xs" c="dimmed" truncate>
+                        Last contact {lastContact(device.lastSeenAt)}
+                        {device.lastAddress && ` · ${device.lastAddress}`}
+                      </Text>
+                    </div>
+                    <Badge size="sm" variant="light" color={state.color} className={layout.cardActions}>
+                      {state.label}
+                    </Badge>
+                  </div>
+                  {download && (
+                    <Text size="xs" c={download.color}>
+                      {download.text}
+                    </Text>
+                  )}
+                  {canEdit && (
+                    <Group gap={6} wrap="wrap">
+                      {device.allowed ? (
+                        <Button variant="light" color="gray" size="xs" onClick={() => open('disconnect', device)}>
+                          Disconnect
+                        </Button>
+                      ) : (
+                        <Button variant="light" size="xs" onClick={() => open('connect', device)}>
+                          Connect
+                        </Button>
+                      )}
+                      <Button
+                        variant="light"
+                        size="xs"
+                        disabled={state.key !== 'connected'}
+                        title={state.key === 'connected' ? undefined : 'Connect to the device first'}
+                        onClick={() => open('download', device)}
+                      >
+                        Download data…
+                      </Button>
+                      <Button variant="subtle" color="red" size="xs" onClick={() => open('remove', device)}>
+                        Remove
+                      </Button>
+                    </Group>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Each dialog is mounted only while open, so it starts from its first step every time. */}
       {dialog?.kind === 'connect' && current && <ConnectDialog device={current} server={server} onClose={close} />}
       {dialog?.kind === 'disconnect' && current && <DisconnectDialog device={current} onClose={close} />}
       {dialog?.kind === 'download' && current && <DownloadDialog device={current} onClose={close} />}
       {dialog?.kind === 'remove' && current && <RemoveDialog device={current} onClose={close} />}
-    </>
+    </div>
   );
 }
 

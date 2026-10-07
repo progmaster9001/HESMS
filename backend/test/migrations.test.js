@@ -89,3 +89,22 @@ describe('migration: devices switched on before Connect existed', () => {
     assert.equal((await AttendanceDevice.collection.findOne({ serialNumber: 'OLD-OFF' })).connectedAt, undefined);
   });
 });
+
+describe('migration: attendance became its own privilege', () => {
+  it('roles that could view employees can see attendance, once', async () => {
+    const { Role } = await import('../src/models/index.js');
+    const mongoose = (await import('mongoose')).default;
+    await mongoose.connection.collection('migrations').deleteOne({ _id: 'attendancePrivilege' });
+    await Role.collection.updateOne({ name: 'User' }, { $set: { privileges: { employees: { view: true } } } });
+    await Role.collection.updateOne({ name: 'Human Resource' }, { $set: { privileges: { schedule: { view: true } } } });
+
+    await runMigrations();
+    assert.deepEqual((await Role.collection.findOne({ name: 'User' })).privileges.attendance, { view: true });
+    assert.equal((await Role.collection.findOne({ name: 'Human Resource' })).privileges.attendance, undefined);
+
+    // Unticked later: it stays unticked.
+    await Role.collection.updateOne({ name: 'User' }, { $unset: { 'privileges.attendance': '' } });
+    await runMigrations();
+    assert.equal((await Role.collection.findOne({ name: 'User' })).privileges.attendance, undefined);
+  });
+});

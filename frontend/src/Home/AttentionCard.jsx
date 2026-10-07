@@ -7,9 +7,10 @@ import classes from './Home.module.css';
 /**
  * Things worth a look, all limited to the departments the signed-in user may see: PRC licenses
  * that have expired or will soon, people already over this period's working-day threshold, this
- * period's schedules that have no saved shifts yet (birthdays have their own card). Employee names link
+ * period's schedules that have no saved shifts yet (birthdays have their own card), each linking
+ * to the schedule only for roles that may open schedules (Schedule Edit). Employee names link
  * to their page only when the user is allowed to open Employees (canViewEmployees). Each list of
- * people shows its first 10, with a "View all" button that opens the full list in a dialog.
+ * people shows its first 5, with a "View all" button that opens the full list in a dialog.
  */
 export default function AttentionCard({
   licenses,
@@ -18,6 +19,7 @@ export default function AttentionCard({
   labelOf,
   departmentName,
   canViewEmployees,
+  canOpenSchedules,
   threshold,
   licenseWarningDays = 60,
 }) {
@@ -101,19 +103,28 @@ export default function AttentionCard({
               Schedules with no saved shifts
             </Text>
           </div>
-          <div className={classes.compactList}>
-            {emptySchedules.map((schedule) => (
+          <CappedList
+            items={emptySchedules}
+            title="Schedules with no saved shifts"
+            subtitle="This schedule period"
+            searchPlaceholder="Search schedule or department"
+            searchOf={(schedule) => `${schedule.name} ${departmentName(schedule.departmentId)}`}
+            renderItem={(schedule) => (
               <Text key={schedule.id} size="sm">
-                <Anchor component={Link} to={`/schedule/table?schedule=${schedule.id}`} size="sm">
-                  {schedule.name}
-                </Anchor>
+                {canOpenSchedules ? (
+                  <Anchor component={Link} to={`/schedule/table?schedule=${schedule.id}`} size="sm">
+                    {schedule.name}
+                  </Anchor>
+                ) : (
+                  schedule.name
+                )}
                 <Text component="span" size="xs" c="dimmed">
                   {' '}
                   · {departmentName(schedule.departmentId)}
                 </Text>
               </Text>
-            ))}
-          </div>
+            )}
+          />
         </div>
       )}
     </HomeCard>

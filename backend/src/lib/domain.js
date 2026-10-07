@@ -51,6 +51,7 @@ export const PAGE_ACTIONS = {
   print: ['view', 'edit'],
   shiftCodes: ['view', 'add', 'edit', 'delete'],
   employees: ['view', 'add', 'edit', 'delete'],
+  attendance: ['view'], // an employee's Attendance & shifts tab, punches and the clock-in snackbar
   departments: ['view', 'add', 'edit', 'delete'],
   positions: ['view', 'add', 'edit', 'delete'],
   salaries: ['view', 'add', 'edit', 'delete'],

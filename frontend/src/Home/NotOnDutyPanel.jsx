@@ -7,7 +7,7 @@ import classes from './Home.module.css';
 /**
  * Who isn't working today: people with a day off / leave code (shown with that code), and people
  * rostered on a schedule this period who have no shift for today yet. Both lists are already
- * limited to the departments the signed-in user may see; each shows its first 10 people, with a
+ * limited to the departments the signed-in user may see; each shows its first 5 people, with a
  * "View all" button that opens the full list in a dialog.
  */
 export default function NotOnDutyPanel({ offRows, unassigned, labelOf, dateLabel }) {

@@ -17,7 +17,7 @@ const when = (value) =>
 export default function UnmatchedPunchesPanel() {
   const unmatched = useUnmatchedPunches();
   return (
-    <div className={layout.card}>
+    <section className={`${classes.section} ${classes.ruled}`}>
       <div className={layout.cardHead}>
         <div className={layout.cardTitle}>
           <Text fw={700}>
@@ -72,6 +72,6 @@ export default function UnmatchedPunchesPanel() {
           )
         }
       </DataState>
-    </div>
+    </section>
   );
 }

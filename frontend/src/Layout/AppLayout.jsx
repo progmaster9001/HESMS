@@ -86,7 +86,7 @@ export default function AppLayout({ logoImage, appName, currentUser, onLogout })
       <div className={classes.content} data-offset={!isMobile ? (sidebarExpanded ? 'full' : 'rail') : undefined}>
         {isMobile && (
           <div className={classes.mobileBar}>
-            <Burger opened={mobileOpened} onClick={toggleMobile} size="sm" color="#fff" aria-label="Toggle navigation" />
+            <Burger opened={mobileOpened} onClick={toggleMobile} size="sm" aria-label="Toggle navigation" />
             <span className={classes.mobileTitle}>{title}</span>
           </div>
         )}

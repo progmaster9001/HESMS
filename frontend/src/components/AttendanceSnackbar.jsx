@@ -26,7 +26,7 @@ const ZERO_ID = '000000000000000000000000'; // "every punch so far" for the firs
  * a clock-out (utils/punchSound.js).
  */
 export default function AttendanceSnackbar() {
-  const { view } = usePermissions('employees');
+  const { view } = usePermissions('attendance');
   return view ? <Snackbars /> : null;
 }
 

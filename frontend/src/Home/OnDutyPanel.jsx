@@ -31,7 +31,7 @@ const CalendarIcon = () => (
  * already limited to the departments the signed-in user may see. labelOf(employee) gives
  * { name, position }.
  *
- * The card lists the first 10 on duty now; "View all … on duty now" opens them all, and the
+ * The card lists the first 5 on duty now; "View all … on duty now" opens them all, and the
  * outlined "Everyone with duty today" button below opens the whole day's list — both grouped by
  * department and searchable.
  */
@@ -45,7 +45,7 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
     const index = departments.findIndex((d) => d.id === id);
     return index === -1 ? departments.length : index;
   };
-  // Department order, then name — a stable order, so the first 10 are always the same people.
+  // Department order, then name — a stable order, so the first 5 are always the same people.
   const sort = (list) =>
     [...list].sort(
       (a, b) => order(a.employee.departmentId) - order(b.employee.departmentId) || a.employee.name.localeCompare(b.employee.name)

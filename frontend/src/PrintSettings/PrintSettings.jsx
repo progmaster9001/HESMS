@@ -144,13 +144,8 @@ function PrintSettingsForm({ saved }) {
   return (
     <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
       <div className={classes.toolbar}>
-        <Text size="sm" c="dimmed">
-          Shown on every schedule you print, until you change them here.
-          {dirty && (
-            <Text component="span" size="xs" c="dimmed" display="block" mt={2}>
-              Unsaved changes — the preview shows them; printing uses them once saved.
-            </Text>
-          )}
+        <Text size="xs" c="dimmed">
+          {dirty && 'Unsaved changes — the preview shows them; printing uses them once saved.'}
         </Text>
         {can.edit && (
           <Group gap="xs" className={classes.toolbarAction}>

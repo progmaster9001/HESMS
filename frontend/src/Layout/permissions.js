@@ -26,16 +26,21 @@ const VIEW_EDIT_ONLY = new Set(['print', 'employeesConfig', 'settings']);
 
 const actionsFor = (pageKey) => (VIEW_EDIT_ONLY.has(pageKey) ? ['view', 'edit'] : ACTIONS);
 
-/** Every sidebar page, grouped like the sidebar, with the actions that make sense for it. */
+/**
+ * Privileges that aren't a sidebar page of their own, each listed after the page it belongs to:
+ * seeing an employee's attendance (their Attendance & shifts tab, punches and the clock-in
+ * snackbar) is separate from seeing their basic info. View only.
+ */
+const EXTRA_PRIVILEGES = { employees: [{ key: 'attendance', label: 'Attendance & shifts', actions: ['view'] }] };
+
+/** Every sidebar page (and extra privilege), grouped like the sidebar, with the actions that make sense for it. */
 export const PRIVILEGE_GROUPS = NAV_SECTIONS.filter((section) => !ALWAYS_OPEN_PAGES.has(section.key)).map((section) => ({
   key: section.key,
   label: section.label,
-  pages: (section.items ?? [section]).map((page) => ({
-    key: page.key,
-    path: page.path,
-    label: page.label,
-    actions: actionsFor(page.key),
-  })),
+  pages: (section.items ?? [section]).flatMap((page) => [
+    { key: page.key, path: page.path, label: page.label, actions: actionsFor(page.key) },
+    ...(EXTRA_PRIVILEGES[page.key] ?? []),
+  ]),
 }));
 
 const PRIVILEGE_PAGES = PRIVILEGE_GROUPS.flatMap((group) => group.pages);
@@ -100,7 +105,7 @@ export function navSectionsFor(matrix, role) {
 
 /** Where to send someone who can't open the page they asked for; null if they can't open any. */
 export function firstAllowedPath(matrix, role) {
-  return NAV_SECTIONS.find((s) => ALWAYS_OPEN_PAGES.has(s.key))?.path ?? PRIVILEGE_PAGES.find((page) => can(matrix, role, page.key, 'view'))?.path ?? null;
+  return NAV_SECTIONS.find((s) => ALWAYS_OPEN_PAGES.has(s.key))?.path ?? PRIVILEGE_PAGES.find((page) => page.path && can(matrix, role, page.key, 'view'))?.path ?? null;
 }
 
 /**

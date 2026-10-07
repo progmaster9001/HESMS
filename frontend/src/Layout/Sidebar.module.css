@@ -16,8 +16,8 @@
   box-sizing: border-box;
   width: var(--sidebar-w);
   height: 100%;
-  color: var(--app-sidebar-text);
-  background: var(--app-sidebar-bg);
+  background-color: var(--mantine-color-body);
+  border-right: 1px solid var(--mantine-color-default-border);
   transition: width var(--motion-duration-base) var(--motion-ease-standard);
 }
 
@@ -41,7 +41,7 @@
   gap: 10px;
   height: 72px;
   padding: 0 14px;
-  border-bottom: 1px solid var(--app-sidebar-line);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 .sidebar[data-rail] .brand {
@@ -66,8 +66,8 @@
 /* The default mark (no logo uploaded yet, see Settings > Sidebar logo) keeps the old filled
    badge look; an uploaded image instead sits on its own, since it brings its own colors. */
 .logo[data-default] {
-  color: #fff;
-  background-color: rgba(255, 255, 255, 0.16);
+  color: var(--mantine-primary-color-contrast);
+  background-color: var(--mantine-primary-color-filled);
 }
 
 .logoImage {
@@ -93,7 +93,6 @@
   font-size: 15px;
   font-weight: 700;
   line-height: 1.25;
-  color: #fff;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -103,7 +102,7 @@
   font-size: 10px;
   font-weight: 500;
   line-height: 1.25;
-  color: var(--app-sidebar-muted);
+  color: var(--mantine-color-dimmed);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -140,7 +139,7 @@
   overflow: hidden;
   font-size: 13.5px;
   font-weight: 500;
-  color: var(--app-sidebar-text);
+  color: var(--mantine-color-text);
   border-radius: var(--mantine-radius-md);
 }
 
@@ -152,11 +151,11 @@
 }
 
 .navButton:hover {
-  background-color: var(--app-sidebar-hover);
+  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 10%, transparent);
 }
 
 .navButton[data-active] {
-  color: #fff;
+  color: var(--mantine-primary-color-filled);
 }
 
 /* a group's static (non-rail) header — same layout as a real nav button, but
@@ -189,7 +188,7 @@
   inset: 0;
   z-index: 0;
   border-radius: var(--mantine-radius-md);
-  background-color: var(--app-sidebar-active);
+  background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 12%, transparent);
 }
 
 .subList {
@@ -208,20 +207,20 @@
   padding: 0 10px;
   overflow: hidden;
   font-size: 13px;
-  color: var(--app-sidebar-muted);
+  color: var(--mantine-color-dimmed);
   border-radius: var(--mantine-radius-sm);
-  border-left: 2px solid var(--app-sidebar-line);
+  border-left: 2px solid var(--mantine-color-default-border);
 }
 
 .subButton:hover {
-  color: #fff;
-  background-color: var(--app-sidebar-hover);
+  color: var(--mantine-color-text);
+  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 10%, transparent);
 }
 
 .subButton[data-active] {
   font-weight: 600;
-  color: #fff;
-  border-left-color: var(--mantine-color-teal-3);
+  color: var(--mantine-primary-color-filled);
+  border-left-color: var(--mantine-primary-color-filled);
 }
 
 .subIcon {
@@ -238,7 +237,7 @@
   inset: 0;
   z-index: 0;
   border-radius: var(--mantine-radius-sm);
-  background-color: var(--app-sidebar-hover);
+  background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 10%, transparent);
 }
 
 /* ---------- account footer ---------- */
@@ -249,7 +248,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 12px 14px;
-  border-top: 1px solid var(--app-sidebar-line);
+  border-top: 1px solid var(--mantine-color-default-border);
 }
 
 /* Not enough width for a row (avatar, text, logout button all at once) — stack instead. */
@@ -275,8 +274,8 @@
   height: 30px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--mantine-color-teal-9);
-  background-color: var(--mantine-color-teal-1);
+  color: var(--mantine-primary-color-contrast);
+  background-color: var(--mantine-primary-color-filled);
   border-radius: 50%;
 }
 
@@ -291,7 +290,6 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
-  color: #fff;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -300,23 +298,16 @@
   overflow: hidden;
   font-size: 11px;
   line-height: 1.25;
-  color: var(--app-sidebar-muted);
+  color: var(--mantine-color-dimmed);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+
+
 /* The theme toggle and Log out sit side by side; on the narrow icon rail they stack instead. */
 .accountActions {
   flex: none;
-}
-
-/* The theme toggle and Log out: light on the dark sidebar (their own colours are set inline). */
-.accountActions :global(.mantine-ActionIcon-root) {
-  color: var(--app-sidebar-text) !important;
-}
-
-.accountActions :global(.mantine-ActionIcon-root):hover {
-  background-color: var(--app-sidebar-hover) !important;
 }
 
 .sidebar[data-rail] .accountActions {

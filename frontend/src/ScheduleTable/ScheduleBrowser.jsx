@@ -17,7 +17,6 @@ import CreateScheduleForm from './CreateScheduleForm';
 import { ADMIN_ROLE } from '../constants/roles';
 import { useDepartmentScope, usePermissions, usePermissionsState } from '../Layout/PermissionsContext';
 import { visibleDepartments } from '../Layout/permissions';
-import { PrinterIcon } from '../Layout/Icons';
 import PresetsDialog from './PresetsDialog';
 import SchedulePrintView from './SchedulePrintView';
 import ScheduleBrowserNav from './ScheduleBrowserNav';
@@ -152,6 +151,9 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   const mainDepartmentName = (department) =>
     (department?.parentId ? departments.find((d) => d.id === department.parentId) : department)?.name;
 
+  // Opening a schedule (its table, where shifts are filled in) takes the Schedule Edit privilege;
+  // anyone who can see the list can still look at its printed version (the eye button).
+  const canOpen = can.edit;
   const goToTable = (scheduleId) => navigate(`/schedule/table?schedule=${scheduleId}`);
 
   // What Create Schedule actually persists (see CreateScheduleForm): a new schedule record — plus
@@ -167,7 +169,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
       resetShiftsFor: candidateIds,
     });
     setCreating(false);
-    goToTable(created.id);
+    if (canOpen) goToTable(created.id);
   };
 
   return (
@@ -193,7 +195,10 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
             )}
             {canCreate && (
               <Button onClick={openCreate}>
-                + Create<span className={classes.longLabel}> Schedule</span>
+                {/* One span, so the space before "Schedule" isn't dropped by the button's flex layout. */}
+                <span>
+                  + Create<span className={classes.longLabel}>&nbsp;Schedule</span>
+                </span>
               </Button>
             )}
           </Group>
@@ -227,7 +232,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                         key={row.schedule.id}
                         variants={listItemVariants}
                         className={classes.row}
-                        onClick={() => goToTable(row.schedule.id)}
+                        data-openable={canOpen || undefined}
+                        onClick={canOpen ? () => goToTable(row.schedule.id) : undefined}
                       >
                         <Table.Td className={classes.deptCell}>
                           {row.schedule.name}{' '}
@@ -239,35 +245,20 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                           <Table.Td key={col.key}>{row[col.key]}</Table.Td>
                         ))}
                         <Table.Td>
-                          <Group gap={2} wrap="nowrap" justify="center">
-                            <Tooltip label="View schedule" position="left" withArrow openDelay={300}>
-                              <ActionIcon
-                                variant="subtle"
-                                color="gray"
-                                aria-label="View schedule"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  goToTable(row.schedule.id);
-                                }}
-                              >
-                                <ViewIcon />
-                              </ActionIcon>
-                            </Tooltip>
-                            {/* The printed version: only a view, so open for past months too. */}
-                            <Tooltip label="View printed version" position="left" withArrow openDelay={300}>
-                              <ActionIcon
-                                variant="subtle"
-                                color="gray"
-                                aria-label="View printed version"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setViewingPrint(row.schedule.id);
-                                }}
-                              >
-                                <PrinterIcon width={18} height={18} />
-                              </ActionIcon>
-                            </Tooltip>
-                          </Group>
+                          {/* The printed version, to look at: open to anyone who sees the list, past months too. */}
+                          <Tooltip label="View printed version" position="left" withArrow openDelay={300}>
+                            <ActionIcon
+                              variant="subtle"
+                              color="gray"
+                              aria-label="View printed version"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setViewingPrint(row.schedule.id);
+                              }}
+                            >
+                              <ViewIcon />
+                            </ActionIcon>
+                          </Tooltip>
                         </Table.Td>
                       </MotionTr>
                     ))}
