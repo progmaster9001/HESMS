@@ -119,6 +119,15 @@ function HomeView({
   const scope = useDepartmentScope();
   const scheduleCan = usePermissions('schedule');
   const employeesCan = usePermissions('employees');
+  // Which cards this role sees (Users › Access matrix › Home).
+  const show = {
+    today: usePermissions('homeToday').view,
+    holidays: usePermissions('homeHolidays').view,
+    birthdays: usePermissions('homeBirthdays').view,
+    period: usePermissions('homePeriod').view,
+    team: usePermissions('homeTeam').view,
+    attention: usePermissions('homeAttention').view,
+  };
   // Re-rendered every minute, so "on duty now" follows the clock.
   const [, setMinute] = useState(0);
   useEffect(() => {
@@ -196,9 +205,10 @@ function HomeView({
   // A chart card, loaded on demand: a placeholder of about the card's height shows meanwhile.
   const chart = (node, height) => <Suspense fallback={<ChartSkeleton height={height} />}>{node}</Suspense>;
 
-  const cards = [
+  const allCards = [
     {
       key: 'today',
+      shown: show.today,
       order: 1,
       column: 0, // the top of the left column
       // tabs + header + big number + shift tiles, then up to 5 people on duty now (a "View all"
@@ -225,29 +235,34 @@ function HomeView({
     },
     {
       key: 'holidaysBirthdays',
+      shown: show.holidays || show.birthdays,
       order: 2,
       column: 1, // the top of the right column: Holidays and Birthdays side by side, each its own height
       height: Math.max(340, 90 + rowsOf(birthdays.length)),
       node: (
-        <div className={classes.pair}>
-          <HolidaysCard holidays={holidays} today={today} />
-          <BirthdaysCard
-            birthdays={birthdays}
-            labelOf={labelOf}
-            canViewEmployees={employeesCan.view}
-            monthIndex={today.getMonth()}
-          />
+        <div className={show.holidays && show.birthdays ? classes.pair : undefined}>
+          {show.holidays && <HolidaysCard holidays={holidays} today={today} />}
+          {show.birthdays && (
+            <BirthdaysCard
+              birthdays={birthdays}
+              labelOf={labelOf}
+              canViewEmployees={employeesCan.view}
+              monthIndex={today.getMonth()}
+            />
+          )}
         </div>
       ),
     },
     {
       key: 'trend',
+      shown: show.period,
       order: 3,
       height: hasPeriod ? 390 : EMPTY,
       node: chart(<PeriodTrendCard days={periodDays} counts={periodCounts} todayKey={todayKey} />, hasPeriod ? 390 : EMPTY),
     },
     {
       key: 'team',
+      shown: show.team,
       order: 4,
       height: 400,
       node: chart(
@@ -257,6 +272,7 @@ function HomeView({
     },
     {
       key: 'attention',
+      shown: show.attention,
       order: 5,
       height:
         90 +
@@ -279,6 +295,7 @@ function HomeView({
       ),
     },
   ];
+  const cards = allCards.filter((card) => card.shown);
   const columns = balanceColumns(cards);
 
   return (
@@ -308,6 +325,12 @@ function HomeView({
           )}
         </div>
       </div>
+
+      {cards.length === 0 && (
+        <Text size="sm" c="dimmed">
+          Nothing is set to show on Home for your role. An administrator can choose what you see in Users › Access matrix.
+        </Text>
+      )}
 
       <div className={classes.grid}>
         {columns.map((column, index) => (

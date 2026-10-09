@@ -151,3 +151,23 @@ describe('migration: schedules keep their signature lines and rows', () => {
     await Schedule.collection.deleteOne({ _id: insertedId });
   });
 });
+
+describe('migration: Home cards became privileges', () => {
+  it('existing roles keep every Home card, once', async () => {
+    const { Role } = await import('../src/models/index.js');
+    const mongoose = (await import('mongoose')).default;
+    await mongoose.connection.collection('migrations').deleteOne({ _id: 'homeSectionPrivileges' });
+    await Role.collection.updateOne({ name: 'User' }, { $set: { privileges: { schedule: { view: true } } } });
+
+    await runMigrations();
+    const user = (await Role.collection.findOne({ name: 'User' })).privileges;
+    assert.deepEqual(user.homeToday, { view: true });
+    assert.deepEqual(user.homeAttention, { view: true });
+    assert.deepEqual(user.schedule, { view: true });
+
+    // Unticked later: it stays unticked.
+    await Role.collection.updateOne({ name: 'User' }, { $unset: { 'privileges.homeTeam': '' } });
+    await runMigrations();
+    assert.equal((await Role.collection.findOne({ name: 'User' })).privileges.homeTeam, undefined);
+  });
+});

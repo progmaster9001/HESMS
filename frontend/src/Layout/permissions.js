@@ -18,8 +18,21 @@ import { NAV_SECTIONS, findNavMeta } from './navConfig';
 export const ACTIONS = ['view', 'add', 'edit', 'delete'];
 export const ACTION_LABELS = { view: 'View', add: 'Add', edit: 'Edit', delete: 'Delete' };
 
-/** Home is the landing page: everyone signed in can open it, so it isn't a row in the Access matrix. */
+/**
+ * Home is the landing page: everyone signed in can open it, so it isn't a row in the Access matrix.
+ * What's on it is, though: each card is a view-only privilege of its own (the "Home" group).
+ */
 const ALWAYS_OPEN_PAGES = new Set(['home']);
+
+/** Home's cards, in the order they appear — each shown only to roles with it ticked. */
+export const HOME_SECTIONS = [
+  { key: 'homeToday', label: 'Duties today' },
+  { key: 'homeHolidays', label: 'Holidays' },
+  { key: 'homeBirthdays', label: 'Birthdays' },
+  { key: 'homePeriod', label: 'Period stats' },
+  { key: 'homeTeam', label: 'Team stats' },
+  { key: 'homeAttention', label: 'Matters of urgency' },
+];
 
 /** Pages with no records to add or remove — they can only be looked at or changed. */
 const VIEW_EDIT_ONLY = new Set(['print', 'employeesConfig', 'settings']);
@@ -34,14 +47,18 @@ const actionsFor = (pageKey) => (VIEW_EDIT_ONLY.has(pageKey) ? ['view', 'edit'] 
 const EXTRA_PRIVILEGES = { employees: [{ key: 'attendance', label: 'Attendance & shifts', actions: ['view'] }] };
 
 /** Every sidebar page (and extra privilege), grouped like the sidebar, with the actions that make sense for it. */
-export const PRIVILEGE_GROUPS = NAV_SECTIONS.filter((section) => !ALWAYS_OPEN_PAGES.has(section.key)).map((section) => ({
+export const PRIVILEGE_GROUPS = [
+  // Home's cards first, as Home is first in the sidebar.
+  { key: 'home', label: 'Home', pages: HOME_SECTIONS.map((section) => ({ ...section, actions: ['view'] })) },
+  ...NAV_SECTIONS.filter((section) => !ALWAYS_OPEN_PAGES.has(section.key)).map((section) => ({
   key: section.key,
   label: section.label,
   pages: (section.items ?? [section]).flatMap((page) => [
     { key: page.key, path: page.path, label: page.label, actions: actionsFor(page.key) },
     ...(EXTRA_PRIVILEGES[page.key] ?? []),
   ]),
-}));
+  })),
+];
 
 const PRIVILEGE_PAGES = PRIVILEGE_GROUPS.flatMap((group) => group.pages);
 

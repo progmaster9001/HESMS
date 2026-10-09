@@ -45,8 +45,12 @@ export const SHIFT_GROUPS = ['', 'present', 'phyOff', 'incentive', 'unpaid', 'on
 /** Time of day a shift code represents, '' = none (scheduleConfig.js SHIFT_PERIODS). */
 export const SHIFT_PERIODS = ['', 'am', 'day', 'pm', 'night'];
 
+/** Home's cards, each shown to a role only when ticked in the access matrix (view only). */
+export const HOME_SECTIONS = ['homeToday', 'homeHolidays', 'homeBirthdays', 'homePeriod', 'homeTeam', 'homeAttention'];
+
 /** Page keys of the access matrix and the actions each allows (Layout/navConfig.js, Layout/permissions.js). */
 export const PAGE_ACTIONS = {
+  ...Object.fromEntries(HOME_SECTIONS.map((key) => [key, ['view']])),
   schedule: ['view', 'add', 'edit', 'delete'],
   print: ['view', 'edit'],
   shiftCodes: ['view', 'add', 'edit', 'delete'],
