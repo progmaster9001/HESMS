@@ -114,13 +114,16 @@ function DoctorForm({ doctor, specialties, onClose, onSaved }) {
 
 /* ---------- a credential ---------- */
 
-/** What each type's form asks for (labels follow the type). */
+/**
+ * What each type's form asks for (labels follow the type). Fields that share a row both carry a
+ * one-line description (or neither), so their inputs line up.
+ */
 const FORM_FIELDS = {
   qualification: { number: 'Certificate number', numberHint: 'If applicable', organization: 'Issuing organization', expiryHint: 'If applicable' },
-  philhealth: { number: 'Accreditation number', organization: null, expiryHint: 'Validity / expiration' },
-  prc: { number: 'License number', organization: null, expiryHint: null },
-  bls: { number: 'Certificate number', organization: 'Issuing organization', expiryHint: null },
-  acls: { number: 'Certificate number', organization: 'Issuing organization', expiryHint: null },
+  philhealth: { number: 'Accreditation number', organization: null, expiryHint: 'End of the accreditation' },
+  prc: { number: 'License number', organization: null, expiryHint: 'Needed to track validity' },
+  bls: { number: 'Certificate number', organization: 'Issuing organization', expiryHint: 'Needed to track validity' },
+  acls: { number: 'Certificate number', organization: 'Issuing organization', expiryHint: 'Needed to track validity' },
 };
 
 export function CredentialFormModal({ opened, doctorId, credential, type, onClose, onSaved }) {
@@ -161,35 +164,41 @@ function CredentialForm({ doctorId, credential, type, onClose, onSaved }) {
     <form onSubmit={handleSubmit} noValidate>
       <Stack gap="md">
         {type === 'qualification' && (
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-            <Select
-              label="Qualification category"
-              required
-              variant="filled"
-              data={QUALIFICATION_CATEGORIES}
-              value={draft.category || null}
-              onChange={(value) => value && set({ category: value })}
-              allowDeselect={false}
-              error={errors.category}
-              description={draft.category === 'residency' ? 'A training record, not a board certification' : undefined}
-            />
-            <TextInput
-              label="Designation"
-              required
-              variant="filled"
-              placeholder={draft.category === 'residency' ? 'e.g. Residency Training' : 'e.g. Diplomate (DPBA), Fellow (FPPS)'}
-              maxLength={120}
-              {...field('designation')}
-            />
-          </SimpleGrid>
+          <div>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+              <Select
+                label="Qualification category"
+                required
+                variant="filled"
+                data={QUALIFICATION_CATEGORIES}
+                value={draft.category || null}
+                onChange={(value) => value && set({ category: value })}
+                allowDeselect={false}
+                error={errors.category}
+              />
+              <TextInput
+                label="Designation"
+                required
+                variant="filled"
+                placeholder={draft.category === 'residency' ? 'e.g. Residency Training' : 'e.g. Diplomate (DPBA), Fellow (FPPS)'}
+                maxLength={120}
+                {...field('designation')}
+              />
+            </SimpleGrid>
+            {draft.category === 'residency' && (
+              <Text size="xs" c="dimmed" mt={6}>
+                Residency is a training record, not a board certification.
+              </Text>
+            )}
+          </div>
         )}
         <SimpleGrid cols={{ base: 1, sm: labels.organization ? 2 : 1 }} spacing="sm">
           {labels.organization && <TextInput label={labels.organization} variant="filled" maxLength={160} {...field('issuingOrganization')} />}
-          <TextInput label={labels.number} description={labels.numberHint} variant="filled" maxLength={60} {...field('number')} />
+          <TextInput label={labels.number} placeholder={labels.numberHint} variant="filled" maxLength={60} {...field('number')} />
         </SimpleGrid>
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           <TextInput label="Issue date" description="If available" type="date" variant="filled" {...field('issueDate')} />
-          <TextInput label="Expiration date" description={labels.expiryHint ?? undefined} type="date" variant="filled" {...field('expirationDate')} />
+          <TextInput label="Expiration date" description={labels.expiryHint} type="date" variant="filled" {...field('expirationDate')} />
         </SimpleGrid>
         <Select
           label="Verification status"
