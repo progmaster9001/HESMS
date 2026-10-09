@@ -3,16 +3,21 @@ import { Alert, Button, Checkbox, Group, MultiSelect, ScrollArea, SegmentedContr
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { getAllEmployees } from '../api/employees';
+import { useSalaryClassifications } from '../hooks/useSalaryClassifications';
+import { useShifts } from '../hooks/useSchedules';
+import { useShiftCodes } from '../hooks/useShiftCodes';
+import { getEmployeeShiftMap, getLeaveCreditConsumedDates } from './employeeScheduleUtils';
 import { getErrorMessage } from '../utils/apiErrors';
 import { SEX_OPTIONS } from './employeeUtils';
-import { exportExcel, exportPdf, selectForExport } from './employeeExport';
+import { SERVICE_OPTIONS, exportColumns, exportExcel, exportPdf, selectForExport } from './employeeExport';
 
 /**
  * The Employees list's Export: each employee's basic info (ID, name, sex, birth date and age,
  * department, position, hire date and length of service, employment, status, contact details,
- * address) as a PDF or an Excel file. Which departments are included is ticked here (all of the
- * user's, to start with — or the one the list is filtered to), then the filters: status, employment
- * type, sex and a search, starting from the list's own.
+ * address) as a PDF or an Excel file — optionally with their salary (classification, monthly and
+ * daily rate, from their position) and leave credits (left and used). Which departments are
+ * included is ticked here (all of the user's, to start with — or the one the list is filtered to),
+ * then the filters: status, employment type, sex, years of service and a search.
  *
  *   <EmployeeExportDialog opened={…} onClose={…} departments={scoped} statuses={statuses}
  *                         initial={{ departmentId, status, search }} canPickNoDepartment />
@@ -25,7 +30,11 @@ export default function EmployeeExportDialog({ opened, onClose, ...props }) {
   );
 }
 
-function ExportForm({ departments, statuses, initial, canPickNoDepartment, onClose }) {
+function ExportForm({ departments, statuses, positions = [], initial, canPickNoDepartment, onClose }) {
+  // For the optional columns: salary tiers, and everyone's shifts (leave credits used).
+  const salaryClassifications = useSalaryClassifications();
+  const shifts = useShifts();
+  const shiftCodes = useShiftCodes();
   // The list's department filter takes its sub-departments along, as the list does.
   const startingDepartments = () => {
     if (!initial.departmentId || initial.departmentId === 'all') return departments.map((d) => d.id);
@@ -37,6 +46,11 @@ function ExportForm({ departments, statuses, initial, canPickNoDepartment, onClo
   const [statusNames, setStatusNames] = useState(initial.status && initial.status !== 'all' ? [initial.status] : []);
   const [employment, setEmployment] = useState('all');
   const [sex, setSex] = useState('all');
+  const [service, setService] = useState('any');
+  const [withSalary, setWithSalary] = useState(false);
+  const [withLeave, setWithLeave] = useState(false);
+  const extrasLoading =
+    (withSalary && salaryClassifications.status !== 'success') || (withLeave && (shifts.status !== 'success' || shiftCodes.status !== 'success'));
   const [search, setSearch] = useState(initial.search ?? '');
   const [result, setResult] = useState('');
   const run = useAsyncAction();
@@ -55,20 +69,32 @@ function ExportForm({ departments, statuses, initial, canPickNoDepartment, onClo
     const failure = await run.run(async () => {
       const everyone = await getAllEmployees();
       const names = new Map(departments.map((d) => [d.id, d.name]));
-      const picked = selectForExport(everyone, { departmentIds, noDepartment, statuses: statusNames, employment, sex, search }, departments.map((d) => d.id));
+      const picked = selectForExport(everyone, { departmentIds, noDepartment, statuses: statusNames, employment, sex, service, search }, departments.map((d) => d.id));
       if (picked.length === 0) {
         setResult('No employees match — nothing was exported.');
         return;
       }
-      const context = { departmentName: (id) => names.get(id) ?? '' };
+      const positionOf = new Map(positions.map((p) => [p.name, p]));
+      const tierOf = new Map(salaryClassifications.data.map((c) => [c.id, c]));
+      const context = {
+        departmentName: (id) => names.get(id) ?? '',
+        salaryOf: (e) => tierOf.get(positionOf.get(e.position)?.salaryClassificationId) ?? null,
+        leaveOf: (e) => {
+          const used = getLeaveCreditConsumedDates(getEmployeeShiftMap(shifts.data, e.id), shiftCodes.data).length;
+          return { used, left: (e.leaveCredits ?? 0) - used };
+        },
+      };
+      const columns = exportColumns({ salary: withSalary, leave: withLeave });
       const included = [
         allChecked ? 'All departments' : `${departmentIds.length} department${departmentIds.length === 1 ? '' : 's'}${noDepartment ? ' (and no department)' : ''}`,
         statusNames.length ? `Status: ${statusNames.join(', ')}` : 'All statuses',
         employment !== 'all' && employment,
         sex !== 'all' && sex,
+        service !== 'any' && SERVICE_OPTIONS.find((o) => o.value === service)?.label + ' of service',
         search.trim() && `Matching "${search.trim()}"`,
       ].filter(Boolean);
       const meta = {
+        columns,
         title: 'Employees',
         subtitle: `${picked.length} employee${picked.length === 1 ? '' : 's'} · ${included.join(' · ')} · Exported ${new Date().toLocaleString()}`,
       };
@@ -174,6 +200,14 @@ function ExportForm({ departments, statuses, initial, canPickNoDepartment, onClo
           onChange={(value) => value && setSex(value)}
           allowDeselect={false}
         />
+        <Select
+          label="Years of service"
+          variant="filled"
+          data={SERVICE_OPTIONS}
+          value={service}
+          onChange={(value) => value && setService(value)}
+          allowDeselect={false}
+        />
         <TextInput
           label="Search"
           placeholder="Name, ID, position or address"
@@ -183,10 +217,26 @@ function ExportForm({ departments, statuses, initial, canPickNoDepartment, onClo
         />
       </SimpleGrid>
 
-      <Text size="xs" c="dimmed">
-        Exported for each employee: ID, name, sex, date of birth and age, department, position, date hired and length of
-        service, employment, status, mobile number, Gmail and address.
-      </Text>
+      <div>
+        <Text size="xs" c="dimmed" mb={8}>
+          Exported for each employee: ID, name, sex, date of birth and age, department, position, date hired and length of
+          service, employment, status, mobile number, Gmail and address. Also include:
+        </Text>
+        <Group gap="lg">
+          <Checkbox
+            label="Salary (monthly and daily rate)"
+            description="From their position's salary classification"
+            checked={withSalary}
+            onChange={(e) => setWithSalary(e.currentTarget.checked)}
+          />
+          <Checkbox
+            label="Leave credits"
+            description="Left and used"
+            checked={withLeave}
+            onChange={(e) => setWithLeave(e.currentTarget.checked)}
+          />
+        </Group>
+      </div>
 
       {(result || run.error) && (
         <Alert color={run.error ? 'red' : 'yellow'} variant="light" radius="md" role="status">
@@ -198,7 +248,7 @@ function ExportForm({ departments, statuses, initial, canPickNoDepartment, onClo
         <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={handleExport} loading={run.pending} disabled={nothingChosen}>
+        <Button onClick={handleExport} loading={run.pending || extrasLoading} disabled={nothingChosen}>
           Export
         </Button>
       </Group>

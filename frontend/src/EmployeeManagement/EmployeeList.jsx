@@ -398,6 +398,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
         onClose={() => setExporting(false)}
         departments={scopedDepartments}
         statuses={statuses}
+        positions={positions}
         initial={{ departmentId: departmentFilter, status: statusFilter, search }}
         canPickNoDepartment={!scope.limited}
       />
