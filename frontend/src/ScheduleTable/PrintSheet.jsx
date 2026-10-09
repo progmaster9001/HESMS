@@ -1,9 +1,9 @@
 import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
-import { getSheetSize } from './printUtilsProperties';
+import { PAGE_MARGIN_MM, SHEET_SAFETY_MM, getSheetSize } from './printUtilsProperties';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
-import { TONE_HEX, estimateSpareHeight, signatoryLift } from './printUtils';
+import { TONE_HEX, estimateSpareHeight, signatoryBottom } from './printUtils';
 import { HOLIDAY_PRINT_TINT, holidayType, holidaysByDate } from '../constants/holidays';
 import classes from './PrintSheet.module.css';
 
@@ -15,10 +15,10 @@ import classes from './PrintSheet.module.css';
  * that have something in them — then the signatories (built per schedule — see scheduleUtils.js's
  * buildSignatories). Beside the header image and title: the legend at the top left (the shift codes
  * this schedule uses, when Print Settings' showLegend is on) and the holidays & notes box at the top
- * right. Used both by the print-preview scaling and the real print.
+ * right. Used both by the print-preview scaling and the real print (`forPrint`: SchedulePrint).
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
-export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, holidays = [] }) {
+export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, holidays = [], forPrint = false }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
     rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines,
@@ -55,13 +55,20 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
     size,
     footerRowCount: footerRows.length,
   });
-  // On one page the signatories sit at the bottom, raised as Print Settings says — but never past the
-  // room the page has left, so they stay under the table and the page doesn't spill over.
+  // On one page the signatories sit at the bottom: the sheet reaches down into the page's bottom
+  // margin (to SHEET_SAFETY_MM above the paper's edge) and they sit Print Settings' signatoryBottom
+  // above the edge — never higher than the room the page has left, so they stay under the table.
   const pinned = spare >= 0;
-  const lift = pinned ? Math.min(signatoryLift(settings), Math.floor(spare)) : 0;
+  const lift = pinned ? Math.min(Math.max(0, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM)) : 0;
 
   return (
-    <div className={classes.sheet} data-pinned={pinned || undefined} style={{ '--signatory-lift': lift }}>
+    <div
+      className={classes.sheet}
+      data-pinned={pinned || undefined}
+      style={{ '--signatory-lift': lift, '--bottom-margin': `${PAGE_MARGIN_MM}mm` }}
+    >
+      {/* Printing a pinned sheet: no bottom page margin, the sheet takes that room instead. */}
+      {pinned && forPrint && <style>{'@page { margin-bottom: 0; }'}</style>}
       {/* The header image and the title, centered; at the top right, beside them, a box with the
           period's holidays and the schedule's notes (when there are any); at the top left, the legend. */}
       <div className={classes.top} data-boxed={hasBox || legend.length > 0 || undefined}>

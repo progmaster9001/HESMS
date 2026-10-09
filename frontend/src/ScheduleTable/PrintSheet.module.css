@@ -15,13 +15,16 @@
   print-color-adjust: exact;
 }
 
-/* When the table fits on one page, the signatories sit at the bottom of the page — raised off it by
-   Print Settings' signatoryLift (--signatory-lift, in mm, set in PrintSheet.jsx and capped there at
-   the room printUtils' estimateSpareHeight finds), which brings them closer to the table. */
+/* When the table fits on one page, the signatories sit at the bottom of the page. The sheet reaches
+   down into the bottom margin (--bottom-margin: printing drops that margin, PrintSheet.jsx; on screen
+   the negative margin takes the paper's bottom padding), and the signatories sit --signatory-lift mm
+   above the sheet's bottom — Print Settings' signatoryBottom, capped in PrintSheet.jsx at the room
+   printUtils' estimateSpareHeight finds. */
 .sheet[data-pinned] {
   display: flex;
   flex-direction: column;
-  min-height: var(--sheet-h, auto);
+  min-height: calc(var(--sheet-h, 0mm) + var(--bottom-margin, 0mm));
+  margin-bottom: calc(-1 * var(--bottom-margin, 0mm));
 }
 
 .sheet[data-pinned] .sheetFooter {

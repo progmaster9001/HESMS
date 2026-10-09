@@ -35,6 +35,7 @@ import {
   APPROVER_LABEL,
   MAX_IMAGE_BYTES,
   MAX_SIGNATORIES,
+  PAGE_MARGIN_MM,
   PAPER_SIZES,
   SIGNATORY_LABELS,
   fileToDataUrl,
@@ -97,7 +98,7 @@ function PrintSettingsForm({ saved }) {
   const [imageError, setImageError] = useState('');
   const save = useAsyncAction();
   const paper = getPaper(settings.paper);
-  const signatoryLift = settings.signatoryLift ?? DEFAULT_PRINT_SETTINGS.signatoryLift; // mm
+  const signatoryBottom = settings.signatoryBottom ?? DEFAULT_PRINT_SETTINGS.signatoryBottom; // mm above the paper's edge
   // Who can be a standing signatory: anyone in a position that can sign.
   const directory = useEmployeeDirectory();
   const positions = usePositions();
@@ -407,24 +408,28 @@ function PrintSettingsForm({ saved }) {
               <div>
                 <Group justify="space-between" mb={4}>
                   <Text size="xs" c="dimmed">
-                    Height above the bottom of the page
+                    Height above the paper&apos;s bottom edge
                   </Text>
                   <Text size="xs" c="dimmed">
-                    {signatoryLift} mm
+                    {signatoryBottom} mm
                   </Text>
                 </Group>
                 <Slider
                   min={0}
-                  max={60}
+                  max={70}
                   step={1}
-                  value={signatoryLift}
-                  onChange={(value) => update({ signatoryLift: value })}
+                  value={signatoryBottom}
+                  onChange={(value) => update({ signatoryBottom: value })}
                   label={(value) => `${value} mm`}
-                  thumbLabel="Signatories' height above the bottom of the page, in millimetres"
+                  marks={[{ value: PAGE_MARGIN_MM, label: 'Page margin' }]}
+                  thumbLabel="Signatories' height above the paper's bottom edge, in millimetres"
+                  mb="lg"
                 />
                 <Text size="xs" c="dimmed" mt={4}>
                   The signatories sit at the bottom of the page; raise them to bring them closer to the table (they
-                  stop just under it). When the schedule runs past one page, they follow the table instead.
+                  stop just under it), or lower them past the {PAGE_MARGIN_MM} mm page margin toward the edge — most
+                  printers can&apos;t print the last few millimetres. When the schedule runs past one page, they
+                  follow the table instead.
                 </Text>
               </div>
 
@@ -666,7 +671,7 @@ function PrintSettingsForm({ saved }) {
           <div className={classes.previewScale}>
             <div
               className={classes.previewPage}
-              style={{ '--paper-w': paper.width, aspectRatio: `${paper.width} / ${paper.height}` }}
+              style={{ '--paper-w': paper.width, aspectRatio: `${paper.width} / ${paper.height}`, paddingBottom: 0 }}
             >
               {/* As on paper: the header and title centered, the holidays & notes box at the top right. */}
               <div className={classes.previewTop}>
@@ -687,14 +692,14 @@ function PrintSettingsForm({ saved }) {
               </div>
               {settings.showTitle && <div className={classes.previewScheduleName}>Schedule name</div>}
               <div className={classes.previewTable}>Schedule table prints here</div>
-              {/* As on a one-page printout: the signatories at the bottom, raised by signatoryLift. */}
+              {/* As on a one-page printout: no bottom margin; the signatories signatoryBottom above the edge. */}
               <div className={classes.previewSpacer} />
               <PrintSignatories
                 signatories={previewSignatories(settings, standingSignatoryLines(directory.data, todayKey(), positions.data, settings))}
                 showLabels={settings.showSignatoryLabels}
                 placeholder
               />
-              <div style={{ flex: 'none', height: `calc(${signatoryLift} * var(--mm))` }} />
+              <div style={{ flex: 'none', height: `calc(${signatoryBottom} * var(--mm))` }} />
             </div>
           </div>
         </div>

@@ -56,6 +56,7 @@ export default function SchedulePrint({ schedule, settings, signatories, positio
     <div data-print-root className={classes.printRoot} style={{ '--sheet-h': `${size.height}mm` }}>
       <style>{buildPrintCss(settings.paper)}</style>
       <PrintSheet
+        forPrint
         schedule={schedule}
         settings={settings}
         signatories={signatories}

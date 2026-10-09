@@ -24,13 +24,13 @@ export const buildPrintCss = (paperKey) => {
 }`;
 };
 
-/** How far (mm) the signatories sit above the bottom of a one-page printout (Print Settings). */
-export const signatoryLift = (settings) => settings.signatoryLift ?? DEFAULT_PRINT_SETTINGS.signatoryLift;
+/** How far (mm) the signatories sit above the paper's bottom edge on a one-page printout (Print Settings). */
+export const signatoryBottom = (settings) => settings.signatoryBottom ?? DEFAULT_PRINT_SETTINGS.signatoryBottom;
 
 /**
- * Rough height check (in mm): the room left on a single page once everything is on it, the
- * signatories 8mm under the table included. Zero or more means they can be pinned to the bottom of
- * the page — raised by signatoryLift, up to that much room. Negative: the table is long, it flows
+ * Rough height check (in mm): the room left on a single page (margins on every side) once everything
+ * is on it, the signatories 8mm under the table included. Zero or more means they can be pinned to
+ * the bottom of the page — where signatoryBottom places them. Negative: the table is long, it flows
  * onto more pages and the signatories follow the table.
  */
 export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, notes = '', holidayCount = 0, size, footerRowCount = 5 }) {

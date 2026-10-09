@@ -1,6 +1,8 @@
 /* Paper sizes, defaults and helpers shared by the settings screen and the schedule's print. */
 
 export const PAGE_MARGIN_MM = 10;
+// Left off the bottom of the printable height so the sheet never spills onto a blank page.
+export const SHEET_SAFETY_MM = 2;
 
 /**
  * A printed schedule has at most MAX_SIGNATORIES signature lines (as the API's lib/domain.js):
@@ -40,7 +42,9 @@ export const DEFAULT_PRINT_SETTINGS = {
   showTitle: true, // schedule name + period above the table
   showLegend: true, // the shift codes used in the schedule, explained under the table
   showSignatoryLabels: true, // "Prepared by:" / "Reviewed by:" / "Approved by:" above the signatures
-  signatoryLift: 10, // mm the signatories sit above the bottom of a one-page printout (higher = closer to the table)
+  // On a one-page printout: mm from the paper's bottom edge to the bottom of the signatories (higher =
+  // closer to the table; under PAGE_MARGIN_MM they reach into the bottom margin).
+  signatoryBottom: 22,
   showPositions: true, // each employee's position under their name (a schedule can choose for itself)
   showHolidays: true, // the period's holidays: listed in the box at the top, their day headings tinted
   paper: 'a4', // key of PAPER_SIZES
@@ -133,7 +137,7 @@ export function getSheetSize(paperKey) {
     pageWidth: paper.width,
     pageHeight: paper.height,
     width: paper.width - PAGE_MARGIN_MM * 2,
-    height: paper.height - PAGE_MARGIN_MM * 2 - 2, // 2mm safety so we never spill onto a blank page
+    height: paper.height - PAGE_MARGIN_MM * 2 - SHEET_SAFETY_MM,
   };
 }
 
