@@ -18,7 +18,8 @@ const fileSchema = new Schema(
 // History entries are created by the client (each with its own string id), oldest first, and are
 // owned by the employee — embedded rather than separate collections.
 const statusHistorySchema = new Schema(
-  { id: String, date: String, fromStatus: String, toStatus: String, remarks: String, message: String },
+  // fromDate: when the status it changed FROM took effect, so undoing the change can restore it.
+  { id: String, date: String, fromStatus: String, fromDate: String, toStatus: String, remarks: String, message: String },
   { _id: false }
 );
 const positionHistorySchema = new Schema(

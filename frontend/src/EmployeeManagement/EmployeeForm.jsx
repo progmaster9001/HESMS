@@ -28,6 +28,7 @@ import DocumentViewerModal from './DocumentViewerModal';
 import EmployeeShiftsDialog from './EmployeeShiftsDialog';
 import { getEmployeeShiftMap, getLeaveCreditConsumedDates } from './employeeScheduleUtils';
 import { useObjectUrl } from './useObjectUrl';
+import { toDateKey } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import {
   COMPLIANCE_DOCS,
@@ -50,6 +51,7 @@ import {
   getStatusColor,
   hasErrors,
   isStatusAssignable,
+  lengthOfService,
   LICENSE_RENEWAL_YEARS,
   licenseDueText,
   newEmployeeDraft,
@@ -272,6 +274,8 @@ export default function EmployeeForm({
       status: statusPick,
       statusDate: statusDatePick,
       statusRemarks: statusRemarksPick,
+      // When the status being left took effect, logged with the change so undoing it can restore it.
+      statusFromDate: draft.statusFromDate ?? draft.statusDate ?? '',
       // A status that isn't assignable (e.g. Trainee) clears whatever Department and Position
       // were set, rather than leaving stale values behind that no longer apply.
       ...(isStatusAssignable(statuses, statusPick) ? {} : { departmentId: '', position: '' }),
@@ -361,13 +365,29 @@ export default function EmployeeForm({
     });
   };
 
-  // Undoes the most recent logged status change. There's no logged "effective date" to restore
-  // it to, so statusDate is left as-is — adjust it by hand afterward if it needs to change too.
+  // When the status before the latest logged change took effect: logged with the change
+  // (fromDate); for a change logged before that was kept, the change before it, or — the first
+  // status — the hire date (a new employee's hire date is their first status's effective date).
+  const statusDateBeforeLastChange = () => {
+    const history = draft.statusHistory ?? [];
+    const last = history.at(-1);
+    if (!last) return draft.statusDate;
+    if (last.fromDate !== undefined) return last.fromDate;
+    return history.length > 1 ? history.at(-2).date : draft.dateHired;
+  };
+
+  // Undoes the most recent logged status change: back to the status before it, effective from
+  // when that one took effect.
   const revertLastStatusChange = () => {
     const history = draft.statusHistory ?? [];
     const last = history[history.length - 1];
     if (!last) return;
-    set({ status: last.fromStatus, statusHistory: history.slice(0, -1) });
+    set({
+      status: last.fromStatus,
+      statusDate: statusDateBeforeLastChange() ?? '',
+      statusFromDate: undefined,
+      statusHistory: history.slice(0, -1),
+    });
   };
 
   // PRC license renewal: a small dialog (like Add leave credit) that, on confirm, moves the license's
@@ -429,9 +449,10 @@ export default function EmployeeForm({
   const askUndoStatus = () => {
     const last = (draft.statusHistory ?? []).at(-1);
     if (!last) return;
+    const since = formatDate(statusDateBeforeLastChange());
     askUndo(
       'Undo this status change?',
-      `Their status goes back to "${last.fromStatus || 'None'}", and the change is removed from the timeline.`,
+      `Their status goes back to "${last.fromStatus || 'None'}"${since ? ` (effective ${since})` : ''}, and the change is removed from the timeline.`,
       revertLastStatusChange
     );
   };
@@ -476,11 +497,13 @@ export default function EmployeeForm({
     const lastName = draft.lastName.trim();
     const name = buildFullName(firstName, middleName, lastName);
 
-    const { statusRemarks, ...rest } = draft;
+    const { statusRemarks, statusFromDate, ...rest } = draft;
+    const now = new Date();
+    const today = toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
     const statusHistory = statusChanged
       ? [
           ...(rest.statusHistory ?? []),
-          buildStatusChangeEntry(name, effectiveStatus, draft.status, statusRemarks, draft.statusDate),
+          buildStatusChangeEntry(name, effectiveStatus, draft.status, statusRemarks, draft.statusDate, statusFromDate ?? ''),
         ]
       : (rest.statusHistory ?? []);
     const positionHistory = (positionChanged || departmentChanged)
@@ -508,10 +531,12 @@ export default function EmployeeForm({
       address: draft.address.trim(),
       email: (draft.email ?? '').trim().toLowerCase(),
       mobileNumber: draft.mobileNumber?.trim() ? normalizeMobileNumber(draft.mobileNumber) ?? draft.mobileNumber.trim() : '',
-      // No separate "Date hired" field — a new employee's hire date is just their first status's
-      // effective date; an existing employee's is left untouched, since it was set this same way
-      // when they were first added.
-      dateHired: rest.dateHired || draft.statusDate,
+      // A new employee's hire date, left blank, is their first status's effective date (which may be
+      // blank too, until it's found out). After that it's only what's typed in Date hired.
+      dateHired: employee ? draft.dateHired : draft.dateHired || draft.statusDate,
+      // …and the other way round: a first status with no effective date took effect on the hire date
+      // (once that's known and not still ahead).
+      statusDate: draft.statusDate || (draft.status && !statusHistory.length && draft.dateHired <= today ? draft.dateHired : ''),
       statusHistory,
       positionHistory,
       otherAttachments,
@@ -540,6 +565,7 @@ export default function EmployeeForm({
   const idChanged = Boolean(employee) && draft.idNo.trim() !== employee.idNo;
   const sexChanged = Boolean(employee) && (draft.sex || '') !== (employee.sex || '');
   const dateOfBirthChanged = Boolean(employee) && (draft.dateOfBirth || '') !== (employee.dateOfBirth || '');
+  const dateHiredChanged = Boolean(employee) && (draft.dateHired || '') !== (employee.dateHired || '');
   const addressChanged = Boolean(employee) && draft.address.trim() !== (employee.address || '').trim();
   const emailNow = (draft.email ?? '').trim().toLowerCase();
   const emailChanged = Boolean(employee) && emailNow !== (employee.email || '');
@@ -598,6 +624,10 @@ export default function EmployeeForm({
         dateOfBirthChanged && {
           label: 'Date of birth',
           detail: `${formatDate(employee.dateOfBirth) || 'None'} → ${formatDate(draft.dateOfBirth) || 'None'}`,
+        },
+        dateHiredChanged && {
+          label: 'Date hired',
+          detail: `${formatDate(employee.dateHired) || 'None'} → ${formatDate(draft.dateHired) || 'None'}`,
         },
         addressChanged && { label: 'Address', detail: `${employee.address || 'None'} → ${draft.address.trim() || 'None'}` },
         emailChanged && { label: 'Gmail', detail: `${employee.email || 'None'} → ${emailNow || 'None'}` },
@@ -1315,7 +1345,7 @@ export default function EmployeeForm({
                     label="Effective date"
                     type="date"
                     variant="filled"
-                    description="When this status took effect"
+                    description="When this status took effect — leave blank if it isn't known yet"
                     value={draft.statusDate}
                     error={errors.statusDate}
                     onChange={(e) => set({ statusDate: e.currentTarget.value })}
@@ -1323,6 +1353,24 @@ export default function EmployeeForm({
                 )}
               </Stack>
             )}
+
+            {/* Can stay blank until it's found out: it then shows "Not set" in the list, and neither
+                Probationary nor Regular. */}
+            <TextInput
+              label="Date hired"
+              type="date"
+              variant="filled"
+              description={
+                employee
+                  ? draft.dateHired
+                    ? `${empType ?? ''}${empType ? ' · ' : ''}${lengthOfService(draft.dateHired)}`
+                    : "Not set yet — enter it once it's known"
+                  : "Leave blank to use the effective date, or if it isn't known yet"
+              }
+              value={draft.dateHired ?? ''}
+              error={errors.dateHired}
+              onChange={(e) => set({ dateHired: e.currentTarget.value })}
+            />
           </Stack>
         </Paper>
 

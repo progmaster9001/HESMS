@@ -319,8 +319,8 @@ export function isStatusAssignable(statuses, statusName) {
  * PRC license — pass the same list the form's Position dropdown uses. When it
  * does, the license number and its validity date become required.
  *
- * Whatever Status is currently chosen, its effective date (`statusDate`) is
- * required — it's what gets logged as the status timeline entry's date.
+ * The status's effective date (`statusDate`) and the hire date may both be left blank while
+ * they're still being found out; a hire date can't come after the status took effect.
  * Remarks explaining a status change are never required; log it plainly if
  * there's nothing more to say.
  *
@@ -372,12 +372,11 @@ export function validateEmployee(draft, existingEmployees, positions = [], statu
   if (draft.dateHired && !hired) errors.dateHired = 'Enter a valid date';
   else if (hired && birth && hired < birth) errors.dateHired = "Can't be hired before they were born";
 
-  if (draft.status) {
+  if (draft.status && draft.statusDate) {
     const statusDate = parseDate(draft.statusDate);
-    if (!draft.statusDate) errors.statusDate = 'Enter the date this status took effect';
-    else if (!statusDate) errors.statusDate = 'Enter a valid date';
+    if (!statusDate) errors.statusDate = 'Enter a valid date';
     else if (statusDate > new Date()) errors.statusDate = "Can't be in the future";
-    else if (hired && statusDate < hired) errors.statusDate = "Can't be before their hire date";
+    else if (hired && statusDate < hired) errors.dateHired = `Can't be after the status took effect (${formatDate(draft.statusDate)})`;
   }
 
   const selectedPosition = positions.find((p) => p.name === draft.position);
@@ -426,13 +425,15 @@ export const createHistoryId = () => `hist-${Date.now().toString(36)}-${historyC
  * A single change-log entry for a status change, ready to display or store —
  * e.g. { message: "Ana Reyes status changed to Resigned", date: '2026-09-25', ... }.
  * `toStatus`/`fromStatus` may be '' (no status set). `date` is the status's
- * own effective date (`draft.statusDate`), not necessarily today.
+ * own effective date (`draft.statusDate`), not necessarily today; `fromDate` is when the status
+ * it changes from took effect, so undoing the change can put that date back.
  */
-export function buildStatusChangeEntry(employeeName, fromStatus, toStatus, remarks, date) {
+export function buildStatusChangeEntry(employeeName, fromStatus, toStatus, remarks, date, fromDate = '') {
   return {
     id: createHistoryId(),
     date,
     fromStatus,
+    fromDate,
     toStatus,
     remarks: remarks.trim(),
     message: `${employeeName || 'This employee'} status changed to ${toStatus || 'none'}`,

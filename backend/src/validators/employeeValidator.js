@@ -114,19 +114,14 @@ export async function validateEmployee(body, current) {
     mobileNumber: check.string(body.mobileNumber, 'mobileNumber', { max: 30 }),
     dateHired,
     status,
-    statusDate: status
-      ? check.date(body.statusDate, 'statusDate', {
-          required: true,
-          requiredMessage: 'Enter the date this status took effect',
-          notFuture: true,
-        })
-      : check.date(body.statusDate, 'statusDate'),
+    // May be left blank while it's still being found out (the hire date then stays blank too).
+    statusDate: check.date(body.statusDate, 'statusDate', { notFuture: Boolean(status) }),
     licenseNumber: check.string(body.licenseNumber, 'licenseNumber', { max: 60 }),
     licenseValidUntil: check.date(body.licenseValidUntil, 'licenseValidUntil'),
     leaveCredits: check.number(body.leaveCredits, 'leaveCredits', { min: -1000, max: 1000, fallback: 0 }),
     statusHistory: check
       .array(body.statusHistory, 'statusHistory')
-      .map((e, i) => textEntry(check, `statusHistory.${i}`, e, ['id', 'date', 'fromStatus', 'toStatus', 'remarks', 'message'])),
+      .map((e, i) => textEntry(check, `statusHistory.${i}`, e, ['id', 'date', 'fromStatus', 'fromDate', 'toStatus', 'remarks', 'message'])),
     positionHistory: check
       .array(body.positionHistory, 'positionHistory')
       .map((e, i) =>
@@ -168,7 +163,7 @@ export async function validateEmployee(body, current) {
     else check.error('mobileNumber', 'Enter a mobile number like 0917 123 4567');
   }
   if (dateHired && dateOfBirth && dateHired < dateOfBirth) check.error('dateHired', "Can't be hired before they were born");
-  if (fields.statusDate && dateHired && fields.statusDate < dateHired) check.error('statusDate', "Can't be before their hire date");
+  if (fields.statusDate && dateHired && fields.statusDate < dateHired) check.error('dateHired', "Can't be after their status took effect");
   check.done('Unable to save employee.');
 
   // Rules that need the database.

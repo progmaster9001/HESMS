@@ -551,7 +551,10 @@ function EmployeeRow({ employee, position, departmentById, statuses, licenseWarn
             </Text>
           </Stack>
         ) : (
-          dash
+          // Still being found out (it can be left blank until then).
+          <Text size="xs" c="dimmed" fs="italic">
+            Not set
+          </Text>
         )}
       </Table.Td>
       <Table.Td>

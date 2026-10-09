@@ -146,7 +146,18 @@ describe('employee CRUD', () => {
       .expect(422);
     assert.equal(res.body.error.code, 'VALIDATION_ERROR');
     const { fields } = res.body.error;
-    for (const field of ['idNo', 'firstName', 'lastName', 'departmentId', 'dateOfBirth', 'sex', 'statusDate']) assert.ok(fields[field], field);
+    for (const field of ['idNo', 'firstName', 'lastName', 'departmentId', 'dateOfBirth', 'sex']) assert.ok(fields[field], field);
+  });
+
+  it('accepts an Active employee with no effective date or hire date yet', async () => {
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-NODATE', statusDate: '', dateHired: '' })).expect(201);
+    assert.equal(res.body.data.statusDate, '');
+    assert.equal(res.body.data.dateHired, '');
+  });
+
+  it('rejects a hire date after the status took effect', async () => {
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-LATEHIRE', dateHired: '2024-02-01' })).expect(422);
+    assert.ok(res.body.error.fields.dateHired);
   });
 
   it('rejects type confusion and operator injection in bodies', async () => {
