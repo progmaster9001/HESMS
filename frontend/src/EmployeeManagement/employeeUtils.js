@@ -459,7 +459,7 @@ export const createPositionHistoryId = () => `poshist-${Date.now().toString(36)}
  * the fields that actually changed drive the message; the other pair is
  * still recorded (from === to) for context.
  */
-export function buildPositionChangeEntry(employeeName, fromPosition, toPosition, fromDepartment, toDepartment, date) {
+export function buildPositionChangeEntry(employeeName, fromPosition, toPosition, fromDepartment, toDepartment, date, remarks = '') {
   const positionChanged = fromPosition !== toPosition;
   const departmentChanged = fromDepartment !== toDepartment;
   const name = employeeName || 'This employee';
@@ -478,6 +478,7 @@ export function buildPositionChangeEntry(employeeName, fromPosition, toPosition,
     toPosition,
     fromDepartment,
     toDepartment,
+    remarks: remarks.trim(),
     message,
   };
 }

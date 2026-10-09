@@ -126,7 +126,7 @@ export default function EmployeeForm({
   // What the form started from, so it can tell when there are edits not saved yet.
   const [startingDraft] = useState(() =>
     employee
-      ? { ...newEmployeeDraft(employee.departmentId), ...employee, statusRemarks: '' }
+      ? { ...newEmployeeDraft(employee.departmentId), ...employee, statusRemarks: '', transferRemarks: '' }
       : { ...newEmployeeDraft(departments[0]?.id ?? ''), idNo: suggestIdNo(existingEmployees) }
   );
   const [draft, setDraft] = useState(startingDraft);
@@ -223,10 +223,12 @@ export default function EmployeeForm({
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferDeptId, setTransferDeptId] = useState('');
   const [transferPosition, setTransferPosition] = useState('');
+  const [transferRemarks, setTransferRemarks] = useState('');
 
   const openTransfer = () => {
     setTransferDeptId(draft.departmentId);
     setTransferPosition(draft.position);
+    setTransferRemarks(draft.transferRemarks ?? '');
     setTransferOpen(true);
   };
 
@@ -246,6 +248,8 @@ export default function EmployeeForm({
     set({
       departmentId: transferDeptId,
       position: transferPosition,
+      // Why: logged with the transfer on the Transfer timeline.
+      transferRemarks,
       // Remembered only when it's an actual change — a schedule already generated under their
       // old department keeps showing (and stays editable) there afterward.
       ...(transferDeptId !== draft.departmentId ? { previousDepartmentId: draft.departmentId } : {}),
@@ -504,7 +508,7 @@ export default function EmployeeForm({
     const lastName = draft.lastName.trim();
     const name = buildFullName(firstName, middleName, lastName);
 
-    const { statusRemarks, statusFromDate, ...rest } = draft;
+    const { statusRemarks, statusFromDate, transferRemarks: transferWhy, ...rest } = draft;
     const statusHistory = statusChanged
       ? [
           ...(rest.statusHistory ?? []),
@@ -520,7 +524,8 @@ export default function EmployeeForm({
             draft.position,
             effectiveDepartmentName,
             departmentName(draft.departmentId),
-            new Date().toISOString().slice(0, 10)
+            new Date().toISOString().slice(0, 10),
+            transferWhy ?? ''
           ),
         ]
       : (rest.positionHistory ?? []);
@@ -639,7 +644,7 @@ export default function EmployeeForm({
         },
         (rawPositionChanged || rawDepartmentChanged) && {
           label: 'Transfer',
-          detail: `${departmentName(employee.departmentId) || 'None'} / ${employee.position || 'None'} → ${departmentName(draft.departmentId) || 'None'} / ${draft.position || 'None'}`,
+          detail: `${departmentName(employee.departmentId) || 'None'} / ${employee.position || 'None'} → ${departmentName(draft.departmentId) || 'None'} / ${draft.position || 'None'}${(draft.transferRemarks ?? '').trim() ? ` — "${draft.transferRemarks.trim()}"` : ''}`,
         },
         rawStatusChanged && {
           label: 'Employment status',
@@ -1127,6 +1132,11 @@ export default function EmployeeForm({
                           )}
                         </Group>
                       </Group>
+                      {entry.remarks && (
+                        <Text size="xs" c="dimmed" mt={4}>
+                          {entry.remarks}
+                        </Text>
+                      )}
                     </div>
                   );
                 })}
@@ -1569,6 +1579,20 @@ export default function EmployeeForm({
                 </Paper>
               </Stack>
             </Stack>
+
+            {(transferDeptId !== draft.departmentId || transferPosition !== draft.position) && (
+              <Textarea
+                label="Remarks (optional)"
+                description="Why is this employee being transferred? Shown on the Transfer timeline."
+                placeholder="e.g. Covering the ICU while it's short-staffed"
+                variant="filled"
+                autosize
+                minRows={2}
+                maxLength={500}
+                value={transferRemarks}
+                onChange={(e) => setTransferRemarks(e.currentTarget.value)}
+              />
+            )}
 
             <Group justify="flex-end" gap="xs">
               <Button variant="default" onClick={() => setTransferOpen(false)}>

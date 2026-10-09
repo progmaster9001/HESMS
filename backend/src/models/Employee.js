@@ -23,7 +23,7 @@ const statusHistorySchema = new Schema(
   { _id: false }
 );
 const positionHistorySchema = new Schema(
-  { id: String, date: String, fromPosition: String, toPosition: String, fromDepartment: String, toDepartment: String, message: String },
+  { id: String, date: String, fromPosition: String, toPosition: String, fromDepartment: String, toDepartment: String, remarks: String, message: String },
   { _id: false }
 );
 const licenseHistorySchema = new Schema(

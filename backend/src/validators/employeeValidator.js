@@ -126,7 +126,7 @@ export async function validateEmployee(body, current) {
     positionHistory: check
       .array(body.positionHistory, 'positionHistory')
       .map((e, i) =>
-        textEntry(check, `positionHistory.${i}`, e, ['id', 'date', 'fromPosition', 'toPosition', 'fromDepartment', 'toDepartment', 'message'])
+        textEntry(check, `positionHistory.${i}`, e, ['id', 'date', 'fromPosition', 'toPosition', 'fromDepartment', 'toDepartment', 'remarks', 'message'])
       ),
     licenseHistory: check
       .array(body.licenseHistory, 'licenseHistory')

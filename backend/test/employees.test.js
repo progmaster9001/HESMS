@@ -171,6 +171,12 @@ describe('employee CRUD', () => {
     assert.equal(res.body.data.statusDate, '2099-01-04');
   });
 
+  it('keeps the remarks logged with a transfer', async () => {
+    const entry = { id: 'pos-1', date: '2026-10-01', fromPosition: 'Accountant', toPosition: 'Payroll Officer', fromDepartment: 'Accounting', toDepartment: 'Accounting', remarks: 'Covering for a leave', message: 'x' };
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-MOVED', positionHistory: [entry] })).expect(201);
+    assert.equal(res.body.data.positionHistory[0].remarks, 'Covering for a leave');
+  });
+
   it('rejects a hire date after the status took effect', async () => {
     const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-LATEHIRE', dateHired: '2024-02-01' })).expect(422);
     assert.ok(res.body.error.fields.dateHired);
