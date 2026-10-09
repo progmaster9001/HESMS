@@ -23,15 +23,15 @@ import classes from './DoctorsDirectory.module.css';
 /**
  * One doctor: their details, what's missing or unverified, and every credential grouped by type —
  * with Add, Edit and Remove on each (for users who may edit). `tab` opens on 'overview' or
- * 'credentials' ("Manage credentials" in the table).
+ * 'credentials' ("Manage credentials" in the table). Basic info is edited from the table.
  *
- *   <DoctorProfileModal doctorId={…} tab="credentials" revision={…} canEdit onEditDoctor onClose />
+ *   <DoctorProfileModal doctorId={…} tab="credentials" revision={…} canEdit onClose />
  */
-export function DoctorProfileModal({ doctorId, tab = 'overview', revision, canEdit, onEditDoctor, onClose }) {
+export function DoctorProfileModal({ doctorId, tab = 'overview', revision, canEdit, onClose }) {
   return (
     <Modal opened={doctorId !== null} onClose={onClose} title={<Text fw={600}>Doctor profile</Text>} centered radius="lg" size="xl">
       {doctorId !== null && (
-        <Profile key={`${doctorId}-${tab}`} doctorId={doctorId} tab={tab} revision={revision} canEdit={canEdit} onEditDoctor={onEditDoctor} />
+        <Profile key={`${doctorId}-${tab}`} doctorId={doctorId} tab={tab} revision={revision} canEdit={canEdit} />
       )}
     </Modal>
   );
@@ -56,7 +56,7 @@ function Fact({ label, value }) {
   );
 }
 
-function Profile({ doctorId, tab: initialTab, revision, canEdit, onEditDoctor }) {
+function Profile({ doctorId, tab: initialTab, revision, canEdit }) {
   const query = useQuery(getDoctor, doctorId, { revision });
   const [tab, setTab] = useState(initialTab);
   const [editing, setEditing] = useState(null); // { type, credential | null }
@@ -84,27 +84,20 @@ function Profile({ doctorId, tab: initialTab, revision, canEdit, onEditDoctor })
 
   return (
     <Stack gap="md">
-      <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
-        <div>
-          <Text fw={700} size="lg">
-            {doctorName(doctor)}
+      <div>
+        <Text fw={700} size="lg">
+          {doctorName(doctor)}
+        </Text>
+        <Group gap={6} mt={4}>
+          <Text size="xs" c="dimmed">
+            {doctor.id}
           </Text>
-          <Group gap={6} mt={4}>
-            <Text size="xs" c="dimmed">
-              {doctor.id}
-            </Text>
-            <Badge variant="light" color={affiliation.color} size="xs" radius="sm" tt="none">
-              {affiliation.label}
-            </Badge>
-            <StatusBadge status={summary.overall} />
-          </Group>
-        </div>
-        {canEdit && (
-          <Button variant="default" size="xs" leftSection={<PencilIcon width={14} height={14} />} onClick={() => onEditDoctor(doctor)}>
-            Edit basic info
-          </Button>
-        )}
-      </Group>
+          <Badge variant="light" color={affiliation.color} size="xs" radius="sm" tt="none">
+            {affiliation.label}
+          </Badge>
+          <StatusBadge status={summary.overall} />
+        </Group>
+      </div>
 
       <Tabs value={tab} onChange={(value) => value && setTab(value)}>
         <Tabs.List>

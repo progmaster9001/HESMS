@@ -22,7 +22,8 @@ import useQuery from '../hooks/useQuery';
 import { useBrandingSettings } from '../hooks/useSettings';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { StatStrip } from '../EmployeeManagement/ManagerParts';
-import { DownloadIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon } from '../ShiftCodeManager/Icons';
+import { DownloadIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from '../ShiftCodeManager/Icons';
+import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { BadgeIcon } from '../Layout/Icons';
 import { getErrorMessage } from '../utils/apiErrors';
 import { CREDENTIAL_FILTERS, STATUSES, STATUS_ORDER, formatDay, qualificationCategoryLabel } from './credentialRules';
@@ -32,6 +33,7 @@ import { exportDoctorsExcel, exportDoctorsPdf } from './doctorsExport';
 import {
   AFFILIATIONS,
   affiliationOf,
+  deleteDoctor,
   doctorName,
   getDirectorySummary,
   getDoctorsRevision,
@@ -54,7 +56,8 @@ const VALIDITY_OPTIONS = STATUS_ORDER.map((status) => ({ value: status, label: S
  * every doctor matching the current search and filters, across all pages.
  *
  * Data comes from doctorsService.js (mock data for now, the backend's interface later). Privileges:
- * Users › Access matrix › Doctors Directory (Add adds doctors, Edit changes them and their credentials).
+ * Users › Access matrix › Doctors Directory (Add adds doctors, Edit changes them and their credentials,
+ * Delete removes a doctor with their credentials).
  */
 export default function DoctorsDirectory() {
   const can = usePermissions('doctors');
@@ -79,6 +82,8 @@ export default function DoctorsDirectory() {
   const [editingDoctor, setEditingDoctor] = useState(null);
   const [profile, setProfile] = useState(null); // { id, tab }
   const [notice, setNotice] = useState('');
+  const [deleting, setDeleting] = useState(null); // { doctor, credentials: how many }
+  const removing = useAsyncAction();
   const exporting = useAsyncAction();
   const [exportingAs, setExportingAs] = useState('');
 
@@ -236,19 +241,24 @@ export default function DoctorsDirectory() {
           </Group>
         </div>
 
-        {(exporting.error || notice) && (
+        {(exporting.error || removing.error || notice) && (
           <Alert
-            color={exporting.error ? 'red' : 'teal'}
+            color={exporting.error || removing.error ? 'red' : 'teal'}
             variant="light"
             radius="md"
             withCloseButton
             onClose={() => {
               exporting.reset();
+              removing.reset();
               setNotice('');
             }}
             role="status"
           >
-            {exporting.error ? `Not exported: ${getErrorMessage(exporting.error)}` : notice}
+            {exporting.error
+              ? `Not exported: ${getErrorMessage(exporting.error)}`
+              : removing.error
+                ? `Not deleted: ${getErrorMessage(removing.error)}`
+                : notice}
           </Alert>
         )}
       </div>
@@ -294,15 +304,17 @@ export default function DoctorsDirectory() {
                 </Table.Td>
               </Table.Tr>
             )}
-            {rows.map(({ doctor, summary: credentials }) => (
+            {rows.map(({ doctor, credentials, summary: credentialSummary }) => (
               <DoctorRow
                 key={doctor.id}
                 doctor={doctor}
-                summary={credentials}
+                summary={credentialSummary}
                 canEdit={can.edit}
+                canDelete={can.delete}
                 onView={() => setProfile({ id: doctor.id, tab: 'overview' })}
                 onEdit={() => setEditingDoctor(doctor)}
                 onCredentials={() => setProfile({ id: doctor.id, tab: 'credentials' })}
+                onDelete={() => setDeleting({ doctor, credentials: credentials.length })}
               />
             ))}
           </Table.Tbody>
@@ -352,8 +364,27 @@ export default function DoctorsDirectory() {
         tab={profile?.tab}
         revision={revision}
         canEdit={can.edit}
-        onEditDoctor={(doctor) => setEditingDoctor(doctor)}
         onClose={() => setProfile(null)}
+      />
+      <ConfirmDeleteModal
+        opened={deleting !== null}
+        title={deleting ? `Delete ${doctorName(deleting.doctor)}?` : ''}
+        description={
+          deleting
+            ? `${deleting.doctor.id} is removed from the directory${
+                deleting.credentials ? ` along with the ${deleting.credentials} credential${deleting.credentials === 1 ? '' : 's'} on their record` : ''
+              }. This can't be undone.`
+            : ''
+        }
+        confirmLabel="Delete doctor"
+        onCancel={() => setDeleting(null)}
+        onConfirm={async () => {
+          const { doctor } = deleting;
+          setDeleting(null);
+          setNotice('');
+          const failure = await removing.run(() => deleteDoctor(doctor.id));
+          if (!failure) setNotice(`${doctorName(doctor)} deleted.`);
+        }}
       />
     </Paper>
   );
@@ -416,7 +447,7 @@ function CredentialCell({ entry, main, showNumber = true }) {
   );
 }
 
-function DoctorRow({ doctor, summary, canEdit, onView, onEdit, onCredentials }) {
+function DoctorRow({ doctor, summary, canEdit, canDelete, onView, onEdit, onCredentials, onDelete }) {
   const { byType } = summary;
   const affiliation = affiliationOf(doctor.affiliation);
   const qualification = byType.qualification.credential;
@@ -492,6 +523,13 @@ function DoctorRow({ doctor, summary, canEdit, onView, onEdit, onCredentials }) 
               <BadgeIcon width={16} height={16} />
             </ActionIcon>
           </Tooltip>
+          {canDelete && (
+            <Tooltip label="Delete doctor">
+              <ActionIcon variant="subtle" color="red" aria-label={`Delete ${doctorName(doctor)}`} onClick={onDelete}>
+                <TrashIcon width={16} height={16} />
+              </ActionIcon>
+            </Tooltip>
+          )}
         </Group>
       </Table.Td>
     </Table.Tr>

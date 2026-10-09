@@ -24,7 +24,7 @@ import { MOCK_CREDENTIALS, MOCK_DOCTORS } from './doctorsMockData';
  *
  *   listDoctors({ page, limit, search, specialty, affiliation, credentialType, validity, sortBy, sortOrder })
  *   getDirectorySummary() · listSpecialties() · getDoctor(id)
- *   createDoctor(input) · updateDoctor(id, input)
+ *   createDoctor(input) · updateDoctor(id, input) · deleteDoctor(id)
  *   createCredential(doctorId, input) · updateCredential(id, input) · deleteCredential(id)
  *   listExpiringCredentials({ withinDays }) · getWarningDays() · setWarningDays(days)
  *   subscribeDoctors(listener) / getDoctorsRevision() — for re-reading after a change
@@ -260,6 +260,17 @@ export function updateDoctor(id, input) {
   } catch (error) {
     return Promise.reject(error);
   }
+}
+
+/** Removes a doctor and every credential on their record. */
+export function deleteDoctor(id) {
+  if (!state.doctors.some((d) => d.id === id)) return Promise.reject(notFound('Doctor'));
+  commit({
+    ...state,
+    doctors: state.doctors.filter((d) => d.id !== id),
+    credentials: state.credentials.filter((c) => c.doctorId !== id),
+  });
+  return respond(null);
 }
 
 function cleanCredential(input) {
