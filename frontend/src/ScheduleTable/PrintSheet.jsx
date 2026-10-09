@@ -12,8 +12,10 @@ import classes from './PrintSheet.module.css';
  * 1–15" (the period lighter) and the schedule's name above the table on the left (both with Print
  * Settings' showTitle), the table — numbered rows, each employee's position under their name when
  * `showPositions` (Print Settings' default, or the schedule's own choice), and only the total rows
- * that have something in them — then the legend (the shift codes
- * this schedule uses, when Print Settings' showLegend is on), the schedule's notes, and the signatories (built per schedule — see scheduleUtils.js's buildSignatories). Used both by the print-preview scaling and the real print.
+ * that have something in them — then the signatories (built per schedule — see scheduleUtils.js's
+ * buildSignatories). Beside the header image and title: the legend at the top left (the shift codes
+ * this schedule uses, when Print Settings' showLegend is on) and the holidays & notes box at the top
+ * right. Used both by the print-preview scaling and the real print.
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
 export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, holidays = [] }) {
@@ -57,8 +59,24 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   return (
     <div className={classes.sheet} data-pinned={pinned || undefined}>
       {/* The header image and the title, centered; at the top right, beside them, a box with the
-          period's holidays and the schedule's notes (when there are any). */}
-      <div className={classes.top} data-boxed={hasBox || undefined}>
+          period's holidays and the schedule's notes (when there are any); at the top left, the legend. */}
+      <div className={classes.top} data-boxed={hasBox || legend.length > 0 || undefined}>
+        {legend.length > 0 && (
+          <div className={classes.legendBox}>
+            <div className={classes.infoTitle}>Legend</div>
+            {legend.map((shift) => (
+              <div key={shift.code} className={classes.legendItem}>
+                <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
+                  {shift.code}
+                </span>
+                <span className={classes.legendName}>
+                  {shift.name}
+                  {shift.ranges?.length > 0 && <span className={classes.legendTime}> · {shift.ranges.map(formatRange).join(' / ')}</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className={classes.topMain}>
           <PrintHeader settings={settings} />
           {settings.showTitle && (
@@ -215,24 +233,6 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
         </tfoot>
       </table>
 
-      {legend.length > 0 && (
-        <div className={classes.legend}>
-          <div className={classes.legendTitle}>Legend</div>
-          <div className={classes.legendItems}>
-            {legend.map((shift) => (
-              <div key={shift.code} className={classes.legendItem}>
-                <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
-                  {shift.code}
-                </span>
-                <span className={classes.legendName}>
-                  {shift.name}
-                  {shift.ranges?.length > 0 && <span className={classes.legendTime}> · {shift.ranges.map(formatRange).join(' / ')}</span>}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div className={classes.sheetFooter}>
         <PrintSignatories signatories={signatories} showLabels={settings.showSignatoryLabels !== false} />

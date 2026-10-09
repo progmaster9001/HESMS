@@ -540,7 +540,7 @@ function PrintSettingsForm({ saved }) {
               />
               <Checkbox
                 label="Show legend"
-                description="Under the table: each shift code the schedule uses, with its name and hours."
+                description="At the top left, beside the header: each shift code the schedule uses, with its name and hours."
                 checked={settings.showLegend}
                 onChange={(e) => update({ showLegend: e.currentTarget.checked })}
               />
@@ -558,6 +558,7 @@ function PrintSettingsForm({ saved }) {
             >
               {/* As on paper: the header and title centered, the holidays & notes box at the top right. */}
               <div className={classes.previewTop}>
+                {settings.showLegend && <div className={classes.previewLegendBox}>Legend of the shift codes used</div>}
                 <div className={classes.previewTopMain}>
                   <PrintHeader settings={settings} placeholder />
                   {settings.showTitle && (
@@ -574,7 +575,6 @@ function PrintSettingsForm({ saved }) {
               </div>
               {settings.showTitle && <div className={classes.previewScheduleName}>Schedule name</div>}
               <div className={classes.previewTable}>Schedule table prints here</div>
-              {settings.showLegend && <div className={classes.previewLegend}>Legend of the shift codes used prints here</div>}
               <div className={classes.previewSpacer} />
               <PrintSignatories
                 signatories={previewSignatories(settings, standingSignatoryLines(directory.data, todayKey(), positions.data, settings))}

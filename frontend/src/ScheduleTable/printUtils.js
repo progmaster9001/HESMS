@@ -24,9 +24,6 @@ export const buildPrintCss = (paperKey) => {
 }`;
 };
 
-/** Width (mm) of one legend entry on paper (see PrintSheet.module.css .legendItem). */
-export const LEGEND_ITEM_WIDTH = 62;
-
 /**
  * Rough height check (in mm) used to decide whether the signatories can be pinned
  * to the bottom of a single page. If the table is long, it just flows onto more
@@ -43,15 +40,14 @@ export function estimateFitsOnePage({ settings, employeeCount, legendCount = 0, 
   const tableHead = 15; // two header rows
   const summaryRows = footerRowCount * 5.8; // the total rows that have something in them (up to five)
   const rows = Math.max(employeeCount, 1) * 8;
-  // The legend: a heading, then rows of LEGEND_ITEM_WIDTH-wide entries.
-  const legendPerRow = Math.max(1, Math.floor(size.width / LEGEND_ITEM_WIDTH));
-  const legend = settings.showLegend && legendCount > 0 ? 8 + Math.ceil(legendCount / legendPerRow) * 4.5 : 0;
+  // The legend box at the top left: a heading, then one shift code per line.
+  const legend = settings.showLegend && legendCount > 0 ? 7 + legendCount * 3.6 : 0;
 
   // The holidays & notes box beside the header and title: a heading per part, ~3mm per line (about
   // 55 characters of notes fit across it).
   const noteLines = notes ? notes.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 55)), 0) : 0;
   const box = (holidayCount ? 4 + holidayCount * 3 : 0) + (noteLines ? 4 + noteLines * 3 : 0) + (holidayCount || noteLines ? 5 : 0);
-  const top = Math.max(header + heading, box);
+  const top = Math.max(header + heading, box, legend);
 
-  return top + name + tableHead + rows + summaryRows + legend + signatories <= size.height;
+  return top + name + tableHead + rows + summaryRows + signatories <= size.height;
 }
