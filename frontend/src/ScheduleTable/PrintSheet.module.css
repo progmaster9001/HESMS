@@ -15,7 +15,8 @@
   print-color-adjust: exact;
 }
 
-/* When the table fits on one page, the signatories sit at the bottom of the page. */
+/* When the table fits on one page, the signatories sit near the bottom of the page — lifted 10mm
+   off it, so they stay closer to the table (printUtils' estimateFitsOnePage counts the lift). */
 .sheet[data-pinned] {
   display: flex;
   flex-direction: column;
@@ -24,10 +25,11 @@
 
 .sheet[data-pinned] .sheetFooter {
   margin-top: auto;
+  margin-bottom: 10mm;
 }
 
 .sheetFooter {
-  padding-top: 12mm;
+  padding-top: 8mm;
 }
 
 /* The header image + title, centered, with the holidays & notes box at the top right beside them

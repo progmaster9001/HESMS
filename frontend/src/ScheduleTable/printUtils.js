@@ -32,7 +32,7 @@ export const buildPrintCss = (paperKey) => {
 export function estimateFitsOnePage({ settings, employeeCount, legendCount = 0, notes = '', holidayCount = 0, size, footerRowCount = 5 }) {
   // The signatures share one row (they narrow to fit, PrintPage.module.css), however many there are.
   const SIGNATORY_HEIGHT = settings.showSignatoryLabels === false ? 26 : 30; // without labels, no label line
-  const signatories = SIGNATORY_HEIGHT + 12;
+  const signatories = SIGNATORY_HEIGHT + 8 + 10; // the gap above them, and their lift off the page bottom
 
   const header = settings.headerImage ? settings.headerImageHeight + 4 : 0;
   const heading = settings.showTitle ? 9 : 0; // "Schedule for the month of …"
