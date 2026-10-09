@@ -4,6 +4,10 @@ import DataState from '../components/DataState';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { useEmployeeDirectory } from '../hooks/useEmployees';
 import { usePositions } from '../hooks/usePositions';
+import { useShiftCodes } from '../hooks/useShiftCodes';
+import SchedulePrint from '../ScheduleTable/SchedulePrint';
+import { PrinterIcon } from '../ShiftCodeManager/Icons';
+import { buildTestPrint } from './testPrint';
 import { savePrintSettings, usePrintSettings } from '../hooks/useSettings';
 import { isSignatoryEligible, printedName, standingSignatoryLines } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
@@ -94,6 +98,14 @@ function PrintSettingsForm({ saved }) {
   // Who can be a standing signatory: anyone in a position that can sign.
   const directory = useEmployeeDirectory();
   const positions = usePositions();
+  const shiftCodes = useShiftCodes();
+  // Test print: a made-up schedule (new every time) printed with the settings as they are in the form.
+  const [testPrint, setTestPrint] = useState(null); // { …SchedulePrint props, requestId }
+  const handleTestPrint = () =>
+    setTestPrint((current) => ({
+      ...buildTestPrint({ settings, shiftCodes: shiftCodes.data, positions: positions.data, directory: directory.data }),
+      requestId: (current?.requestId ?? 0) + 1,
+    }));
   const signers = directory.data.filter((employee) => isSignatoryEligible(positions.data, employee));
   const slots = scheduleSignatorySlots(settings);
   // Print Settings privileges (Users > Access matrix): without Edit the controls are locked and the
@@ -208,12 +220,23 @@ function PrintSettingsForm({ saved }) {
 
   return (
     <Paper withBorder radius="lg" shadow="xs" className={classes.card} style={{ '--toolbar-h': `${toolbarHeight}px` }}>
+      {testPrint && <SchedulePrint {...testPrint} />}
       <div ref={toolbarRef} className={classes.toolbar}>
         <Text size="xs" c="dimmed">
           {dirty && 'Unsaved changes — the preview shows them; printing uses them once saved.'}
         </Text>
+        <Group gap="xs" className={classes.toolbarAction}>
+          <Button
+            variant="default"
+            size="compact-sm"
+            leftSection={<PrinterIcon />}
+            onClick={handleTestPrint}
+            title="Print a made-up schedule with these settings (an example logo when there's no header image)"
+          >
+            Test print
+          </Button>
         {can.edit && (
-          <Group gap="xs" className={classes.toolbarAction}>
+          <Group gap="xs">
             <Button variant="subtle" color="gray" size="compact-sm" onClick={reset} disabled={save.pending}>
               Reset to defaults
             </Button>
@@ -225,6 +248,7 @@ function PrintSettingsForm({ saved }) {
             </Button>
           </Group>
         )}
+        </Group>
       </div>
 
       {save.error && (

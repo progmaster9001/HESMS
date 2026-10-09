@@ -1,15 +1,7 @@
 import { Anchor, Badge, Button, Group, Switch, Text, Title } from '@mantine/core';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
+import { PrinterIcon } from '../ShiftCodeManager/Icons';
 import classes from './ScheduleTable.module.css';
-
-const PrinterIcon = (props) => (
-  <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
-       strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
-    <path d="M6 9V2h12v7" />
-    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-    <path d="M6 14h12v8H6z" />
-  </svg>
-);
 
 /**
  * Department, year, month and period are all fixed once you land here (set by the schedule

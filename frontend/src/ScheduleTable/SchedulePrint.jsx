@@ -13,10 +13,11 @@ import { useHolidays } from '../hooks/useHolidays';
  *
  * <SchedulePrint schedule={schedule} settings={print.settings} signatories={signatories} showPositions={…}
  *                requestId={requestId} />
- * Bump `requestId` (e.g. a counter) each time you want it to print again.
+ * Bump `requestId` (e.g. a counter) each time you want it to print again. `holidays`: the ones to
+ * print, instead of the Holidays page's (Print Settings' test print).
  */
-export default function SchedulePrint({ schedule, settings, signatories, positions, notes = '', showPositions = true, requestId }) {
-  const holidays = useHolidays();
+export default function SchedulePrint({ schedule, settings, signatories, positions, notes = '', showPositions = true, requestId, holidays: givenHolidays }) {
+  const loadedHolidays = useHolidays();
   const [printing, setPrinting] = useState(false);
 
   // a change in requestId means "print now"
@@ -61,7 +62,7 @@ export default function SchedulePrint({ schedule, settings, signatories, positio
         positions={positions}
         notes={notes}
         showPositions={showPositions}
-        holidays={holidays.data}
+        holidays={givenHolidays ?? loadedHolidays.data}
       />
     </div>,
     document.body
