@@ -1,6 +1,6 @@
 import { ADMIN_ROLE, activeStanding, scheduleSignatorySlots } from '../lib/domain.js';
 import { badRequest, forbidden, validationError } from '../lib/httpErrors.js';
-import { Checker, isObjectId, isValidDate } from '../lib/validation.js';
+import { Checker, isObjectId, isValidDate, toObjectId } from '../lib/validation.js';
 import { Department, Employee, Position, Preset, Schedule, Shift, ShiftCode, Status } from '../models/index.js';
 import { assertInScope, findByIdOr404, isTaken } from './common.js';
 import { getSettings } from './settingsService.js';
@@ -281,7 +281,13 @@ export async function saveScheduleShifts(id, body, scope, user) {
 
 /**
  * PUT /schedules/:id — the schedule's editable details after creation: its signatories (same rules
- * as when creating it) and its notes. Locked for a past month like its shifts.
+ * as when creating it), its notes, and — when given — its roster (`employeeIds`) and whether the
+ * printout shows positions (`showPositions`: null = as Print Settings says, or true / false).
+ * Locked for a past month like its shifts.
+ *
+ * The roster follows creation's rules: at least one employee, the department's schedulable staff
+ * (anyone already on it may stay), nobody on another schedule this period. Whoever is taken off
+ * loses their shifts in this period, and whoever is added starts with none there.
  */
 export async function updateSchedule(id, body, scope, user) {
   const schedule = await getSchedule(id);
@@ -291,12 +297,40 @@ export async function updateSchedule(id, body, scope, user) {
   const check = new Checker();
   const signatoryIds = check.ids(body.signatoryIds, 'signatoryIds');
   const notes = check.string(body.notes, 'notes', { max: 1000 });
-  check.done('Unable to save schedule.');
-  await checkSignatories(check, signatoryIds, await schedulableMembers(schedule.departmentId));
+  const employeeIds = body.employeeIds === undefined ? null : check.ids(body.employeeIds, 'employeeIds');
+  let showPositions = schedule.showPositions ?? null;
+  if (body.showPositions === null) showPositions = null;
+  else if (body.showPositions !== undefined) showPositions = check.boolean(body.showPositions, 'showPositions', true);
   check.done('Unable to save schedule.');
 
-  schedule.set({ signatoryIds, notes });
-  return schedule.save();
+  const members = await schedulableMembers(schedule.departmentId);
+  await checkSignatories(check, signatoryIds, members);
+
+  const current = new Set(schedule.employeeIds.map(String));
+  let removed = [];
+  let added = [];
+  if (employeeIds) {
+    const others = await Schedule.find(
+      { _id: { $ne: schedule._id }, year: schedule.year, month: schedule.month, period: schedule.period },
+      { employeeIds: 1 }
+    ).lean();
+    const takenElsewhere = new Set(others.flatMap((s) => s.employeeIds.map(String)));
+    if (employeeIds.length === 0) check.error('employeeIds', 'Keep at least one employee on the schedule.');
+    else if (employeeIds.some((e) => !current.has(e) && !members.has(e))) check.error('employeeIds', "Only this department's schedulable employees can be on its schedule.");
+    else if (employeeIds.some((e) => takenElsewhere.has(e))) check.error('employeeIds', 'Some of these employees are already in another schedule for this period.');
+    removed = [...current].filter((e) => !employeeIds.includes(e));
+    added = employeeIds.filter((e) => !current.has(e));
+  }
+  check.done('Unable to save schedule.');
+
+  schedule.set({ signatoryIds, notes, showPositions, ...(employeeIds && { employeeIds }) });
+  await schedule.save();
+  const changed = [...removed, ...added];
+  if (changed.length > 0) {
+    const { from, to } = periodRange(schedule);
+    await Shift.deleteMany({ employeeId: { $in: changed.map(toObjectId) }, date: { $gte: from, $lte: to } });
+  }
+  return schedule;
 }
 
 /** Deletes the schedule and clears its roster's shifts within its period. */

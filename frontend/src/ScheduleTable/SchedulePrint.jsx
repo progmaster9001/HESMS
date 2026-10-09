@@ -10,11 +10,11 @@ import classes from './PrintSheet.module.css';
  * immediately — no dialog. Mount it once and call `requestPrint()` (e.g. from
  * the toolbar's Print button); it disappears again as soon as printing ends.
  *
- * <SchedulePrint schedule={schedule} rangeLabel={rangeLabel} settings={print.settings} signatories={signatories}
+ * <SchedulePrint schedule={schedule} settings={print.settings} signatories={signatories} showPositions={…}
  *                requestId={requestId} />
  * Bump `requestId` (e.g. a counter) each time you want it to print again.
  */
-export default function SchedulePrint({ schedule, rangeLabel, settings, signatories, positions, notes = '', requestId }) {
+export default function SchedulePrint({ schedule, settings, signatories, positions, notes = '', showPositions = true, requestId }) {
   const [printing, setPrinting] = useState(false);
 
   // a change in requestId means "print now"
@@ -52,7 +52,14 @@ export default function SchedulePrint({ schedule, rangeLabel, settings, signator
   return createPortal(
     <div data-print-root className={classes.printRoot} style={{ '--sheet-h': `${size.height}mm` }}>
       <style>{buildPrintCss(settings.paper)}</style>
-      <PrintSheet schedule={schedule} rangeLabel={rangeLabel} settings={settings} signatories={signatories} positions={positions} notes={notes} />
+      <PrintSheet
+        schedule={schedule}
+        settings={settings}
+        signatories={signatories}
+        positions={positions}
+        notes={notes}
+        showPositions={showPositions}
+      />
     </div>,
     document.body
   );

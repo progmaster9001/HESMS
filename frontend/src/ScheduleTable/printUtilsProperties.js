@@ -40,6 +40,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   showTitle: true, // schedule name + period above the table
   showLegend: true, // the shift codes used in the schedule, explained under the table
   showSignatoryLabels: true, // "Prepared by:" / "Reviewed by:" / "Approved by:" above the signatures
+  showPositions: true, // each employee's position under their name (a schedule can choose for itself)
   paper: 'a4', // key of PAPER_SIZES
   signatoryLabels: SIGNATORY_LABELS, // the lines picked per schedule, in the order they're picked
   // Up to two people who sign every schedule while switched on (an employee whose position can sign).

@@ -429,6 +429,12 @@ function PrintSettingsForm({ saved }) {
                 onChange={(e) => update({ showTitle: e.currentTarget.checked })}
               />
               <Checkbox
+                label="Show each employee's position"
+                description="Under their name. Each schedule can choose for itself (Positions on printout, on its page)."
+                checked={settings.showPositions !== false}
+                onChange={(e) => update({ showPositions: e.currentTarget.checked })}
+              />
+              <Checkbox
                 label="Show legend"
                 description="Under the table: each shift code the schedule uses, with its name and hours."
                 checked={settings.showLegend}
@@ -448,10 +454,14 @@ function PrintSettingsForm({ saved }) {
             >
               <PrintHeader settings={settings} placeholder />
               {settings.showTitle && (
-                <div className={classes.previewTitle}>
-                  <div className={classes.previewTitleMain}>Schedule name</div>
-                  <div className={classes.previewTitleSub}>Month, days 1–15</div>
-                </div>
+                <>
+                  <div className={classes.previewTitle}>
+                    <div className={classes.previewTitleMain}>
+                      Schedule for the month of Month Year, <span className={classes.previewTitlePeriod}>1–15</span>
+                    </div>
+                  </div>
+                  <div className={classes.previewScheduleName}>Schedule name</div>
+                </>
               )}
               <div className={classes.previewTable}>Schedule table prints here</div>
               {settings.showLegend && <div className={classes.previewLegend}>Legend of the shift codes used prints here</div>}

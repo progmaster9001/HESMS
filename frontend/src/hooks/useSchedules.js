@@ -43,7 +43,7 @@ export async function createSchedule(input) {
 /** Updates a schedule's signatories and notes: details = { signatoryIds, notes }. */
 export async function updateSchedule(id, details) {
   const updated = await api.updateSchedule(id, details);
-  await invalidate(schedulesStore);
+  await invalidate(schedulesStore, shiftsStore); // a roster change clears the removed people's shifts
   return updated;
 }
 

@@ -96,7 +96,7 @@ export function createApiRouter() {
   api.get('/schedules', schedules.listSchedules);
   api.get('/schedules/:id', allow('schedule', 'view'), schedules.getSchedule);
   api.post('/schedules', allow('schedule', 'add'), announces('schedules', 'shifts'), schedules.createSchedule);
-  api.put('/schedules/:id', allow('schedule', 'edit'), announces('schedules'), schedules.updateSchedule);
+  api.put('/schedules/:id', allow('schedule', 'edit'), announces('schedules', 'shifts'), schedules.updateSchedule); // the roster can change, clearing shifts
   api.put('/schedules/:id/shifts', allow('schedule', 'edit'), announces('shifts'), schedules.saveScheduleShifts);
   api.delete('/schedules/:id', allow('schedule', 'delete'), announces('schedules', 'shifts'), schedules.deleteSchedule);
   api.get('/shifts', schedules.listShifts);

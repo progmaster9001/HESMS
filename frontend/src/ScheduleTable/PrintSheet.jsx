@@ -8,11 +8,15 @@ import { TONE_HEX, estimateFitsOnePage } from './printUtils';
 import classes from './PrintSheet.module.css';
 
 /**
- * The paper version of the schedule: header image, title, the table, the legend (the shift codes
+ * The paper version of the schedule: header image, then "Schedule for the month of October 2026,
+ * 1–15" (the period lighter) and the schedule's name above the table on the left (both with Print
+ * Settings' showTitle), the table — numbered rows, each employee's position under their name when
+ * `showPositions` (Print Settings' default, or the schedule's own choice), and only the total rows
+ * that have something in them — then the legend (the shift codes
  * this schedule uses, when Print Settings' showLegend is on), the schedule's notes, and the signatories (built per schedule — see scheduleUtils.js's buildSignatories). Used both by the print-preview scaling and the real print.
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
-export default function PrintSheet({ schedule, rangeLabel, settings, signatories, positions = [], notes = '' }) {
+export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
     rowTotals, footerTotals, columnTotals, columnHeaders,
@@ -22,22 +26,31 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
   const used = new Set(employees.flatMap((employee) => days.map((day) => shifts[employee.id]?.[day.key]).filter(Boolean)));
   const legend = settings.showLegend ? Object.values(shiftByCode).filter((shift) => used.has(shift.code)) : [];
 
+  // A total row with nothing in it (no Night shifts this period, say) is left off the paper.
+  const footerRows = FOOTER_ROWS.filter((row) => footerTotals[row.key].some((value) => Number(value) > 0));
+  const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
+
   const size = getSheetSize(settings.paper);
-  const pinned = estimateFitsOnePage({ settings, employeeCount: employees.length, legendCount: legend.length, notes, size });
+  const pinned = estimateFitsOnePage({ settings, employeeCount: employees.length, legendCount: legend.length, notes, size, footerRowCount: footerRows.length });
 
   return (
     <div className={classes.sheet} data-pinned={pinned || undefined}>
       <PrintHeader settings={settings} />
 
       {settings.showTitle && (
-        <div className={classes.sheetTitle}>
-          <h1>{schedule.name || `${department?.name ?? 'Department'} shift schedule`}</h1>
-          <p>{rangeLabel}</p>
-        </div>
+        <>
+          <div className={classes.sheetTitle}>
+            <h1>
+              Schedule for the month of {monthLabel}, <span className={classes.titlePeriod}>{span}</span>
+            </h1>
+          </div>
+          <div className={classes.scheduleName}>{schedule.name || `${department?.name ?? 'Department'} shift schedule`}</div>
+        </>
       )}
 
       <table className={classes.grid}>
         <colgroup>
+          <col style={{ width: '8mm' }} />
           <col style={{ width: '14mm' }} />
           <col style={{ width: '42mm' }} />
           {days.map((day) => (
@@ -50,10 +63,9 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
 
         <thead>
           <tr>
+            <th rowSpan={2}>No.</th>
             <th rowSpan={2}>ID</th>
-            <th rowSpan={2} className={classes.left}>
-              Employee
-            </th>
+            <th rowSpan={2}>Name</th>
             <th colSpan={days.length} className={classes.monthHead}>
               {monthLabel}
             </th>
@@ -79,20 +91,21 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
         <tbody>
           {employees.length === 0 && (
             <tr>
-              <td colSpan={2 + days.length + TOTAL_COLUMNS.length} className={classes.emptyRow}>
+              <td colSpan={3 + days.length + TOTAL_COLUMNS.length} className={classes.emptyRow}>
                 No employees in this department.
               </td>
             </tr>
           )}
 
-          {employees.map((employee) => (
+          {employees.map((employee, index) => (
             <tr key={employee.id}>
+              <td className={classes.idCell}>{index + 1}</td>
               <td className={classes.idCell}>{employee.idNo}</td>
               <td className={classes.employeeCell}>
                 <span className={classes.employeeName}>
                   {withSuffix(nameWithMiddleInitial(employee), suffixOf(positions, positionAsOf(employee, days[days.length - 1]?.key)))}
                 </span>
-                <span className={classes.employeePosition}>{positionAsOf(employee, days[days.length - 1]?.key)}</span>
+                {showPositions && <span className={classes.employeePosition}>{positionAsOf(employee, days[days.length - 1]?.key)}</span>}
               </td>
 
               {days.map((day) => {
@@ -130,9 +143,9 @@ export default function PrintSheet({ schedule, rangeLabel, settings, signatories
         </tbody>
 
         <tfoot>
-          {FOOTER_ROWS.map((row) => (
+          {footerRows.map((row) => (
             <tr key={row.key} className={row.showColumnTotals ? classes.footerStrong : undefined}>
-              <th colSpan={2} scope="row" className={classes.footerLabel}>
+              <th colSpan={3} scope="row" className={classes.footerLabel}>
                 {row.label}
               </th>
               {days.map((day, index) => (

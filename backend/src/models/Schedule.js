@@ -20,6 +20,9 @@ const scheduleSchema = new Schema(
     signatoryIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
     // Optional; printed under the table (and the legend).
     notes: { type: String, trim: true, maxlength: 1000, default: '' },
+    // Print each employee's position under their name: null = as Print Settings says (showPositions),
+    // true / false = this schedule's own choice.
+    showPositions: { type: Boolean, default: null },
   },
   { timestamps: true }
 );

@@ -32,15 +32,15 @@ export const LEGEND_ITEM_WIDTH = 62;
  * to the bottom of a single page. If the table is long, it just flows onto more
  * pages and the signatories follow the table.
  */
-export function estimateFitsOnePage({ settings, employeeCount, legendCount = 0, notes = '', size }) {
+export function estimateFitsOnePage({ settings, employeeCount, legendCount = 0, notes = '', size, footerRowCount = 5 }) {
   // The signatures share one row (they narrow to fit, PrintPage.module.css), however many there are.
   const SIGNATORY_HEIGHT = 30;
   const signatories = SIGNATORY_HEIGHT + 12;
 
   const header = settings.headerImage ? settings.headerImageHeight + 4 : 0;
-  const title = settings.showTitle ? 14 : 0;
+  const title = settings.showTitle ? 19 : 0; // the heading, then the schedule's name
   const tableHead = 15; // two header rows
-  const summaryRows = 29; // five footer rows (Day, AM, PM, Night, manpower)
+  const summaryRows = footerRowCount * 5.8; // the total rows that have something in them (up to five)
   const rows = Math.max(employeeCount, 1) * 8;
   // The legend: a heading, then rows of LEGEND_ITEM_WIDTH-wide entries.
   const legendPerRow = Math.max(1, Math.floor(size.width / LEGEND_ITEM_WIDTH));

@@ -17,7 +17,7 @@ import ScheduleFooter from './ScheduleFooter';
 import ScheduleHeader from './ScheduleHeader';
 import ScheduleRow from './ScheduleRow';
 import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
-import { NotesDialog, SignatoriesDialog } from './ScheduleDetailsDialogs';
+import { EmployeesDialog, NotesDialog, SignatoriesDialog } from './ScheduleDetailsDialogs';
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
@@ -103,12 +103,24 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const [printRequestId, setPrintRequestId] = useState(0);
   // Signatories and notes are changed in their own dialogs and saved straight away, separately from
   // the shifts (unsaved shift edits are kept).
+  const [editingEmployees, setEditingEmployees] = useState(false);
   const [editingSignatories, setEditingSignatories] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
   const saveDetails = (patch) =>
     updateSchedule(record.id, { signatoryIds: record.signatoryIds ?? [], notes: record.notes ?? '', ...patch });
   // A save/delete the API refused (or couldn't be reached for).
   const [actionError, setActionError] = useState('');
+  // Positions under the names on the printout: this schedule's own choice, or Print Settings'.
+  // Choosing the same as Print Settings goes back to following it (null).
+  const showPositions = record?.showPositions ?? settings.showPositions ?? true;
+  const changeShowPositions = async (checked) => {
+    setActionError('');
+    try {
+      await saveDetails({ showPositions: checked === (settings.showPositions ?? true) ? null : checked });
+    } catch (error) {
+      setActionError(`Not saved: ${getErrorMessage(error)}`);
+    }
+  };
 
   // Saving is refused while anyone's over their leave credits — instead of saving, this shows
   // who, so the schedule can be fixed first.
@@ -210,12 +222,23 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         onPrint={() => setPrintRequestId((id) => id + 1)}
         onBack={goBackToBrowser}
         hasNotes={Boolean(record?.notes)}
+        onEditEmployees={() => setEditingEmployees(true)}
         onEditSignatories={() => setEditingSignatories(true)}
         onEditNotes={() => setEditingNotes(true)}
+        showPositions={showPositions}
+        onShowPositionsChange={changeShowPositions}
       />
 
       {record && (
         <>
+          <EmployeesDialog
+            opened={editingEmployees}
+            record={record}
+            employees={employees}
+            departments={departments}
+            onSave={saveDetails}
+            onClose={() => setEditingEmployees(false)}
+          />
           <SignatoriesDialog
             opened={editingSignatories}
             record={record}
@@ -335,11 +358,11 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         <>
           <SchedulePrint
             schedule={schedule}
-            rangeLabel={rangeLabel}
             settings={settings}
             signatories={signatories}
             positions={positions}
             notes={record?.notes ?? ''}
+            showPositions={showPositions}
             requestId={printRequestId}
           />
 

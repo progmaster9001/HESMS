@@ -189,3 +189,42 @@ describe('schedule details', () => {
     assert.ok(tooLong.body.error.fields.notes);
   });
 });
+
+describe('changing a schedule after creation', () => {
+  it('adds and removes employees: the removed lose their shifts in the period, the rules still apply', async () => {
+    const [a, b, c] = members;
+    const created = (await admin.post('/api/schedules').send(schedule({ employeeIds: [a.id, b.id] })).expect(201)).body.data;
+    await admin
+      .put(`/api/schedules/${created.id}/shifts`)
+      .send({ shifts: [{ employeeId: a.id, date: '2026-01-03', code: 'N' }, { employeeId: b.id, date: '2026-01-04', code: 'N' }] })
+      .expect(200);
+
+    const details = { signatoryIds: [], notes: '' };
+    const updated = (await admin.put(`/api/schedules/${created.id}`).send({ ...details, employeeIds: [a.id, c.id] }).expect(200)).body.data;
+    assert.deepEqual(updated.employeeIds, [a.id, c.id]);
+    const shifts = (await admin.get('/api/shifts?from=2026-01-01&to=2026-01-15')).body.data;
+    assert.deepEqual(shifts, [{ employeeId: a.id, date: '2026-01-03', code: 'N' }]); // b's shift went with b
+
+    assert.ok((await admin.put(`/api/schedules/${created.id}`).send({ ...details, employeeIds: [] }).expect(422)).body.error.fields.employeeIds);
+    const nursing = (await admin.get('/api/departments')).body.data.find((d) => d.name === 'Nursing');
+    const outsider = (await admin.get(`/api/employees?department=${nursing.id}`)).body.data[0];
+    assert.ok((await admin.put(`/api/schedules/${created.id}`).send({ ...details, employeeIds: [a.id, outsider.id] }).expect(422)).body.error.fields.employeeIds);
+
+    // Someone on another schedule this period can't be added.
+    await admin.post('/api/schedules').send(schedule({ name: 'Night Crew', employeeIds: [b.id] })).expect(201);
+    assert.ok((await admin.put(`/api/schedules/${created.id}`).send({ ...details, employeeIds: [a.id, b.id] }).expect(422)).body.error.fields.employeeIds);
+
+    // Leaving employeeIds out keeps the roster.
+    assert.deepEqual((await admin.put(`/api/schedules/${created.id}`).send(details).expect(200)).body.data.employeeIds, [a.id, c.id]);
+  });
+
+  it('keeps its own choice of showing positions, or follows Print Settings (null)', async () => {
+    const created = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data;
+    assert.equal(created.showPositions, null);
+    const details = { signatoryIds: [], notes: '' };
+    assert.equal((await admin.put(`/api/schedules/${created.id}`).send({ ...details, showPositions: false }).expect(200)).body.data.showPositions, false);
+    assert.equal((await admin.put(`/api/schedules/${created.id}`).send(details).expect(200)).body.data.showPositions, false);
+    assert.equal((await admin.put(`/api/schedules/${created.id}`).send({ ...details, showPositions: null }).expect(200)).body.data.showPositions, null);
+    assert.equal((await admin.get('/api/settings/print')).body.data.showPositions, true);
+  });
+});

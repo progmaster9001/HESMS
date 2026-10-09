@@ -15,7 +15,12 @@ export const createSchedule = ({ departmentId, year, month, period, name, employ
   apiClient.post('/schedules', { departmentId, year, month, period, name, employeeIds, signatoryIds, resetShiftsFor }).then(unwrap);
 
 /** Updates what can change after creation: { signatoryIds, notes } (both sent, as the full editable record). */
-export const updateSchedule = (id, { signatoryIds, notes }) => apiClient.put(path(id), { signatoryIds, notes }).then(unwrap);
+/**
+ * A schedule's details: signatories and notes, plus — when given — its roster (`employeeIds`; the
+ * removed lose their shifts in the period) and `showPositions` (null = as Print Settings says).
+ */
+export const updateSchedule = (id, { signatoryIds, notes, employeeIds, showPositions }) =>
+  apiClient.put(path(id), { signatoryIds, notes, employeeIds, showPositions }).then(unwrap);
 
 /** Replaces every shift of the schedule's roster within its period: shifts = [{ employeeId, date, code }]. */
 export const saveScheduleShifts = (id, shifts) => apiClient.put(`${path(id)}/shifts`, { shifts }).then(unwrap);

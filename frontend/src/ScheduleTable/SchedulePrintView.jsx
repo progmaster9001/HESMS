@@ -117,11 +117,11 @@ function PrintView({ record, departments, employees, positions, shiftCodes, save
           >
             <PrintSheet
               schedule={schedule}
-              rangeLabel={rangeLabel}
               settings={settings}
               signatories={signatories}
               positions={positions}
               notes={record.notes ?? ''}
+              showPositions={record.showPositions ?? settings.showPositions ?? true}
             />
           </div>
         </div>

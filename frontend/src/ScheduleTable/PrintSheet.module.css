@@ -41,10 +41,18 @@
   font-weight: 700;
 }
 
-.sheetTitle p {
-  margin: 1mm 0 0;
-  font-size: 9pt;
-  color: #333;
+/* "Schedule for the month of October 2026, 1–15": the period lighter. */
+.titlePeriod {
+  font-weight: 500;
+  color: #8a8a8a;
+}
+
+/* The schedule's name, just above the table on the left. */
+.scheduleName {
+  margin-bottom: 1.5mm;
+  font-size: 10pt;
+  font-weight: 700;
+  text-align: left;
 }
 
 /* ---------- table ---------- */

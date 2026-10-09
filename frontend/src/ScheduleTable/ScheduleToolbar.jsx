@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Group, Text, Title } from '@mantine/core';
+import { Anchor, Badge, Button, Group, Switch, Text, Title } from '@mantine/core';
 import classes from './ScheduleTable.module.css';
 
 const PrinterIcon = (props) => (
@@ -34,8 +34,11 @@ export default function ScheduleToolbar({
   onPrint,
   onBack,
   hasNotes = false,
+  onEditEmployees,
   onEditSignatories,
   onEditNotes,
+  showPositions = true,
+  onShowPositionsChange,
 }) {
   return (
     <div className={classes.toolbar}>
@@ -118,6 +121,17 @@ export default function ScheduleToolbar({
               Clear shown shifts
             </Button>
           )}
+          {/* Who's on it: not while there are unsaved shift edits (save or discard them first). */}
+          {canEdit && onEditEmployees && (
+            <Button
+              variant="default"
+              onClick={onEditEmployees}
+              disabled={!isConfigured || locked || isDirty}
+              title={locked ? 'This month is locked' : isDirty ? 'Save or discard your changes first' : 'Add or take off employees'}
+            >
+              Employees
+            </Button>
+          )}
           {/* Signatories and notes are part of the printout; like the shifts, a locked month can't change them. */}
           {canEdit && onEditSignatories && (
             <Button
@@ -138,6 +152,15 @@ export default function ScheduleToolbar({
             >
               {hasNotes ? 'Edit notes' : 'Add notes'}
             </Button>
+          )}
+          {/* This schedule's own choice of printing each employee's position (Print Settings' is the default). */}
+          {onShowPositionsChange && (
+            <Switch
+              label="Positions on printout"
+              checked={showPositions}
+              disabled={!canEdit || !isConfigured || locked}
+              onChange={(e) => onShowPositionsChange(e.currentTarget.checked)}
+            />
           )}
           <Button
             variant="default"
