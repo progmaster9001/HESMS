@@ -97,7 +97,7 @@ function PrintSettingsForm({ saved }) {
   const [imageError, setImageError] = useState('');
   const save = useAsyncAction();
   const paper = getPaper(settings.paper);
-  const signatoryGap = settings.signatoryGap ?? DEFAULT_PRINT_SETTINGS.signatoryGap; // mm
+  const signatoryLift = settings.signatoryLift ?? DEFAULT_PRINT_SETTINGS.signatoryLift; // mm
   // Who can be a standing signatory: anyone in a position that can sign.
   const directory = useEmployeeDirectory();
   const positions = usePositions();
@@ -394,7 +394,7 @@ function PrintSettingsForm({ saved }) {
               (the same person on every schedule) and the approver, always last. */}
           <Section
             title="Signatories"
-            description={`Up to ${MAX_SIGNATORIES} signature lines, in one row after the table.`}
+            description={`Up to ${MAX_SIGNATORIES} signature lines, in one row at the bottom of the page.`}
           >
             <Stack gap="md">
               <Checkbox
@@ -407,23 +407,24 @@ function PrintSettingsForm({ saved }) {
               <div>
                 <Group justify="space-between" mb={4}>
                   <Text size="xs" c="dimmed">
-                    Space above the signatories
+                    Height above the bottom of the page
                   </Text>
                   <Text size="xs" c="dimmed">
-                    {signatoryGap} mm
+                    {signatoryLift} mm
                   </Text>
                 </Group>
                 <Slider
                   min={0}
-                  max={40}
+                  max={60}
                   step={1}
-                  value={signatoryGap}
-                  onChange={(value) => update({ signatoryGap: value })}
+                  value={signatoryLift}
+                  onChange={(value) => update({ signatoryLift: value })}
                   label={(value) => `${value} mm`}
-                  thumbLabel="Space between the table and the signatories, in millimetres"
+                  thumbLabel="Signatories' height above the bottom of the page, in millimetres"
                 />
                 <Text size="xs" c="dimmed" mt={4}>
-                  Empty space between the table and the signatories; the signature labels aren&apos;t counted.
+                  The signatories sit at the bottom of the page; raise them to bring them closer to the table (they
+                  stop just under it). When the schedule runs past one page, they follow the table instead.
                 </Text>
               </div>
 
@@ -686,12 +687,14 @@ function PrintSettingsForm({ saved }) {
               </div>
               {settings.showTitle && <div className={classes.previewScheduleName}>Schedule name</div>}
               <div className={classes.previewTable}>Schedule table prints here</div>
-              <div style={{ height: `calc(${signatoryGap} * var(--mm))` }} />
+              {/* As on a one-page printout: the signatories at the bottom, raised by signatoryLift. */}
+              <div className={classes.previewSpacer} />
               <PrintSignatories
                 signatories={previewSignatories(settings, standingSignatoryLines(directory.data, todayKey(), positions.data, settings))}
                 showLabels={settings.showSignatoryLabels}
                 placeholder
               />
+              <div style={{ flex: 'none', height: `calc(${signatoryLift} * var(--mm))` }} />
             </div>
           </div>
         </div>

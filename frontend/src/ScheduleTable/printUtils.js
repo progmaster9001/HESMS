@@ -1,4 +1,4 @@
-import { PAGE_MARGIN_MM, getPaper } from './printUtilsProperties';
+import { DEFAULT_PRINT_SETTINGS, PAGE_MARGIN_MM, getPaper } from './printUtilsProperties';
 
 /** Plain hex tints for paper (the screen version uses theme variables). */
 export const TONE_HEX = {
@@ -23,3 +23,35 @@ export const buildPrintCss = (paperKey) => {
   body > *:not([data-print-root]) { display: none !important; }
 }`;
 };
+
+/** How far (mm) the signatories sit above the bottom of a one-page printout (Print Settings). */
+export const signatoryLift = (settings) => settings.signatoryLift ?? DEFAULT_PRINT_SETTINGS.signatoryLift;
+
+/**
+ * Rough height check (in mm): the room left on a single page once everything is on it, the
+ * signatories 8mm under the table included. Zero or more means they can be pinned to the bottom of
+ * the page — raised by signatoryLift, up to that much room. Negative: the table is long, it flows
+ * onto more pages and the signatories follow the table.
+ */
+export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, notes = '', holidayCount = 0, size, footerRowCount = 5 }) {
+  // The signatures share one row (they narrow to fit, PrintPage.module.css), however many there are.
+  const SIGNATORY_HEIGHT = settings.showSignatoryLabels === false ? 26 : 30; // without labels, no label line
+  const signatories = SIGNATORY_HEIGHT + 8; // and the gap above them
+
+  const header = settings.headerImage ? settings.headerImageHeight + 4 : 0;
+  const heading = settings.showTitle ? 9 : 0; // "Schedule for the month of …"
+  const name = settings.showTitle ? 10 : 0; // the schedule's name, above the table
+  const tableHead = 15; // two header rows
+  const summaryRows = footerRowCount * 5.8; // the total rows that have something in them (up to five)
+  const rows = Math.max(employeeCount, 1) * 8;
+  // The legend box at the top left: a heading, then one shift code per line.
+  const legend = settings.showLegend && legendCount > 0 ? 7 + legendCount * 3.6 : 0;
+
+  // The holidays & notes box beside the header and title: a heading per part, ~3mm per line (about
+  // 55 characters of notes fit across it).
+  const noteLines = notes ? notes.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 55)), 0) : 0;
+  const box = (holidayCount ? 4 + holidayCount * 3 : 0) + (noteLines ? 4 + noteLines * 3 : 0) + (holidayCount || noteLines ? 5 : 0);
+  const top = Math.max(header + heading, box, legend);
+
+  return size.height - (top + name + tableHead + rows + summaryRows + signatories);
+}

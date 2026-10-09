@@ -1,9 +1,9 @@
 import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
-import { DEFAULT_PRINT_SETTINGS } from './printUtilsProperties';
+import { getSheetSize } from './printUtilsProperties';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
-import { TONE_HEX } from './printUtils';
+import { TONE_HEX, estimateSpareHeight, signatoryLift } from './printUtils';
 import { HOLIDAY_PRINT_TINT, holidayType, holidaysByDate } from '../constants/holidays';
 import classes from './PrintSheet.module.css';
 
@@ -45,11 +45,23 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   };
   const hasBox = periodHolidays.length > 0 || Boolean(notes);
 
-  // The signatories follow the table after Print Settings' gap (empty space; their labels not counted).
-  const signatoryGap = settings.signatoryGap ?? DEFAULT_PRINT_SETTINGS.signatoryGap;
+  const size = getSheetSize(settings.paper);
+  const spare = estimateSpareHeight({
+    settings,
+    employeeCount: employees.length,
+    legendCount: legend.length,
+    notes,
+    holidayCount: periodHolidays.length,
+    size,
+    footerRowCount: footerRows.length,
+  });
+  // On one page the signatories sit at the bottom, raised as Print Settings says — but never past the
+  // room the page has left, so they stay under the table and the page doesn't spill over.
+  const pinned = spare >= 0;
+  const lift = pinned ? Math.min(signatoryLift(settings), Math.floor(spare)) : 0;
 
   return (
-    <div className={classes.sheet}>
+    <div className={classes.sheet} data-pinned={pinned || undefined} style={{ '--signatory-lift': lift }}>
       {/* The header image and the title, centered; at the top right, beside them, a box with the
           period's holidays and the schedule's notes (when there are any); at the top left, the legend. */}
       <div className={classes.top} data-boxed={hasBox || legend.length > 0 || undefined}>
@@ -226,7 +238,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
       </table>
 
 
-      <div className={classes.sheetFooter} style={{ paddingTop: `calc(${signatoryGap} * var(--mm))` }}>
+      <div className={classes.sheetFooter}>
         <PrintSignatories signatories={signatories} showLabels={settings.showSignatoryLabels !== false} />
       </div>
     </div>

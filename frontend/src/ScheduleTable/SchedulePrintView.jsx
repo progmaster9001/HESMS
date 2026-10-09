@@ -11,7 +11,7 @@ import { usePrintSettings } from '../hooks/useSettings';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import { useHolidays } from '../hooks/useHolidays';
 import PrintSheet from './PrintSheet';
-import { PAGE_MARGIN_MM, getPaper } from './printUtilsProperties';
+import { PAGE_MARGIN_MM, getPaper, getSheetSize } from './printUtilsProperties';
 import { scheduleSignatories } from './scheduleUtils';
 import useSchedule from './useSchedule';
 import classes from './SchedulePrintView.module.css';
@@ -71,6 +71,7 @@ function PrintView({ record, departments, employees, positions, shiftCodes, save
   const signatories = scheduleSignatories(record, employees, days[days.length - 1]?.key, positions, settings);
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
   const paper = getPaper(settings.paper);
+  const sheet = getSheetSize(settings.paper);
 
   // The paper at its real size, scaled to the dialog's width (and its height measured, so
   // the space it takes up matches the scaled look).
@@ -113,6 +114,7 @@ function PrintView({ record, departments, employees, positions, shiftCodes, save
               minHeight: `${paper.height}mm`,
               padding: `${PAGE_MARGIN_MM}mm`,
               transform: `scale(${fit.scale})`,
+              '--sheet-h': `${sheet.height}mm`,
             }}
           >
             <PrintSheet
