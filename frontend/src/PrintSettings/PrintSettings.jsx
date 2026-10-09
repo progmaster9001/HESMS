@@ -36,6 +36,8 @@ import {
   getPaper,
   scheduleSignatorySlots,
   signatoryLabel,
+  NAME_CASES,
+  printName,
 } from '../ScheduleTable/printUtilsProperties';
 import classes from './PrintSettings.module.css';
 
@@ -144,6 +146,7 @@ function PrintSettingsForm({ saved }) {
     setApproverErrors((errors) => {
       const next = { ...errors };
       delete next[`standingSignatories.${index}.employeeId`];
+      delete next[`standingSignatories.${index}.name`];
       return next;
     });
   };
@@ -152,7 +155,9 @@ function PrintSettingsForm({ saved }) {
     if (!settings.approverName.trim()) missing.approverName = "Enter the approver's name.";
     if (!settings.approverTitle.trim()) missing.approverTitle = "Enter the approver's position.";
     settings.standingSignatories.forEach((s, i) => {
-      if (s.enabled && !s.employeeId) missing[`standingSignatories.${i}.employeeId`] = 'Choose who signs, or switch this off.';
+      if (!s.enabled) return;
+      if (s.custom && !s.name?.trim()) missing[`standingSignatories.${i}.name`] = 'Enter who signs, or switch this off.';
+      if (!s.custom && !s.employeeId) missing[`standingSignatories.${i}.employeeId`] = 'Choose who signs, or switch this off.';
     });
     setApproverErrors(missing);
     if (Object.keys(missing).length > 0) return;
@@ -162,7 +167,12 @@ function PrintSettingsForm({ saved }) {
       approverName: settings.approverName.trim(),
       approverTitle: settings.approverTitle.trim(),
       signatoryLabels: SIGNATORY_LABELS.map((_, i) => signatoryLabel(settings, i).trim()),
-      standingSignatories: settings.standingSignatories.map((s) => ({ ...s, label: s.label.trim() })),
+      standingSignatories: settings.standingSignatories.map((s) => ({
+        ...s,
+        label: s.label.trim(),
+        name: (s.name ?? '').trim(),
+        title: (s.title ?? '').trim(),
+      })),
     };
     setSettings(trimmed);
     save.run(() => savePrintSettings(trimmed));
@@ -332,19 +342,33 @@ function PrintSettingsForm({ saved }) {
                   On every schedule
                 </Text>
                 <Text size="xs" c="dimmed">
-                  Up to two people, from positions that can sign, who sign every printed schedule after its own
-                  signatories. Each one switched on leaves one line fewer to pick per schedule.
+                  Up to two people who sign every printed schedule after its own signatories: an employee in a
+                  position that can sign, or a name and position you type. Each one switched on leaves one line
+                  fewer to pick per schedule.
                 </Text>
                 <Stack gap="sm" mt={8}>
                   {settings.standingSignatories.map((standing, i) => {
                     const other = settings.standingSignatories[1 - i]?.employeeId;
                     return (
                       <div key={i} className={classes.standing}>
-                        <Switch
-                          label={`Signatory ${i + 1}`}
-                          checked={standing.enabled}
-                          onChange={(e) => setStanding(i, { enabled: e.currentTarget.checked })}
-                        />
+                        <Group justify="space-between" gap="xs" wrap="wrap">
+                          <Switch
+                            label={`Signatory ${i + 1}`}
+                            checked={standing.enabled}
+                            onChange={(e) => setStanding(i, { enabled: e.currentTarget.checked })}
+                          />
+                          {/* An employee (their name and position follow their record), or anyone, typed in. */}
+                          <SegmentedControl
+                            size="xs"
+                            data={[
+                              { label: 'Employee', value: 'employee' },
+                              { label: 'Type a name', value: 'custom' },
+                            ]}
+                            value={standing.custom ? 'custom' : 'employee'}
+                            onChange={(value) => setStanding(i, { custom: value === 'custom' })}
+                            disabled={!standing.enabled}
+                          />
+                        </Group>
                         <SimpleGrid cols={2} spacing="xs">
                           <TextInput
                             label="Label"
@@ -355,6 +379,18 @@ function PrintSettingsForm({ saved }) {
                             onChange={(e) => setStanding(i, { label: e.currentTarget.value })}
                             disabled={!standing.enabled}
                           />
+                          {standing.custom ? (
+                            <TextInput
+                              label="Name"
+                              placeholder="e.g. Ana Cruz, RN"
+                              variant="filled"
+                              maxLength={120}
+                              value={standing.name ?? ''}
+                              error={approverErrors[`standingSignatories.${i}.name`] ?? fieldErrors[`standingSignatories.${i}.name`]}
+                              onChange={(e) => setStanding(i, { name: e.currentTarget.value })}
+                              disabled={!standing.enabled}
+                            />
+                          ) : (
                           <Select
                             label="Who signs"
                             placeholder="Choose someone"
@@ -372,6 +408,19 @@ function PrintSettingsForm({ saved }) {
                             }
                             disabled={!standing.enabled}
                           />
+                          )}
+                          {standing.custom && (
+                            <TextInput
+                              label="Position"
+                              placeholder="e.g. Chief Nurse"
+                              variant="filled"
+                              maxLength={120}
+                              value={standing.title ?? ''}
+                              error={fieldErrors[`standingSignatories.${i}.title`]}
+                              onChange={(e) => setStanding(i, { title: e.currentTarget.value })}
+                              disabled={!standing.enabled}
+                            />
+                          )}
                         </SimpleGrid>
                       </div>
                     );
@@ -410,6 +459,29 @@ function PrintSettingsForm({ saved }) {
                 </SimpleGrid>
               </div>
             </Stack>
+          </Section>
+
+          <Section title="Names" description="How names print: as they're entered, in capitals, or capitalized word by word.">
+            <SimpleGrid cols={2} spacing="xs">
+              <Select
+                label="Employees in the table"
+                variant="filled"
+                data={NAME_CASES}
+                value={settings.employeeNameCase ?? 'none'}
+                onChange={(value) => value && update({ employeeNameCase: value })}
+                allowDeselect={false}
+                description={`e.g. ${printName('Juan T. dela Cruz', settings.employeeNameCase)}, RN`}
+              />
+              <Select
+                label="Signatories"
+                variant="filled"
+                data={NAME_CASES}
+                value={settings.signatoryNameCase ?? 'none'}
+                onChange={(value) => value && update({ signatoryNameCase: value })}
+                allowDeselect={false}
+                description={`e.g. ${printName('Maria S. Santos, MD', settings.signatoryNameCase)}`}
+              />
+            </SimpleGrid>
           </Section>
 
           <Section title="Page">
@@ -469,6 +541,7 @@ function PrintSettingsForm({ saved }) {
               <PrintSignatories
                 signatories={previewSignatories(settings, standingSignatoryLines(directory.data, todayKey(), positions.data, settings))}
                 showLabels={settings.showSignatoryLabels}
+                nameCase={settings.signatoryNameCase}
                 placeholder
               />
             </div>

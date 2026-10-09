@@ -1,6 +1,6 @@
 import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
 import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
-import { getSheetSize } from './printUtilsProperties';
+import { getSheetSize, printName } from './printUtilsProperties';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, positionAsOf, suffixOf, visibleFooterRows, withSuffix } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
@@ -104,7 +104,10 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
               <td className={classes.idCell}>{employee.idNo}</td>
               <td className={classes.employeeCell}>
                 <span className={classes.employeeName}>
-                  {withSuffix(nameWithMiddleInitial(employee), suffixOf(positions, positionAsOf(employee, days[days.length - 1]?.key)))}
+                  {withSuffix(
+                    printName(nameWithMiddleInitial(employee), settings.employeeNameCase),
+                    suffixOf(positions, positionAsOf(employee, days[days.length - 1]?.key))
+                  )}
                 </span>
                 {showPositions && <span className={classes.employeePosition}>{positionAsOf(employee, days[days.length - 1]?.key)}</span>}
               </td>
@@ -192,7 +195,11 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
       )}
 
       <div className={classes.sheetFooter}>
-        <PrintSignatories signatories={signatories} showLabels={settings.showSignatoryLabels !== false} />
+        <PrintSignatories
+          signatories={signatories}
+          showLabels={settings.showSignatoryLabels !== false}
+          nameCase={settings.signatoryNameCase}
+        />
       </div>
     </div>
   );

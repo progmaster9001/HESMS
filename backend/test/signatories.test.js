@@ -41,7 +41,21 @@ describe('signatories: up to five lines', () => {
       }).expect(200)
     ).body.data;
     assert.deepEqual(saved.signatoryLabels, ['Prepared by:', 'Checked by:', 'Verified by:', 'Noted by:']);
-    assert.deepEqual(saved.standingSignatories[0], { enabled: true, employeeId: signer, label: 'Noted by:' });
+    assert.deepEqual(saved.standingSignatories[0], { enabled: true, employeeId: signer, label: 'Noted by:', custom: false, name: '', title: '' });
+
+    // Or someone typed in: a name is needed while it's on; no employee is kept with it.
+    const typed = (
+      await savePrint({ standingSignatories: [{ enabled: true, custom: true, employeeId: signer, name: 'Ana Cruz, RN', title: 'Chief Nurse', label: 'Noted by:' }] }).expect(200)
+    ).body.data.standingSignatories[0];
+    assert.deepEqual(typed, { enabled: true, employeeId: '', label: 'Noted by:', custom: true, name: 'Ana Cruz, RN', title: 'Chief Nurse' });
+    const unnamed = await savePrint({ standingSignatories: [{ enabled: true, custom: true, name: ' ', label: 'Noted by:' }] }).expect(422);
+    assert.ok(unnamed.body.error.fields['standingSignatories.0.name']);
+
+    // How names print.
+    const cased = (await savePrint({ signatoryNameCase: 'upper', employeeNameCase: 'title' }).expect(200)).body.data;
+    assert.equal(cased.signatoryNameCase, 'upper');
+    assert.equal(cased.employeeNameCase, 'title');
+    assert.ok((await savePrint({ employeeNameCase: 'shout' }).expect(422)).body.error.fields.employeeNameCase);
 
     const notSigning = await savePrint({ standingSignatories: [{ enabled: true, employeeId: other, label: 'Noted by:' }] }).expect(422);
     assert.ok(notSigning.body.error.fields['standingSignatories.0.employeeId']);

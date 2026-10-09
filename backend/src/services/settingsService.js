@@ -112,20 +112,25 @@ function signatoryLabels(check, value) {
 }
 
 /**
- * The standing signatories (2): each switched on or off, with a label and the employee who signs —
- * required while on, and in a position that can sign (Employee Management › Positions).
+ * The standing signatories (2): each switched on or off, with a label and who signs — required while
+ * on: an employee in a position that can sign (Employee Management › Positions), or (`custom`) a
+ * name and position typed in.
  */
 async function standingSignatories(check, value) {
   const given = check.array(value, 'standingSignatories', { max: STANDING_SIGNATORIES });
   const rows = DEFAULT_PRINT_SETTINGS.standingSignatories.map((fallback, i) => {
     const row = given[i] && typeof given[i] === 'object' ? given[i] : {};
     const field = `standingSignatories.${i}`;
-    const employeeId = typeof row.employeeId === 'string' ? row.employeeId : '';
+    const custom = check.boolean(row.custom, `${field}.custom`, false);
+    const employeeId = !custom && typeof row.employeeId === 'string' ? row.employeeId : '';
     if (employeeId && !isObjectId(employeeId)) check.error(`${field}.employeeId`, 'Not a valid reference.');
     return {
       enabled: check.boolean(row.enabled, `${field}.enabled`, false),
       employeeId,
       label: label(check, row.label, `${field}.label`, fallback.label),
+      custom,
+      name: check.string(row.name, `${field}.name`, { max: 120 }),
+      title: check.string(row.title, `${field}.title`, { max: 120 }),
     };
   });
   const chosen = rows.filter((r) => r.employeeId && isObjectId(r.employeeId));
@@ -141,13 +146,17 @@ async function standingSignatories(check, value) {
     });
   }
   rows.forEach((row, i) => {
-    if (row.enabled && !row.employeeId) check.error(`standingSignatories.${i}.employeeId`, 'Choose who signs, or switch this off.');
+    if (!row.enabled) return;
+    if (row.custom && !row.name) check.error(`standingSignatories.${i}.name`, "Enter who signs, or switch this off.");
+    if (!row.custom && !row.employeeId) check.error(`standingSignatories.${i}.employeeId`, 'Choose who signs, or switch this off.');
   });
   if (chosen.length === 2 && chosen[0].employeeId === chosen[1].employeeId) {
     check.error('standingSignatories.1.employeeId', 'Already the other standing signatory.');
   }
   return rows;
 }
+
+const NAME_CASES = ['none', 'upper', 'title'];
 
 export async function updatePrint(body) {
   const check = new Checker();
@@ -177,6 +186,8 @@ export async function updatePrint(body) {
     }),
     signatoryLabels: signatoryLabels(check, body.signatoryLabels),
     standingSignatories: await standingSignatories(check, body.standingSignatories),
+    signatoryNameCase: check.oneOf(body.signatoryNameCase, 'signatoryNameCase', NAME_CASES, { fallback: DEFAULT_PRINT_SETTINGS.signatoryNameCase }),
+    employeeNameCase: check.oneOf(body.employeeNameCase, 'employeeNameCase', NAME_CASES, { fallback: DEFAULT_PRINT_SETTINGS.employeeNameCase }),
   };
   check.done('Unable to save print settings.');
   return save('print', value);

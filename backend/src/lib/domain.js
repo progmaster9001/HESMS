@@ -89,19 +89,25 @@ export const DEFAULT_PRINT_SETTINGS = {
   paper: 'a4',
   // The labels of the lines picked per schedule, in the order they're picked.
   signatoryLabels: ['Prepared by:', 'Reviewed by:', 'Checked by:', 'Noted by:'],
-  // Up to two people who sign every schedule while switched on: an employee in a position that can
-  // sign, with their own label. Printed after the schedule's own signatories, before the approver.
+  // Up to two people who sign every schedule while switched on, with their own label: an employee in
+  // a position that can sign, or (`custom`) a name and position typed in. Printed after the schedule's
+  // own signatories, before the approver.
   standingSignatories: [
-    { enabled: false, employeeId: '', label: 'Noted by:' },
-    { enabled: false, employeeId: '', label: 'Recommending approval:' },
+    { enabled: false, employeeId: '', label: 'Noted by:', custom: false, name: '', title: '' },
+    { enabled: false, employeeId: '', label: 'Recommending approval:', custom: false, name: '', title: '' },
   ],
+  // How names print: as entered ('none'), in capitals ('upper') or capitalized word by word ('title');
+  // the signatories' and the employees' in the table, each.
+  signatoryNameCase: 'none',
+  employeeNameCase: 'none',
   // The last, mandatory signature on every printed schedule ("Approved by:" — not editable).
   approverName: '',
   approverTitle: 'Medical Director',
 };
 
 /** The standing signatories switched on with someone chosen. */
-export const activeStanding = (print) => (print?.standingSignatories ?? []).filter((s) => s.enabled && s.employeeId);
+export const activeStanding = (print) =>
+  (print?.standingSignatories ?? []).filter((s) => s.enabled && (s.custom ? s.name : s.employeeId));
 /** How many signatories each schedule picks, given the print settings. */
 export const scheduleSignatorySlots = (print) => MAX_SIGNATORIES - 1 - activeStanding(print).length;
 export const DEFAULT_BRANDING = { logoImage: '', appName: '' };

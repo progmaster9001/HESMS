@@ -43,17 +43,45 @@ export const DEFAULT_PRINT_SETTINGS = {
   showPositions: true, // each employee's position under their name (a schedule can choose for itself)
   paper: 'a4', // key of PAPER_SIZES
   signatoryLabels: SIGNATORY_LABELS, // the lines picked per schedule, in the order they're picked
-  // Up to two people who sign every schedule while switched on (an employee whose position can sign).
+  // Up to two people who sign every schedule while switched on: an employee whose position can sign,
+  // or (`custom`) a name and position typed in.
   standingSignatories: [
-    { enabled: false, employeeId: '', label: 'Noted by:' },
-    { enabled: false, employeeId: '', label: 'Recommending approval:' },
+    { enabled: false, employeeId: '', label: 'Noted by:', custom: false, name: '', title: '' },
+    { enabled: false, employeeId: '', label: 'Recommending approval:', custom: false, name: '', title: '' },
   ],
+  signatoryNameCase: 'none', // how the signatories' names print: a NAME_CASES value
+  employeeNameCase: 'none', // how the employees' names print in the table
   approverName: '', // the last, mandatory signature (required when saving)
   approverTitle: 'Medical Director', // its position
 };
 
-/** The standing signatories switched on with someone chosen. */
-export const activeStanding = (settings) => (settings?.standingSignatories ?? []).filter((s) => s.enabled && s.employeeId);
+/** The standing signatories switched on with someone chosen (or a name typed in). */
+export const activeStanding = (settings) =>
+  (settings?.standingSignatories ?? []).filter((s) => s.enabled && (s.custom ? s.name : s.employeeId));
+
+/** How a name can print: as entered, in capitals, or capitalized word by word. */
+export const NAME_CASES = [
+  { value: 'none', label: 'As entered' },
+  { value: 'upper', label: 'ALL CAPITALS' },
+  { value: 'title', label: 'Capitalized Each Word' },
+];
+
+/**
+ * A name as it prints (`nameCase`: 'none' | 'upper' | 'title'). Only the name before the first comma
+ * changes — a suffix after it ("Juan Dela Cruz, MD", "Ana Reyes, RN") prints as it is.
+ *   printName('jose t. dela cruz, RN', 'title') → 'Jose T. Dela Cruz, RN'
+ */
+export function printName(name = '', nameCase = 'none') {
+  if (!name || nameCase === 'none') return name;
+  const comma = name.indexOf(',');
+  const main = comma < 0 ? name : name.slice(0, comma);
+  const rest = comma < 0 ? '' : name.slice(comma);
+  const cased =
+    nameCase === 'upper'
+      ? main.toLocaleUpperCase()
+      : main.toLocaleLowerCase().replace(/(^|[\s\-'’.(])(\p{L})/gu, (_, before, letter) => before + letter.toLocaleUpperCase());
+  return cased + rest;
+}
 
 /** How many signatories each schedule picks: the lines left after the standing ones and the approver. */
 export const scheduleSignatorySlots = (settings) => MAX_SIGNATORIES - 1 - activeStanding(settings).length;

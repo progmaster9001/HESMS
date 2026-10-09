@@ -269,10 +269,14 @@ function signatoryLine(employee, label, asOfDateKey, positions, id = employee.id
   return { id, label, name: withSuffix(nameWithMiddleInitial(employee), suffixOf(positions, title)), title };
 }
 
-/** Print Settings' standing signatories that are switched on, as signature lines (anyone since deleted is left out). */
+/**
+ * Print Settings' standing signatories that are switched on, as signature lines: a typed-in one as
+ * typed, an employee as of `asOfDateKey` (anyone since deleted is left out).
+ */
 export function standingSignatoryLines(employees, asOfDateKey, positions = [], printSettings) {
   return activeStanding(printSettings)
     .map((standing, i) => {
+      if (standing.custom) return { id: `standing-${i}`, label: standing.label, name: standing.name, title: standing.title ?? '' };
       const employee = employees.find((e) => e.id === standing.employeeId);
       return employee ? signatoryLine(employee, standing.label, asOfDateKey, positions, `standing-${i}`) : null;
     })
@@ -287,7 +291,7 @@ export function standingSignatoryLines(employees, asOfDateKey, positions = [], p
  * (the name followed by that position's suffix, e.g. "Jasmine Alcantara, RN").
  */
 export function buildSignatories(employees, signatoryIds = [], asOfDateKey, positions = [], printSettings) {
-  const standingIds = new Set(activeStanding(printSettings).map((s) => s.employeeId));
+  const standingIds = new Set(activeStanding(printSettings).filter((s) => !s.custom).map((s) => s.employeeId));
   const chosen = signatoryIds
     .filter((id) => !standingIds.has(id))
     .map((id) => employees.find((e) => e.id === id))

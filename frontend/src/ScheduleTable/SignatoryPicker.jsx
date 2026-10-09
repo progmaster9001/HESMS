@@ -22,7 +22,7 @@ export default function SignatoryPicker({ members, positions, value, onChange })
   const directory = useEmployeeDirectory();
   const slots = scheduleSignatorySlots(settings);
   const standing = activeStanding(settings);
-  const standingIds = new Set(standing.map((s) => s.employeeId));
+  const standingIds = new Set(standing.filter((s) => !s.custom).map((s) => s.employeeId));
 
   // Only people whose position is marked "can be a signatory", and not a standing signatory.
   const eligible = members.filter((employee) => isSignatoryEligible(positions, employee) && !standingIds.has(employee.id));
@@ -59,9 +59,9 @@ export default function SignatoryPicker({ members, positions, value, onChange })
       />
       <Text size="xs" c="dimmed" mt={6}>
         Then on every schedule (Print Settings):{' '}
-        {standing.map((s) => (
-          <span key={s.employeeId}>
-            {s.label} <b>{nameOf(s.employeeId)}</b>
+        {standing.map((s, i) => (
+          <span key={i}>
+            {s.label} <b>{s.custom ? s.name : nameOf(s.employeeId)}</b>
             {' · '}
           </span>
         ))}

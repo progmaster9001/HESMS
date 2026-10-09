@@ -148,7 +148,7 @@ async function checkSignatories(check, signatoryIds, members) {
   const print = await getSettings('print');
   const slots = scheduleSignatorySlots(print);
   if (signatoryIds.length > slots) return check.error('signatoryIds', `Choose at most ${slots} signatories.`);
-  const standing = new Set(activeStanding(print).map((s) => s.employeeId));
+  const standing = new Set(activeStanding(print).filter((s) => !s.custom).map((s) => s.employeeId));
   if (signatoryIds.some((id) => standing.has(id))) {
     return check.error('signatoryIds', 'Someone chosen already signs every schedule (Print Settings).');
   }
