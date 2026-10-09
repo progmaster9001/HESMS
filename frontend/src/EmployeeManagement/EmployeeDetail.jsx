@@ -211,8 +211,8 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           <ActionIcon
             component={Link}
             to="/employees"
-            variant="subtle"
-            color="gray"
+            variant="white"
+            color="teal"
             aria-label="Back to employees"
           >
             <ArrowLeftIcon />
@@ -223,16 +223,16 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
               {employee.name || 'Untitled'}
             </Title>
             <Group gap={6} wrap="nowrap" className={classes.metaRow}>
-              <Text size="sm" c="dimmed" className={classes.meta}>
+              <Text size="sm" className={classes.meta}>
                 {employee.position || 'No position'} · {employee.idNo}
               </Text>
               {employee.status && (
-                <Badge variant="light" size="sm" radius="sm" tt="none" className={classes.statusBadge}>
+                <Badge variant="white" size="sm" radius="sm" tt="none" className={classes.statusBadge}>
                   {employee.status}
                 </Badge>
               )}
               {formDirty && (
-                <Badge variant="light" color="orange" size="sm" radius="sm" tt="none" role="status">
+                <Badge variant="white" color="orange" size="sm" radius="sm" tt="none" role="status">
                   Pending save
                 </Badge>
               )}
@@ -242,7 +242,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
 
         {can.delete && (
           <Button
-            variant="light"
+            variant="white"
             color="red"
             className={classes.deleteButton}
             loading={remove.pending}
