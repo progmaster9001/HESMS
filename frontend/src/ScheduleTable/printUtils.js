@@ -38,7 +38,7 @@ export function estimateFitsOnePage({ settings, employeeCount, legendCount = 0, 
   const signatories = SIGNATORY_HEIGHT + 12;
 
   const header = settings.headerImage ? settings.headerImageHeight + 4 : 0;
-  const title = settings.showTitle ? 19 : 0; // the heading, then the schedule's name
+  const title = settings.showTitle ? 22 : 0; // the heading, then the schedule's name
   const tableHead = 15; // two header rows
   const summaryRows = footerRowCount * 5.8; // the total rows that have something in them (up to five)
   const rows = Math.max(employeeCount, 1) * 8;

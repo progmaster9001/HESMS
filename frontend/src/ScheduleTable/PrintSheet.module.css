@@ -49,8 +49,9 @@
 
 /* The schedule's name, just above the table on the left. */
 .scheduleName {
-  margin-bottom: 1.5mm;
-  font-size: 12pt;
+  margin-bottom: 2mm;
+  font-size: 20pt;
+  line-height: 1.15;
   font-weight: 700;
   text-align: left;
 }

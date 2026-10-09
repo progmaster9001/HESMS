@@ -106,8 +106,9 @@
 
 /* The schedule's name, just above the table on the left (as PrintSheet.module.css .scheduleName). */
 .previewScheduleName {
-  margin-bottom: calc(1.5 * var(--mm));
-  font-size: calc(4.2 * var(--mm));
+  margin-bottom: calc(2 * var(--mm));
+  font-size: calc(7 * var(--mm)); /* 20pt */
+  line-height: 1.15;
   font-weight: 700;
 }
 

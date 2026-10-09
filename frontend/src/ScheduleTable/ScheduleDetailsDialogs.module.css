@@ -1,0 +1,11 @@
+/* A dialog's Cancel / Confirm: pinned to the bottom of the dialog while its content scrolls (a short
+   window, a long list), on the dialog's own background so nothing shows through. */
+.stickyActions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-bottom: calc(var(--mantine-spacing-md) * -1);
+  padding-block: 12px var(--mantine-spacing-md);
+  background-color: var(--mantine-color-body);
+  border-top: 1px solid var(--mantine-color-default-border);
+}

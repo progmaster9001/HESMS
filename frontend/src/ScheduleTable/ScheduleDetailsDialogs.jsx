@@ -5,6 +5,7 @@ import useAsyncAction from '../hooks/useAsyncAction';
 import { useSchedules } from '../hooks/useSchedules';
 import { useStatuses } from '../hooks/useStatuses';
 import EmployeePicker from './EmployeePicker';
+import classes from './ScheduleDetailsDialogs.module.css';
 import { getErrorMessage, getFieldErrors, getSingleFieldError } from '../utils/apiErrors';
 import SignatoryPicker from './SignatoryPicker';
 import { departmentScopeIds, scheduleContaining } from './scheduleUtils';
@@ -32,7 +33,8 @@ export function EmployeesDialog({ opened, onClose, ...props }) {
 /**
  * Who's on the schedule: its department's schedulable staff (everyone saved on it too), ticked when
  * on the roster as it stands (`currentIds`, which may not be saved yet). Anyone on another schedule
- * this period is locked out, tagged with which. Confirm hands the choice to the page
+ * this period is locked out, tagged with which. Cancel / Confirm stay in view while the dialog
+ * scrolls. Confirm hands the choice to the page
  * (`onConfirm(ids)`): nothing is saved until the page's Save, and its Discard undoes it.
  */
 function EmployeesForm({ record, currentIds, employees, departments, onConfirm, onClose }) {
@@ -56,12 +58,7 @@ function EmployeesForm({ record, currentIds, employees, departments, onConfirm, 
     })
     .sort((a, b) => Number(Boolean(a.lockedLabel)) - Number(Boolean(b.lockedLabel)) || Number(!onRoster.has(a.employee.id)) - Number(!onRoster.has(b.employee.id)));
 
-  // Compared with what's saved, which is what Save will change.
-  const saved = new Set(record.employeeIds);
-  const removed = record.employeeIds.filter((id) => !selectedIds.has(id));
-  const added = [...selectedIds].filter((id) => !saved.has(id));
   const changesHere = [...selectedIds].some((id) => !current.has(id)) || currentIds.some((id) => !selectedIds.has(id));
-  const nameOf = (id) => employees.find((e) => e.id === id)?.name ?? 'Someone';
 
   const handleConfirm = () => {
     // The roster keeps its order; the newly added go at the end.
@@ -78,18 +75,8 @@ function EmployeesForm({ record, currentIds, employees, departments, onConfirm, 
         departmentId={record.departmentId}
         departmentName={departmentName}
       />
-      {(removed.length > 0 || added.length > 0) && (
-        <Alert color={removed.length > 0 ? 'orange' : 'teal'} variant="light" radius="md">
-          {added.length > 0 && <div>Adding {added.map(nameOf).join(', ')} — with no shifts yet.</div>}
-          {removed.length > 0 && (
-            <div>
-              Taking off {removed.map(nameOf).join(', ')} — their shifts in this period are cleared.
-            </div>
-          )}
-          <div>Nothing changes until you Save the schedule; Discard undoes it.</div>
-        </Alert>
-      )}
-      <Group justify="flex-end" gap="xs">
+      {/* Stays at the bottom of the dialog while it scrolls. */}
+      <Group justify="flex-end" gap="xs" className={classes.stickyActions}>
         <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
