@@ -66,6 +66,14 @@ export const BadgeIcon = (props) => (
   </svg>
 );
 
+export const StethoscopeIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M5 3v5a4 4 0 0 0 8 0V3" />
+    <path d="M9 12v3a5 5 0 0 0 10 0v-2" />
+    <circle cx="19" cy="11" r="2" />
+  </svg>
+);
+
 export const PulseIcon = (props) => (
   <svg {...base} {...props}>
     <circle cx="12" cy="12" r="9" />

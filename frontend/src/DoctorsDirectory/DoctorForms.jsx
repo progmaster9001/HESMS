@@ -1,0 +1,223 @@
+import { useState } from 'react';
+import { Alert, Button, Group, Select, SimpleGrid, Stack, Text, TextInput, Textarea } from '@mantine/core';
+import Modal from '../components/Modal';
+import useAsyncAction from '../hooks/useAsyncAction';
+import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
+import { CREDENTIAL_TYPES, QUALIFICATION_CATEGORIES, VERIFICATION } from './credentialRules';
+import { AFFILIATIONS, createCredential, createDoctor, updateCredential, updateDoctor } from './doctorsService';
+
+/**
+ * The Doctors Directory's two forms, each in its own dialog like the rest of the app:
+ *
+ *   <DoctorFormModal opened doctor={null | doctor} specialties={[…]} onClose onSaved={(doctor) => …} />
+ *   <CredentialFormModal opened doctorId credential={null | credential} type={…} onClose onSaved />
+ *
+ * Both save through doctorsService.js and show its field messages (the same shape as the API's).
+ */
+
+const blankDoctor = {
+  lastName: '',
+  firstName: '',
+  middleInitial: '',
+  title: 'MD',
+  specialty: '',
+  subspecialty: '',
+  email: '',
+  phone: '',
+  affiliation: 'active',
+  remarks: '',
+};
+
+export function DoctorFormModal({ opened, doctor, specialties = [], onClose, onSaved }) {
+  return (
+    <Modal opened={opened} onClose={onClose} title={<Text fw={600}>{doctor ? 'Edit doctor' : 'Add doctor'}</Text>} centered radius="lg" size="lg">
+      {opened && <DoctorForm doctor={doctor} specialties={specialties} onClose={onClose} onSaved={onSaved} />}
+    </Modal>
+  );
+}
+
+function DoctorForm({ doctor, specialties, onClose, onSaved }) {
+  const [draft, setDraft] = useState(() => (doctor ? Object.fromEntries(Object.keys(blankDoctor).map((k) => [k, doctor[k] ?? ''])) : blankDoctor));
+  const save = useAsyncAction();
+  const errors = getFieldErrors(save.error);
+  const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
+  const field = (key) => ({ value: draft[key], error: errors[key], onChange: (e) => set({ [key]: e.currentTarget.value }) });
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    let saved = null;
+    const failure = await save.run(async () => {
+      saved = doctor ? await updateDoctor(doctor.id, draft) : await createDoctor(draft);
+    });
+    if (!failure) onSaved?.(saved);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <Stack gap="md">
+        <Text size="xs" c="dimmed">
+          {doctor ? `Doctor ID ${doctor.id}. ` : ''}A doctor&apos;s own record — no employee record is made or needed.
+        </Text>
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+          <TextInput label="Last name" required variant="filled" data-autofocus maxLength={80} {...field('lastName')} />
+          <TextInput label="First name" required variant="filled" maxLength={80} {...field('firstName')} />
+          <TextInput label="Middle initial" variant="filled" placeholder="e.g. A." maxLength={20} {...field('middleInitial')} />
+        </SimpleGrid>
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+          <TextInput label="Professional title" variant="filled" placeholder="e.g. MD" maxLength={30} {...field('title')} />
+          <Select
+            label="Specialty or department"
+            required
+            variant="filled"
+            searchable
+            data={[...new Set([...specialties, draft.specialty].filter(Boolean))]}
+            value={draft.specialty || null}
+            onChange={(value) => set({ specialty: value ?? '' })}
+            onSearchChange={(value) => value && !specialties.includes(value) && set({ specialty: value })}
+            error={errors.specialty}
+            nothingFoundMessage="Type a new specialty"
+          />
+          <TextInput label="Subspecialty" variant="filled" placeholder="If applicable" maxLength={80} {...field('subspecialty')} />
+        </SimpleGrid>
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+          <Select
+            label="Hospital affiliation"
+            required
+            variant="filled"
+            data={AFFILIATIONS.map(({ value, label }) => ({ value, label }))}
+            value={draft.affiliation}
+            onChange={(value) => value && set({ affiliation: value })}
+            allowDeselect={false}
+            error={errors.affiliation}
+          />
+          <TextInput label="Email" type="email" variant="filled" placeholder="Optional" maxLength={120} {...field('email')} />
+          <TextInput label="Phone" type="tel" variant="filled" placeholder="Optional" maxLength={40} {...field('phone')} />
+        </SimpleGrid>
+        <Textarea label="Administrative remarks" variant="filled" autosize minRows={2} maxRows={6} maxLength={1000} {...field('remarks')} />
+        {save.error && Object.keys(errors).length === 0 && (
+          <Alert color="red" variant="light" radius="md" role="alert">
+            {getErrorMessage(save.error)}
+          </Alert>
+        )}
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={save.pending}>
+            {doctor ? 'Save changes' : 'Add doctor'}
+          </Button>
+        </Group>
+      </Stack>
+    </form>
+  );
+}
+
+/* ---------- a credential ---------- */
+
+/** What each type's form asks for (labels follow the type). */
+const FORM_FIELDS = {
+  qualification: { number: 'Certificate number', numberHint: 'If applicable', organization: 'Issuing organization', expiryHint: 'If applicable' },
+  philhealth: { number: 'Accreditation number', organization: null, expiryHint: 'Validity / expiration' },
+  prc: { number: 'License number', organization: null, expiryHint: null },
+  bls: { number: 'Certificate number', organization: 'Issuing organization', expiryHint: null },
+  acls: { number: 'Certificate number', organization: 'Issuing organization', expiryHint: null },
+};
+
+export function CredentialFormModal({ opened, doctorId, credential, type, onClose, onSaved }) {
+  const kind = credential?.type ?? type;
+  const title = CREDENTIAL_TYPES.find((t) => t.value === kind)?.label ?? 'Credential';
+  return (
+    <Modal opened={opened} onClose={onClose} title={<Text fw={600}>{credential ? `Edit — ${title}` : `Add — ${title}`}</Text>} centered radius="lg">
+      {opened && <CredentialForm doctorId={doctorId} credential={credential} type={kind} onClose={onClose} onSaved={onSaved} />}
+    </Modal>
+  );
+}
+
+function CredentialForm({ doctorId, credential, type, onClose, onSaved }) {
+  const [draft, setDraft] = useState(() => ({
+    type,
+    category: credential?.category ?? (type === 'qualification' ? 'board' : ''),
+    designation: credential?.designation ?? '',
+    issuingOrganization: credential?.issuingOrganization ?? '',
+    number: credential?.number ?? '',
+    issueDate: credential?.issueDate ?? '',
+    expirationDate: credential?.expirationDate ?? '',
+    verification: credential?.verification ?? 'pending',
+    remarks: credential?.remarks ?? '',
+  }));
+  const save = useAsyncAction();
+  const errors = getFieldErrors(save.error);
+  const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
+  const field = (key) => ({ value: draft[key], error: errors[key], onChange: (e) => set({ [key]: e.currentTarget.value }) });
+  const labels = FORM_FIELDS[type];
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const failure = await save.run(() => (credential ? updateCredential(credential.id, draft) : createCredential(doctorId, draft)));
+    if (!failure) onSaved?.();
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <Stack gap="md">
+        {type === 'qualification' && (
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+            <Select
+              label="Qualification category"
+              required
+              variant="filled"
+              data={QUALIFICATION_CATEGORIES}
+              value={draft.category || null}
+              onChange={(value) => value && set({ category: value })}
+              allowDeselect={false}
+              error={errors.category}
+              description={draft.category === 'residency' ? 'A training record, not a board certification' : undefined}
+            />
+            <TextInput
+              label="Designation"
+              required
+              variant="filled"
+              placeholder={draft.category === 'residency' ? 'e.g. Residency Training' : 'e.g. Diplomate (DPBA), Fellow (FPPS)'}
+              maxLength={120}
+              {...field('designation')}
+            />
+          </SimpleGrid>
+        )}
+        <SimpleGrid cols={{ base: 1, sm: labels.organization ? 2 : 1 }} spacing="sm">
+          {labels.organization && <TextInput label={labels.organization} variant="filled" maxLength={160} {...field('issuingOrganization')} />}
+          <TextInput label={labels.number} description={labels.numberHint} variant="filled" maxLength={60} {...field('number')} />
+        </SimpleGrid>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+          <TextInput label="Issue date" description="If available" type="date" variant="filled" {...field('issueDate')} />
+          <TextInput label="Expiration date" description={labels.expiryHint ?? undefined} type="date" variant="filled" {...field('expirationDate')} />
+        </SimpleGrid>
+        <Select
+          label="Verification status"
+          variant="filled"
+          data={VERIFICATION}
+          value={draft.verification}
+          onChange={(value) => value && set({ verification: value })}
+          allowDeselect={false}
+        />
+        <Textarea label="Remarks" variant="filled" autosize minRows={1} maxRows={4} maxLength={500} {...field('remarks')} />
+        <Text size="xs" c="dimmed">
+          Leave out what isn&apos;t known — it shows as missing until it&apos;s filled in, and an unknown date is never counted as
+          expired.
+        </Text>
+        {save.error && Object.keys(errors).length === 0 && (
+          <Alert color="red" variant="light" radius="md" role="alert">
+            {getErrorMessage(save.error)}
+          </Alert>
+        )}
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={save.pending}>
+            {credential ? 'Save changes' : 'Add credential'}
+          </Button>
+        </Group>
+      </Stack>
+    </form>
+  );
+}

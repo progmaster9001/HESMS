@@ -1,0 +1,157 @@
+/* The Doctors Directory: the same card, toolbar and table language as Employee Management. */
+.card {
+  background-color: var(--mantine-color-body);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-page-padding-bottom);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Search and filters on one wrapping row; the actions on the next, the export scope beside them. */
+.filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(150px, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+@media (max-width: 75em) {
+  .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 48em) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- table ---------- */
+.scroller {
+  overflow-x: auto;
+}
+
+.table {
+  min-width: 1180px;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 6%, var(--mantine-color-body));
+}
+
+.table td {
+  vertical-align: top;
+}
+
+.doctorName {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* A credential cell: its main line, then number / dates in small grey text, then its status. */
+.secondary {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--mantine-color-dimmed);
+}
+
+.cellStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.sortButton:hover,
+.sortButton[data-active] {
+  color: var(--mantine-color-text);
+}
+
+.sortButton:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.sortArrow {
+  font-size: 9px;
+  opacity: 0.35;
+}
+
+.sortButton[data-active] .sortArrow {
+  color: var(--mantine-primary-color-filled);
+  opacity: 1;
+}
+
+.table[data-loading] tbody {
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+
+.emptyCell {
+  height: 160px;
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* ---------- profile ---------- */
+.factGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px 18px;
+}
+
+.credentialCard {
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}

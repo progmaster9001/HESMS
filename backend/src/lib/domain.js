@@ -61,6 +61,7 @@ export const PAGE_ACTIONS = {
   salaries: ['view', 'add', 'edit', 'delete'],
   status: ['view', 'add', 'edit', 'delete'],
   employeesConfig: ['view', 'edit'],
+  doctors: ['view', 'add', 'edit', 'delete'], // Doctors Directory (its data is still mock, in the browser)
   holidays: ['view', 'add', 'edit', 'delete'],
   users: ['view', 'add', 'edit', 'delete'],
   settings: ['view', 'edit'],

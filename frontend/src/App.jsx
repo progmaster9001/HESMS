@@ -28,6 +28,7 @@ import PrintSettings from './PrintSettings/PrintSettings';
 import EmployeeManagement from './EmployeeManagement/EmployeeManagement';
 import EmployeeDetail from './EmployeeManagement/EmployeeDetail';
 import Holidays from './Holidays/Holidays';
+import DoctorsDirectory from './DoctorsDirectory/DoctorsDirectory';
 import Home from './Home/Home';
 import Login from './Login/Login';
 import Settings from './Settings/Settings';
@@ -126,6 +127,7 @@ function SignedInApp({ currentUser, logoImage, appName }) {
                 <Route key={path} path={path} element={<EmployeeManagement view={path.slice(1)} />} />
               ))}
               <Route path="/employees/:employeeId" element={<EmployeeDetail />} />
+              <Route path="/doctors" element={<DoctorsDirectory />} />
               {/* Unknown URL under the app shell: send them somewhere real instead of a blank page. */}
               <Route path="*" element={<Navigate to={DEFAULT_PATH} replace />} />
             </Route>
