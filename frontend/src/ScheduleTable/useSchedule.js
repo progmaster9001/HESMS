@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { getLeaveCreditOverages } from '../EmployeeManagement/employeeScheduleUtils';
 import { deleteSchedule as deleteScheduleRequest, saveScheduleShifts, updateSchedule } from '../hooks/useSchedules';
 import { shiftMapToEntries } from '../utils/transforms';
-import { buildScheduleView, periodHasShifts, rosterEmployees } from './scheduleUtils';
+import { buildScheduleView, periodHasShifts, rosterEmployees, weekendShiftsFor } from './scheduleUtils';
 
 const seedDraft = (employees, savedShifts) =>
   Object.fromEntries(employees.map((e) => [e.id, { ...savedShifts[e.id] }]));
@@ -40,6 +40,7 @@ export default function useSchedule({
   employees: allEmployees = [],
   shiftCodes = [],
   savedShifts = EMPTY_OBJECT,
+  positions = EMPTY_ARRAY, // for the weekend shifts someone added to the roster starts with
 } = {}) {
   const today = new Date();
 
@@ -166,9 +167,14 @@ export default function useSchedule({
     const same = ids.length === saved.length && ids.every((id, index) => id === saved[index]);
     setDraftRoster(same ? null : ids);
     const added = ids.filter((id) => !saved.includes(id));
-    if (added.length > 0) setDraft((prev) => ({ ...prev, ...Object.fromEntries(added.map((id) => [id, {}])) }));
+    // The added start with their position's weekend shifts, as on a new schedule (nothing else).
+    const startOf = (id) => {
+      const employee = allEmployees.find((e) => e.id === id);
+      return employee ? weekendShiftsFor(employee, positions, shiftCodes, days) : {};
+    };
+    if (added.length > 0) setDraft((prev) => ({ ...prev, ...Object.fromEntries(added.map((id) => [id, startOf(id)])) }));
     setIsSaved(false);
-  }, [isLocked, schedule]);
+  }, [isLocked, schedule, allEmployees, positions, shiftCodes, days]);
 
   /** Throws away every unsaved edit: the draft goes back to the saved shifts and roster, exactly as
       when this schedule was opened (or last saved). Nothing is sent to the server. */

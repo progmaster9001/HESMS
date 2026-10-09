@@ -248,7 +248,47 @@ export async function createSchedule(body, scope, user) {
     const { from, to } = periodRange({ year, month, period });
     await Shift.deleteMany({ employeeId: { $in: resettable }, date: { $gte: from, $lte: to } });
   }
+  await fillWeekendShifts({ year, month, period }, employeeIds);
   return schedule;
+}
+
+/**
+ * A new schedule's weekend shifts: for each employee whose position sets weekend days and a shift
+ * (Employee Management › Positions) — and who has that shift code — that shift on those days of the
+ * period. Only days with nothing on them yet are filled.
+ */
+async function fillWeekendShifts(period, employeeIds) {
+  if (employeeIds.length === 0) return;
+  const positions = await Position.find({ weekendShiftCodeId: { $ne: null }, 'weekendDays.0': { $exists: true } }).lean();
+  if (positions.length === 0) return;
+  const [employees, codes] = await Promise.all([
+    Employee.find({ _id: { $in: employeeIds }, position: { $in: positions.map((p) => p.name) } }, { position: 1, shiftCodeIds: 1 }).lean(),
+    ShiftCode.find({ _id: { $in: positions.map((p) => p.weekendShiftCodeId) } }, { code: 1 }).lean(),
+  ]);
+  const codeOf = new Map(codes.map((c) => [String(c._id), c.code]));
+  const positionOf = new Map(positions.map((p) => [p.name, p]));
+  const { from, to } = periodRange(period);
+  const dates = [];
+  for (let day = Number(from.slice(8)); day <= Number(to.slice(8)); day += 1) {
+    const weekday = new Date(Date.UTC(period.year, period.month, day)).getUTCDay();
+    if (weekday === 0 || weekday === 6) dates.push({ date: `${from.slice(0, 8)}${pad(day)}`, day: weekday === 6 ? 'sat' : 'sun' });
+  }
+  const writes = employees.flatMap((employee) => {
+    const position = positionOf.get(employee.position);
+    const codeId = String(position.weekendShiftCodeId);
+    const code = codeOf.get(codeId);
+    if (!code || !(employee.shiftCodeIds ?? []).some((id) => String(id) === codeId)) return [];
+    return dates
+      .filter(({ day }) => position.weekendDays.includes(day))
+      .map(({ date }) => ({
+        updateOne: {
+          filter: { employeeId: employee._id, date },
+          update: { $setOnInsert: { employeeId: employee._id, date, code } },
+          upsert: true,
+        },
+      }));
+  });
+  if (writes.length > 0) await Shift.bulkWrite(writes, { ordered: false });
 }
 
 /** Names of roster employees whose leave-consuming shifts would exceed their credits. */

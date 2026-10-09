@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { WEEKEND_DAYS } from '../lib/domain.js';
 import { CASE_INSENSITIVE, apiJson } from '../lib/serialize.js';
 
 const { Schema } = mongoose;
@@ -7,7 +8,8 @@ const { Schema } = mongoose;
  * A job title. Belongs to one department (also offered to that department's sub-departments)
  * and optionally one salary classification. `suffix` prints after the holder's name (e.g. "RN");
  * `requiresLicense` makes a PRC license mandatory for holders; `canSign` lets holders sign printed
- * schedules.
+ * schedules. `weekendDays` ('sat' / 'sun') and `weekendShiftCodeId`: when a schedule is made, holders
+ * get that shift on those days (if it's one of their own shift codes), e.g. OFF every weekend.
  */
 const positionSchema = new Schema(
   {
@@ -15,6 +17,8 @@ const positionSchema = new Schema(
     suffix: { type: String, trim: true, maxlength: 20, default: '' },
     requiresLicense: { type: Boolean, default: false },
     canSign: { type: Boolean, default: false },
+    weekendDays: { type: [{ type: String, enum: WEEKEND_DAYS }], default: [] },
+    weekendShiftCodeId: { type: Schema.Types.ObjectId, ref: 'ShiftCode', default: null },
     departmentId: { type: Schema.Types.ObjectId, ref: 'Department', required: true },
     salaryClassificationId: { type: Schema.Types.ObjectId, ref: 'SalaryClassification', default: null },
   },
@@ -24,6 +28,6 @@ const positionSchema = new Schema(
 positionSchema.index({ name: 1 }, { unique: true, collation: CASE_INSENSITIVE });
 positionSchema.index({ departmentId: 1 });
 positionSchema.index({ salaryClassificationId: 1 });
-positionSchema.plugin(apiJson, { blankRefs: ['departmentId', 'salaryClassificationId'] });
+positionSchema.plugin(apiJson, { blankRefs: ['departmentId', 'salaryClassificationId', 'weekendShiftCodeId'] });
 
 export const Position = mongoose.model('Position', positionSchema);

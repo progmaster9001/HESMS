@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Checkbox, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
-import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
+import { getErrorMessage, getFieldErrors, getSingleFieldError } from '../utils/apiErrors';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import { departmentSelectData, salaryLabel } from './employeeUtils';
 import layout from './ManagerLayout.module.css';
@@ -16,7 +16,11 @@ const emptyDraft = (departments) => ({
   salaryClassificationId: '',
   requiresLicense: false,
   canSign: false,
+  weekendDays: [],
+  weekendShiftCodeId: '',
 });
+
+const WEEKEND_LABELS = { sat: 'Sat', sun: 'Sun' };
 
 /**
  * Job titles: each belongs to one department — so the employee form only
@@ -25,7 +29,8 @@ const emptyDraft = (departments) => ({
  * (that's where the actual amount lives, not here). The suffix set here is
  * what Employee Management auto-fills once someone picks that position (and what prints after
  * their name on the schedule). Ticking "can be a signatory" lets employees holding the position be
- * picked to sign printed schedules.
+ * picked to sign printed schedules. "Weekends" gives holders a shift (e.g. OFF) on Saturdays and/or
+ * Sundays whenever a schedule is made for them — if it's one of their own shift codes.
  *
  * Every add, edit and delete happens in its own dialog rather than inline.
  */
@@ -33,6 +38,7 @@ export default function PositionManager({
   positions,
   departments = [],
   salaryClassifications = [],
+  shiftCodes = [],
   usageCount,
   onAdd,
   onSave,
@@ -44,6 +50,12 @@ export default function PositionManager({
   const [editing, setEditing] = useState(null); // null | { id: null } (add) | { id } (edit)
   const [draft, setDraft] = useState(emptyDraft(departments));
   const [error, setError] = useState('');
+  const [weekendError, setWeekendError] = useState('');
+  // Shifts that can fill weekends: any that doesn't use leave credits.
+  const shiftCodeById = Object.fromEntries(shiftCodes.map((s) => [s.id, s]));
+  const weekendShiftOptions = shiftCodes
+    .filter((s) => !s.consumesLeaveCredit)
+    .map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }));
   const [deleting, setDeleting] = useState(null);
   // onAdd / onSave / onRemove are API calls (promises) — these track them.
   const save = useAsyncAction();
@@ -64,6 +76,7 @@ export default function PositionManager({
     setEditing({ id: null });
     setDraft(emptyDraft(departments));
     setError('');
+    setWeekendError('');
   };
 
   const openEdit = (position) => {
@@ -75,8 +88,11 @@ export default function PositionManager({
       salaryClassificationId: position.salaryClassificationId ?? '',
       requiresLicense: position.requiresLicense ?? false,
       canSign: position.canSign ?? false,
+      weekendDays: position.weekendDays ?? [],
+      weekendShiftCodeId: position.weekendShiftCodeId ?? '',
     });
     setError('');
+    setWeekendError('');
   };
 
   const closeModal = () => setEditing(null);
@@ -96,14 +112,21 @@ export default function PositionManager({
       setError('Choose a department.');
       return;
     }
+    if (draft.weekendDays.length > 0 && !draft.weekendShiftCodeId) {
+      setWeekendError('Choose the shift for the weekend days.');
+      return;
+    }
+    const weekend = { weekendDays: draft.weekendDays, weekendShiftCodeId: draft.weekendDays.length > 0 ? draft.weekendShiftCodeId : '' };
 
     const suffix = draft.suffix.trim();
     const failure = await save.run(() =>
       editing.id === null
-        ? onAdd(name, suffix, draft.requiresLicense, draft.departmentId, draft.salaryClassificationId, draft.canSign)
-        : onSave(editing.id, name, suffix, draft.requiresLicense, draft.departmentId, draft.salaryClassificationId, draft.canSign)
+        ? onAdd(name, suffix, draft.requiresLicense, draft.departmentId, draft.salaryClassificationId, draft.canSign, weekend)
+        : onSave(editing.id, name, suffix, draft.requiresLicense, draft.departmentId, draft.salaryClassificationId, draft.canSign, weekend)
     );
-    if (failure) setError(getSingleFieldError(failure, 'name'));
+    const weekendFailure = failure && getFieldErrors(failure).weekendShiftCodeId;
+    if (weekendFailure) setWeekendError(weekendFailure);
+    else if (failure) setError(getSingleFieldError(failure, 'name'));
     else setEditing(null);
   };
 
@@ -145,6 +168,11 @@ export default function PositionManager({
           {position.requiresLicense && (
             <Badge variant="light" color="orange" size="xs" radius="sm" tt="none">
               PRC
+            </Badge>
+          )}
+          {position.weekendDays?.length > 0 && shiftCodeById[position.weekendShiftCodeId] && (
+            <Badge variant="light" color="indigo" size="xs" radius="sm" tt="none">
+              {position.weekendDays.map((d) => WEEKEND_LABELS[d]).join(' & ')}: {shiftCodeById[position.weekendShiftCodeId].code}
             </Badge>
           )}
           {salaryById[position.salaryClassificationId] && (
@@ -297,6 +325,50 @@ export default function PositionManager({
                 setDraft((d) => ({ ...d, canSign: checked }));
               }}
             />
+            <div>
+              <Text size="sm" fw={500}>
+                Weekends
+              </Text>
+              <Text size="xs" c="dimmed" mb={6}>
+                When a schedule is made, employees with this position get this shift on these days (if it's one of
+                their shift codes). They can still be changed on the schedule.
+              </Text>
+              <Group gap="sm" align="flex-start" wrap="nowrap">
+                <Chip.Group
+                  multiple
+                  value={draft.weekendDays}
+                  onChange={(weekendDays) => {
+                    setDraft((d) => ({ ...d, weekendDays: ['sat', 'sun'].filter((day) => weekendDays.includes(day)) }));
+                    setWeekendError('');
+                  }}
+                >
+                  <Group gap={6} wrap="nowrap" mt={6}>
+                    <Chip value="sat" size="sm" variant="light">
+                      Saturday
+                    </Chip>
+                    <Chip value="sun" size="sm" variant="light">
+                      Sunday
+                    </Chip>
+                  </Group>
+                </Chip.Group>
+                <Select
+                  aria-label="Weekend shift"
+                  placeholder={draft.weekendDays.length ? 'Choose a shift' : 'Pick the days first'}
+                  variant="filled"
+                  data={weekendShiftOptions}
+                  value={draft.weekendShiftCodeId || null}
+                  onChange={(value) => {
+                    setDraft((d) => ({ ...d, weekendShiftCodeId: value ?? '' }));
+                    setWeekendError('');
+                  }}
+                  disabled={draft.weekendDays.length === 0}
+                  error={weekendError || undefined}
+                  searchable
+                  clearable
+                  style={{ flex: 1 }}
+                />
+              </Group>
+            </div>
           </Stack>
           <Group justify="flex-end" gap="xs" mt="md">
             <Button variant="default" onClick={closeModal}>

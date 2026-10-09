@@ -3,7 +3,7 @@ import { apiClient } from './client';
 const unwrap = (body) => body.data;
 const path = (id) => `/positions/${encodeURIComponent(id)}`;
 
-/** [{ id, name, suffix, requiresLicense, canSign, departmentId, salaryClassificationId }] */
+/** [{ id, name, suffix, requiresLicense, canSign, departmentId, salaryClassificationId, weekendDays, weekendShiftCodeId }] */
 export const getPositions = () => apiClient.get('/positions').then(unwrap);
 export const createPosition = (position) => apiClient.post('/positions', position).then(unwrap);
 /** Renaming a position also renames it on every employee who holds it (server-side). */

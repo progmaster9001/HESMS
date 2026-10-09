@@ -82,7 +82,7 @@ export default function ScheduleTable() {
 }
 
 function ScheduleTableView({ record, departments, employees, positions, shiftCodes, savedShifts, settings }) {
-  const schedule = useSchedule({ schedule: record, departments, employees, shiftCodes, savedShifts });
+  const schedule = useSchedule({ schedule: record, departments, employees, shiftCodes, savedShifts, positions });
   const { days } = schedule;
   const navigate = useNavigate();
   // Schedule privileges (Users > Access matrix): Edit covers filling in shifts, Save and Clear;

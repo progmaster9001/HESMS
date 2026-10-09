@@ -206,6 +206,23 @@ export function assignedElsewhereIds(schedules, year, month, period) {
  * Phy. Pres, Phy. OFF, Incentive, Unpaid Leave, On Call Duty, Total Working Days), summed across
  * every employee in that schedule's own roster and every day in the period.
  */
+/**
+ * The weekend shifts an employee starts with on a schedule (`days`, buildDays): their position's
+ * weekend shift (Employee Management › Positions) on its weekend days — when it's one of their own
+ * shift codes — as { 'YYYY-MM-DD': code }. Matches what the API fills in when a schedule is made.
+ */
+export function weekendShiftsFor(employee, positions = [], shiftCodes = [], days = []) {
+  const position = positions.find((p) => p.name === employee.position);
+  const codeId = position?.weekendShiftCodeId;
+  if (!codeId || !(position.weekendDays?.length > 0) || !(employee.shiftCodeIds ?? []).includes(codeId)) return {};
+  const code = shiftCodes.find((s) => s.id === codeId)?.code;
+  if (!code) return {};
+  const wanted = new Set(position.weekendDays.map((d) => (d === 'sat' ? 6 : 0)));
+  return Object.fromEntries(
+    days.filter((day) => wanted.has(new Date(`${day.key}T00:00:00`).getDay())).map((day) => [day.key, code])
+  );
+}
+
 /** A schedule's employees in its roster's order (`ids`), leaving out anyone not in `allEmployees`. */
 export function rosterEmployees(allEmployees, ids) {
   const byId = new Map(allEmployees.map((e) => [e.id, e]));

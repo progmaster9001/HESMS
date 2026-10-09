@@ -13,6 +13,7 @@ import {
   useSalaryClassifications,
 } from '../hooks/useSalaryClassifications';
 import { updatePolicySettings, usePolicySettings } from '../hooks/useSettings';
+import { useShiftCodes } from '../hooks/useShiftCodes';
 import { createStatus, deleteStatus, updateStatus, useStatuses } from '../hooks/useStatuses';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { usePermissions } from '../Layout/PermissionsContext';
@@ -93,17 +94,19 @@ function PositionsView({ can }) {
   const departments = useDepartments();
   const salaryClassifications = useSalaryClassifications();
   const employees = useEmployeeDirectory();
-  const toPosition = (name, suffix, requiresLicense, departmentId, salaryClassificationId, canSign) => ({
+  const shiftCodes = useShiftCodes();
+  const toPosition = (name, suffix, requiresLicense, departmentId, salaryClassificationId, canSign, weekend = {}) => ({
     name,
     suffix,
     requiresLicense,
     canSign,
     departmentId,
     salaryClassificationId,
+    ...weekend,
   });
   return (
     <DataState
-      state={combineResources(positions, departments, salaryClassifications, employees)}
+      state={combineResources(positions, departments, salaryClassifications, employees, shiftCodes)}
       loadingLabel="Loading positions…"
       errorTitle="Unable to load positions."
     >
@@ -112,6 +115,7 @@ function PositionsView({ can }) {
           positions={positions.data}
           departments={departments.data}
           salaryClassifications={salaryClassifications.data}
+          shiftCodes={shiftCodes.data}
           usageCount={(pos) => employees.data.filter((e) => e.position === pos.name).length}
           allowAdd={can.add}
           allowEdit={can.edit}

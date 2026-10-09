@@ -274,3 +274,33 @@ describe('rows kept on a schedule', () => {
     assert.equal(refreshed.employeeLines[0].idNo, 'E-RENUMBERED');
   });
 });
+
+describe('weekend shifts from positions', () => {
+  it("fills a new schedule's weekends with the position's shift, for holders who have that code", async () => {
+    const { Employee, Position, ShiftCode } = await import('../src/models/index.js');
+    const [a, b] = members;
+    const off = await ShiftCode.findOne({ code: 'OFF' }).lean();
+    const position = await Position.findOne({ name: a.position }).lean();
+
+    // Days without a shift are refused; a leave-using shift too.
+    const put = (fields) => admin.put(`/api/positions/${position._id}`).send({ ...position, departmentId: String(position.departmentId), salaryClassificationId: position.salaryClassificationId ? String(position.salaryClassificationId) : '', ...fields });
+    assert.ok((await put({ weekendDays: ['sat', 'sun'], weekendShiftCodeId: '' }).expect(422)).body.error.fields.weekendShiftCodeId);
+    const leave = await ShiftCode.findOne({ consumesLeaveCredit: true }).lean();
+    if (leave) assert.ok((await put({ weekendDays: ['sat'], weekendShiftCodeId: String(leave._id) }).expect(422)).body.error.fields.weekendShiftCodeId);
+    const saved = (await put({ weekendDays: ['sun', 'sat'], weekendShiftCodeId: String(off._id) }).expect(200)).body.data;
+    assert.deepEqual(saved.weekendDays, ['sat', 'sun']);
+
+    await Employee.updateOne({ _id: a.id }, { $addToSet: { shiftCodeIds: off._id } });
+    await Employee.updateOne({ _id: b.id }, { $pull: { shiftCodeIds: off._id } }); // b can't be given OFF
+    await Employee.updateOne({ _id: b.id }, { $set: { position: a.position } });
+
+    // December 1–15, 2026: Sat 5, Sun 6, Sat 12, Sun 13.
+    await admin.post('/api/schedules').send(schedule({ month: 11, employeeIds: [a.id, b.id] })).expect(201);
+    const shifts = (await admin.get('/api/shifts?from=2026-12-01&to=2026-12-15')).body.data;
+    assert.deepEqual(
+      shifts.filter((s) => s.employeeId === a.id).map((s) => [s.date, s.code]),
+      [['2026-12-05', 'OFF'], ['2026-12-06', 'OFF'], ['2026-12-12', 'OFF'], ['2026-12-13', 'OFF']]
+    );
+    assert.equal(shifts.filter((s) => s.employeeId === b.id).length, 0);
+  });
+});

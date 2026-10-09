@@ -64,6 +64,8 @@ export const PAGE_ACTIONS = {
 
 /** Kinds of holiday (Holidays page): regular, special non-working, special working. */
 export const HOLIDAY_TYPES = ['regular', 'specialNonWorking', 'specialWorking'];
+/** A position's weekend days that get its weekend shift on a new schedule (Position.weekendDays). */
+export const WEEKEND_DAYS = ['sat', 'sun'];
 
 /** Print settings choices (ScheduleTable/printUtilsProperties.js). */
 export const PAPER_KEYS = ['a4', 'letter', 'folio', 'f4', 'legal'];
