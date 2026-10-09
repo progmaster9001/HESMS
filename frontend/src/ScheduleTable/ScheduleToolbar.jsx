@@ -102,6 +102,11 @@ export default function ScheduleToolbar({
                 {employeeCount} {employeeCount === 1 ? 'employee' : 'employees'}
               </Badge>
             )}
+            {isDirty && (
+              <Badge variant="light" color="orange" size="md" radius="sm" tt="none" role="status">
+                Pending save
+              </Badge>
+            )}
           </Group>
           <Text size="sm" c="dimmed" mt={2}>
             {scheduleName && department ? `${department.name} · ` : ''}
@@ -121,13 +126,13 @@ export default function ScheduleToolbar({
               Clear shown shifts
             </Button>
           )}
-          {/* Who's on it: not while there are unsaved shift edits (save or discard them first). */}
+          {/* Who's on it: a change waits for Save, like the shifts. */}
           {canEdit && onEditEmployees && (
             <Button
               variant="default"
               onClick={onEditEmployees}
-              disabled={!isConfigured || locked || isDirty}
-              title={locked ? 'This month is locked' : isDirty ? 'Save or discard your changes first' : 'Add or take off employees'}
+              disabled={!isConfigured || locked}
+              title={locked ? 'This month is locked' : 'Add or take off employees'}
             >
               Employees
             </Button>

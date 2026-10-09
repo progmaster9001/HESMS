@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { getLeaveCreditOverages } from '../EmployeeManagement/employeeScheduleUtils';
-import { deleteSchedule as deleteScheduleRequest, saveScheduleShifts } from '../hooks/useSchedules';
+import { deleteSchedule as deleteScheduleRequest, saveScheduleShifts, updateSchedule } from '../hooks/useSchedules';
 import { shiftMapToEntries } from '../utils/transforms';
 import { buildScheduleView, periodHasShifts } from './scheduleUtils';
 
@@ -51,7 +51,7 @@ export default function useSchedule({
 
   // Not memoized beyond the schedule/employees pair: the list is small, and this depends on
   // both together in a way that isn't worth a separate memo just to skip a cheap filter pass.
-  const employees = schedule ? allEmployees.filter((e) => schedule.employeeIds.includes(e.id)) : EMPTY_ARRAY;
+  const savedEmployees = schedule ? allEmployees.filter((e) => schedule.employeeIds.includes(e.id)) : EMPTY_ARRAY;
 
   // A month before this one is locked against edits by default — past schedules are historical
   // record, not something to keep changing. The current month and any future one stay open, so
@@ -65,9 +65,9 @@ export default function useSchedule({
   // rendering" pattern, so the very first render already shows the right draft/isSaved instead of
   // flashing the old schedule's for a frame.
   const [loadedId, setLoadedId] = useState(scheduleId);
-  const [draft, setDraft] = useState(() => seedDraft(employees, savedShifts));
+  const [draft, setDraft] = useState(() => seedDraft(savedEmployees, savedShifts));
   const [isSaved, setIsSaved] = useState(() =>
-    isConfigured ? periodHasShifts(employees.map((e) => e.id), savedShifts, year, month, period) : true
+    isConfigured ? periodHasShifts(savedEmployees.map((e) => e.id), savedShifts, year, month, period) : true
   );
   // `isDirty` is "the draft has edits the server doesn't have yet" — not the same as `!isSaved`,
   // which is also true for a brand-new schedule that has simply never been saved (so Save is
@@ -78,16 +78,22 @@ export default function useSchedule({
   // another device saved this schedule; see hooks/useLiveUpdates.js), the table takes the new
   // version in, but only while there are no unsaved edits here to lose.
   const [seededFrom, setSeededFrom] = useState(savedShifts);
+  // Who's on it: the saved roster, or — after the Employees dialog — a changed one waiting for Save
+  // (`draftRoster`, null when there's none), shown in the table and saved together with the shifts.
+  const [draftRoster, setDraftRoster] = useState(null);
+  const rosterIds = draftRoster ?? schedule?.employeeIds ?? EMPTY_ARRAY;
+  const employees = schedule ? allEmployees.filter((e) => rosterIds.includes(e.id)) : EMPTY_ARRAY;
   if (scheduleId !== loadedId) {
     setLoadedId(scheduleId);
     setSeededFrom(savedShifts);
-    setDraft(seedDraft(employees, savedShifts));
-    setIsSaved(isConfigured ? periodHasShifts(employees.map((e) => e.id), savedShifts, year, month, period) : true);
+    setDraftRoster(null);
+    setDraft(seedDraft(savedEmployees, savedShifts));
+    setIsSaved(isConfigured ? periodHasShifts(savedEmployees.map((e) => e.id), savedShifts, year, month, period) : true);
     setIsDirty(false);
     setUnlocked(false);
   } else if (savedShifts !== seededFrom) {
     setSeededFrom(savedShifts);
-    if (!isDirty) {
+    if (!isDirty && draftRoster === null) {
       setDraft(seedDraft(employees, savedShifts));
       if (isConfigured && periodHasShifts(employees.map((e) => e.id), savedShifts, year, month, period)) setIsSaved(true);
     }
@@ -95,10 +101,15 @@ export default function useSchedule({
   const isLocked = isPastMonth && !unlocked;
 
   // Everything else derived from the schedule/shiftCodes/draft — the same shape buildScheduleView
-  // produces for the print-from-browser path, kept in sync in one place.
+  // produces for the print-from-browser path, kept in sync in one place (with the roster as it
+  // stands, saved or not).
+  const viewedSchedule = useMemo(
+    () => (schedule && draftRoster ? { ...schedule, employeeIds: draftRoster } : schedule),
+    [schedule, draftRoster]
+  );
   const view = useMemo(
-    () => (isConfigured ? buildScheduleView({ schedule, departments, employees: allEmployees, shiftCodes, shifts: draft }) : null),
-    [isConfigured, schedule, departments, allEmployees, shiftCodes, draft]
+    () => (isConfigured ? buildScheduleView({ schedule: viewedSchedule, departments, employees: allEmployees, shiftCodes, shifts: draft }) : null),
+    [isConfigured, viewedSchedule, departments, allEmployees, shiftCodes, draft]
   );
 
   const department = view?.department;
@@ -138,14 +149,30 @@ export default function useSchedule({
     setIsDirty(true);
   }, [days, employees, isLocked]);
 
-  /** Throws away every unsaved edit: the draft goes back to the saved shifts, exactly as it was
+  /**
+   * The Employees dialog's choice (ids): shown in the table straight away, saved with Save (the
+   * removed lose their shifts in this period then, and the added start with none), or undone by
+   * Discard. Choosing the saved roster again leaves nothing to save for it.
+   */
+  const setRoster = useCallback((ids) => {
+    if (isLocked || !schedule) return;
+    const saved = schedule.employeeIds;
+    const same = ids.length === saved.length && ids.every((id) => saved.includes(id));
+    setDraftRoster(same ? null : ids);
+    const added = ids.filter((id) => !saved.includes(id));
+    if (added.length > 0) setDraft((prev) => ({ ...prev, ...Object.fromEntries(added.map((id) => [id, {}])) }));
+    setIsSaved(false);
+  }, [isLocked, schedule]);
+
+  /** Throws away every unsaved edit: the draft goes back to the saved shifts and roster, exactly as
       when this schedule was opened (or last saved). Nothing is sent to the server. */
   const discardChanges = useCallback(() => {
     if (isLocked || !isConfigured) return;
-    setDraft(seedDraft(employees, savedShifts));
-    setIsSaved(periodHasShifts(employees.map((e) => e.id), savedShifts, year, month, period));
+    setDraftRoster(null);
+    setDraft(seedDraft(savedEmployees, savedShifts));
+    setIsSaved(periodHasShifts(savedEmployees.map((e) => e.id), savedShifts, year, month, period));
     setIsDirty(false);
-  }, [isLocked, isConfigured, employees, savedShifts, year, month, period]);
+  }, [isLocked, isConfigured, savedEmployees, savedShifts, year, month, period]);
 
   // Anyone in this schedule whose draft has them using more leave credits than they have. A
   // schedule like that can't be saved (see `save`) — the UI shows who, so it can be fixed first.
@@ -163,6 +190,12 @@ export default function useSchedule({
     const entries = shiftMapToEntries(draft, employees.map((e) => e.id), days.map((d) => d.key));
     setIsSaving(true);
     try {
+      // A changed roster first (the API clears the removed and added people's shifts in the
+      // period), then the shifts of everyone now on it.
+      if (draftRoster) {
+        await updateSchedule(scheduleId, { signatoryIds: schedule.signatoryIds ?? [], notes: schedule.notes ?? '', employeeIds: draftRoster });
+        setDraftRoster(null);
+      }
       await saveScheduleShifts(scheduleId, entries);
     } finally {
       setIsSaving(false);
@@ -170,7 +203,7 @@ export default function useSchedule({
     setIsSaved(true);
     setIsDirty(false);
     return true;
-  }, [draft, employees, days, isLocked, leaveCreditOverages, scheduleId]);
+  }, [draft, draftRoster, employees, days, isLocked, leaveCreditOverages, schedule, scheduleId]);
 
   /** Permanently removes this schedule — both its shift data in this period and the schedule
       record itself (server-side), so its employees are free to be picked for a new schedule
@@ -189,10 +222,12 @@ export default function useSchedule({
     schedule, department, name: schedule?.name, year, month, period, daysInMonth, monthLabel, days, isConfigured,
     // data
     employees, shifts: draft, shiftByCode, shiftCodesByEmployee, columnHeaders,
-    rowTotals, footerTotals, columnTotals, isSaved, isSaving, isDirty, leaveCreditOverages,
+    rowTotals, footerTotals, columnTotals, isSaved, isSaving, leaveCreditOverages,
+    // unsaved: shift edits or a changed roster
+    isDirty: isDirty || draftRoster !== null, rosterIds, rosterChanged: draftRoster !== null,
     // locking
     isPastMonth, isLocked, unlock,
     // actions
-    setShift, clearShifts, discardChanges, save, deleteSchedule,
+    setShift, setRoster, clearShifts, discardChanges, save, deleteSchedule,
   };
 }

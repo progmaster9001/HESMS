@@ -13,11 +13,11 @@ export const MAX_NOTES_LENGTH = 1000;
 
 /**
  * The details of an existing schedule that the shift-assignment page can change: who's on it
- * (EmployeesDialog), who signs it (as many of its department's employees as Print Settings leaves
+ * (EmployeesDialog — Confirm only stages it: the page saves it with the shifts), who signs it (as many of its department's employees as Print Settings leaves
  * for each schedule) and its notes (printed under the table and the legend). `onSave(patch)` saves
  * ({ employeeIds }, { signatoryIds } or { notes }) and rejects with an ApiError, which the dialog shows.
  *
- *   <EmployeesDialog opened={…} record={schedule} employees={…} departments={…} onSave={…} onClose={…} />
+ *   <EmployeesDialog opened={…} record={schedule} currentIds={roster} employees={…} departments={…} onConfirm={(ids) => …} onClose={…} />
  *   <SignatoriesDialog opened={…} record={schedule} employees={…} departments={…} positions={…} onSave={…} onClose={…} />
  *   <NotesDialog opened={…} record={schedule} onSave={…} onClose={…} />
  */
@@ -30,19 +30,21 @@ export function EmployeesDialog({ opened, onClose, ...props }) {
 }
 
 /**
- * Who's on the schedule: its department's schedulable staff (everyone already on it too), ticked
- * when on it. Anyone on another schedule this period is locked out, tagged with which. Saving takes
- * the removed off — with their shifts in this period — and adds the new ones with none yet.
+ * Who's on the schedule: its department's schedulable staff (everyone saved on it too), ticked when
+ * on the roster as it stands (`currentIds`, which may not be saved yet). Anyone on another schedule
+ * this period is locked out, tagged with which. Confirm hands the choice to the page
+ * (`onConfirm(ids)`): nothing is saved until the page's Save, and its Discard undoes it.
  */
-function EmployeesForm({ record, employees, departments, onSave, onClose }) {
+function EmployeesForm({ record, currentIds, employees, departments, onConfirm, onClose }) {
   const statuses = useStatuses();
   const schedules = useSchedules();
-  const [selectedIds, setSelectedIds] = useState(() => new Set(record.employeeIds));
-  const save = useAsyncAction();
+  const [selectedIds, setSelectedIds] = useState(() => new Set(currentIds));
 
   const scope = departmentScopeIds(departments, record.departmentId);
   const excluded = new Set(statuses.data.filter((s) => s.includedInScheduling === false).map((s) => s.name));
-  const onRoster = new Set(record.employeeIds);
+  // Shown first: the people on the roster as it stands, or saved on it.
+  const onRoster = new Set([...record.employeeIds, ...currentIds]);
+  const current = new Set(currentIds);
   const others = Object.fromEntries(Object.entries(schedules.data).filter(([id]) => id !== record.id));
   const departmentName = (id) => departments.find((d) => d.id === id)?.name;
   // On the schedule first, then the rest available, then the ones another schedule has.
@@ -54,15 +56,17 @@ function EmployeesForm({ record, employees, departments, onSave, onClose }) {
     })
     .sort((a, b) => Number(Boolean(a.lockedLabel)) - Number(Boolean(b.lockedLabel)) || Number(!onRoster.has(a.employee.id)) - Number(!onRoster.has(b.employee.id)));
 
+  // Compared with what's saved, which is what Save will change.
+  const saved = new Set(record.employeeIds);
   const removed = record.employeeIds.filter((id) => !selectedIds.has(id));
-  const added = [...selectedIds].filter((id) => !onRoster.has(id));
+  const added = [...selectedIds].filter((id) => !saved.has(id));
+  const changesHere = [...selectedIds].some((id) => !current.has(id)) || currentIds.some((id) => !selectedIds.has(id));
   const nameOf = (id) => employees.find((e) => e.id === id)?.name ?? 'Someone';
 
-  const handleSave = async () => {
+  const handleConfirm = () => {
     // The roster keeps its order; the newly added go at the end.
-    const employeeIds = [...record.employeeIds.filter((id) => selectedIds.has(id)), ...added];
-    const failure = await save.run(() => onSave({ employeeIds }));
-    if (!failure) onClose();
+    onConfirm([...currentIds.filter((id) => selectedIds.has(id)), ...[...selectedIds].filter((id) => !current.has(id))]);
+    onClose();
   };
 
   return (
@@ -82,19 +86,15 @@ function EmployeesForm({ record, employees, departments, onSave, onClose }) {
               Taking off {removed.map(nameOf).join(', ')} — their shifts in this period are cleared.
             </div>
           )}
-        </Alert>
-      )}
-      {save.error && (
-        <Alert color="red" variant="light" radius="md" role="alert">
-          {getSingleFieldError(save.error, 'employeeIds')}
+          <div>Nothing changes until you Save the schedule; Discard undoes it.</div>
         </Alert>
       )}
       <Group justify="flex-end" gap="xs">
         <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={handleSave} loading={save.pending} disabled={selectedIds.size === 0 || (removed.length === 0 && added.length === 0)}>
-          Save
+        <Button onClick={handleConfirm} disabled={selectedIds.size === 0 || !changesHere}>
+          Confirm
         </Button>
       </Group>
     </Stack>

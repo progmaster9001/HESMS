@@ -234,9 +234,10 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
           <EmployeesDialog
             opened={editingEmployees}
             record={record}
+            currentIds={schedule.rosterIds}
             employees={employees}
             departments={departments}
-            onSave={saveDetails}
+            onConfirm={schedule.setRoster}
             onClose={() => setEditingEmployees(false)}
           />
           <SignatoriesDialog

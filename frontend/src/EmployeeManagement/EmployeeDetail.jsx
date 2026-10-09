@@ -106,6 +106,8 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
   const canSeeAttendance = usePermissions('attendance').view;
   const scope = useDepartmentScope();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // The Basic info form has edits not saved yet (shown as "Pending save" by the name).
+  const [formDirty, setFormDirty] = useState(false);
   const remove = useAsyncAction();
 
   // Saving keeps this page open. Once the saved record has reloaded, the form starts over from it
@@ -229,6 +231,11 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
                   {employee.status}
                 </Badge>
               )}
+              {formDirty && (
+                <Badge variant="light" color="orange" size="sm" radius="sm" tt="none" role="status">
+                  Pending save
+                </Badge>
+              )}
             </Group>
           </div>
         </Group>
@@ -273,6 +280,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
       >
         <EmployeeForm
           key={formKey}
+          onDirtyChange={setFormDirty}
           employee={employee}
           departments={scope.limited ? departments.filter((d) => scope.allows(d.id)) : departments}
           positions={positions}

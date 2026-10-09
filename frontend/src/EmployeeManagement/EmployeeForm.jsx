@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActionIcon,
   Alert,
@@ -120,12 +120,21 @@ export default function EmployeeForm({
   notice = '',
   onSave,
   onCancel,
+  onDirtyChange,
 }) {
-  const [draft, setDraft] = useState(() =>
+  // What the form started from, so it can tell when there are edits not saved yet.
+  const [startingDraft] = useState(() =>
     employee
       ? { ...newEmployeeDraft(employee.departmentId), ...employee, statusRemarks: '' }
       : { ...newEmployeeDraft(departments[0]?.id ?? ''), idNo: suggestIdNo(existingEmployees) }
   );
+  const [draft, setDraft] = useState(startingDraft);
+  // An existing employee with edits not saved yet: "Pending save" here and in the page's header
+  // (`onDirtyChange`). The form starts over from the saved record after each save (EmployeeDetail).
+  const dirty = Boolean(employee) && !readOnly && JSON.stringify(draft) !== JSON.stringify(startingDraft);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const [errors, setErrors] = useState({});
   // A save the server rejected for a reason not tied to one field (network, server error).
   const [formError, setFormError] = useState('');
@@ -1988,9 +1997,15 @@ export default function EmployeeForm({
         {!readOnly && (
           <Group justify="space-between" wrap="nowrap" gap="sm" mt="xs" preventGrowOverflow={false} className={classes.actions}>
             {/* `notice`: a short confirmation from the page, e.g. after a save. */}
-            <Text size="sm" c="teal" fw={500} role="status" className={classes.actionsNotice}>
-              {notice && `✓ ${notice}`}
-            </Text>
+            {dirty ? (
+              <Text size="sm" c="orange" fw={600} role="status" className={classes.actionsNotice}>
+                Pending save
+              </Text>
+            ) : (
+              <Text size="sm" c="teal" fw={500} role="status" className={classes.actionsNotice}>
+                {notice && `✓ ${notice}`}
+              </Text>
+            )}
             <Group gap="sm" wrap="nowrap" preventGrowOverflow={false} className={classes.actionsButtons}>
               <Button variant="default" onClick={onCancel}>
                 Cancel
