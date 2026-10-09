@@ -67,6 +67,7 @@ export default function EmployeeList({ can }) {
 }
 
 /** The columns the list can be sorted by (GET /employees ?sortBy=). */
+const DEFAULT_SORT = 'dateHired';
 const SORT_KEYS = ['name', 'idNo', 'sex', 'dateOfBirth', 'age', 'position', 'department', 'dateHired', 'employment', 'status'];
 
 /** A column header that sorts the list by its column: an arrow shows the column and direction in use. */
@@ -96,15 +97,17 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const statusFilter = searchParams.get('status') ?? 'all';
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   // The column the list is sorted by (?sort=age, ?order=desc): its header shows an arrow. Clicking
-  // a header sorts by it, again reverses it, a third time goes back to the usual order.
-  const sortBy = SORT_KEYS.includes(searchParams.get('sort')) ? searchParams.get('sort') : '';
+  // a header sorts by it, again reverses it, a third time goes back to the usual order: by Date
+  // hired, the longest-serving first (anyone whose hire date isn't set yet comes last).
+  const sortBy = SORT_KEYS.includes(searchParams.get('sort')) ? searchParams.get('sort') : DEFAULT_SORT;
   const sortOrder = searchParams.get('order') === 'desc' ? 'desc' : 'asc';
   const toggleSort = (key) =>
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
         if (sortBy !== key) {
-          next.set('sort', key);
+          if (key === DEFAULT_SORT) next.delete('sort');
+          else next.set('sort', key);
           next.delete('order');
         } else if (sortOrder === 'asc') {
           next.set('order', 'desc');

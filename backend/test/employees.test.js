@@ -89,6 +89,17 @@ describe('GET /api/employees — pagination, search, filter, sort', () => {
     const byEmployment = (await all('sortBy=employment')).map((e) => e.dateHired).filter(Boolean);
     assert.deepEqual(byEmployment, [...byEmployment].sort().reverse());
 
+    // Date hired: the longest-serving first; no hire date yet comes last, either way.
+    const nursing = (await admin.get('/api/departments')).body.data.find((d) => d.name === 'Nursing');
+    const unknown = (await admin.post('/api/employees').send(newEmployee({ idNo: 'E-NOHIRE', departmentId: nursing.id, statusDate: '', dateHired: '' })).expect(201)).body.data;
+    for (const order of ['asc', 'desc']) {
+      const hired = (await all(`sortBy=dateHired&sortOrder=${order}`)).map((e) => e.dateHired);
+      assert.equal(hired.at(-1), '', order);
+      const dated = hired.filter(Boolean);
+      assert.deepEqual(dated, order === 'asc' ? [...dated].sort() : [...dated].sort().reverse());
+    }
+    await admin.delete(`/api/employees/${unknown.id}`).expect(204);
+
     // Department: by the department's name, and the pages join up without gaps or repeats.
     const names = new Map((await admin.get('/api/departments')).body.data.map((d) => [d.id, d.name]));
     const byDepartment = await all('sortBy=department');

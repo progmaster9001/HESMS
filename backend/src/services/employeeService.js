@@ -130,6 +130,26 @@ async function sortByDepartment(filter, { direction, skip, limit, select }) {
 }
 
 /**
+ * One page of employees by hire date (Date hired, or Employment — the same date the other way),
+ * `direction` 1 or -1, with anyone whose hire date isn't set yet last either way.
+ */
+async function sortByHireDate(filter, { direction, skip, limit, select }) {
+  const matching = await Employee.find(filter, { dateHired: 1 }).lean();
+  const ordered = matching.sort(
+    (a, b) =>
+      !a.dateHired - !b.dateHired ||
+      direction * (a.dateHired ?? '').localeCompare(b.dateHired ?? '') ||
+      direction * String(a._id).localeCompare(String(b._id))
+  );
+  const ids = ordered.slice(skip, skip + limit).map((e) => e._id);
+  const find = Employee.find({ _id: { $in: ids } });
+  if (select) find.select(select);
+  const page = await find;
+  const byId = new Map(page.map((e) => [String(e._id), e]));
+  return { data: ids.map((id) => byId.get(String(id))).filter(Boolean), total: matching.length };
+}
+
+/**
  * GET /employees — paginated, searched, filtered and sorted entirely in MongoDB. `fullRecords`
  * is false for roles without Employees "view": they get DIRECTORY_FIELDS only.
  */
@@ -138,8 +158,9 @@ export async function listEmployees(query, scope, { fullRecords = true } = {}) {
   const { sortBy, direction, sort } = parseSort(query);
   const filter = await buildFilter(query, scope);
 
-  if (sortBy === 'department') {
-    const { data, total } = await sortByDepartment(filter, { direction, skip, limit, select: fullRecords ? null : DIRECTORY_FIELDS });
+  if (sortBy === 'department' || sort.dateHired) {
+    const sorter = sortBy === 'department' ? sortByDepartment : sortByHireDate;
+    const { data, total } = await sorter(filter, { direction, skip, limit, select: fullRecords ? null : DIRECTORY_FIELDS });
     return { data, pagination: buildPagination({ page, limit, total }) };
   }
 
