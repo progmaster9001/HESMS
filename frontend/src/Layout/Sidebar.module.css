@@ -17,6 +17,7 @@
   width: var(--sidebar-w);
   height: 100%;
   background-color: var(--mantine-color-body);
+  background-image: var(--app-sidebar-tint); /* tokens.css: a fade toward green at the foot */
   border-right: 1px solid var(--mantine-color-default-border);
   transition: width var(--motion-duration-base) var(--motion-ease-standard);
 }
@@ -68,6 +69,7 @@
 .logo[data-default] {
   color: var(--mantine-primary-color-contrast);
   background-color: var(--mantine-primary-color-filled);
+  background-image: var(--app-green-gradient);
 }
 
 .logoImage {
@@ -154,8 +156,9 @@
   background-color: color-mix(in srgb, var(--mantine-color-gray-6) 10%, transparent);
 }
 
+/* The active item sits on the green gradient pill (.activePill), in white. */
 .navButton[data-active] {
-  color: var(--mantine-primary-color-filled);
+  color: #fff;
 }
 
 /* a group's static (non-rail) header — same layout as a real nav button, but
@@ -188,7 +191,9 @@
   inset: 0;
   z-index: 0;
   border-radius: var(--mantine-radius-md);
-  background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 12%, transparent);
+  background-color: var(--mantine-primary-color-filled);
+  background-image: var(--app-green-gradient);
+  box-shadow: 0 4px 12px -4px rgba(18, 184, 134, 0.55);
 }
 
 .subList {
@@ -237,7 +242,7 @@
   inset: 0;
   z-index: 0;
   border-radius: var(--mantine-radius-sm);
-  background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 10%, transparent);
+  background-image: linear-gradient(90deg, rgba(18, 184, 134, 0.18), rgba(18, 184, 134, 0.04));
 }
 
 /* ---------- account footer ---------- */

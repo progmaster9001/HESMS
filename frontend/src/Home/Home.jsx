@@ -306,7 +306,7 @@ function HomeView({
             {greetingFor(today.getHours())}
             {firstName ? `, ${firstName}` : ''}
           </Title>
-          <Text size="sm" c="dimmed" mt={2}>
+          <Text size="sm" mt={2} className={classes.headerNote}>
             {dateLabel}
             {scope.limited && ` · Showing ${limitedTo.join(', ') || 'no departments'} only`}
           </Text>

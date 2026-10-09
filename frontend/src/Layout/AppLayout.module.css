@@ -2,6 +2,8 @@
   display: flex;
   min-height: 100vh;
   background-color: var(--app-shell-bg);
+  background-image: var(--app-shell-glow); /* tokens.css */
+  background-repeat: no-repeat;
 }
 
 /*

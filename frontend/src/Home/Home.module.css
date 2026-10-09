@@ -5,16 +5,65 @@
   padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-content-padding-bottom);
 }
 
+/* The greeting, on a green gradient banner (tokens.css' --app-green-gradient) with two soft shapes
+   in its corner, like the sign-in page's showcase. */
 .header {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
+  padding: 20px 24px;
+  overflow: hidden;
+  color: #fff;
+  border-radius: var(--mantine-radius-lg);
+  background-color: var(--mantine-primary-color-filled);
+  background-image:
+    radial-gradient(90% 140% at 100% 0%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 60%),
+    var(--app-green-gradient);
+  box-shadow: 0 10px 24px -14px rgba(8, 127, 91, 0.7);
 }
 
-.greeting {
+.header::before,
+.header::after {
+  position: absolute;
+  content: '';
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+.header::before {
+  top: -70px;
+  right: 120px;
+  width: 160px;
+  height: 160px;
+  transform: rotate(20deg);
+}
+
+.header::after {
+  right: -40px;
+  bottom: -90px;
+  width: 200px;
+  height: 200px;
+  transform: rotate(-14deg);
+}
+
+/* Above the shapes. */
+.header > * {
+  position: relative;
+  z-index: 1;
+}
+
+.greeting.greeting {
+  color: #fff;
   letter-spacing: -0.01em;
+}
+
+.headerNote {
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .actions {
@@ -63,6 +112,8 @@
   }
 }
 
+/* A thin green gradient along the top edge of every Home card (a background, so it follows the
+   rounded corners without clipping what's inside). */
 .card {
   display: flex;
   flex-direction: column;
@@ -70,6 +121,9 @@
   min-width: 0;
   padding: 18px 20px;
   background-color: var(--mantine-color-body);
+  background-image: linear-gradient(90deg, var(--mantine-color-teal-5), rgba(18, 184, 134, 0.15) 70%, rgba(18, 184, 134, 0));
+  background-repeat: no-repeat;
+  background-size: 100% 3px;
 }
 
 .cardHead {
@@ -91,6 +145,12 @@
   line-height: 1;
   letter-spacing: -0.02em;
   color: var(--mantine-primary-color-filled);
+  /* Green gradient lettering where the browser can clip a background to text (the plain colour
+     above otherwise). */
+  background-image: var(--app-green-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .list {
