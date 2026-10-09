@@ -144,9 +144,10 @@ export function employmentType(dateHired) {
 }
 
 /**
- * How long since dateHired, for the Employees list: "2 years 3 months", "1 year", "5 months", or in
- * days ("12 days", "Today") before the first whole month. A hire date still ahead reads "Starts in 4
- * days". Returns '' when there's no (valid) hire date.
+ * How long since dateHired, for the Employees list: "2 years 3 months" or "1 year" from the first
+ * year; before that, months and days ("5 months 12 days", "3 months"), or just days ("12 days",
+ * "Today") before the first whole month. A hire date still ahead reads "Starts in 4 days". Returns ''
+ * when there's no (valid) hire date.
  */
 export function lengthOfService(dateHired, today = new Date()) {
   const hired = parseDate(dateHired);
@@ -160,7 +161,15 @@ export function lengthOfService(dateHired, today = new Date()) {
   const months = (today.getFullYear() - hired.getFullYear()) * 12 + today.getMonth() - hired.getMonth() - (today.getDate() < hired.getDate() ? 1 : 0);
   if (months < 1) return days === 0 ? 'Today' : plural(days, 'day');
   const years = Math.floor(months / 12);
-  return [years ? plural(years, 'year') : '', months % 12 ? plural(months % 12, 'month') : ''].filter(Boolean).join(' ');
+  if (years) return [plural(years, 'year'), months % 12 ? plural(months % 12, 'month') : ''].filter(Boolean).join(' ');
+
+  // Under a year: the days since the last monthly anniversary too (the 31st falls back to a shorter
+  // month's last day).
+  const anniversaryMonth = new Date(hired.getFullYear(), hired.getMonth() + months, 1);
+  const lastDay = new Date(anniversaryMonth.getFullYear(), anniversaryMonth.getMonth() + 1, 0).getDate();
+  anniversaryMonth.setDate(Math.min(hired.getDate(), lastDay));
+  const extraDays = dayNumber(today) - dayNumber(anniversaryMonth);
+  return [plural(months, 'month'), extraDays ? plural(extraDays, 'day') : ''].filter(Boolean).join(' ');
 }
 
 /**
