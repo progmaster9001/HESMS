@@ -8,19 +8,9 @@
   background-color: color-mix(in srgb, var(--mantine-color-green-6) 7%, transparent);
 }
 
-/* One line with an ellipsis on a narrow fixed-width row; on a phone the row is full width, so the
-   label may wrap instead of being cut. */
+/* A long label wraps onto a second line rather than being cut off beside the buttons. */
 .label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (max-width: 48em) {
-  .label {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+  overflow-wrap: anywhere;
 }
 
 .checkIcon {

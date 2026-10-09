@@ -86,14 +86,17 @@
   }
 }
 
-/* Each compliance document row — a fixed width, no grow or shrink, so every row (regardless of
-   its label's length) renders at the same uniform size instead of each fitting its own content
-   differently. min-width: 0 overrides the flex default of "auto" (which floors a 0-flex-shrink
-   item at its content's min-content size) — without it, a long label or filename would still
-   force that one row wider than the rest; AttachmentField's own text truncation keeps long
-   labels readable within the fixed width instead. */
+/* The compliance document rows: equal columns of at least 240px, as many as fit, each stretched to
+   share the width — one full-width column in the sidebar, several when the column has a row of its
+   own. Rows are uniform in width; a long label wraps (AttachmentField) instead of being cut. */
+.complianceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--mantine-spacing-xs);
+}
+
+/* min-width: 0 lets a long filename truncate instead of widening its column. */
 .complianceField {
-  flex: 0 0 220px;
   min-width: 0;
 }
 
@@ -327,8 +330,8 @@
 
   /* Each compliance document takes the full width, so the label has room and the Upload button
      sits at the far end of the row. */
-  .complianceField {
-    flex: 1 1 100%;
+  .complianceGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

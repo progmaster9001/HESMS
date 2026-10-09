@@ -1972,12 +1972,11 @@ export default function EmployeeForm({
               </Text>
             </Stack>
 
-            {/* Same flex-wrap-by-container-width convention as .flexField: this column is
-                sometimes a narrow ~360px sidebar (sharing a row with the other two columns) and
-                sometimes the full page width (wrapped onto a row of its own) — a fixed column
-                count would either overflow the narrow case or leave the wide case half-empty, so
-                let however many fit per row be whatever the rendered width actually allows. */}
-            <Group gap="xs" wrap="wrap">
+            {/* This column is sometimes a narrow ~360px sidebar (sharing a row with the other two
+                columns) and sometimes the full page width (wrapped onto a row of its own) — so as
+                many equal-width rows per line as the rendered width allows, each stretched to fill
+                it (see .complianceGrid). */}
+            <div className={classes.complianceGrid}>
               {COMPLIANCE_DOCS.map((doc) => (
                 <div key={doc.key} className={classes.complianceField}>
                   <AttachmentField
@@ -1987,7 +1986,7 @@ export default function EmployeeForm({
                   />
                 </div>
               ))}
-            </Group>
+            </div>
 
             <Divider label="Additional documents" labelPosition="left" />
 
