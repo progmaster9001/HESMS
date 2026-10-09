@@ -242,6 +242,17 @@ export const suffixOf = (positions, positionName) => positions.find((p) => p.nam
 /** "Jasmine Alcantara, RN" — the name followed by its suffix, or just the name when there isn't one. */
 export const withSuffix = (name, suffix) => (suffix ? `${name}, ${suffix}` : name);
 
+/**
+ * The total rows to show under a schedule (on screen and on paper): the shift rows (Day, AM, PM,
+ * Night) that have something in them — but none when only one does, since it would just repeat the
+ * manpower row — then the manpower row, always.
+ */
+export function visibleFooterRows(footerTotals) {
+  const hasValue = (row) => (footerTotals[row.key] ?? []).some((value) => Number(value) > 0);
+  const shiftRows = FOOTER_ROWS.filter((row) => !row.showColumnTotals && hasValue(row));
+  return [...(shiftRows.length > 1 ? shiftRows : []), ...FOOTER_ROWS.filter((row) => row.showColumnTotals)];
+}
+
 /** Whether this employee's (current) position is marked as one whose holders can be picked as a signatory. */
 export const isSignatoryEligible = (positions, employee) =>
   Boolean(positions.find((p) => p.name === employee.position)?.canSign);

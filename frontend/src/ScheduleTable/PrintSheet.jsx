@@ -1,8 +1,8 @@
 import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
 import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
 import { getSheetSize } from './printUtilsProperties';
-import { FOOTER_ROWS, TOTAL_COLUMNS } from './scheduleConfig';
-import { formatCount, positionAsOf, suffixOf, withSuffix } from './scheduleUtils';
+import { TOTAL_COLUMNS } from './scheduleConfig';
+import { formatCount, positionAsOf, suffixOf, visibleFooterRows, withSuffix } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { TONE_HEX, estimateFitsOnePage } from './printUtils';
 import classes from './PrintSheet.module.css';
@@ -26,8 +26,9 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const used = new Set(employees.flatMap((employee) => days.map((day) => shifts[employee.id]?.[day.key]).filter(Boolean)));
   const legend = settings.showLegend ? Object.values(shiftByCode).filter((shift) => used.has(shift.code)) : [];
 
-  // A total row with nothing in it (no Night shifts this period, say) is left off the paper.
-  const footerRows = FOOTER_ROWS.filter((row) => footerTotals[row.key].some((value) => Number(value) > 0));
+  // Only the total rows worth showing (see visibleFooterRows): no empty ones, and just the manpower
+  // row when a single shift row would only repeat it.
+  const footerRows = visibleFooterRows(footerTotals);
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
   const size = getSheetSize(settings.paper);

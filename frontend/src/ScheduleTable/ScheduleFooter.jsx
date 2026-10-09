@@ -1,12 +1,16 @@
 import { Table } from '@mantine/core';
-import { FOOTER_ROWS, TOTAL_COLUMNS } from './scheduleConfig';
-import { cx, formatCount, toneVars } from './scheduleUtils';
+import { TOTAL_COLUMNS } from './scheduleConfig';
+import { cx, formatCount, toneVars, visibleFooterRows } from './scheduleUtils';
 import classes from './ScheduleTable.module.css';
 
+/**
+ * The total rows under the table: the shift rows (Day, AM, PM, Night) that have something in them —
+ * none when only one does, as it would just repeat it — then Total manpower of the day.
+ */
 export default function ScheduleFooter({ days, footerTotals, columnTotals, showMeta }) {
   return (
     <Table.Tfoot>
-      {FOOTER_ROWS.map((row) => (
+      {visibleFooterRows(footerTotals).map((row) => (
         <Table.Tr key={row.key} className={row.showColumnTotals ? classes.footerStrong : undefined}>
           {/* Label spans the ID + Employee columns (just Employee on small screens) */}
           <Table.Th colSpan={showMeta ? 2 : 1} scope="row" className={cx(classes.stickyLabel, classes.footerLabel)}>
