@@ -33,8 +33,9 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const footerRows = visibleFooterRows(footerTotals);
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
-  // Holidays in the period: listed in the box at the top, their day headings tinted by kind.
-  const holidayOn = holidaysByDate(holidays, days);
+  // Holidays in the period (unless Print Settings leaves them off): listed in the box at the top,
+  // their day headings tinted by kind.
+  const holidayOn = holidaysByDate(settings.showHolidays === false ? [] : holidays, days);
   const periodHolidays = [...holidayOn.values()].sort((a, b) => a.date.localeCompare(b.date));
   const tint = (dateKey) => {
     const holiday = holidayOn.get(dateKey);

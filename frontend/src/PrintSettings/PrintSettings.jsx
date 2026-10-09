@@ -533,6 +533,12 @@ function PrintSettingsForm({ saved }) {
                 onChange={(e) => update({ showPositions: e.currentTarget.checked })}
               />
               <Checkbox
+                label="Show holidays"
+                description="The period's holidays, listed in the box at the top right (above the notes), their day headings tinted by kind."
+                checked={settings.showHolidays !== false}
+                onChange={(e) => update({ showHolidays: e.currentTarget.checked })}
+              />
+              <Checkbox
                 label="Show legend"
                 description="Under the table: each shift code the schedule uses, with its name and hours."
                 checked={settings.showLegend}
@@ -562,7 +568,9 @@ function PrintSettingsForm({ saved }) {
                     </div>
                   )}
                 </div>
-                <div className={classes.previewInfoBox}>Holidays and notes, when there are any</div>
+                <div className={classes.previewInfoBox}>
+                  {settings.showHolidays !== false ? 'Holidays and notes, when there are any' : 'Notes, when there are any'}
+                </div>
               </div>
               {settings.showTitle && <div className={classes.previewScheduleName}>Schedule name</div>}
               <div className={classes.previewTable}>Schedule table prints here</div>

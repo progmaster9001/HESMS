@@ -88,6 +88,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   showLegend: true, // the used shift codes, explained under the table
   showSignatoryLabels: true, // "Prepared by:" / "Reviewed by:" / "Approved by:" above the signatures
   showPositions: true, // each employee's position under their name (a schedule can override it)
+  showHolidays: true, // the period's holidays: listed in the box at the top, their day headings tinted
   paper: 'a4',
   // The labels of the lines picked per schedule, in the order they're picked.
   signatoryLabels: ['Prepared by:', 'Reviewed by:', 'Checked by:', 'Noted by:'],

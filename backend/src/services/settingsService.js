@@ -173,6 +173,7 @@ export async function updatePrint(body) {
     showLegend: check.boolean(body.showLegend, 'showLegend', DEFAULT_PRINT_SETTINGS.showLegend),
     showSignatoryLabels: check.boolean(body.showSignatoryLabels, 'showSignatoryLabels', DEFAULT_PRINT_SETTINGS.showSignatoryLabels),
     showPositions: check.boolean(body.showPositions, 'showPositions', DEFAULT_PRINT_SETTINGS.showPositions),
+    showHolidays: check.boolean(body.showHolidays, 'showHolidays', DEFAULT_PRINT_SETTINGS.showHolidays),
     paper: check.oneOf(body.paper, 'paper', PAPER_KEYS, { fallback: DEFAULT_PRINT_SETTINGS.paper }),
     // Every printed schedule ends with the approver's signature ("Approved by:"), so both are required.
     approverName: check.string(body.approverName, 'approverName', {
