@@ -82,7 +82,7 @@ function SessionGate() {
         session.data ? (
           <SignedInApp currentUser={session.data} logoImage={logoImage} appName={appName} />
         ) : (
-          <Login logoImage={logoImage} appName={appName} />
+          <Login />
         )
       }
     </DataState>

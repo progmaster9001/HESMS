@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import ColorSchemeToggle from '../Layout/ColorSchemeToggle';
-import { CalendarIcon } from '../Layout/Icons';
 import { ERROR_CODES } from '../api/errors';
+import { APP_DESCRIPTION, APP_NAME, LOGO_URL } from '../constants/brand';
 import { login } from '../hooks/useSession';
 import { getErrorMessage } from '../utils/apiErrors';
+import LoginShowcase from './LoginShowcase';
 import classes from './Login.module.css';
 
 /**
@@ -13,12 +14,14 @@ import classes from './Login.module.css';
  * nothing else (no sign-up or password reset). Credentials are checked by the API (POST
  * /auth/login); success starts the session, which swaps this screen for the app. A rejection
  * shows one generic message, so it doesn't reveal which half was wrong. Signing in always opens
- * Home, whatever address the browser was on (an old link, the page someone was signed out from). The logo and name come
- * from Settings, the same as the sidebar's.
+ * Home, whatever address the browser was on (an old link, the page someone was signed out from).
  *
- *   <Login logoImage={...} appName={...} />
+ * Two halves: the form, under the app's logo and name (files — constants/brand.js and
+ * public/brand/), and a green showcase of the app beside it (LoginShowcase, wide screens only).
+ *
+ *   <Login />
  */
-export default function Login({ logoImage, appName }) {
+export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -46,59 +49,73 @@ export default function Login({ logoImage, appName }) {
 
   return (
     <div className={classes.page}>
-      <div className={classes.themeToggle}>
-        <ColorSchemeToggle tooltipPosition="left" />
-      </div>
-      <Paper withBorder radius="lg" shadow="sm" className={classes.card}>
-        <form onSubmit={handleSubmit} noValidate>
-          <Stack gap="md">
+      <div className={classes.frame}>
+        <main className={classes.formSide}>
+          <header className={classes.header}>
             <div className={classes.brand}>
-              <div className={classes.logo} data-default={!logoImage || undefined}>
-                {logoImage ? <img src={logoImage} alt="" className={classes.logoImage} /> : <CalendarIcon width={28} height={28} />}
-              </div>
-              <Title order={2} className={classes.title}>
-                {appName || 'Sign in'}
-              </Title>
-              <Text size="sm" c="dimmed" ta="center">
-                {appName ? 'Sign in to continue' : 'Employee and Scheduling Management System'}
-              </Text>
+              <img src={LOGO_URL} alt="" className={classes.logo} />
+              <span className={classes.brandName}>{APP_NAME}</span>
             </div>
+            <ColorSchemeToggle tooltipPosition="left" />
+          </header>
 
-            {error && (
-              <Alert color="red" variant="light" radius="md" role="alert">
-                {error}
-              </Alert>
-            )}
+          <div className={classes.formArea}>
+            <form onSubmit={handleSubmit} noValidate className={classes.form}>
+              <Stack gap="md">
+                <div className={classes.intro}>
+                  <Title order={1} className={classes.title}>
+                    Welcome back
+                  </Title>
+                  <Text size="sm" c="dimmed">
+                    Enter your username and password to sign in.
+                  </Text>
+                </div>
 
-            <TextInput
-              label="Username"
-              variant="filled"
-              autoComplete="username"
-              data-autofocus
-              autoFocus
-              value={username}
-              onChange={(e) => {
-                setUsername(e.currentTarget.value);
-                clearError();
-              }}
-            />
-            <PasswordInput
-              label="Password"
-              variant="filled"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.currentTarget.value);
-                clearError();
-              }}
-            />
+                {error && (
+                  <Alert color="red" variant="light" radius="md" role="alert">
+                    {error}
+                  </Alert>
+                )}
 
-            <Button type="submit" fullWidth loading={submitting} disabled={!username.trim() || !password}>
-              Sign in
-            </Button>
-          </Stack>
-        </form>
-      </Paper>
+                <TextInput
+                  label="Username"
+                  variant="filled"
+                  autoComplete="username"
+                  data-autofocus
+                  autoFocus
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.currentTarget.value);
+                    clearError();
+                  }}
+                />
+                <PasswordInput
+                  label="Password"
+                  variant="filled"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.currentTarget.value);
+                    clearError();
+                  }}
+                />
+
+                <Button type="submit" fullWidth loading={submitting} disabled={!username.trim() || !password}>
+                  Sign in
+                </Button>
+              </Stack>
+            </form>
+          </div>
+
+          <footer className={classes.footer}>
+            <Text size="xs" c="dimmed">
+              © {new Date().getFullYear()} {APP_NAME} · {APP_DESCRIPTION}
+            </Text>
+          </footer>
+        </main>
+
+        <LoginShowcase />
+      </div>
     </div>
   );
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <!-- The app's logo (sign-in page). Replace this file with your own to rebrand; any square image works
+       (update LOGO_URL in src/constants/brand.js if the file name or type changes). -->
+  <rect width="64" height="64" rx="16" fill="#0ca678"/>
+  <rect x="14" y="17" width="36" height="33" rx="6" stroke="#fff" stroke-width="4"/>
+  <path d="M14 27h36" stroke="#fff" stroke-width="4"/>
+  <path d="M23 12v9M41 12v9" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M32 32v12M26 38h12" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+</svg>
