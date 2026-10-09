@@ -114,6 +114,7 @@ export default function AppLayout({ logoImage, appName, currentUser, onLogout })
         padding={0}
         size={260}
         zIndex={300}
+        classNames={{ content: classes.drawerContent, body: classes.drawerBody }}
       >
         <Sidebar
           railMode={false}

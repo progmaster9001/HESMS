@@ -74,6 +74,26 @@
   }
 }
 
+/* The mobile Drawer: its body fills the drawer's full height, so the sidebar inside does too and
+   its account row (avatar, theme switch, Log out) sits at the bottom of the screen, as on desktop,
+   rather than straight under the nav list. */
+.drawerContent {
+  display: flex;
+  flex-direction: column;
+}
+
+.drawerBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.drawerBody > * {
+  flex: 1;
+  min-height: 0;
+}
+
 /* Shown instead of the page when the current role has no viewable pages at all. */
 .noAccess {
   display: flex;
