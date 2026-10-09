@@ -1,13 +1,47 @@
+/* The schedule's name and period, with the zoom controls at the right. */
 .heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin-bottom: var(--mantine-spacing-sm);
 }
 
-/* The printed version, on screen: the paper on a grey desk. */
+.zoom {
+  flex: none;
+}
+
+/* The zoom level; clicking it fits the paper to the window again. */
+.zoomLevel {
+  min-width: 52px;
+  height: 28px;
+  padding: 0 6px;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.zoomLevel:hover {
+  background-color: var(--mantine-color-default-hover);
+}
+
+/* The printed version, on screen: the paper on a grey desk. The browser's own pinch-zoom is off
+   here (touch-action) — a pinch zooms the paper instead (SchedulePrintView.jsx). */
 .frame {
   overflow: hidden;
-  padding: 16px;
+  padding: 16px; /* FRAME_PAD in SchedulePrintView.jsx */
   border-radius: var(--mantine-radius-md);
   background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-8));
+  touch-action: pan-x pan-y;
+}
+
+/* Zoomed in: the paper scrolls inside the frame, both ways, within the window's height. */
+.frame[data-zoomed] {
+  max-height: calc(100dvh - 190px);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 /* The page at its real size (mm), scaled from its top-left corner to the frame's width. */
