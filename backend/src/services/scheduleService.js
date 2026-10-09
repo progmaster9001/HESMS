@@ -4,7 +4,7 @@ import { Checker, isObjectId, isValidDate, toObjectId } from '../lib/validation.
 import { Department, Employee, Position, Preset, Schedule, Shift, ShiftCode, Status } from '../models/index.js';
 import { assertInScope, findByIdOr404, isTaken } from './common.js';
 import { getSettings } from './settingsService.js';
-import { buildSignatoryLines } from '../lib/signatoryLines.js';
+import { buildEmployeeLines, buildSignatoryLines } from '../lib/scheduleLines.js';
 
 /**
  * Schedules (a department's roster for one half-month period) and the shifts assigned within
@@ -18,8 +18,9 @@ import { buildSignatoryLines } from '../lib/signatoryLines.js';
  *     anyone past their leave credits
  *   - a past month's schedules (before the current month) are locked: only Admins and users
  *     allowed to unlock past schedules may change or delete them, and only Admins may create one
- *   - the signature lines are fixed when a schedule is made (and when its Signatories are saved):
- *     names, positions and Print Settings changed afterwards don't change them
+ *   - the signature lines are fixed when a schedule is made (and when its Signatories are saved),
+ *     and each employee's row (ID, name, position) when they're put on it: names, positions and
+ *     Print Settings changed afterwards don't change them
  */
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -36,8 +37,33 @@ const periodKey = (s) => ({ year: s.year, month: s.month, period: s.period });
 
 /**
  * The signature lines for a schedule of this period with these signatories, as they'd print today
- * (see lib/signatoryLines.js) — to be kept on the schedule.
+ * (see lib/scheduleLines.js) — to be kept on the schedule.
  */
+/** These employees' rows (in this order) for a schedule of this period, as they'd print today. */
+export async function employeeLinesFor(period, employeeIds = []) {
+  const ids = employeeIds.map(String).filter(isObjectId);
+  if (ids.length === 0) return [];
+  const [found, positions, print] = await Promise.all([
+    Employee.find({ _id: { $in: ids } }, { idNo: 1, firstName: 1, middleName: 1, lastName: 1, name: 1, position: 1, positionHistory: 1 }).lean(),
+    Position.find({}, { name: 1, suffix: 1 }).lean(),
+    getSettings('print'),
+  ]);
+  const byId = new Map(found.map((e) => [String(e._id), e]));
+  const employees = ids.map((id) => byId.get(id)).filter(Boolean);
+  return buildEmployeeLines({ employees, positions, print, asOfDateKey: periodRange(period).to });
+}
+
+/**
+ * The rows for a roster (in its order): the ones the schedule already keeps stay as they are; anyone
+ * new gets theirs as of today.
+ */
+async function rosterLines(schedule, employeeIds) {
+  const kept = new Map((schedule.employeeLines ?? []).map((line) => [line.employeeId, line.toObject?.() ?? line]));
+  const added = await employeeLinesFor(schedule, employeeIds.filter((id) => !kept.has(String(id))));
+  const addedById = new Map(added.map((line) => [line.employeeId, line]));
+  return employeeIds.map((id) => kept.get(String(id)) ?? addedById.get(String(id))).filter(Boolean);
+}
+
 export async function signatoryLinesFor(period, signatoryIds = []) {
   const print = await getSettings('print');
   const standingIds = (print.standingSignatories ?? []).filter((s) => !s.custom && s.employeeId).map((s) => s.employeeId);
@@ -211,7 +237,8 @@ export async function createSchedule(body, scope, user) {
   check.done('Unable to create schedule.');
 
   const signatories = await signatoryLinesFor({ year, month, period }, signatoryIds);
-  const schedule = await Schedule.create({ departmentId, year, month, period, name, employeeIds, signatoryIds, signatories });
+  const employeeLines = await employeeLinesFor({ year, month, period }, employeeIds);
+  const schedule = await Schedule.create({ departmentId, year, month, period, name, employeeIds, signatoryIds, signatories, employeeLines });
 
   // A new schedule starts blank: clear the period's leftover shifts for every candidate the
   // dialog considered — but only this department's members who aren't on another schedule
@@ -350,6 +377,7 @@ export async function updateSchedule(id, body, scope, user) {
 
   schedule.set({ signatoryIds, notes, showPositions, ...(employeeIds && { employeeIds }) });
   if (signatoriesChanged || !schedule.signatories) schedule.signatories = await signatoryLinesFor(schedule, signatoryIds);
+  if (employeeIds || !schedule.employeeLines) schedule.employeeLines = await rosterLines(schedule, schedule.employeeIds.map(String));
   await schedule.save();
   const changed = [...removed, ...added];
   if (changed.length > 0) {

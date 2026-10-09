@@ -232,3 +232,28 @@ describe('changing a schedule after creation', () => {
     assert.equal((await admin.get('/api/settings/print')).body.data.showPositions, true);
   });
 });
+
+describe('rows kept on a schedule', () => {
+  it("keeps each employee's ID, name and position from when they were put on it", async () => {
+    const { Employee } = await import('../src/models/index.js');
+    const [a, b, c] = members;
+    const created = (await admin.post('/api/schedules').send(schedule({ employeeIds: [a.id, b.id] })).expect(201)).body.data;
+    const lineA = created.employeeLines.find((l) => l.employeeId === a.id);
+    assert.deepEqual(created.employeeLines.map((l) => l.employeeId), [a.id, b.id]);
+    assert.equal(lineA.idNo, a.idNo);
+    assert.equal(lineA.position, a.position);
+
+    // Later the employee is renamed, re-numbered and moved: the schedule keeps its row...
+    await Employee.updateOne({ _id: a.id }, { $set: { firstName: 'Renamed', name: 'Renamed Person', idNo: 'E-NEW', position: 'Elsewhere' } });
+    const details = { signatoryIds: [], notes: '' };
+    // ...through a reorder and someone added (who gets a row as of now).
+    const updated = (await admin.put(`/api/schedules/${created.id}`).send({ ...details, employeeIds: [b.id, a.id, c.id] }).expect(200)).body.data;
+    assert.deepEqual(updated.employeeLines.map((l) => l.employeeId), [b.id, a.id, c.id]);
+    assert.deepEqual(updated.employeeLines[1], lineA);
+    assert.equal(updated.employeeLines[2].idNo, c.idNo);
+
+    // Taken off: their row goes with them.
+    const removed = (await admin.put(`/api/schedules/${created.id}`).send({ ...details, employeeIds: [b.id, c.id] }).expect(200)).body.data;
+    assert.deepEqual(removed.employeeLines.map((l) => l.employeeId), [b.id, c.id]);
+  });
+});

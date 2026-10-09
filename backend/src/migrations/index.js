@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { ADMIN_ROLE } from '../lib/domain.js';
 import { logger } from '../lib/logger.js';
-import { signatoryLinesFor } from '../services/scheduleService.js';
+import { employeeLinesFor, signatoryLinesFor } from '../services/scheduleService.js';
 import { AttendanceDevice, Department, Employee, Holiday, Role, Schedule, ShiftCode } from '../models/index.js';
 
 /**
@@ -17,6 +17,7 @@ export async function runMigrations() {
   await attendancePrivilege();
   await scheduleRosterOrder();
   await scheduleSignatoryLines();
+  await scheduleEmployeeLines();
 }
 
 /**
@@ -173,4 +174,20 @@ async function scheduleSignatoryLines() {
     await Schedule.collection.updateOne({ _id: schedule._id }, { $set: { signatories } });
   }
   if (schedules.length > 0) logger.info(`Migration: ${schedules.length} schedule(s) now keep their signature lines as they print today.`);
+}
+
+/**
+ * Schedules keep each employee's row (ID, name, position — `employeeLines`) from when they're put
+ * on it. Those made before then get theirs once, as they show now (positions as of the period's
+ * last day). Per schedule: while it has no `employeeLines`.
+ */
+async function scheduleEmployeeLines() {
+  const schedules = await Schedule.collection
+    .find({ employeeLines: { $exists: false } }, { projection: { year: 1, month: 1, period: 1, employeeIds: 1 } })
+    .toArray();
+  for (const schedule of schedules) {
+    const employeeLines = await employeeLinesFor(schedule, (schedule.employeeIds ?? []).map(String));
+    await Schedule.collection.updateOne({ _id: schedule._id }, { $set: { employeeLines } });
+  }
+  if (schedules.length > 0) logger.info(`Migration: ${schedules.length} schedule(s) now keep their employees' names and positions as they show today.`);
 }

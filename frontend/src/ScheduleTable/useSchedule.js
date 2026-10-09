@@ -223,7 +223,7 @@ export default function useSchedule({
     // schedule + department
     schedule, department, name: schedule?.name, year, month, period, daysInMonth, monthLabel, days, isConfigured,
     // data
-    employees, shifts: draft, shiftByCode, shiftCodesByEmployee, columnHeaders,
+    employees, employeeLines: view?.employeeLines ?? EMPTY_ARRAY, shifts: draft, shiftByCode, shiftCodesByEmployee, columnHeaders,
     rowTotals, footerTotals, columnTotals, isSaved, isSaving, leaveCreditOverages,
     // unsaved: shift edits or a changed roster
     isDirty: isDirty || draftRoster !== null, rosterIds, rosterChanged: draftRoster !== null,

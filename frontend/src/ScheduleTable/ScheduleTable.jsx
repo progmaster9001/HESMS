@@ -21,7 +21,7 @@ import { EmployeesDialog, NotesDialog, SignatoriesDialog } from './ScheduleDetai
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { scheduleSignatories } from './scheduleUtils';
+import { rosterLineOf, scheduleSignatories } from './scheduleUtils';
 import useSchedule from './useSchedule';
 import classes from './ScheduleTable.module.css';
 
@@ -225,6 +225,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // Who signs the printout: the employees picked for this schedule (Create Schedule / preset),
   // then the approver set in Print Settings. Names/positions come from the live employee records.
   const signatories = scheduleSignatories(record, employees, days[days.length - 1]?.key, positions, settings);
+  // Each row's ID, name and position as kept on the schedule (anyone just added: as of now).
+  const lineOf = rosterLineOf(schedule.employeeLines, days[days.length - 1]?.key, positions, settings);
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Lets the table stay as wide as its content and scroll inside the container.
@@ -469,7 +471,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                   <ScheduleRow
                     key={employee.id}
                     employee={employee}
-                    positions={positions}
+                    line={lineOf(employee)}
                     days={days}
                     shifts={schedule.shifts[employee.id]}
                     totals={schedule.rowTotals[employee.id]}

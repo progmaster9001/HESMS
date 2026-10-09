@@ -1,7 +1,7 @@
 import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
 import { getSheetSize } from './printUtilsProperties';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { formatCount, positionAsOf, printedName, suffixOf, visibleFooterRows, withSuffix } from './scheduleUtils';
+import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { TONE_HEX, estimateFitsOnePage } from './printUtils';
 import classes from './PrintSheet.module.css';
@@ -18,8 +18,10 @@ import classes from './PrintSheet.module.css';
 export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
-    rowTotals, footerTotals, columnTotals, columnHeaders,
+    rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines,
   } = schedule;
+  // Each row's ID, name and position as kept on the schedule (rosterLineOf).
+  const lineOf = rosterLineOf(employeeLines, days[days.length - 1]?.key, positions, settings);
 
   // The codes that actually appear in this schedule, in the shift code list's order.
   const used = new Set(employees.flatMap((employee) => days.map((day) => shifts[employee.id]?.[day.key]).filter(Boolean)));
@@ -97,18 +99,15 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
             </tr>
           )}
 
-          {employees.map((employee, index) => (
+          {employees.map((employee, index) => {
+            const line = lineOf(employee);
+            return (
             <tr key={employee.id}>
               <td className={classes.idCell}>{index + 1}</td>
-              <td className={classes.idCell}>{employee.idNo}</td>
+              <td className={classes.idCell}>{line.idNo}</td>
               <td className={classes.employeeCell}>
-                <span className={classes.employeeName}>
-                  {withSuffix(
-                    printedName(employee, settings.employeeNameFormat, settings.employeeNameCase),
-                    suffixOf(positions, positionAsOf(employee, days[days.length - 1]?.key))
-                  )}
-                </span>
-                {showPositions && <span className={classes.employeePosition}>{positionAsOf(employee, days[days.length - 1]?.key)}</span>}
+                <span className={classes.employeeName}>{line.printName}</span>
+                {showPositions && <span className={classes.employeePosition}>{line.position}</span>}
               </td>
 
               {days.map((day) => {
@@ -142,7 +141,8 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                 );
               })}
             </tr>
-          ))}
+            );
+          })}
         </tbody>
 
         <tfoot>

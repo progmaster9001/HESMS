@@ -24,6 +24,14 @@ const scheduleSchema = new Schema(
       type: [new Schema({ label: String, name: String, title: String }, { _id: false })],
       default: undefined,
     },
+    // Each employee's row as it was when they were put on the schedule — ID number, name (as shown,
+    // and as printed) and position — so later changes to them or Print Settings don't rewrite it.
+    employeeLines: {
+      type: [
+        new Schema({ employeeId: String, idNo: String, name: String, printName: String, position: String }, { _id: false }),
+      ],
+      default: undefined,
+    },
     // Optional; printed under the table (and the legend).
     notes: { type: String, trim: true, maxlength: 1000, default: '' },
     // Print each employee's position under their name: null = as Print Settings says (showPositions),

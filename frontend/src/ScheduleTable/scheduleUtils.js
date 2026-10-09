@@ -309,8 +309,30 @@ export function standingSignatoryLines(employees, asOfDateKey, positions = [], p
  * (the name followed by that position's suffix, e.g. "Jasmine Alcantara, RN").
  */
 /**
+ * How each employee shows on a schedule: their row as kept on it (`employeeLines` — ID, name as
+ * shown and as printed, position; see the API's lib/scheduleLines.js), so later changes to them or
+ * Print Settings don't change it — or, for anyone not kept on it yet (just added, not saved), as of
+ * now. Returns (employee) => { idNo, name, printName, position }.
+ */
+export function rosterLineOf(employeeLines = [], asOfDateKey, positions = [], printSettings) {
+  const kept = new Map(employeeLines.map((line) => [line.employeeId, line]));
+  return (employee) => {
+    const line = kept.get(employee.id);
+    if (line) return line;
+    const position = positionAsOf(employee, asOfDateKey) || '';
+    const suffix = suffixOf(positions, position);
+    return {
+      idNo: employee.idNo,
+      name: withSuffix(nameWithMiddleInitial(employee), suffix),
+      printName: withSuffix(printedName(employee, printSettings?.employeeNameFormat, printSettings?.employeeNameCase), suffix),
+      position,
+    };
+  };
+}
+
+/**
  * The signature lines a schedule prints: the ones kept on it when it was made (or its Signatories
- * last saved — see the API's lib/signatoryLines.js), so later changes to names, positions or Print
+ * last saved — see the API's lib/scheduleLines.js), so later changes to names, positions or Print
  * Settings don't change it; worked out as of now (buildSignatories) only for a schedule without them.
  */
 export function scheduleSignatories(record, employees, asOfDateKey, positions = [], printSettings) {
@@ -370,5 +392,6 @@ export function buildScheduleView({ schedule, departments, employees: allEmploye
     monthLabel: `${MONTHS[month]} ${year}`,
     days, employees, shifts, shiftByCode, shiftCodesByEmployee, columnHeaders,
     rowTotals, footerTotals, columnTotals,
+    employeeLines: schedule.employeeLines ?? [], // each row as kept on the schedule (rosterLineOf)
   };
 }

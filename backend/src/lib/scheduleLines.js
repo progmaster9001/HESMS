@@ -1,6 +1,10 @@
 import { APPROVER_LABEL, activeStanding, scheduleSignatorySlots } from './domain.js';
 
 /**
+ * What a schedule prints, worked out once and kept on it so later changes elsewhere never rewrite a
+ * schedule already made: its signature lines (`Schedule.signatories`) and each employee's row
+ * (`Schedule.employeeLines`: ID, name and position).
+ *
  * A schedule's signature lines as they print — { label, name, title } each, at most five: the
  * employees picked for it (labelled in order), the standing signatories switched on in Print
  * Settings, then the approver. Worked out when the schedule is created (or its Signatories are
@@ -46,6 +50,27 @@ export function positionAsOf(employee, dateKey) {
     if (entry.date > dateKey) return entry.fromPosition || employee.position;
   }
   return employee.position;
+}
+
+/**
+ * Each employee's row as it shows on the schedule (`name`, "Jose T. Uy, RN") and as it prints
+ * (`printName`, in Print Settings' order and letters), with their ID number and the position they
+ * held on the period's last day. `employees`: lean records, in roster order.
+ */
+export function buildEmployeeLines({ employees, positions, print, asOfDateKey }) {
+  const suffixes = new Map(positions.map((p) => [p.name, p.suffix ?? '']));
+  return employees.map((employee) => {
+    const position = positionAsOf(employee, asOfDateKey) || '';
+    const suffix = suffixes.get(position);
+    const withSuffix = (name) => (suffix ? `${name}, ${suffix}` : name);
+    return {
+      employeeId: String(employee._id),
+      idNo: employee.idNo ?? '',
+      name: withSuffix(printedName(employee)),
+      printName: withSuffix(printedName(employee, print.employeeNameFormat, print.employeeNameCase)),
+      position,
+    };
+  });
 }
 
 function employeeLine(employee, label, asOfDateKey, suffixes, print) {

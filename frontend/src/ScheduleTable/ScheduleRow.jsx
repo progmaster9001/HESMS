@@ -2,33 +2,32 @@ import { Table } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import ShiftCell from './ShiftCell';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { cx, formatCount, positionAsOf, suffixOf, toneVars, withSuffix } from './scheduleUtils';
+import { cx, formatCount, toneVars } from './scheduleUtils';
 import classes from './ScheduleTable.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
-import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
 import { GripIcon } from '../ShiftCodeManager/Icons';
 
 /**
- * One employee row. ID, name (with its position's suffix) and position are read-only;
- * only the shift cells are interactive. Position shown is whatever they held as of this
- * period, not necessarily their current one — see `positionAsOf`. With `onOpenEmployee` (the
+ * One employee row. ID, name (with its position's suffix) and position are read-only and come
+ * from `line` — the row as kept on the schedule when they were put on it (see rosterLineOf in
+ * scheduleUtils.js), so later changes to the employee don't rewrite it; only the shift cells are
+ * interactive. With `onOpenEmployee` (the
  * signed-in user may view employees), the name links to their page's Attendance & shifts tab, opened
  * on this schedule's month and period (`attendanceQuery`); the callback gets the click first and can
  * `preventDefault()` it (unsaved edits). With `reorder` (handlers taking the event and this
  * employee's id), a handle before the name moves the row: drag it, or focus it and press ↑ / ↓.
  * `dragging`: this row is the one being moved.
  */
-export default function ScheduleRow({ employee, positions = [], days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false }) {
-  const position = positionAsOf(employee, days[days.length - 1]?.key);
+export default function ScheduleRow({ employee, line, days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false }) {
   // "Jose T. Uy, RN": the middle name as an initial, and the suffix (e.g. RN) of the position they
   // held that period after the name.
-  const displayName = withSuffix(nameWithMiddleInitial(employee), suffixOf(positions, position));
+  const { idNo, name: displayName, position } = line;
 
   return (
     <Table.Tr data-employee-id={employee.id} data-dragging={dragging || undefined}>
       {showMeta && (
-        <Table.Td className={cx(classes.stickyId, classes.idCell)} title={employee.idNo}>
-          {employee.idNo}
+        <Table.Td className={cx(classes.stickyId, classes.idCell)} title={idNo}>
+          {idNo}
         </Table.Td>
       )}
 

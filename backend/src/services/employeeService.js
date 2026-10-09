@@ -243,7 +243,10 @@ export async function updateEmployee(id, body, scope) {
 export async function deleteEmployee(id, scope) {
   const employee = await getEmployee(id, scope);
   const pull = { $pull: { employeeIds: employee._id, signatoryIds: employee._id } };
-  await Schedule.updateMany({ $or: [{ employeeIds: employee._id }, { signatoryIds: employee._id }] }, pull);
+  await Schedule.updateMany(
+    { $or: [{ employeeIds: employee._id }, { signatoryIds: employee._id }] },
+    { $pull: { ...pull.$pull, employeeLines: { employeeId: String(employee._id) } } }
+  );
   await Preset.updateMany({ $or: [{ employeeIds: employee._id }, { signatoryIds: employee._id }] }, pull);
   await Shift.deleteMany({ employeeId: employee._id });
   await AttendanceLog.deleteMany({ employeeId: employee._id });
