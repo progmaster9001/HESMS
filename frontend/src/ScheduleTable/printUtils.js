@@ -34,7 +34,7 @@ export const LEGEND_ITEM_WIDTH = 62;
  */
 export function estimateFitsOnePage({ settings, employeeCount, legendCount = 0, notes = '', size, footerRowCount = 5 }) {
   // The signatures share one row (they narrow to fit, PrintPage.module.css), however many there are.
-  const SIGNATORY_HEIGHT = 30;
+  const SIGNATORY_HEIGHT = settings.showSignatoryLabels === false ? 26 : 30; // without labels, no label line
   const signatories = SIGNATORY_HEIGHT + 12;
 
   const header = settings.headerImage ? settings.headerImageHeight + 4 : 0;

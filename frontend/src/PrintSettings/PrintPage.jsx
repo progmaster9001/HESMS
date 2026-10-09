@@ -37,8 +37,8 @@ export function PrintSignatories({ signatories, showLabels = true, placeholder =
     <div className={classes.signatories}>
       {signatories.map((signatory) => (
         <div key={signatory.id} className={classes.signatory}>
-          {/* A hidden label keeps its line, so the signing space and the page fit don't change. */}
-          <div className={classes.label}>{(showLabels && signatory.label) || '\u00A0'}</div>
+          {/* Labels off: no label line at all. On, an empty label keeps its line so the signatures line up. */}
+          {showLabels && <div className={classes.label}>{signatory.label || '\u00A0'}</div>}
           <div className={classes.name}>
             {signatory.name || (placeholder ? <span className={classes.hint}>Full name</span> : null)}
           </div>
