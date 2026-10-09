@@ -94,6 +94,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   showTitle: true,
   showLegend: true, // the used shift codes, explained under the table
   showSignatoryLabels: true, // "Prepared by:" / "Reviewed by:" / "Approved by:" above the signatures
+  signatoryGap: 10, // mm of empty space between the table and the signatories (their labels not counted)
   showPositions: true, // each employee's position under their name (a schedule can override it)
   showHolidays: true, // the period's holidays: listed in the box at the top, their day headings tinted
   paper: 'a4',

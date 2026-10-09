@@ -15,21 +15,10 @@
   print-color-adjust: exact;
 }
 
-/* When the table fits on one page, the signatories sit near the bottom of the page — lifted 10mm
-   off it, so they stay closer to the table (printUtils' estimateFitsOnePage counts the lift). */
-.sheet[data-pinned] {
-  display: flex;
-  flex-direction: column;
-  min-height: var(--sheet-h, auto);
-}
-
-.sheet[data-pinned] .sheetFooter {
-  margin-top: auto;
-  margin-bottom: 10mm;
-}
-
+/* The signatories, right after the table: the space above them is Print Settings' signatoryGap
+   (set inline in PrintSheet.jsx). */
 .sheetFooter {
-  padding-top: 8mm;
+  padding-top: 10mm;
 }
 
 /* The header image + title, centered, with the holidays & notes box at the top right beside them

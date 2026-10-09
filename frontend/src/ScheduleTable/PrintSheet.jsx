@@ -1,9 +1,9 @@
 import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
-import { getSheetSize } from './printUtilsProperties';
+import { DEFAULT_PRINT_SETTINGS } from './printUtilsProperties';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
-import { TONE_HEX, estimateFitsOnePage } from './printUtils';
+import { TONE_HEX } from './printUtils';
 import { HOLIDAY_PRINT_TINT, holidayType, holidaysByDate } from '../constants/holidays';
 import classes from './PrintSheet.module.css';
 
@@ -45,19 +45,11 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   };
   const hasBox = periodHolidays.length > 0 || Boolean(notes);
 
-  const size = getSheetSize(settings.paper);
-  const pinned = estimateFitsOnePage({
-    settings,
-    employeeCount: employees.length,
-    legendCount: legend.length,
-    notes,
-    holidayCount: periodHolidays.length,
-    size,
-    footerRowCount: footerRows.length,
-  });
+  // The signatories follow the table after Print Settings' gap (empty space; their labels not counted).
+  const signatoryGap = settings.signatoryGap ?? DEFAULT_PRINT_SETTINGS.signatoryGap;
 
   return (
-    <div className={classes.sheet} data-pinned={pinned || undefined}>
+    <div className={classes.sheet}>
       {/* The header image and the title, centered; at the top right, beside them, a box with the
           period's holidays and the schedule's notes (when there are any); at the top left, the legend. */}
       <div className={classes.top} data-boxed={hasBox || legend.length > 0 || undefined}>
@@ -234,7 +226,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
       </table>
 
 
-      <div className={classes.sheetFooter}>
+      <div className={classes.sheetFooter} style={{ paddingTop: `calc(${signatoryGap} * var(--mm))` }}>
         <PrintSignatories signatories={signatories} showLabels={settings.showSignatoryLabels !== false} />
       </div>
     </div>

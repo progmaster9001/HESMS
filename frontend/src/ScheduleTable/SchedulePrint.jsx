@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getSheetSize } from './printUtilsProperties';
 import PrintSheet from './PrintSheet';
 import { buildPrintCss } from './printUtils';
 import classes from './PrintSheet.module.css';
@@ -50,10 +49,8 @@ export default function SchedulePrint({ schedule, settings, signatories, positio
 
   if (!printing) return null;
 
-  const size = getSheetSize(settings.paper);
-
   return createPortal(
-    <div data-print-root className={classes.printRoot} style={{ '--sheet-h': `${size.height}mm` }}>
+    <div data-print-root className={classes.printRoot}>
       <style>{buildPrintCss(settings.paper)}</style>
       <PrintSheet
         schedule={schedule}

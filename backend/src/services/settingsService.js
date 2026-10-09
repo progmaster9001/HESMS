@@ -157,6 +157,7 @@ async function standingSignatories(check, value) {
 }
 
 const NAME_CASES = ['none', 'upper', 'title'];
+const SIGNATORY_GAP_MAX = 60; // mm (Print Settings' slider goes to 40)
 const NAME_FORMATS = ['first', 'last'];
 
 export async function updatePrint(body) {
@@ -172,6 +173,12 @@ export async function updatePrint(body) {
     showTitle: check.boolean(body.showTitle, 'showTitle', DEFAULT_PRINT_SETTINGS.showTitle),
     showLegend: check.boolean(body.showLegend, 'showLegend', DEFAULT_PRINT_SETTINGS.showLegend),
     showSignatoryLabels: check.boolean(body.showSignatoryLabels, 'showSignatoryLabels', DEFAULT_PRINT_SETTINGS.showSignatoryLabels),
+    signatoryGap: check.number(body.signatoryGap, 'signatoryGap', {
+      min: 0,
+      max: SIGNATORY_GAP_MAX,
+      integer: true,
+      fallback: DEFAULT_PRINT_SETTINGS.signatoryGap,
+    }),
     showPositions: check.boolean(body.showPositions, 'showPositions', DEFAULT_PRINT_SETTINGS.showPositions),
     showHolidays: check.boolean(body.showHolidays, 'showHolidays', DEFAULT_PRINT_SETTINGS.showHolidays),
     paper: check.oneOf(body.paper, 'paper', PAPER_KEYS, { fallback: DEFAULT_PRINT_SETTINGS.paper }),

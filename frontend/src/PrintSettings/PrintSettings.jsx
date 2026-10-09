@@ -97,6 +97,7 @@ function PrintSettingsForm({ saved }) {
   const [imageError, setImageError] = useState('');
   const save = useAsyncAction();
   const paper = getPaper(settings.paper);
+  const signatoryGap = settings.signatoryGap ?? DEFAULT_PRINT_SETTINGS.signatoryGap; // mm
   // Who can be a standing signatory: anyone in a position that can sign.
   const directory = useEmployeeDirectory();
   const positions = usePositions();
@@ -393,7 +394,7 @@ function PrintSettingsForm({ saved }) {
               (the same person on every schedule) and the approver, always last. */}
           <Section
             title="Signatories"
-            description={`Up to ${MAX_SIGNATORIES} signature lines, in one row at the bottom of the page.`}
+            description={`Up to ${MAX_SIGNATORIES} signature lines, in one row after the table.`}
           >
             <Stack gap="md">
               <Checkbox
@@ -402,6 +403,29 @@ function PrintSettingsForm({ saved }) {
                 checked={settings.showSignatoryLabels}
                 onChange={(e) => update({ showSignatoryLabels: e.currentTarget.checked })}
               />
+
+              <div>
+                <Group justify="space-between" mb={4}>
+                  <Text size="xs" c="dimmed">
+                    Space above the signatories
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    {signatoryGap} mm
+                  </Text>
+                </Group>
+                <Slider
+                  min={0}
+                  max={40}
+                  step={1}
+                  value={signatoryGap}
+                  onChange={(value) => update({ signatoryGap: value })}
+                  label={(value) => `${value} mm`}
+                  thumbLabel="Space between the table and the signatories, in millimetres"
+                />
+                <Text size="xs" c="dimmed" mt={4}>
+                  Empty space between the table and the signatories; the signature labels aren&apos;t counted.
+                </Text>
+              </div>
 
               <div>
                 <Text size="sm" fw={600}>
@@ -662,7 +686,7 @@ function PrintSettingsForm({ saved }) {
               </div>
               {settings.showTitle && <div className={classes.previewScheduleName}>Schedule name</div>}
               <div className={classes.previewTable}>Schedule table prints here</div>
-              <div className={classes.previewSpacer} />
+              <div style={{ height: `calc(${signatoryGap} * var(--mm))` }} />
               <PrintSignatories
                 signatories={previewSignatories(settings, standingSignatoryLines(directory.data, todayKey(), positions.data, settings))}
                 showLabels={settings.showSignatoryLabels}
