@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { ADMIN_ROLE } from '../lib/domain.js';
 import { logger } from '../lib/logger.js';
-import { AttendanceDevice, Department, Employee, Holiday, Role, ShiftCode } from '../models/index.js';
+import { AttendanceDevice, Department, Employee, Holiday, Role, Schedule, ShiftCode } from '../models/index.js';
 
 /**
  * One-off data changes that existing databases need after an update. Run on API startup (after
@@ -14,6 +14,7 @@ export async function runMigrations() {
   await holidaysRepeatYearly();
   await devicesConnectedAt();
   await attendancePrivilege();
+  await scheduleRosterOrder();
 }
 
 /**
@@ -130,4 +131,28 @@ async function attendancePrivilege() {
   if (result.modifiedCount > 0) {
     logger.info(`Migration: ${result.modifiedCount} role(s) that can view employees can now see their attendance (Users › Access matrix › Attendance & shifts).`);
   }
+}
+
+/**
+ * A schedule's rows now follow its roster's order (`employeeIds`), which can be rearranged by
+ * dragging. They used to follow the order employees were added to the system, so each existing
+ * roster is put in that order once: every schedule looks as it did. Done once (`migrations` marker).
+ */
+async function scheduleRosterOrder() {
+  const done = mongoose.connection.collection('migrations');
+  if (await done.findOne({ _id: 'scheduleRosterOrder' })) return;
+  const schedules = await Schedule.collection.find({}, { projection: { employeeIds: 1 } }).toArray();
+  const employees = await Employee.collection.find({}, { projection: { createdAt: 1 } }).sort({ createdAt: 1, _id: 1 }).toArray();
+  const rank = new Map(employees.map((e, index) => [String(e._id), index]));
+  const rankOf = (id) => rank.get(String(id)) ?? Infinity; // anyone no longer there keeps their place at the end
+  const updates = schedules
+    .map((schedule) => {
+      const ordered = [...(schedule.employeeIds ?? [])].sort((a, b) => (rankOf(a) === rankOf(b) ? 0 : rankOf(a) < rankOf(b) ? -1 : 1));
+      const changed = ordered.some((id, index) => String(id) !== String(schedule.employeeIds[index]));
+      return changed ? { updateOne: { filter: { _id: schedule._id }, update: { $set: { employeeIds: ordered } } } } : null;
+    })
+    .filter(Boolean);
+  if (updates.length > 0) await Schedule.collection.bulkWrite(updates);
+  await done.insertOne({ _id: 'scheduleRosterOrder', at: new Date() });
+  if (updates.length > 0) logger.info(`Migration: ${updates.length} schedule(s) keep their rows' order now that it can be rearranged.`);
 }

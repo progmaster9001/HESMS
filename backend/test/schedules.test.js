@@ -216,6 +216,10 @@ describe('changing a schedule after creation', () => {
 
     // Leaving employeeIds out keeps the roster.
     assert.deepEqual((await admin.put(`/api/schedules/${created.id}`).send(details).expect(200)).body.data.employeeIds, [a.id, c.id]);
+
+    // A new order is kept as given, and nobody's shifts are touched.
+    assert.deepEqual((await admin.put(`/api/schedules/${created.id}`).send({ ...details, employeeIds: [c.id, a.id] }).expect(200)).body.data.employeeIds, [c.id, a.id]);
+    assert.deepEqual((await admin.get('/api/shifts?from=2026-01-01&to=2026-01-15')).body.data, [{ employeeId: a.id, date: '2026-01-03', code: 'N' }]);
   });
 
   it('keeps its own choice of showing positions, or follows Print Settings (null)', async () => {

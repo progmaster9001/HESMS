@@ -206,6 +206,12 @@ export function assignedElsewhereIds(schedules, year, month, period) {
  * Phy. Pres, Phy. OFF, Incentive, Unpaid Leave, On Call Duty, Total Working Days), summed across
  * every employee in that schedule's own roster and every day in the period.
  */
+/** A schedule's employees in its roster's order (`ids`), leaving out anyone not in `allEmployees`. */
+export function rosterEmployees(allEmployees, ids) {
+  const byId = new Map(allEmployees.map((e) => [e.id, e]));
+  return ids.map((id) => byId.get(id)).filter(Boolean);
+}
+
 export function buildPeriodScheduleRows(schedules, departments, employees, shifts, shiftCodes, year, month, period) {
   const shiftByCode = indexByCode(shiftCodes);
   const days = buildDays(year, month, period);
@@ -214,7 +220,7 @@ export function buildPeriodScheduleRows(schedules, departments, employees, shift
   return Object.values(schedules)
     .filter((s) => s.year === year && s.month === month && s.period === period)
     .map((schedule) => {
-      const scheduleEmployees = employees.filter((e) => schedule.employeeIds.includes(e.id));
+      const scheduleEmployees = rosterEmployees(employees, schedule.employeeIds);
       if (scheduleEmployees.length === 0) return null;
 
       const rowTotals = Object.fromEntries(
@@ -297,11 +303,12 @@ export function buildSignatories(employees, signatoryIds = [], asOfDateKey, posi
  * navigating to the table first. See useSchedule.js for the stateful version of this (adds
  * URL-param reading and the draft/save workflow on top). `employees` is scoped to exactly
  * `schedule.employeeIds` — there's no department-match fallback; a schedule's roster is always
- * whoever was explicitly chosen for it when it was created (see CreateScheduleForm.jsx).
+ * whoever was explicitly chosen for it when it was created (see CreateScheduleForm.jsx), in the
+ * roster's order (which can be rearranged on the schedule's page).
  */
 export function buildScheduleView({ schedule, departments, employees: allEmployees, shiftCodes, shifts }) {
   const department = departments.find((d) => d.id === schedule.departmentId);
-  const employees = allEmployees.filter((e) => schedule.employeeIds.includes(e.id));
+  const employees = rosterEmployees(allEmployees, schedule.employeeIds);
   const { year, month, period } = schedule;
   const shiftByCode = indexByCode(shiftCodes);
   // Each employee is offered only the shift codes assigned to them (the Shifts button on their

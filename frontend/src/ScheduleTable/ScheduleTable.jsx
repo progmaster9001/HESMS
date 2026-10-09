@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Badge, Box, Button, Group, Paper, Stack, Table, Text } from '@mantine/core';
 import Modal from '../components/Modal';
@@ -148,6 +148,74 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
       setActionError(`Schedule not deleted: ${getErrorMessage(error)}`);
     }
   };
+
+  // Moving an employee up or down the table: drag the handle before their name (mouse or touch), or
+  // focus it and press ↑ / ↓. While dragging, the rows follow the pointer (`dragOrder`); letting go
+  // stages the new order like any roster change — saved with Save, undone by Discard — and it's the
+  // order the schedule prints in. Not on a locked schedule, or with only one person on it.
+  const canReorder = !schedule.isLocked && can.edit && schedule.employees.length > 1;
+  const tbodyRef = useRef(null);
+  const [dragOrder, setDragOrder] = useState(null); // { id, ids } while a row is being dragged
+  const focusHandleOf = useRef(null); // keeps the keyboard on a moved row's handle
+  const employeeById = new Map(schedule.employees.map((e) => [e.id, e]));
+  const rowEmployees = dragOrder ? dragOrder.ids.map((id) => employeeById.get(id)).filter(Boolean) : schedule.employees;
+  // The roster in a new order of the rows shown (anyone on it but not shown stays, at the end).
+  const commitOrder = (ids) => {
+    const shown = new Set(ids);
+    schedule.setRoster([...ids, ...schedule.rosterIds.filter((id) => !shown.has(id))]);
+  };
+  const reorder = {
+    onPointerDown: (event, id) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDragOrder({ id, ids: schedule.employees.map((e) => e.id) });
+    },
+    onPointerMove: (event) => {
+      if (!dragOrder) return;
+      // Near the top or bottom of the window, the page scrolls along.
+      const edge = 60;
+      if (event.clientY < edge) window.scrollBy(0, -14);
+      else if (event.clientY > window.innerHeight - edge) window.scrollBy(0, 14);
+      // The row under the pointer (or the first / last, past either end) takes the dragged one's place.
+      const rows = [...(tbodyRef.current?.querySelectorAll('tr[data-employee-id]') ?? [])];
+      if (rows.length === 0) return;
+      const over =
+        rows.find((row) => {
+          const box = row.getBoundingClientRect();
+          return event.clientY >= box.top && event.clientY < box.bottom;
+        }) ?? (event.clientY < rows[0].getBoundingClientRect().top ? rows[0] : rows[rows.length - 1]);
+      const overId = over.dataset.employeeId;
+      if (overId === dragOrder.id) return;
+      const ids = dragOrder.ids.filter((id) => id !== dragOrder.id);
+      ids.splice(dragOrder.ids.indexOf(overId), 0, dragOrder.id);
+      setDragOrder({ ...dragOrder, ids });
+    },
+    onPointerUp: () => {
+      if (!dragOrder) return;
+      if (dragOrder.ids.some((id, index) => id !== schedule.employees[index]?.id)) commitOrder(dragOrder.ids);
+      setDragOrder(null);
+    },
+    onPointerCancel: () => setDragOrder(null),
+    onKeyDown: (event, id) => {
+      const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      const ids = schedule.employees.map((e) => e.id);
+      const from = ids.indexOf(id);
+      const to = from + step;
+      if (to < 0 || to >= ids.length) return;
+      [ids[from], ids[to]] = [ids[to], ids[from]];
+      commitOrder(ids);
+      focusHandleOf.current = id;
+    },
+  };
+  // A row moved with the keyboard is re-placed in the page, which loses its focus: give it back.
+  useEffect(() => {
+    if (!focusHandleOf.current) return;
+    tbodyRef.current?.querySelector(`[data-drag-handle="${focusHandleOf.current}"]`)?.focus();
+    focusHandleOf.current = null;
+  });
 
   // Small screens: hide the ID column and use tighter sizing.
   const compact = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
@@ -367,7 +435,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             requestId={printRequestId}
           />
 
-          <Box className={classes.scroller} data-compact={compact || undefined}>
+          <Box className={classes.scroller} data-compact={compact || undefined} data-dragging={dragOrder ? true : undefined}>
             <Table className={classes.table} withRowBorders={false} style={{ minWidth }}>
               {/* Fixed widths for every column except Employee, which takes the leftover space */}
               <colgroup>
@@ -388,7 +456,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                 showMeta={showMeta}
               />
 
-              <Table.Tbody>
+              <Table.Tbody ref={tbodyRef}>
                 {schedule.employees.length === 0 && (
                   <Table.Tr>
                     <Table.Td colSpan={metaColumns + days.length + TOTAL_COLUMNS.length} className={classes.emptyCell}>
@@ -397,7 +465,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                   </Table.Tr>
                 )}
 
-                {schedule.employees.map((employee) => (
+                {rowEmployees.map((employee) => (
                   <ScheduleRow
                     key={employee.id}
                     employee={employee}
@@ -412,6 +480,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     locked={schedule.isLocked || !can.edit}
                     onOpenEmployee={canViewEmployees ? openEmployee : undefined}
                     attendanceQuery={attendanceQuery}
+                    reorder={canReorder ? reorder : undefined}
+                    dragging={dragOrder?.id === employee.id}
                   />
                 ))}
               </Table.Tbody>

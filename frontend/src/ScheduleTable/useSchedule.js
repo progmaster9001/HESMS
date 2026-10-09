@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { getLeaveCreditOverages } from '../EmployeeManagement/employeeScheduleUtils';
 import { deleteSchedule as deleteScheduleRequest, saveScheduleShifts, updateSchedule } from '../hooks/useSchedules';
 import { shiftMapToEntries } from '../utils/transforms';
-import { buildScheduleView, periodHasShifts } from './scheduleUtils';
+import { buildScheduleView, periodHasShifts, rosterEmployees } from './scheduleUtils';
 
 const seedDraft = (employees, savedShifts) =>
   Object.fromEntries(employees.map((e) => [e.id, { ...savedShifts[e.id] }]));
@@ -51,7 +51,7 @@ export default function useSchedule({
 
   // Not memoized beyond the schedule/employees pair: the list is small, and this depends on
   // both together in a way that isn't worth a separate memo just to skip a cheap filter pass.
-  const savedEmployees = schedule ? allEmployees.filter((e) => schedule.employeeIds.includes(e.id)) : EMPTY_ARRAY;
+  const savedEmployees = schedule ? rosterEmployees(allEmployees, schedule.employeeIds) : EMPTY_ARRAY;
 
   // A month before this one is locked against edits by default — past schedules are historical
   // record, not something to keep changing. The current month and any future one stay open, so
@@ -82,7 +82,8 @@ export default function useSchedule({
   // (`draftRoster`, null when there's none), shown in the table and saved together with the shifts.
   const [draftRoster, setDraftRoster] = useState(null);
   const rosterIds = draftRoster ?? schedule?.employeeIds ?? EMPTY_ARRAY;
-  const employees = schedule ? allEmployees.filter((e) => rosterIds.includes(e.id)) : EMPTY_ARRAY;
+  // In the roster's order, which can be rearranged by dragging (saved with Save like the rest).
+  const employees = schedule ? rosterEmployees(allEmployees, rosterIds) : EMPTY_ARRAY;
   if (scheduleId !== loadedId) {
     setLoadedId(scheduleId);
     setSeededFrom(savedShifts);
@@ -150,14 +151,15 @@ export default function useSchedule({
   }, [days, employees, isLocked]);
 
   /**
-   * The Employees dialog's choice (ids): shown in the table straight away, saved with Save (the
-   * removed lose their shifts in this period then, and the added start with none), or undone by
-   * Discard. Choosing the saved roster again leaves nothing to save for it.
+   * The Employees dialog's choice, or the table's new order (ids, in order): shown in the table
+   * straight away, saved with Save (the removed lose their shifts in this period then, and the added
+   * start with none), or undone by Discard. The saved roster again, in its order, leaves nothing to
+   * save for it.
    */
   const setRoster = useCallback((ids) => {
     if (isLocked || !schedule) return;
     const saved = schedule.employeeIds;
-    const same = ids.length === saved.length && ids.every((id) => saved.includes(id));
+    const same = ids.length === saved.length && ids.every((id, index) => id === saved[index]);
     setDraftRoster(same ? null : ids);
     const added = ids.filter((id) => !saved.includes(id));
     if (added.length > 0) setDraft((prev) => ({ ...prev, ...Object.fromEntries(added.map((id) => [id, {}])) }));

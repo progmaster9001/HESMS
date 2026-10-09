@@ -6,6 +6,7 @@ import { cx, formatCount, positionAsOf, suffixOf, toneVars, withSuffix } from '.
 import classes from './ScheduleTable.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
 import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
+import { GripIcon } from '../ShiftCodeManager/Icons';
 
 /**
  * One employee row. ID, name (with its position's suffix) and position are read-only;
@@ -13,16 +14,18 @@ import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
  * period, not necessarily their current one — see `positionAsOf`. With `onOpenEmployee` (the
  * signed-in user may view employees), the name links to their page's Attendance & shifts tab, opened
  * on this schedule's month and period (`attendanceQuery`); the callback gets the click first and can
- * `preventDefault()` it (unsaved edits).
+ * `preventDefault()` it (unsaved edits). With `reorder` (handlers taking the event and this
+ * employee's id), a handle before the name moves the row: drag it, or focus it and press ↑ / ↓.
+ * `dragging`: this row is the one being moved.
  */
-export default function ScheduleRow({ employee, positions = [], days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '' }) {
+export default function ScheduleRow({ employee, positions = [], days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false }) {
   const position = positionAsOf(employee, days[days.length - 1]?.key);
   // "Jose T. Uy, RN": the middle name as an initial, and the suffix (e.g. RN) of the position they
   // held that period after the name.
   const displayName = withSuffix(nameWithMiddleInitial(employee), suffixOf(positions, position));
 
   return (
-    <Table.Tr>
+    <Table.Tr data-employee-id={employee.id} data-dragging={dragging || undefined}>
       {showMeta && (
         <Table.Td className={cx(classes.stickyId, classes.idCell)} title={employee.idNo}>
           {employee.idNo}
@@ -30,6 +33,23 @@ export default function ScheduleRow({ employee, positions = [], days, shifts, to
       )}
 
       <Table.Td className={cx(classes.stickyName, classes.employeeCell)}>
+        <div className={classes.employeeCellInner}>
+        {reorder && (
+          <button
+            type="button"
+            className={classes.dragHandle}
+            data-drag-handle={employee.id}
+            aria-label={`Move ${displayName} up or down`}
+            title="Drag to move (or press ↑ / ↓)"
+            onPointerDown={(event) => reorder.onPointerDown(event, employee.id)}
+            onPointerMove={reorder.onPointerMove}
+            onPointerUp={reorder.onPointerUp}
+            onPointerCancel={reorder.onPointerCancel}
+            onKeyDown={(event) => reorder.onKeyDown(event, employee.id)}
+          >
+            <GripIcon width={14} height={14} />
+          </button>
+        )}
         {onOpenEmployee ? (
           <Link
             to={`/employees/${employee.id}?tab=attendance${attendanceQuery ? `&${attendanceQuery}` : ''}`}
@@ -56,6 +76,7 @@ export default function ScheduleRow({ employee, positions = [], days, shifts, to
             </div>
           </div>
         )}
+        </div>
       </Table.Td>
 
       {days.map((day) => {

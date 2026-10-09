@@ -199,7 +199,7 @@ export default function CreateScheduleForm({
       month,
       period,
       name: name.trim() || preset?.name || '',
-      employeeIds: [...selectedIds].filter((id) => !elsewhereIds.has(id)),
+      employeeIds: availableMembers.filter((e) => selectedIds.has(e.id)).map((e) => e.id),
       signatoryIds: signatoryIds.filter((id) =>
         departmentMembers.some((e) => e.id === id && isSignatoryEligible(positions, e))
       ),

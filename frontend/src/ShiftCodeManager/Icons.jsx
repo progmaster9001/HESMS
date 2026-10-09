@@ -11,6 +11,18 @@ const base = {
   'aria-hidden': true,
 };
 
+/** Six dots: a handle to drag something by. */
+export const GripIcon = (props) => (
+  <svg {...base} stroke="none" fill="currentColor" {...props}>
+    <circle cx="9" cy="6" r="1.6" />
+    <circle cx="15" cy="6" r="1.6" />
+    <circle cx="9" cy="12" r="1.6" />
+    <circle cx="15" cy="12" r="1.6" />
+    <circle cx="9" cy="18" r="1.6" />
+    <circle cx="15" cy="18" r="1.6" />
+  </svg>
+);
+
 export const SearchIcon = (props) => (
   <svg {...base} {...props}>
     <circle cx="11" cy="11" r="7" />

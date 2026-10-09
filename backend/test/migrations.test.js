@@ -108,3 +108,25 @@ describe('migration: attendance became its own privilege', () => {
     assert.equal((await Role.collection.findOne({ name: 'User' })).privileges.attendance, undefined);
   });
 });
+
+describe('migration: schedule rows follow the roster order', () => {
+  it("puts each roster in the order employees were added, once; later orders are kept", async () => {
+    const { Schedule } = await import('../src/models/index.js');
+    const mongoose = (await import('mongoose')).default;
+    await mongoose.connection.collection('migrations').deleteOne({ _id: 'scheduleRosterOrder' });
+    const nursing = await Department.findOne({ name: 'Nursing' }).lean();
+    const people = await Employee.find({}).sort({ createdAt: 1, _id: 1 }).limit(3).lean();
+    const reversed = people.map((p) => p._id).reverse();
+    const { insertedId } = await Schedule.collection.insertOne({ departmentId: nursing._id, year: 2031, month: 0, period: 1, name: 'Order', employeeIds: reversed });
+
+    await runMigrations();
+    const ordered = (await Schedule.collection.findOne({ _id: insertedId })).employeeIds.map(String);
+    assert.deepEqual(ordered, people.map((p) => String(p._id)));
+
+    // Rearranged afterwards: left as it is.
+    await Schedule.collection.updateOne({ _id: insertedId }, { $set: { employeeIds: reversed } });
+    await runMigrations();
+    assert.deepEqual((await Schedule.collection.findOne({ _id: insertedId })).employeeIds.map(String), reversed.map(String));
+    await Schedule.collection.deleteOne({ _id: insertedId });
+  });
+});

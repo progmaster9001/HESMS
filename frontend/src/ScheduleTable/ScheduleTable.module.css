@@ -303,6 +303,72 @@
   text-align: left;
 }
 
+/* The drag handle (when the rows can be moved), then the name. */
+.employeeCellInner {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.employeeCellInner > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.dragHandle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 30px;
+  margin-left: -8px;
+  padding: 0;
+  color: var(--mantine-color-dimmed);
+  cursor: grab;
+  background: none;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  opacity: 0.45;
+  touch-action: none; /* a finger on it drags the row rather than scrolling the page */
+}
+
+.table tbody tr:hover .dragHandle,
+.dragHandle:focus-visible {
+  opacity: 1;
+}
+
+.dragHandle:hover {
+  color: var(--mantine-color-text);
+  background-color: var(--mantine-color-default-hover);
+}
+
+.dragHandle:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+/* While a row is dragged: it's highlighted and outlined, nothing gets selected, the cursor stays a fist. */
+.scroller[data-dragging],
+.scroller[data-dragging] .dragHandle {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.table tbody tr[data-dragging] {
+  --row-bg: color-mix(in srgb, var(--mantine-primary-color-filled) 12%, var(--mantine-color-body));
+}
+
+.table tbody tr[data-dragging] > td {
+  box-shadow: inset 0 1px 0 var(--mantine-primary-color-filled), inset 0 -1px 0 var(--mantine-primary-color-filled);
+}
+
+.table tbody tr[data-dragging] .dragHandle {
+  color: var(--mantine-primary-color-filled);
+  opacity: 1;
+}
+
 .employee {
   display: flex;
   align-items: center;
