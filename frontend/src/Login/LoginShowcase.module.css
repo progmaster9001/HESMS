@@ -1,16 +1,14 @@
-/* The sign-in page's green showcase (LoginShowcase.jsx). The panel stays green in either color
-   scheme; the little app cards inside follow the scheme like the app itself. */
+/* The sign-in page's green showcase (LoginShowcase.jsx): the right half of the screen, edge to edge,
+   with the app's cards centered on it. The panel stays green in either color scheme; the cards
+   follow the scheme like the app itself. */
 .panel {
   position: relative;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 40px;
   min-width: 0;
-  padding: 56px 48px 72px;
+  padding: 48px 48px 88px;
   overflow: hidden;
-  color: #fff;
-  border-radius: 18px;
   background:
     radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
     linear-gradient(150deg, var(--mantine-color-teal-6), var(--mantine-color-teal-9));
@@ -44,14 +42,6 @@
   transform: rotate(-12deg);
 }
 
-/* A short screen (a 720px-tall laptop): tighter, so the page doesn't scroll. */
-@media (max-height: 800px) {
-  .panel {
-    gap: 28px;
-    padding: 36px 40px 52px;
-  }
-}
-
 /* No room beside the form: the form has the screen to itself. */
 @media (max-width: 960px) {
   .panel {
@@ -59,35 +49,12 @@
   }
 }
 
-.copy {
-  position: relative;
-  z-index: 1;
-}
-
-.headline {
-  max-width: 520px;
-  margin: 0;
-  font-size: clamp(26px, 2.5vw, 38px);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
-.lead {
-  max-width: 460px;
-  margin: 14px 0 0;
-  font-size: 15px;
-  line-height: 1.5;
-  opacity: 0.88;
-}
-
 /* The cards: the table, with the other two floating over its right-hand corners. */
 .stage {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 620px;
-  margin-bottom: 40px;
+  max-width: 640px;
 }
 
 .window,

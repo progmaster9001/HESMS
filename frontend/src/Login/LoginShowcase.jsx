@@ -1,8 +1,8 @@
 import classes from './LoginShowcase.module.css';
 
 /**
- * The sign-in page's right-hand panel: a green showcase with a headline and a few made-up glimpses
- * of the app — the shift assignment table, the employee list and a day's head count. Decoration
+ * The sign-in page's right-hand panel: a green showcase with a few made-up glimpses of the app —
+ * the shift assignment table, the employee list and a day's head count. Decoration
  * only (hidden from screen readers, never interactive); it gives way to the form on narrow screens.
  * The names and numbers below are samples, not anyone's data.
  */
@@ -40,11 +40,6 @@ export default function LoginShowcase() {
 
   return (
     <aside className={classes.panel} aria-hidden="true">
-      <div className={classes.copy}>
-        <h2 className={classes.headline}>Effortlessly manage your staff and their schedules.</h2>
-        <p className={classes.lead}>Sign in to keep employees, shift assignments and printed schedules in one place.</p>
-      </div>
-
       <div className={classes.stage}>
         {/* The shift assignment table, as on the Schedule page. */}
         <div className={classes.window}>

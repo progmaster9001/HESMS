@@ -1,33 +1,17 @@
-/* The sign-in page: one big card on the app's canvas — the form on the left, the green showcase
-   (LoginShowcase.module.css) on the right. Narrow screens: the form alone; phones: edge to edge. */
+/* The sign-in page: the whole screen, split in two — the form on the left, the green showcase
+   (LoginShowcase.module.css) filling the right. Narrow screens: the form alone. */
 .page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100dvh;
-  padding: 24px;
-  background-color: var(--app-shell-bg);
-}
-
-.frame {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 16px;
-  width: 100%;
-  max-width: 1320px;
-  min-height: min(840px, calc(100dvh - 48px));
-  padding: 16px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: 28px;
+  min-height: 100dvh;
   background-color: var(--mantine-color-body);
-  box-shadow: var(--mantine-shadow-md);
 }
 
 .formSide {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 16px 24px 8px;
+  padding: 28px 40px;
 }
 
 .header {
@@ -62,12 +46,14 @@
   text-overflow: ellipsis;
 }
 
+/* The form, centered in the rest of the column (the bottom padding matches the header, so it sits
+   in the middle of the screen). */
 .formArea {
   display: flex;
   flex: 1;
   align-items: center;
   justify-content: center;
-  padding: 40px 0;
+  padding: 40px 0 76px;
 }
 
 .form {
@@ -89,34 +75,19 @@
   letter-spacing: -0.02em;
 }
 
-.footer {
-  padding-top: 8px;
-}
-
 @media (max-width: 960px) {
-  .frame {
+  .page {
     grid-template-columns: minmax(0, 1fr);
-    max-width: 520px;
-    min-height: 0;
   }
 }
 
 @media (max-width: 480px) {
-  .page {
-    align-items: stretch;
-    padding: 0;
-  }
-
-  .frame {
-    min-height: 100dvh;
-    padding: 8px;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
   .formSide {
-    padding: 12px 8px 8px;
+    padding: 16px;
+  }
+
+  .formArea {
+    padding: 32px 0 60px;
   }
 
   .title.title {

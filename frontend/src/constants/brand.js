@@ -7,8 +7,5 @@
  */
 export const APP_NAME = 'HHESMS';
 
-/** One line under the name where there's room for it (the sign-in page's footer). */
-export const APP_DESCRIPTION = 'Hospital Employee Scheduling & Management System';
-
 /** Served from public/ as is — a square image (SVG, PNG…). */
 export const LOGO_URL = '/brand/logo.svg';
