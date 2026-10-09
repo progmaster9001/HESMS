@@ -51,6 +51,8 @@ export const DEFAULT_PRINT_SETTINGS = {
   ],
   signatoryNameCase: 'none', // how the signatories' names print: a NAME_CASES value
   employeeNameCase: 'none', // how the employees' names print in the table
+  signatoryNameFormat: 'first', // in which order (NAME_FORMATS); typed-in names print as typed
+  employeeNameFormat: 'first',
   approverName: '', // the last, mandatory signature (required when saving)
   approverTitle: 'Medical Director', // its position
 };
@@ -66,21 +68,29 @@ export const NAME_CASES = [
   { value: 'title', label: 'Capitalized Each Word' },
 ];
 
+/** The order a person's name can print in. */
+export const NAME_FORMATS = [
+  { value: 'first', label: 'First M. Last' },
+  { value: 'last', label: 'Last, First M.' },
+];
+
+/** `text` in the chosen case ('none' | 'upper' | 'title'), all of it. */
+export function caseText(text = '', nameCase = 'none') {
+  if (!text || nameCase === 'none') return text;
+  if (nameCase === 'upper') return text.toLocaleUpperCase();
+  return text.toLocaleLowerCase().replace(/(^|[\s\-'’.(])(\p{L})/gu, (_, before, letter) => before + letter.toLocaleUpperCase());
+}
+
 /**
- * A name as it prints (`nameCase`: 'none' | 'upper' | 'title'). Only the name before the first comma
- * changes — a suffix after it ("Juan Dela Cruz, MD", "Ana Reyes, RN") prints as it is.
+ * A typed-in name as it prints (`nameCase`: 'none' | 'upper' | 'title'). Only the name before the
+ * first comma changes — a suffix after it ("Juan Dela Cruz, MD", "Ana Reyes, RN") prints as it is.
  *   printName('jose t. dela cruz, RN', 'title') → 'Jose T. Dela Cruz, RN'
  */
 export function printName(name = '', nameCase = 'none') {
   if (!name || nameCase === 'none') return name;
   const comma = name.indexOf(',');
-  const main = comma < 0 ? name : name.slice(0, comma);
-  const rest = comma < 0 ? '' : name.slice(comma);
-  const cased =
-    nameCase === 'upper'
-      ? main.toLocaleUpperCase()
-      : main.toLocaleLowerCase().replace(/(^|[\s\-'’.(])(\p{L})/gu, (_, before, letter) => before + letter.toLocaleUpperCase());
-  return cased + rest;
+  if (comma < 0) return caseText(name, nameCase);
+  return caseText(name.slice(0, comma), nameCase) + name.slice(comma);
 }
 
 /** How many signatories each schedule picks: the lines left after the standing ones and the approver. */
@@ -93,7 +103,7 @@ export const signatoryLabel = (settings, index) => settings?.signatoryLabels?.[i
 export const approverSignatory = (settings) => ({
   id: 'approver',
   label: APPROVER_LABEL,
-  name: settings?.approverName ?? '',
+  name: printName(settings?.approverName ?? '', settings?.signatoryNameCase),
   title: settings?.approverTitle || DEFAULT_PRINT_SETTINGS.approverTitle,
 });
 

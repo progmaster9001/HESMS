@@ -24,7 +24,8 @@
   border: 1px dashed #c4c4c4;
 }
 
-/* Up to five signatures, always in one row: each up to 56mm wide, narrowing to share the page. */
+/* Up to five signatures, always in one row: each line at least 56mm, longer when its name needs it,
+   narrowing (the name wrapping) only when the row would be wider than the page. */
 .signatories {
   display: flex;
   flex-wrap: nowrap;
@@ -36,8 +37,10 @@
 }
 
 .signatory {
-  flex: 0 1 calc(56 * var(--mm));
-  min-width: 0;
+  flex: 0 1 auto;
+  width: max-content;
+  min-width: min(calc(56 * var(--mm)), calc((100% - 40 * var(--mm)) / 5));
+  max-width: 100%;
   font-size: calc(3 * var(--mm));
   line-height: 1.25;
 }
@@ -54,7 +57,7 @@
   justify-content: center;
   box-sizing: border-box;
   min-height: calc(15 * var(--mm));
-  padding-bottom: calc(0.5 * var(--mm));
+  padding: 0 calc(2 * var(--mm)) calc(0.5 * var(--mm));
   font-weight: 700;
   text-align: center;
   border-bottom: max(1px, calc(0.3 * var(--mm))) solid #000;

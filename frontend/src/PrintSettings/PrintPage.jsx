@@ -1,4 +1,4 @@
-import { ALIGN_JUSTIFY, printName } from '../ScheduleTable/printUtilsProperties';
+import { ALIGN_JUSTIFY } from '../ScheduleTable/printUtilsProperties';
 import classes from './PrintPage.module.css';
 
 /**
@@ -30,10 +30,10 @@ export function PrintHeader({ settings, placeholder = false }) {
 }
 
 /**
- * Signatories in one row, centered. `placeholder` shows hints for empty fields (preview only).
- * `nameCase`: how the names print (Print Settings' signatoryNameCase — see printName).
+ * Signatories in one row, centered: each line as long as its name needs. `placeholder` shows hints
+ * for empty fields (preview only). Names come formatted as Print Settings says (scheduleUtils.js).
  */
-export function PrintSignatories({ signatories, showLabels = true, placeholder = false, nameCase = 'none' }) {
+export function PrintSignatories({ signatories, showLabels = true, placeholder = false }) {
   if (signatories.length === 0) return null;
 
   return (
@@ -43,7 +43,7 @@ export function PrintSignatories({ signatories, showLabels = true, placeholder =
           {/* Labels off: no label line at all. On, an empty label keeps its line so the signatures line up. */}
           {showLabels && <div className={classes.label}>{signatory.label || '\u00A0'}</div>}
           <div className={classes.name}>
-            {printName(signatory.name, nameCase) || (placeholder ? <span className={classes.hint}>Full name</span> : null)}
+            {signatory.name || (placeholder ? <span className={classes.hint}>Full name</span> : null)}
           </div>
           <div className={classes.title}>
             {signatory.title || (placeholder ? <span className={classes.hint}>Position</span> : null)}

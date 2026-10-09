@@ -100,6 +100,10 @@ export const DEFAULT_PRINT_SETTINGS = {
   // the signatories' and the employees' in the table, each.
   signatoryNameCase: 'none',
   employeeNameCase: 'none',
+  // And in which order: "Juan T. Dela Cruz" ('first') or "Dela Cruz, Juan T." ('last'). Names typed in
+  // (the approver, a typed-in standing signatory) print as typed.
+  signatoryNameFormat: 'first',
+  employeeNameFormat: 'first',
   // The last, mandatory signature on every printed schedule ("Approved by:" — not editable).
   approverName: '',
   approverTitle: 'Medical Director',

@@ -157,6 +157,7 @@ async function standingSignatories(check, value) {
 }
 
 const NAME_CASES = ['none', 'upper', 'title'];
+const NAME_FORMATS = ['first', 'last'];
 
 export async function updatePrint(body) {
   const check = new Checker();
@@ -188,6 +189,8 @@ export async function updatePrint(body) {
     standingSignatories: await standingSignatories(check, body.standingSignatories),
     signatoryNameCase: check.oneOf(body.signatoryNameCase, 'signatoryNameCase', NAME_CASES, { fallback: DEFAULT_PRINT_SETTINGS.signatoryNameCase }),
     employeeNameCase: check.oneOf(body.employeeNameCase, 'employeeNameCase', NAME_CASES, { fallback: DEFAULT_PRINT_SETTINGS.employeeNameCase }),
+    signatoryNameFormat: check.oneOf(body.signatoryNameFormat, 'signatoryNameFormat', NAME_FORMATS, { fallback: DEFAULT_PRINT_SETTINGS.signatoryNameFormat }),
+    employeeNameFormat: check.oneOf(body.employeeNameFormat, 'employeeNameFormat', NAME_FORMATS, { fallback: DEFAULT_PRINT_SETTINGS.employeeNameFormat }),
   };
   check.done('Unable to save print settings.');
   return save('print', value);

@@ -5,7 +5,7 @@ import useAsyncAction from '../hooks/useAsyncAction';
 import { useEmployeeDirectory } from '../hooks/useEmployees';
 import { usePositions } from '../hooks/usePositions';
 import { savePrintSettings, usePrintSettings } from '../hooks/useSettings';
-import { isSignatoryEligible, standingSignatoryLines } from '../ScheduleTable/scheduleUtils';
+import { isSignatoryEligible, printedName, standingSignatoryLines } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import {
   Alert,
@@ -37,7 +37,7 @@ import {
   scheduleSignatorySlots,
   signatoryLabel,
   NAME_CASES,
-  printName,
+  NAME_FORMATS,
 } from '../ScheduleTable/printUtilsProperties';
 import classes from './PrintSettings.module.css';
 
@@ -83,6 +83,8 @@ const FIELDS = Object.keys(DEFAULT_PRINT_SETTINGS);
 // The labels and standing signatories are lists: compared by content.
 const sameSettings = (a, b) => FIELDS.every((key) => a[key] === b[key] || JSON.stringify(a[key]) === JSON.stringify(b[key]));
 const todayKey = () => new Date().toISOString().slice(0, 10);
+// Shown under the Names choices, as it would print.
+const SAMPLE_EMPLOYEE = { firstName: 'Juan', middleName: 'Tomas', lastName: 'dela Cruz', name: 'Juan Tomas dela Cruz' };
 
 function PrintSettingsForm({ saved }) {
   const [settings, setSettings] = useState(saved); // the draft the form and preview show
@@ -461,27 +463,51 @@ function PrintSettingsForm({ saved }) {
             </Stack>
           </Section>
 
-          <Section title="Names" description="How names print: as they're entered, in capitals, or capitalized word by word.">
-            <SimpleGrid cols={2} spacing="xs">
-              <Select
-                label="Employees in the table"
-                variant="filled"
-                data={NAME_CASES}
-                value={settings.employeeNameCase ?? 'none'}
-                onChange={(value) => value && update({ employeeNameCase: value })}
-                allowDeselect={false}
-                description={`e.g. ${printName('Juan T. dela Cruz', settings.employeeNameCase)}, RN`}
-              />
-              <Select
-                label="Signatories"
-                variant="filled"
-                data={NAME_CASES}
-                value={settings.signatoryNameCase ?? 'none'}
-                onChange={(value) => value && update({ signatoryNameCase: value })}
-                allowDeselect={false}
-                description={`e.g. ${printName('Maria S. Santos, MD', settings.signatoryNameCase)}`}
-              />
-            </SimpleGrid>
+          <Section
+            title="Names"
+            description="How names print: in which order, and as they're entered, in capitals or capitalized word by word."
+          >
+            <Stack gap="md">
+              {[
+                { key: 'employee', title: 'Employees in the table' },
+                {
+                  key: 'signatory',
+                  title: 'Signatories',
+                  note: 'Names typed in (the approver, a typed-in signatory) keep their order; only their letters change.',
+                },
+              ].map(({ key, title, note }) => {
+                const format = settings[`${key}NameFormat`] ?? 'first';
+                const nameCase = settings[`${key}NameCase`] ?? 'none';
+                return (
+                  <div key={key}>
+                    <Text size="sm" fw={600}>
+                      {title}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      e.g. {printedName(SAMPLE_EMPLOYEE, format, nameCase)}, RN{note ? ` · ${note}` : ''}
+                    </Text>
+                    <SimpleGrid cols={2} spacing="xs" mt={8}>
+                      <Select
+                        label="Order"
+                        variant="filled"
+                        data={NAME_FORMATS}
+                        value={format}
+                        onChange={(value) => value && update({ [`${key}NameFormat`]: value })}
+                        allowDeselect={false}
+                      />
+                      <Select
+                        label="Letters"
+                        variant="filled"
+                        data={NAME_CASES}
+                        value={nameCase}
+                        onChange={(value) => value && update({ [`${key}NameCase`]: value })}
+                        allowDeselect={false}
+                      />
+                    </SimpleGrid>
+                  </div>
+                );
+              })}
+            </Stack>
           </Section>
 
           <Section title="Page">
@@ -541,7 +567,6 @@ function PrintSettingsForm({ saved }) {
               <PrintSignatories
                 signatories={previewSignatories(settings, standingSignatoryLines(directory.data, todayKey(), positions.data, settings))}
                 showLabels={settings.showSignatoryLabels}
-                nameCase={settings.signatoryNameCase}
                 placeholder
               />
             </div>

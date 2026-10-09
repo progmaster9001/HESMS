@@ -56,6 +56,8 @@ describe('signatories: up to five lines', () => {
     assert.equal(cased.signatoryNameCase, 'upper');
     assert.equal(cased.employeeNameCase, 'title');
     assert.ok((await savePrint({ employeeNameCase: 'shout' }).expect(422)).body.error.fields.employeeNameCase);
+    assert.equal((await savePrint({ employeeNameFormat: 'last' }).expect(200)).body.data.employeeNameFormat, 'last');
+    assert.ok((await savePrint({ signatoryNameFormat: 'middle' }).expect(422)).body.error.fields.signatoryNameFormat);
 
     const notSigning = await savePrint({ standingSignatories: [{ enabled: true, employeeId: other, label: 'Noted by:' }] }).expect(422);
     assert.ok(notSigning.body.error.fields['standingSignatories.0.employeeId']);

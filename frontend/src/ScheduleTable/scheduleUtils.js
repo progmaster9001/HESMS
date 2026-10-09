@@ -1,6 +1,6 @@
 import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
 import { FOOTER_ROWS, MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
-import { activeStanding, approverSignatory, scheduleSignatorySlots, signatoryLabel } from './printUtilsProperties';
+import { activeStanding, approverSignatory, caseText, printName, scheduleSignatorySlots, signatoryLabel } from './printUtilsProperties';
 
 /* ---------- small helpers ---------- */
 
@@ -249,6 +249,21 @@ export const suffixOf = (positions, positionName) => positions.find((p) => p.nam
 export const withSuffix = (name, suffix) => (suffix ? `${name}, ${suffix}` : name);
 
 /**
+ * An employee's name as Print Settings has it print (without a position suffix): in `format` order —
+ * "Juan T. Dela Cruz" ('first') or "Dela Cruz, Juan T." ('last') — in `nameCase` (see caseText).
+ */
+export function printedName(employee, format = 'first', nameCase = 'none') {
+  const first = employee?.firstName?.trim();
+  const last = employee?.lastName?.trim();
+  let name = nameWithMiddleInitial(employee);
+  if (format === 'last' && first && last) {
+    const middle = employee.middleName?.trim();
+    name = `${last}, ${[first, middle ? `${middle[0].toUpperCase()}.` : ''].filter(Boolean).join(' ')}`;
+  }
+  return caseText(name, nameCase);
+}
+
+/**
  * The total rows to show under a schedule (on screen and on paper): the shift rows (Day, AM, PM,
  * Night) that have something in them — but none when only one does, since it would just repeat the
  * manpower row — then the manpower row, always.
@@ -264,9 +279,10 @@ export const isSignatoryEligible = (positions, employee) =>
   Boolean(positions.find((p) => p.name === employee.position)?.canSign);
 
 /** One signature line for an employee: their name (middle initial, position's suffix) and position as of `asOfDateKey`. */
-function signatoryLine(employee, label, asOfDateKey, positions, id = employee.id) {
+function signatoryLine(employee, label, asOfDateKey, positions, printSettings, id = employee.id) {
   const title = positionAsOf(employee, asOfDateKey) || employee.position || '';
-  return { id, label, name: withSuffix(nameWithMiddleInitial(employee), suffixOf(positions, title)), title };
+  const name = printedName(employee, printSettings?.signatoryNameFormat, printSettings?.signatoryNameCase);
+  return { id, label, name: withSuffix(name, suffixOf(positions, title)), title };
 }
 
 /**
@@ -276,9 +292,11 @@ function signatoryLine(employee, label, asOfDateKey, positions, id = employee.id
 export function standingSignatoryLines(employees, asOfDateKey, positions = [], printSettings) {
   return activeStanding(printSettings)
     .map((standing, i) => {
-      if (standing.custom) return { id: `standing-${i}`, label: standing.label, name: standing.name, title: standing.title ?? '' };
+      if (standing.custom) {
+        return { id: `standing-${i}`, label: standing.label, name: printName(standing.name, printSettings?.signatoryNameCase), title: standing.title ?? '' };
+      }
       const employee = employees.find((e) => e.id === standing.employeeId);
-      return employee ? signatoryLine(employee, standing.label, asOfDateKey, positions, `standing-${i}`) : null;
+      return employee ? signatoryLine(employee, standing.label, asOfDateKey, positions, printSettings, `standing-${i}`) : null;
     })
     .filter(Boolean);
 }
@@ -297,7 +315,7 @@ export function buildSignatories(employees, signatoryIds = [], asOfDateKey, posi
     .map((id) => employees.find((e) => e.id === id))
     .filter(Boolean)
     .slice(0, scheduleSignatorySlots(printSettings))
-    .map((employee, index) => signatoryLine(employee, signatoryLabel(printSettings, index), asOfDateKey, positions));
+    .map((employee, index) => signatoryLine(employee, signatoryLabel(printSettings, index), asOfDateKey, positions, printSettings));
   return [...chosen, ...standingSignatoryLines(employees, asOfDateKey, positions, printSettings), approverSignatory(printSettings)];
 }
 
