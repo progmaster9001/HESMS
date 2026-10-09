@@ -1,11 +1,10 @@
-import { buildScheduleView, printedName, standingSignatoryLines, suffixOf, withSuffix } from '../ScheduleTable/scheduleUtils';
-import { approverSignatory, printName, scheduleSignatorySlots, signatoryLabel } from '../ScheduleTable/printUtilsProperties';
-import { toDateKey } from '../ScheduleTable/scheduleUtils';
+import { buildScheduleView, printedName, suffixOf, withSuffix } from '../ScheduleTable/scheduleUtils';
+import { APPROVER_LABEL, MAX_SIGNATORIES, signatoryLabel } from '../ScheduleTable/printUtilsProperties';
 
 /**
  * A made-up schedule for Print Settings' Test print: random names, positions, shifts, holidays,
  * notes and signatories — new ones every time — printed with the settings as they are in the form
- * (saved or not), and an example logo when no header image is set. Nothing here is saved anywhere.
+ * (saved or not), always under an example logo and signed by made-up people. Nothing is saved.
  */
 
 /** A placeholder letterhead: a red cross and a made-up hospital's name. */
@@ -59,12 +58,20 @@ function fakePerson(n, positions) {
   };
 }
 
+/** What the Test print dialog sets, to start with. */
+export const TEST_PRINT_DEFAULTS = { employees: 12, signatories: 3, holidays: true, notes: true, legend: true, positions: true };
+export const MAX_TEST_EMPLOYEES = 40;
+
 /**
  * Everything SchedulePrint needs for a test page: { schedule, settings, signatories, positions,
- * notes, showPositions, holidays }. `settings`: the form's settings; `shiftCodes`, `positions`,
- * `directory` (employees): the real ones, for codes, suffixes and standing signatories.
+ * notes, showPositions, holidays }. `settings`: the form's settings; `shiftCodes`, `positions`: the
+ * real ones (for codes and suffixes). `options` (the Test print dialog): how many `employees` and
+ * `signatories` (1–5, the last being the approver), and whether `holidays`, `notes`, the `legend`
+ * and each employee's `positions` are printed.
  */
-export function buildTestPrint({ settings, shiftCodes = [], positions = [], directory = [] }) {
+export function buildTestPrint({ settings, shiftCodes = [], positions = [], options = TEST_PRINT_DEFAULTS }) {
+  const employeeCount = Math.min(MAX_TEST_EMPLOYEES, Math.max(1, Math.round(options.employees) || 1));
+  const signatoryCount = Math.min(MAX_SIGNATORIES, Math.max(1, Math.round(options.signatories) || 1));
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -80,7 +87,7 @@ export function buildTestPrint({ settings, shiftCodes = [], positions = [], dire
   const off = codes.find((c) => c.code.toUpperCase() === 'OFF') ?? codes.find((c) => !c.ranges?.length && !c.consumesLeaveCredit);
   const leave = codes.filter((c) => c.consumesLeaveCredit).slice(0, 1);
 
-  const employees = Array.from({ length: between(8, 14) }, (_, n) => ({ ...fakePerson(n, roles), shiftCodeIds: codes.map((c) => c.id) }));
+  const employees = Array.from({ length: employeeCount }, (_, n) => ({ ...fakePerson(n, roles), shiftCodeIds: codes.map((c) => c.id) }));
   const record = { departmentId: 'test-department', year, month, period, name: pick(GROUPS), employeeIds: employees.map((e) => e.id) };
   const departments = [{ id: 'test-department', name: pick(DEPARTMENTS) }];
 
@@ -107,7 +114,7 @@ export function buildTestPrint({ settings, shiftCodes = [], positions = [], dire
   const schedule = { ...buildScheduleView({ schedule: record, departments, employees, shiftCodes: codes, shifts }), name: record.name, employeeLines: [] };
 
   // One or two holidays somewhere in the period.
-  const holidays = Array.from({ length: between(1, 2) }, (_, i) => ({
+  const holidays = Array.from({ length: options.holidays ? between(1, 2) : 0 }, (_, i) => ({
     id: `test-holiday-${i}`,
     name: pick(HOLIDAYS),
     date: pick(schedule.days).key,
@@ -116,27 +123,27 @@ export function buildTestPrint({ settings, shiftCodes = [], positions = [], dire
     active: true,
   }));
 
-  // Signatories: made-up people on the lines picked per schedule, then the real standing ones and the approver.
-  const lastDay = schedule.days[schedule.days.length - 1]?.key ?? toDateKey(year, month, 1);
-  const signers = Array.from({ length: between(1, scheduleSignatorySlots(settings)) }, (_, i) => {
+  // Signatories: made-up people, labelled like the lines picked per schedule; the last one approves.
+  const signatories = Array.from({ length: signatoryCount }, (_, i) => {
     const person = fakePerson(100 + i, roles);
     const name = printedName(person, settings.signatoryNameFormat, settings.signatoryNameCase);
-    return { id: `test-signer-${i}`, label: signatoryLabel(settings, i), name: withSuffix(name, suffixOf(roles, person.position)), title: person.position };
+    const approver = i === signatoryCount - 1;
+    return {
+      id: `test-signer-${i}`,
+      label: approver ? APPROVER_LABEL : signatoryLabel(settings, i),
+      name: withSuffix(name, suffixOf(roles, person.position)),
+      title: person.position,
+    };
   });
-  const approver = approverSignatory(settings);
-  const signatories = [
-    ...signers,
-    ...standingSignatoryLines(directory, lastDay, positions, settings),
-    approver.name ? approver : { ...approver, name: printName('Antonio M. Reyes, MD', settings.signatoryNameCase) },
-  ];
 
   return {
     schedule,
-    settings: { ...settings, headerImage: settings.headerImage || EXAMPLE_LOGO },
+    // The example letterhead, never the real one; what's shown follows the dialog.
+    settings: { ...settings, headerImage: EXAMPLE_LOGO, showLegend: options.legend, showHolidays: options.holidays },
     signatories,
     positions: roles,
-    notes: Math.random() < 0.8 ? pick(NOTES) : '',
-    showPositions: settings.showPositions !== false,
+    notes: options.notes ? pick(NOTES) : '',
+    showPositions: options.positions,
     holidays,
   };
 }

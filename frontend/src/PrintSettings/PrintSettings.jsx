@@ -7,7 +7,8 @@ import { usePositions } from '../hooks/usePositions';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import SchedulePrint from '../ScheduleTable/SchedulePrint';
 import { PrinterIcon } from '../ShiftCodeManager/Icons';
-import { buildTestPrint } from './testPrint';
+import { MAX_TEST_EMPLOYEES, TEST_PRINT_DEFAULTS, buildTestPrint } from './testPrint';
+import Modal from '../components/Modal';
 import { savePrintSettings, usePrintSettings } from '../hooks/useSettings';
 import { isSignatoryEligible, printedName, standingSignatoryLines } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
@@ -17,6 +18,7 @@ import {
   Checkbox,
   FileButton,
   Group,
+  NumberInput,
   Paper,
   Select,
   SegmentedControl,
@@ -100,12 +102,23 @@ function PrintSettingsForm({ saved }) {
   const positions = usePositions();
   const shiftCodes = useShiftCodes();
   // Test print: a made-up schedule (new every time) printed with the settings as they are in the form.
+  // Its dialog sets how many employees and signatories, and what's included.
   const [testPrint, setTestPrint] = useState(null); // { …SchedulePrint props, requestId }
-  const handleTestPrint = () =>
+  const [testOpen, setTestOpen] = useState(false);
+  const [testOptions, setTestOptions] = useState(() => ({
+    ...TEST_PRINT_DEFAULTS,
+    holidays: saved.showHolidays !== false,
+    legend: saved.showLegend !== false,
+    positions: saved.showPositions !== false,
+  }));
+  const setTestOption = (patch) => setTestOptions((o) => ({ ...o, ...patch }));
+  const handleTestPrint = () => {
+    setTestOpen(false);
     setTestPrint((current) => ({
-      ...buildTestPrint({ settings, shiftCodes: shiftCodes.data, positions: positions.data, directory: directory.data }),
+      ...buildTestPrint({ settings, shiftCodes: shiftCodes.data, positions: positions.data, options: testOptions }),
       requestId: (current?.requestId ?? 0) + 1,
     }));
+  };
   const signers = directory.data.filter((employee) => isSignatoryEligible(positions.data, employee));
   const slots = scheduleSignatorySlots(settings);
   // Print Settings privileges (Users > Access matrix): without Edit the controls are locked and the
@@ -221,6 +234,56 @@ function PrintSettingsForm({ saved }) {
   return (
     <Paper withBorder radius="lg" shadow="xs" className={classes.card} style={{ '--toolbar-h': `${toolbarHeight}px` }}>
       {testPrint && <SchedulePrint {...testPrint} />}
+      <Modal opened={testOpen} onClose={() => setTestOpen(false)} title={<Text fw={600}>Test print</Text>} centered radius="lg">
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            A made-up schedule — random names, shifts and signatories under an example logo — printed with the settings
+            as they are now (saved or not). Nothing is saved.
+          </Text>
+          <SimpleGrid cols={2} spacing="sm">
+            <NumberInput
+              label="Employees"
+              description={`Up to ${MAX_TEST_EMPLOYEES}`}
+              variant="filled"
+              min={1}
+              max={MAX_TEST_EMPLOYEES}
+              clampBehavior="strict"
+              allowDecimal={false}
+              value={testOptions.employees}
+              onChange={(value) => setTestOption({ employees: Number(value) || 1 })}
+            />
+            <NumberInput
+              label="Signatories"
+              description={`Up to ${MAX_SIGNATORIES}; the last one approves`}
+              variant="filled"
+              min={1}
+              max={MAX_SIGNATORIES}
+              clampBehavior="strict"
+              allowDecimal={false}
+              value={testOptions.signatories}
+              onChange={(value) => setTestOption({ signatories: Number(value) || 1 })}
+            />
+          </SimpleGrid>
+          <Stack gap="xs">
+            <Switch label="Holidays" checked={testOptions.holidays} onChange={(e) => setTestOption({ holidays: e.currentTarget.checked })} />
+            <Switch label="Notes" checked={testOptions.notes} onChange={(e) => setTestOption({ notes: e.currentTarget.checked })} />
+            <Switch label="Legend" checked={testOptions.legend} onChange={(e) => setTestOption({ legend: e.currentTarget.checked })} />
+            <Switch
+              label="Each employee's position"
+              checked={testOptions.positions}
+              onChange={(e) => setTestOption({ positions: e.currentTarget.checked })}
+            />
+          </Stack>
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={() => setTestOpen(false)}>
+              Cancel
+            </Button>
+            <Button leftSection={<PrinterIcon />} onClick={handleTestPrint}>
+              Print
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
       <div ref={toolbarRef} className={classes.toolbar}>
         <Text size="xs" c="dimmed">
           {dirty && 'Unsaved changes — the preview shows them; printing uses them once saved.'}
@@ -230,8 +293,8 @@ function PrintSettingsForm({ saved }) {
             variant="default"
             size="compact-sm"
             leftSection={<PrinterIcon />}
-            onClick={handleTestPrint}
-            title="Print a made-up schedule with these settings (an example logo when there's no header image)"
+            onClick={() => setTestOpen(true)}
+            title="Print a made-up schedule with these settings"
           >
             Test print
           </Button>
