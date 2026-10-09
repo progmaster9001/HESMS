@@ -155,6 +155,11 @@ describe('employee CRUD', () => {
     assert.equal(res.body.data.dateHired, '');
   });
 
+  it('accepts a first status taking effect on a hire date still ahead', async () => {
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-STARTS', statusDate: '2099-01-04', dateHired: '2099-01-04' })).expect(201);
+    assert.equal(res.body.data.statusDate, '2099-01-04');
+  });
+
   it('rejects a hire date after the status took effect', async () => {
     const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-LATEHIRE', dateHired: '2024-02-01' })).expect(422);
     assert.ok(res.body.error.fields.dateHired);

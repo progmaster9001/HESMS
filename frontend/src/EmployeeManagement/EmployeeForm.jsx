@@ -28,7 +28,6 @@ import DocumentViewerModal from './DocumentViewerModal';
 import EmployeeShiftsDialog from './EmployeeShiftsDialog';
 import { getEmployeeShiftMap, getLeaveCreditConsumedDates } from './employeeScheduleUtils';
 import { useObjectUrl } from './useObjectUrl';
-import { toDateKey } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import {
   COMPLIANCE_DOCS,
@@ -333,6 +332,14 @@ export default function EmployeeForm({
     ? lastStatusEntry.toStatus
     : (employee?.statusHistory?.[0]?.fromStatus ?? employee?.status);
   const statusChanged = Boolean(employee) && draft.status !== effectiveStatus;
+  // The status's effective date follows Date hired while the status is the first one, untouched: always
+  // when adding; when editing, until a status change is logged or made here, or its date is set
+  // apart in Update status.
+  const dateFollowsHire =
+    !employee ||
+    (!draft.statusHistory?.length &&
+      draft.status === employee.status &&
+      [employee.statusDate ?? '', draft.dateHired ?? ''].includes(draft.statusDate ?? ''));
   const positionChanged = Boolean(employee) && draft.position !== effectivePosition;
   const departmentChanged = Boolean(employee) && departmentName(draft.departmentId) !== effectiveDepartmentName;
 
@@ -498,8 +505,6 @@ export default function EmployeeForm({
     const name = buildFullName(firstName, middleName, lastName);
 
     const { statusRemarks, statusFromDate, ...rest } = draft;
-    const now = new Date();
-    const today = toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
     const statusHistory = statusChanged
       ? [
           ...(rest.statusHistory ?? []),
@@ -531,12 +536,9 @@ export default function EmployeeForm({
       address: draft.address.trim(),
       email: (draft.email ?? '').trim().toLowerCase(),
       mobileNumber: draft.mobileNumber?.trim() ? normalizeMobileNumber(draft.mobileNumber) ?? draft.mobileNumber.trim() : '',
-      // A new employee's hire date, left blank, is their first status's effective date (which may be
-      // blank too, until it's found out). After that it's only what's typed in Date hired.
-      dateHired: employee ? draft.dateHired : draft.dateHired || draft.statusDate,
-      // …and the other way round: a first status with no effective date took effect on the hire date
-      // (once that's known and not still ahead).
-      statusDate: draft.statusDate || (draft.status && !statusHistory.length && draft.dateHired <= today ? draft.dateHired : ''),
+      // A first status (none changed yet) took effect on the hire date — blank until that's found
+      // out. When adding there's no effective date to fill in: it's always the hire date.
+      statusDate: !draft.status ? '' : !employee ? draft.dateHired : draft.statusDate || (!statusHistory.length ? draft.dateHired : ''),
       statusHistory,
       positionHistory,
       otherAttachments,
@@ -1340,17 +1342,6 @@ export default function EmployeeForm({
                   )}
                 </div>
 
-                {draft.status && (
-                  <TextInput
-                    label="Effective date"
-                    type="date"
-                    variant="filled"
-                    description="When this status took effect — leave blank if it isn't known yet"
-                    value={draft.statusDate}
-                    error={errors.statusDate}
-                    onChange={(e) => set({ statusDate: e.currentTarget.value })}
-                  />
-                )}
               </Stack>
             )}
 
@@ -1365,11 +1356,14 @@ export default function EmployeeForm({
                   ? draft.dateHired
                     ? `${empType ?? ''}${empType ? ' · ' : ''}${lengthOfService(draft.dateHired)}`
                     : "Not set yet — enter it once it's known"
-                  : "Leave blank to use the effective date, or if it isn't known yet"
+                  : "Their status takes effect on this date too. Leave blank if it isn't known yet."
               }
               value={draft.dateHired ?? ''}
-              error={errors.dateHired}
-              onChange={(e) => set({ dateHired: e.currentTarget.value })}
+              error={errors.dateHired ?? (dateFollowsHire ? errors.statusDate : undefined)}
+              onChange={(e) => {
+                const dateHired = e.currentTarget.value;
+                set({ dateHired, ...(dateFollowsHire ? { statusDate: dateHired } : {}) });
+              }}
             />
           </Stack>
         </Paper>

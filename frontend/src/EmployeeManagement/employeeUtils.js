@@ -375,7 +375,7 @@ export function validateEmployee(draft, existingEmployees, positions = [], statu
   if (draft.status && draft.statusDate) {
     const statusDate = parseDate(draft.statusDate);
     if (!statusDate) errors.statusDate = 'Enter a valid date';
-    else if (statusDate > new Date()) errors.statusDate = "Can't be in the future";
+    else if (statusDate > new Date() && draft.statusDate !== draft.dateHired) errors.statusDate = "Can't be in the future";
     else if (hired && statusDate < hired) errors.dateHired = `Can't be after the status took effect (${formatDate(draft.statusDate)})`;
   }
 

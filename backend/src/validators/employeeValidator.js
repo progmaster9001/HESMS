@@ -114,8 +114,9 @@ export async function validateEmployee(body, current) {
     mobileNumber: check.string(body.mobileNumber, 'mobileNumber', { max: 30 }),
     dateHired,
     status,
-    // May be left blank while it's still being found out (the hire date then stays blank too).
-    statusDate: check.date(body.statusDate, 'statusDate', { notFuture: Boolean(status) }),
+    // May be left blank while it's still being found out; a first status's is the hire date, which
+    // may still be ahead.
+    statusDate: check.date(body.statusDate, 'statusDate', { notFuture: Boolean(status) && body.statusDate !== body.dateHired }),
     licenseNumber: check.string(body.licenseNumber, 'licenseNumber', { max: 60 }),
     licenseValidUntil: check.date(body.licenseValidUntil, 'licenseValidUntil'),
     leaveCredits: check.number(body.leaveCredits, 'leaveCredits', { min: -1000, max: 1000, fallback: 0 }),
