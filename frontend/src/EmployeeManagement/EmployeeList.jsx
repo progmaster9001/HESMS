@@ -26,6 +26,7 @@ import {
   formatDate,
   getLicenseStatus,
   getStatusColor,
+  lengthOfService,
   nameWithMiddleInitial,
 } from './employeeUtils';
 import classes from './EmployeeManagement.module.css';
@@ -541,7 +542,17 @@ function EmployeeRow({ employee, position, departmentById, statuses, licenseWarn
         )}
       </Table.Td>
       <Table.Td>
-        <Text size="sm">{formatDate(employee.dateHired) || '—'}</Text>
+        {employee.dateHired ? (
+          <Stack gap={2} align="center">
+            <Text size="sm">{formatDate(employee.dateHired)}</Text>
+            {/* How long they've been with us: years and months, or days in the first month. */}
+            <Text size="xs" c="dimmed">
+              {lengthOfService(employee.dateHired)}
+            </Text>
+          </Stack>
+        ) : (
+          dash
+        )}
       </Table.Td>
       <Table.Td>
         {empType ? (

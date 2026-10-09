@@ -144,6 +144,26 @@ export function employmentType(dateHired) {
 }
 
 /**
+ * How long since dateHired, for the Employees list: "2 years 3 months", "1 year", "5 months", or in
+ * days ("12 days", "Today") before the first whole month. A hire date still ahead reads "Starts in 4
+ * days". Returns '' when there's no (valid) hire date.
+ */
+export function lengthOfService(dateHired, today = new Date()) {
+  const hired = parseDate(dateHired);
+  if (!hired) return '';
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const dayNumber = (date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  const days = dayNumber(today) - dayNumber(hired);
+  if (days < 0) return `Starts in ${plural(-days, 'day')}`;
+
+  // Whole months: a month counts once its day of the month comes round again.
+  const months = (today.getFullYear() - hired.getFullYear()) * 12 + today.getMonth() - hired.getMonth() - (today.getDate() < hired.getDate() ? 1 : 0);
+  if (months < 1) return days === 0 ? 'Today' : plural(days, 'day');
+  const years = Math.floor(months / 12);
+  return [years ? plural(years, 'year') : '', months % 12 ? plural(months % 12, 'month') : ''].filter(Boolean).join(' ');
+}
+
+/**
  * A pay tier in a line: "Minimum Salary — ₱15,000 · ₱695/day" (the daily rate only when it's set),
  * for the pickers and the employee form.
  */
