@@ -481,7 +481,11 @@ const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
  */
 function DailyTimesChart({ days, span, onFix }) {
   const phone = useMediaQuery('(max-width: 48em)');
-  const [selected, setSelected] = useState(null); // a date key
+  // The day shown under the chart: one clicked (or tapped) stays until another is clicked, so the
+  // pointer can move to its buttons over other days; until then, whichever day is pointed at.
+  const [hovered, setHovered] = useState(null); // a date key
+  const [pinned, setPinned] = useState(null); // a date key
+  const selected = pinned ?? hovered;
   const rows = days.map((d) => {
     let worked = null;
     if (d.in !== null && d.out !== null) worked = [d.in / 60, d.out / 60];
@@ -539,10 +543,10 @@ function DailyTimesChart({ days, span, onFix }) {
                 className={classes.dtDay}
                 data-selected={r.date === selected || undefined}
                 aria-label={`${r.label}: ${STATUS_TEXT[r.status] ?? ''}`}
-                aria-pressed={r.date === selected}
-                onMouseEnter={() => setSelected(r.date)}
-                onFocus={() => setSelected(r.date)}
-                onClick={() => setSelected(r.date)}
+                aria-pressed={r.date === pinned}
+                onMouseEnter={() => setHovered(r.date)}
+                onFocus={() => setHovered(r.date)}
+                onClick={() => setPinned(r.date)}
               >
                 <span className={classes.dtTrack}>
                   {r.scheduled && (
@@ -558,7 +562,7 @@ function DailyTimesChart({ days, span, onFix }) {
           </div>
         </div>
       </div>
-      <DayDetails row={rows.find((r) => r.date === selected)} phone={phone} onFix={onFix} />
+      <DayDetails row={rows.find((r) => r.date === selected)} phone={phone} onFix={onFix} pinned={pinned !== null} />
       <ChartKey series={key} />
     </ChartBox>
   );
@@ -577,12 +581,12 @@ const STATUS_TEXT = {
  * The selected day under the chart — or, until one is picked, how to pick one. With `onFix` (may
  * fix attendance), a shift that's over with a punch missing offers to record it.
  */
-function DayDetails({ row, phone, onFix }) {
+function DayDetails({ row, phone, onFix, pinned = false }) {
   if (!row) {
     return (
       <div className={classes.dayDetails} aria-live="polite">
         <Text size="xs" c="dimmed">
-          {phone ? 'Tap' : 'Point at'} a day&apos;s bar to see its times.
+          {phone ? 'Tap a day’s bar to see its times.' : 'Point at a day’s bar to see its times; click it to keep it here.'}
         </Text>
       </div>
     );
@@ -617,7 +621,12 @@ function DayDetails({ row, phone, onFix }) {
           {p.override.type === 'in' ? 'Clock-in' : 'Clock-out'} recorded by hand{p.override.byName ? ` by ${p.override.byName}` : ''}: {p.override.reason}
         </Text>
       ))}
-      {onFix && ['incomplete', 'absent'].includes(row.status) && (
+      {onFix && ['incomplete', 'absent'].includes(row.status) && !pinned && !phone && (
+        <Text size="xs" c="dimmed" mt={4}>
+          Click the day to record its missing punch.
+        </Text>
+      )}
+      {onFix && ['incomplete', 'absent'].includes(row.status) && (pinned || phone) && (
         <Group gap="xs" mt={6}>
           {row.in === null && (
             <Button size="compact-xs" variant="light" onClick={() => onFix(row, 'in')}>
