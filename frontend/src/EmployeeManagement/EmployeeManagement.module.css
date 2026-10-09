@@ -297,7 +297,8 @@
     border-top-right-radius: 0;
   }
 
-  .card[data-bleed] .scroller {
+  .card[data-bleed] .scroller,
+  .card[data-bleed] .paginationBar {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
   }
@@ -309,14 +310,22 @@
   transition: opacity 120ms ease;
 }
 
-/* "Showing 1–20 of 143" + page buttons under the Employees table. */
+/* "Showing 1–20 of 143" + page buttons under the Employees table: kept at the bottom of the window
+   while the list scrolls (and in place under it once its end is reached). */
 .paginationBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  background-color: var(--mantine-color-body);
   border-top: 1px solid var(--mantine-color-default-border);
+  border-bottom-left-radius: var(--mantine-radius-lg);
+  border-bottom-right-radius: var(--mantine-radius-lg);
+  box-shadow: 0 -4px 10px -6px rgba(0, 0, 0, 0.12);
 }
 
