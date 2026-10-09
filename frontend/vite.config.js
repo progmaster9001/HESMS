@@ -7,6 +7,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // A second dev server on this folder (e.g. a test one on another port) can keep its own
+    // dependency cache (VITE_CACHE_DIR), so it never rewrites the one the main dev server is using.
+    ...(env.VITE_CACHE_DIR ? { cacheDir: env.VITE_CACHE_DIR } : {}),
     // Windows 7 computers can't run a browser newer than Chrome / Edge 109 (or Firefox 115 ESR):
     // the build is written for those too. (color-mix() is handled in postcss.config.cjs.)
     build: {

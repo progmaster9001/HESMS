@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLocation, useOutlet } from 'react-router-dom';
+import PageErrorBoundary from '../components/PageErrorBoundary';
 import { pageVariants } from '../motion/motion';
 
 /**
@@ -19,7 +20,8 @@ export default function AnimatedOutlet() {
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div key={location.pathname} variants={pageVariants} initial="initial" animate="animate" exit="exit">
-        {element}
+        {/* A page that crashes shows its error here, not a white window. */}
+        <PageErrorBoundary resetKey={location.pathname}>{element}</PageErrorBoundary>
       </motion.div>
     </AnimatePresence>
   );
