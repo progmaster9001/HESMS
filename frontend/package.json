@@ -16,10 +16,13 @@
     "@mantine/hooks": "^9.6.1",
     "@phosphor-icons/react": "^2.1.10",
     "framer-motion": "^13.4.4",
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

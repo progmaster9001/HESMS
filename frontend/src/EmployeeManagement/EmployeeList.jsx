@@ -16,7 +16,8 @@ import { usePolicySettings } from '../hooks/useSettings';
 import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope } from '../Layout/PermissionsContext';
 import { listContainerVariants, listItemVariants } from '../motion/motion';
-import { PlusIcon, SearchIcon } from '../ShiftCodeManager/Icons';
+import { DownloadIcon, PlusIcon, SearchIcon } from '../ShiftCodeManager/Icons';
+import EmployeeExportDialog from './EmployeeExportDialog';
 import { getErrorMessage } from '../utils/apiErrors';
 import EmployeeForm from './EmployeeForm';
 import {
@@ -165,6 +166,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   }, 300);
 
   const [adding, setAdding] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   // A user limited to certain departments (Users page) only sees — and can only add to — those
   // departments' employees. The list is narrowed by the API (the backend must enforce it too).
@@ -260,9 +262,15 @@ function EmployeeListView({ can, departments, positions, statuses }) {
     <>
       <div className={classes.toolbar}>
         <div>
-          <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
-            {firstLoad ? 'Loading…' : `${pagination.total} ${filtered ? 'matching' : 'employees'}`}
-          </Badge>
+          <Group gap="xs" align="center">
+            <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
+              {firstLoad ? 'Loading…' : `${pagination.total} ${filtered ? 'matching' : 'employees'}`}
+            </Badge>
+            {/* Basic info as a PDF or Excel file, for the departments and filters picked in its dialog. */}
+            <Button size="compact-sm" variant="default" leftSection={<DownloadIcon width={14} height={14} />} onClick={() => setExporting(true)}>
+              Export
+            </Button>
+          </Group>
           <Text size="sm" c="dimmed" mt={4}>
             Everyone who can appear in a department&apos;s schedule.
           </Text>
@@ -384,6 +392,15 @@ function EmployeeListView({ can, departments, positions, statuses }) {
           )}
         </div>
       )}
+
+      <EmployeeExportDialog
+        opened={exporting}
+        onClose={() => setExporting(false)}
+        departments={scopedDepartments}
+        statuses={statuses}
+        initial={{ departmentId: departmentFilter, status: statusFilter, search }}
+        canPickNoDepartment={!scope.limited}
+      />
 
       <Modal
         opened={adding}

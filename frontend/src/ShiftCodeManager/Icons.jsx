@@ -31,6 +31,14 @@ export const PrinterIcon = (props) => (
   </svg>
 );
 
+export const DownloadIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M12 4v11" />
+    <path d="m7 10 5 5 5-5" />
+    <path d="M5 20h14" />
+  </svg>
+);
+
 export const SearchIcon = (props) => (
   <svg {...base} {...props}>
     <circle cx="11" cy="11" r="7" />
