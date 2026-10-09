@@ -106,6 +106,7 @@ function SignedInApp({ currentUser, logoImage, appName }) {
             role: currentUser.role,
             scopeIds,
             canUnlockPast: currentUser.role === ADMIN_ROLE || Boolean(currentUser.canUnlockPastSchedules),
+            canFixAttendance: currentUser.role === ADMIN_ROLE || Boolean(currentUser.canFixAttendance),
           }}
         >
           {/* "… clocked in": biometric punches, announced on every page. */}

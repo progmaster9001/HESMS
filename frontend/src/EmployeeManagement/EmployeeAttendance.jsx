@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BarChart, DonutChart } from '@mantine/charts';
-import { ActionIcon, Alert, Badge, Group, Loader, Paper, ScrollArea, SegmentedControl, Table, Text } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Group, Loader, Paper, Radio, ScrollArea, SegmentedControl, Stack, Table, Text, TextInput, Textarea } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { ChartBox, ChartKey, LegendList } from '../Home/charts/ChartParts';
 import { COUNT_AXIS, SLIM_BARS } from '../Home/charts/chartConfig';
+import { fixPunch, undoFix } from '../api/attendance';
+import Modal from '../components/Modal';
+import useAsyncAction from '../hooks/useAsyncAction';
 import { useEmployeeAttendance } from '../hooks/useAttendance';
+import { useCanFixAttendance } from '../Layout/PermissionsContext';
 import { toDateKey } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage } from '../utils/apiErrors';
 import {
@@ -170,13 +174,23 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
           since={attendance.since}
           now={now}
           workload={workload}
+          onChanged={attendance.reload}
         />
       )}
     </div>
   );
 }
 
-function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period, punches, since, now, workload }) {
+function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period, punches, since, now, workload, onChanged }) {
+  // Recording a shift's missing clock-in / clock-out by hand (Admins, or "Can fix attendance"):
+  // `fixing` is { row, type } while its dialog is open.
+  const canFix = useCanFixAttendance();
+  const [fixing, setFixing] = useState(null);
+  const undo = useAsyncAction();
+  const handleUndo = async (punch) => {
+    const failure = await undo.run(() => undoFix(punch.id));
+    if (!failure) onChanged?.();
+  };
   const shiftMap = getEmployeeShiftMap(shifts, employee.id);
   // A few hundred punches over six months: cheap enough to work out on every render.
   const daysOf = ({ year, month }, keys = monthDays(year, month)) =>
@@ -229,7 +243,7 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period,
 
       <div className={classes.grid}>
         <Card title="Clock-in and clock-out" subtitle="Their scheduled time each day, and when they actually clocked in and out" wide>
-          <DailyTimesChart days={days} span={span} />
+          <DailyTimesChart days={days} span={span} onFix={canFix ? (row, type) => setFixing({ row, type }) : undefined} />
         </Card>
         <Card title="Punctuality" subtitle="How each scheduled day went">
           <PunctualityDonut summary={summary} span={span} />
@@ -249,10 +263,140 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period,
           subtitle={`All ${monthPunches.length} ${span}, newest first`}
           full
         >
-          <PunchLog punches={monthPunches} readings={readings} span={span} />
+          {undo.error && (
+            <Alert color="red" variant="light" radius="md" mb="sm" role="alert">
+              Not undone: {getErrorMessage(undo.error)}
+            </Alert>
+          )}
+          <PunchLog punches={monthPunches} readings={readings} span={span} onUndo={canFix ? handleUndo : undefined} />
         </Card>
       </div>
+
+      <FixPunchDialog
+        fixing={fixing}
+        employee={employee}
+        punches={punches}
+        readings={readings}
+        onClose={() => setFixing(null)}
+        onDone={() => {
+          setFixing(null);
+          onChanged?.();
+        }}
+      />
     </>
+  );
+}
+
+/**
+ * Records a shift's missing clock-in or clock-out (`fixing`: { row, type }) by hand: one of their
+ * punches no shift took (e.g. a clock-out past the allowed window), or a time entered — always with
+ * a reason. The day's own date, or the next day (a night shift), for an entered time.
+ */
+function FixPunchDialog({ fixing, employee, punches, readings, onClose, onDone }) {
+  return (
+    <Modal
+      opened={fixing !== null}
+      onClose={onClose}
+      title={<Text fw={600}>{fixing?.type === 'out' ? 'Record the clock-out' : 'Record the clock-in'}</Text>}
+      centered
+      radius="lg"
+    >
+      {fixing && <FixPunchForm key={`${fixing.row.date}-${fixing.type}`} {...fixing} employee={employee} punches={punches} readings={readings} onClose={onClose} onDone={onDone} />}
+    </Modal>
+  );
+}
+
+const minutesToTime = (minutes) => {
+  const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+
+function FixPunchForm({ row, type, employee, punches, readings, onClose, onDone }) {
+  const nextDay = dayAfter(row.date);
+  // Their punches that day (or the next morning) that no shift took: most likely the one missing.
+  const loose = punches
+    .filter((p) => (p.date === row.date || p.date === nextDay) && !readings.has(punchKey(p)) && !p.override)
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  const scheduledAt = type === 'in' ? row.start : row.end;
+  const [choice, setChoice] = useState(loose.length ? loose[loose.length - 1].id : 'time');
+  const [date, setDate] = useState(scheduledAt >= 1440 ? nextDay : row.date);
+  const [time, setTime] = useState(minutesToTime(scheduledAt));
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState('');
+  const save = useAsyncAction();
+  const dateLabel = (key) => new Date(`${key}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
+  const handleSave = async () => {
+    if (!reason.trim()) {
+      setReasonError('Enter the reason.');
+      return;
+    }
+    const fix = { employeeId: employee.id, shiftDate: row.date, type, reason: reason.trim() };
+    const failure = await save.run(() => fixPunch(choice === 'time' ? { ...fix, date, time } : { ...fix, punchId: choice }));
+    if (!failure) onDone();
+  };
+
+  return (
+    <Stack gap="md">
+      <Text size="sm" c="dimmed">
+        {dateLabel(row.date)} · {row.code} {clockLabel(row.start)}–{clockLabel(row.end)}. It counts as this shift&apos;s{' '}
+        {type === 'in' ? 'clock-in' : 'clock-out'} from now on, with your name and the reason.
+      </Text>
+      <Radio.Group value={choice} onChange={setChoice} label="The punch">
+        <Stack gap={6} mt={6}>
+          {loose.map((p) => (
+            <Radio
+              key={p.id}
+              value={p.id}
+              label={`Their punch at ${clockLabel(Number(p.time.slice(0, 2)) * 60 + Number(p.time.slice(3, 5)))}${p.date !== row.date ? ` (${dateLabel(p.date)})` : ''}`}
+              description="Outside the allowed window, so no shift took it"
+            />
+          ))}
+          <Radio value="time" label="Enter the time" />
+        </Stack>
+      </Radio.Group>
+      {choice === 'time' && (
+        <Group gap="sm" grow>
+          <SegmentedControl
+            data={[
+              { value: row.date, label: dateLabel(row.date) },
+              { value: nextDay, label: dateLabel(nextDay) },
+            ]}
+            value={date}
+            onChange={setDate}
+          />
+          <TextInput type="time" aria-label="Time" variant="filled" value={time} onChange={(e) => setTime(e.currentTarget.value)} />
+        </Group>
+      )}
+      <Textarea
+        label="Reason"
+        placeholder="e.g. The device was down; confirmed by the head nurse"
+        variant="filled"
+        autosize
+        minRows={2}
+        maxLength={300}
+        required
+        value={reason}
+        error={reasonError || undefined}
+        onChange={(e) => {
+          setReason(e.currentTarget.value);
+          setReasonError('');
+        }}
+      />
+      {save.error && (
+        <Alert color="red" variant="light" radius="md" role="alert">
+          {getErrorMessage(save.error)}
+        </Alert>
+      )}
+      <Group justify="flex-end" gap="xs">
+        <Button variant="default" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button onClick={handleSave} loading={save.pending}>
+          Record
+        </Button>
+      </Group>
+    </Stack>
   );
 }
 
@@ -335,7 +479,7 @@ const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
  * is outlined and described under the chart. The day comes from the bar itself — the chart
  * library's own hover tooltip matched bars to the wrong day once the chart was turned on its side.
  */
-function DailyTimesChart({ days, span }) {
+function DailyTimesChart({ days, span, onFix }) {
   const phone = useMediaQuery('(max-width: 48em)');
   const [selected, setSelected] = useState(null); // a date key
   const rows = days.map((d) => {
@@ -414,7 +558,7 @@ function DailyTimesChart({ days, span }) {
           </div>
         </div>
       </div>
-      <DayDetails row={rows.find((r) => r.date === selected)} phone={phone} />
+      <DayDetails row={rows.find((r) => r.date === selected)} phone={phone} onFix={onFix} />
       <ChartKey series={key} />
     </ChartBox>
   );
@@ -429,8 +573,11 @@ const STATUS_TEXT = {
   none: 'No working shift',
 };
 
-/** The selected day under the chart — or, until one is picked, how to pick one. */
-function DayDetails({ row, phone }) {
+/**
+ * The selected day under the chart — or, until one is picked, how to pick one. With `onFix` (may
+ * fix attendance), a shift that's over with a punch missing offers to record it.
+ */
+function DayDetails({ row, phone, onFix }) {
   if (!row) {
     return (
       <div className={classes.dayDetails} aria-live="polite">
@@ -465,6 +612,25 @@ function DayDetails({ row, phone }) {
           {row.undertimeMinutes > 0 && ` · ${durationLabel(row.undertimeMinutes)} short`}
         </Text>
       </Text>
+      {[row.fixedIn, row.fixedOut].filter(Boolean).map((p) => (
+        <Text key={p.id} size="xs" c="dimmed">
+          {p.override.type === 'in' ? 'Clock-in' : 'Clock-out'} recorded by hand{p.override.byName ? ` by ${p.override.byName}` : ''}: {p.override.reason}
+        </Text>
+      ))}
+      {onFix && ['incomplete', 'absent'].includes(row.status) && (
+        <Group gap="xs" mt={6}>
+          {row.in === null && (
+            <Button size="compact-xs" variant="light" onClick={() => onFix(row, 'in')}>
+              Record clock-in
+            </Button>
+          )}
+          {row.out === null && (
+            <Button size="compact-xs" variant="light" onClick={() => onFix(row, 'out')}>
+              Record clock-out
+            </Button>
+          )}
+        </Group>
+      )}
     </div>
   );
 }
@@ -568,7 +734,7 @@ const ROLE_BADGE = {
 };
 
 /** The punches of the days shown (it scrolls), each read against the schedule (`readings`, by punchKey). */
-function PunchLog({ punches, readings, span }) {
+function PunchLog({ punches, readings, span, onUndo }) {
   if (punches.length === 0) return <Text size="sm" c="dimmed">No punches {span}.</Text>;
   return (
     <ScrollArea.Autosize mah={360} type="auto">
@@ -597,10 +763,22 @@ function PunchLog({ punches, readings, span }) {
                     {badge.label}
                   </Badge>
                 </Table.Td>
-                <Table.Td c="dimmed">{verifyMethod(p) || '—'}</Table.Td>
+                <Table.Td c="dimmed">{p.source === 'manual' ? 'By hand' : verifyMethod(p) || '—'}</Table.Td>
                 <Table.Td>{row ? `${row.code} ${clockLabel(row.start)}–${clockLabel(row.end)}` : '—'}</Table.Td>
                 <Table.Td>
-                  {reading?.role === 'in' && row.lateMinutes > 0 ? (
+                  {p.override && (
+                    <Group gap={6} wrap="nowrap" align="flex-start">
+                      <Text span size="xs" c="dimmed">
+                        Recorded{p.override.byName ? ` by ${p.override.byName}` : ''}: {p.override.reason}
+                      </Text>
+                      {onUndo && (
+                        <Button size="compact-xs" variant="subtle" color="red" onClick={() => onUndo(p)}>
+                          Undo
+                        </Button>
+                      )}
+                    </Group>
+                  )}
+                  {p.override ? null : reading?.role === 'in' && row.lateMinutes > 0 ? (
                     <Text span size="sm" c="orange.7" fw={500}>
                       {durationLabel(row.lateMinutes)} late
                     </Text>

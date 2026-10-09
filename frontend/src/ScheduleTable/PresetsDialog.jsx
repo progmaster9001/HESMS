@@ -15,7 +15,7 @@ import classes from './CreateScheduleForm.module.css';
 /**
  * Presets: named, reusable rosters — a name, a department (or whole department), and which of its
  * employees are in it — saved ahead of time so Create Schedule can start from one (see
- * CreateScheduleForm.jsx) instead of re-picking the same crew every period. A preset isn't tied to
+ * CreateScheduleForm.jsx) instead of re-picking the same group every period. A preset isn't tied to
  * any month/period; whether each of its people is actually free is only decided when a schedule is
  * created from it. `presets` is `{ [id]: { id, name, departmentId, employeeIds, signatoryIds } }`.
  *
@@ -83,7 +83,7 @@ export default function PresetsDialog({
 
   const chooseDepartment = (value) => {
     setDepartmentId(value);
-    // A fresh department starts with everyone in it checked (uncheck who isn't in this crew).
+    // A fresh department starts with everyone in it checked (uncheck who isn't in this group).
     setSelectedIds(new Set(membersOf(value).map((e) => e.id)));
     setSignatoryIds([]); // picked from the department, so a new one starts clean
   };
@@ -136,7 +136,7 @@ export default function PresetsDialog({
                 <Stack gap="md" className={classes.formColumn}>
                   <TextInput
                     label="Preset name"
-                    placeholder="e.g. Nursing day crew"
+                    placeholder="e.g. Nursing day group"
                     variant="filled"
                     data-autofocus
                     value={name}
@@ -158,7 +158,7 @@ export default function PresetsDialog({
                   <Input.Wrapper
                     label="Who's in this preset"
                     className={classes.employeeColumn}
-                    description="Check everyone who belongs to this crew."
+                    description="Check everyone who belongs to this group."
                   >
                     {members.length === 0 ? (
                       <Text size="sm" c="dimmed" mt={4}>
@@ -192,7 +192,7 @@ export default function PresetsDialog({
           <Stack gap="md">
             <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
               <Text size="sm" c="dimmed" style={{ flex: '1 1 240px' }}>
-                Save a crew once, then pick it in Create Schedule instead of choosing everyone again.
+                Save a group once, then pick it in Create Schedule instead of choosing everyone again.
               </Text>
               <Button leftSection={<PlusIcon width={14} height={14} />} variant="light" onClick={openAdd}>
                 New preset

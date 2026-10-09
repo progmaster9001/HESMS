@@ -30,6 +30,15 @@ export const importAttendanceDatabase = (file, { from, to, password }) => {
   return apiClient.post('/attendance/import', form).then(unwrap);
 };
 
+/**
+ * A shift's missing clock-in or clock-out recorded by hand, with a reason (Admins, or "Can fix
+ * attendance"): { employeeId, shiftDate, type: 'in' | 'out', reason } plus either `punchId` (one of
+ * their punches, e.g. past the allowed window, taken as it) or `date` + `time` ('HH:mm', a punch added).
+ */
+export const fixPunch = (fix) => apiClient.post('/attendance/fixes', fix).then(unwrap);
+/** Undoes a fix: an added punch is removed, a taken one goes back to how it was. */
+export const undoFix = (punchId) => apiClient.delete(`/attendance/fixes/${encodeURIComponent(punchId)}`);
+
 /** { since: 'YYYY-MM-DD' | null }: the date of the first punch ever recorded (days before it aren't absences). */
 export const getAttendanceTracking = () => apiClient.get('/attendance/tracking').then(unwrap);
 

@@ -9,6 +9,9 @@ import { toDateKey } from '../ScheduleTable/scheduleUtils';
  * late (Download data after the app or the device was disconnected) or a schedule changed after
  * the fact still count for the shift they belong to.
  *
+ * A punch recorded by hand for a shift (`override`: { shiftDate, type, reason, byName } — a missing
+ * clock-in or clock-out, fixed on this tab) is that shift's clock-in / clock-out, whatever its time.
+ *
  * A day's status:
  *   onTime / late / undertime  worked, clocked in and out (late wins when both)
  *   incomplete                 a clock-in without a clock-out, or the other way round, once the shift is over
@@ -78,7 +81,9 @@ export function buildAttendanceDays({ dateKeys, employee, shiftMap, shiftCodes, 
   const lateGrace = policy?.lateGraceMinutes ?? 15;
   const underGrace = policy?.undertimeGraceMinutes ?? 15;
   const sorted = [...punches].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-  const taken = new Set(); // punches a shift has claimed
+  // Punches recorded by hand belong to their shift only (never read into another's window).
+  const taken = new Set(sorted.filter((p) => p.override?.shiftDate).map(punchKey)); // punches a shift has claimed
+  const fixedFor = (date, type) => sorted.find((p) => p.override?.shiftDate === date && p.override.type === type) ?? null;
 
   const todayKey = toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
   const nowMinutes = (date) => dayDiff(date, todayKey) * MINUTES_PER_DAY + now.getHours() * 60 + now.getMinutes();
@@ -112,7 +117,7 @@ export function buildAttendanceDays({ dateKeys, employee, shiftMap, shiftCodes, 
     const code = shiftMap[date] ?? '';
     const shiftCode = codes.get(code.toUpperCase());
     const dayPunches = sorted.filter((p) => p.date === date);
-    const row = { date, day: Number(date.slice(8)), code, status: 'none', start: null, end: null, in: null, out: null, lateMinutes: 0, undertimeMinutes: 0, workedMinutes: 0, punches: dayPunches, inKey: null, outKey: null, claimed: [] };
+    const row = { date, day: Number(date.slice(8)), code, status: 'none', start: null, end: null, in: null, out: null, lateMinutes: 0, undertimeMinutes: 0, workedMinutes: 0, punches: dayPunches, inKey: null, outKey: null, claimed: [], fixedIn: null, fixedOut: null };
     if (!shiftCode?.ranges?.length) return row;
 
     const { start, end, inside } = readShift(date, shiftCode);
@@ -130,6 +135,19 @@ export function buildAttendanceDays({ dateKeys, employee, shiftMap, shiftCodes, 
     if (outs.length) {
       row.out = minutesFrom(date, outs[outs.length - 1]);
       row.outKey = punchKey(outs[outs.length - 1]);
+    }
+    // Recorded by hand: these are the clock-in / clock-out, whatever else was punched.
+    row.fixedIn = fixedFor(date, 'in');
+    row.fixedOut = fixedFor(date, 'out');
+    if (row.fixedIn) {
+      row.in = minutesFrom(date, row.fixedIn);
+      row.inKey = punchKey(row.fixedIn);
+      row.claimed.push(row.inKey);
+    }
+    if (row.fixedOut) {
+      row.out = minutesFrom(date, row.fixedOut);
+      row.outKey = punchKey(row.fixedOut);
+      row.claimed.push(row.outKey);
     }
     if (row.in !== null && row.in - start > lateGrace) row.lateMinutes = Math.floor(row.in - start);
     if (row.out !== null && end - row.out > underGrace) row.undertimeMinutes = Math.ceil(end - row.out);

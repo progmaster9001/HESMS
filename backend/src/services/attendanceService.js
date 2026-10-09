@@ -1,5 +1,6 @@
 import os from 'node:os';
-import { badRequest, forbidden } from '../lib/httpErrors.js';
+import { ADMIN_ROLE } from '../lib/domain.js';
+import { badRequest, conflict, forbidden, notFound } from '../lib/httpErrors.js';
 import { logger } from '../lib/logger.js';
 import { Checker, isObjectId, isValidDate, toObjectId } from '../lib/validation.js';
 import { AttendanceDevice, AttendanceLog, Employee, Shift, ShiftCode } from '../models/index.js';
@@ -540,6 +541,99 @@ export async function listAttendance(query, scope) {
       lateMinutes: log.lateMinutes,
       undertimeMinutes: log.undertimeMinutes,
       live: log.live,
+      override: log.override?.shiftDate
+        ? {
+            shiftDate: log.override.shiftDate,
+            type: log.override.type,
+            reason: log.override.reason,
+            byName: log.override.byName ?? '',
+            at: log.override.at,
+          }
+        : null,
     };
   });
+}
+
+/* ---------- fixing a shift's missing punch by hand ---------- */
+
+/** Admins, and users ticked "Can fix attendance" on the Users page. */
+export const canFixAttendance = (user) => user?.role === ADMIN_ROLE || Boolean(user?.canFixAttendance);
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * POST /attendance/fixes — records a scheduled shift's missing clock-in or clock-out (`type`) for
+ * `shiftDate`, with a `reason`: either an existing punch of theirs (`punchId`, e.g. a clock-out
+ * past the Configuration window) taken as it, or a punch added at `date` (the shift's date or the
+ * next day, for a night shift) `time` ('HH:mm'). Only for users allowed to fix attendance, an
+ * employee in their departments, a day they have a working shift, and only once per shift and type
+ * (undo it first to change it). Returns { id } of the punch.
+ */
+export async function fixPunch(body, scope, user) {
+  if (!canFixAttendance(user)) throw forbidden('You aren’t allowed to fix attendance (Users page: “Can fix attendance”).');
+  const check = new Checker();
+  const employeeId = check.id(body.employeeId, 'employeeId', { required: true });
+  const shiftDate = check.date(body.shiftDate, 'shiftDate', { required: true });
+  const type = check.oneOf(body.type, 'type', ['in', 'out'], { message: 'Choose clock-in or clock-out.' });
+  const reason = check.string(body.reason, 'reason', { required: true, max: 300, requiredMessage: 'Enter the reason.' });
+  const punchId = check.id(body.punchId, 'punchId');
+  const date = punchId ? '' : check.date(body.date ?? shiftDate, 'date', { required: true });
+  const time = punchId ? '' : check.string(body.time, 'time', { required: true, requiredMessage: 'Enter the time.' });
+  if (time && !HHMM.test(time)) check.error('time', 'Enter a time like 17:30.');
+  if (date && shiftDate && date !== shiftDate && date !== addDays(shiftDate, 1)) check.error('date', 'Use the shift’s date or the next day.');
+  check.done('Unable to record the punch.');
+
+  const employee = await Employee.findById(employeeId, { idNo: 1, departmentId: 1 }).lean();
+  if (!employee) throw notFound('Employee');
+  if (scope && !scope.has(String(employee.departmentId))) throw forbidden('This employee belongs to a department you are not assigned to.');
+
+  const shift = await Shift.findOne({ employeeId: employee._id, date: shiftDate }, { code: 1 }).lean();
+  const code = shift && (await ShiftCode.findOne({ code: shift.code }, { ranges: 1 }).collation({ locale: 'en', strength: 2 }).lean());
+  if (!code?.ranges?.length) throw badRequest('They have no working shift that day.', { shiftDate: 'No working shift that day.' });
+  if (await AttendanceLog.exists({ employeeId: employee._id, 'override.shiftDate': shiftDate, 'override.type': type })) {
+    throw conflict(`That shift already has a ${type === 'in' ? 'clock-in' : 'clock-out'} recorded by hand — undo it first.`);
+  }
+
+  const override = { shiftDate, type, reason, byId: user?._id, byName: user?.name || user?.username || '', at: new Date() };
+  if (punchId) {
+    const log = await AttendanceLog.findById(punchId);
+    if (!log || String(log.employeeId) !== String(employee._id)) throw notFound('Punch');
+    if (log.override?.shiftDate) throw conflict('That punch is already recorded for a shift — undo it first.');
+    log.override = { ...override, previousType: log.type };
+    log.type = type;
+    await log.save();
+    return { id: String(log._id) };
+  }
+  const punchedAt = new Date(`${date}T${time}:00`);
+  const created = await AttendanceLog.create({
+    deviceSerial: 'manual',
+    pin: String(employee.idNo || employee._id),
+    date,
+    time: `${time}:00`,
+    punchedAt,
+    employeeId: employee._id,
+    type,
+    source: 'manual',
+    shiftDate,
+    shiftCode: shift.code,
+    live: false,
+    override,
+  });
+  return { id: String(created._id) };
+}
+
+/** DELETE /attendance/fixes/:punchId — undoes a fix: an added punch is removed, a taken one goes back. */
+export async function undoFix(punchId, scope, user) {
+  if (!canFixAttendance(user)) throw forbidden('You aren’t allowed to fix attendance (Users page: “Can fix attendance”).');
+  if (!isObjectId(punchId)) throw notFound('Punch');
+  const log = await AttendanceLog.findById(punchId);
+  if (!log?.override?.shiftDate) throw notFound('Recorded punch');
+  if (scope) {
+    const employee = await Employee.findById(log.employeeId, { departmentId: 1 }).lean();
+    if (!employee || !scope.has(String(employee.departmentId))) throw forbidden('This employee belongs to a department you are not assigned to.');
+  }
+  if (log.source === 'manual') return log.deleteOne();
+  log.type = log.override.previousType || log.type;
+  log.override = undefined;
+  return log.save();
 }

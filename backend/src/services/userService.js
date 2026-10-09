@@ -29,6 +29,8 @@ async function validate(body, existing, currentUser = null) {
   const departmentIds = limited ? check.ids(scope.departmentIds, 'departments') : [];
   // Admins can always change past schedules, so the flag is only stored for everyone else.
   const canUnlockPastSchedules = check.boolean(body.canUnlockPastSchedules, 'canUnlockPastSchedules') && role !== ADMIN_ROLE;
+  // Admins can always fix attendance, so this one too is only stored for everyone else.
+  const canFixAttendance = check.boolean(body.canFixAttendance, 'canFixAttendance') && role !== ADMIN_ROLE;
   // Deactivated users can't sign in. Not sent: unchanged (active for a new user).
   const active = check.boolean(body.active, 'active', existing ? existing.active !== false : true);
 
@@ -59,7 +61,7 @@ async function validate(body, existing, currentUser = null) {
   }
   check.done('Unable to save user.');
 
-  const fields = { name, email, username, role, scope: { limited, departmentIds }, canUnlockPastSchedules, active };
+  const fields = { name, email, username, role, scope: { limited, departmentIds }, canUnlockPastSchedules, canFixAttendance, active };
   if (password) fields.passwordHash = await hashPassword(password);
   return fields;
 }

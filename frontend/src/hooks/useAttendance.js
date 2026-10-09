@@ -61,6 +61,7 @@ export async function removeAttendanceDevice(id) {
  */
 export function useEmployeeAttendance(employeeId, from, to) {
   const [state, setState] = useState({ key: null, status: 'loading', punches: [], since: null, error: null });
+  const [version, setVersion] = useState(0); // bumped by `reload` (after a fix)
   const key = `${employeeId}|${from}|${to}`;
 
   useEffect(() => {
@@ -81,8 +82,9 @@ export function useEmployeeAttendance(employeeId, from, to) {
       cancelled = true;
       unsubscribe();
     };
-  }, [employeeId, from, to, key]);
+  }, [employeeId, from, to, key, version]);
 
+  const reload = () => setVersion((v) => v + 1);
   // Until this range has loaded, it's loading (not the previous range's data).
-  return state.key === key ? state : { status: 'loading', punches: [], since: null, error: null };
+  return state.key === key ? { ...state, reload } : { status: 'loading', punches: [], since: null, error: null, reload };
 }

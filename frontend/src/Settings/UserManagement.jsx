@@ -123,6 +123,8 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
   const [departmentIds, setDepartmentIds] = useState([]);
   // Whether they may unlock (and so change) past months' schedules. Admins always may.
   const [canUnlockPast, setCanUnlockPast] = useState(false);
+  // Whether they may record a shift's missing punch by hand (with a reason). Admins always may.
+  const [canFixAttendance, setCanFixAttendance] = useState(false);
   // Off = deactivated: they can't sign in (and are told to contact the system administrator).
   const [active, setActive] = useState(true);
   // Per-field messages — { name, email, username, password, role }; only failing fields are set.
@@ -161,6 +163,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     setLimited(false);
     setDepartmentIds([]);
     setCanUnlockPast(false);
+    setCanFixAttendance(false);
     setActive(true);
     setErrors({});
     setFormError('');
@@ -177,6 +180,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     // Drop ids of departments that have since been deleted.
     setDepartmentIds((user.scope?.departmentIds ?? []).filter((id) => departments.some((d) => d.id === id)));
     setCanUnlockPast(Boolean(user.canUnlockPastSchedules));
+    setCanFixAttendance(Boolean(user.canFixAttendance));
     setActive(user.active !== false);
     setErrors({});
     setFormError('');
@@ -219,6 +223,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
       role,
       scope: { limited: isLimited, departmentIds: isLimited ? departmentIds : [] },
       canUnlockPastSchedules: role !== ADMIN_ROLE && canUnlockPast,
+      canFixAttendance: role !== ADMIN_ROLE && canFixAttendance,
       active,
     };
     // The checks above are instant feedback; the API re-validates and may still reject (e.g. a
@@ -408,6 +413,13 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
                             </Badge>
                           </Tooltip>
                         )}
+                        {user.canFixAttendance && user.role !== ADMIN_ROLE && (
+                          <Tooltip withArrow label="Can record a shift's missing clock-in or clock-out by hand">
+                            <Badge variant="outline" color="teal" size="sm" radius="sm" tt="none">
+                              Fixes attendance
+                            </Badge>
+                          </Tooltip>
+                        )}
                         {user.canUnlockPastSchedules && user.role !== ADMIN_ROLE && (
                           <Tooltip withArrow label="Can unlock and edit past months' schedules">
                             <Badge variant="outline" color="orange" size="sm" radius="sm" tt="none">
@@ -531,6 +543,19 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
               checked={role === ADMIN_ROLE || canUnlockPast}
               disabled={role === ADMIN_ROLE}
               onChange={(e) => setCanUnlockPast(e.currentTarget.checked)}
+            />
+
+            {/* Admins can always fix attendance, so for them it's shown ticked and fixed too. */}
+            <Checkbox
+              label="Can fix attendance"
+              description={
+                role === ADMIN_ROLE
+                  ? 'Admins can always record a missing clock-in or clock-out.'
+                  : "Lets them record a shift's missing clock-in or clock-out on an employee's Attendance & shifts tab — taking a punch made past the allowed window, or adding one — always with a reason. They still need to be able to view attendance."
+              }
+              checked={role === ADMIN_ROLE || canFixAttendance}
+              disabled={role === ADMIN_ROLE}
+              onChange={(e) => setCanFixAttendance(e.currentTarget.checked)}
             />
 
             {/* You can't switch off your own account (you'd be signed out mid-edit, with no way back in). */}

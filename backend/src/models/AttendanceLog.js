@@ -14,6 +14,11 @@ const { Schema } = mongoose;
  *   shift…/range…  the scheduled shift and time range it was matched to (source 'schedule')
  *   lateMinutes / undertimeMinutes  past the Configuration grace periods; 0 otherwise
  *
+ *   override     a shift's missing clock-in or clock-out recorded by hand (someone allowed to fix
+ *                attendance, with a reason): a punch outside the Configuration windows taken as that
+ *                shift's clock-in / clock-out, or — `source: 'manual'`, device 'manual' — a punch
+ *                added for it. { shiftDate, type, reason, byId, byName, at, previousType }
+ *
  * A device resends punches it isn't sure were received, so (device, User ID, time) is unique.
  * No fingerprints or photos are ever stored: only times.
  */
@@ -28,7 +33,7 @@ const attendanceLogSchema = new Schema(
     verifyMode: { type: Number, default: 0 }, // how they identified themselves (fingerprint, card, face…), as the device numbers it
     employeeId: { type: Schema.Types.ObjectId, ref: 'Employee', default: null },
     type: { type: String, enum: ['in', 'out'], required: true },
-    source: { type: String, enum: ['schedule', 'device'], required: true },
+    source: { type: String, enum: ['schedule', 'device', 'manual'], required: true },
     shiftDate: { type: String, default: '' },
     shiftCode: { type: String, default: '' },
     rangeId: { type: String, default: '' },
@@ -39,6 +44,21 @@ const attendanceLogSchema = new Schema(
     // Arrived within minutes of being punched (not an old punch the device uploaded later): the
     // only ones announced on screen.
     live: { type: Boolean, default: false },
+    override: {
+      type: new Schema(
+        {
+          shiftDate: String,
+          type: { type: String, enum: ['in', 'out'] },
+          reason: String,
+          byId: { type: Schema.Types.ObjectId, ref: 'User' },
+          byName: String,
+          at: Date,
+          previousType: String,
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
   },
   { timestamps: true }
 );

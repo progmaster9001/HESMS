@@ -7,6 +7,14 @@ export const listAttendance = async (req, res) =>
   res.json({ data: await attendance.listAttendance(req.query, await departmentScope(req.user)) });
 
 export const trackingSince = async (_req, res) => res.json({ data: await attendance.trackingSince() });
+
+/** A shift's missing clock-in / clock-out recorded by hand (see attendanceService.fixPunch). */
+export const fixPunch = async (req, res) =>
+  res.status(201).json({ data: await attendance.fixPunch(req.body, await departmentScope(req.user), req.user) });
+export const undoFix = async (req, res) => {
+  await attendance.undoFix(req.params.punchId, await departmentScope(req.user), req.user);
+  res.status(204).end();
+};
 export const listUnmatched = async (_req, res) => res.json({ data: await attendance.listUnmatched() });
 
 export const listDevices = async (_req, res) => res.json({ data: await attendance.listDevices(config.port) });

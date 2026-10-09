@@ -9,7 +9,8 @@ const { Schema } = mongoose;
  * `scope.departmentIds` (and their sub-departments). The password is stored only as a bcrypt
  * hash and never serialised. A user with `active: false` (deactivated on the Users page) can't sign
  * in, and any session they still have ends on its next request. `canUnlockPastSchedules` lets a non-Admin change schedules of past
- * months (Admins always can); it's off by default.
+ * months (Admins always can); it's off by default. `canFixAttendance` lets a non-Admin record a shift's
+ * missing clock-in or clock-out by hand, with a reason (Admins always can); off by default.
  */
 const userSchema = new Schema(
   {
@@ -23,6 +24,7 @@ const userSchema = new Schema(
       departmentIds: [{ type: Schema.Types.ObjectId, ref: 'Department' }],
     },
     canUnlockPastSchedules: { type: Boolean, default: false },
+    canFixAttendance: { type: Boolean, default: false },
     active: { type: Boolean, default: true },
   },
   { timestamps: true }

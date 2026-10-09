@@ -11,7 +11,7 @@ import { privilegesFor } from './permissions';
  * Without a provider (e.g. a page rendered on its own) the viewer counts as an Admin, so
  * everything is allowed.
  */
-const PermissionsContext = createContext({ matrix: {}, role: ADMIN_ROLE, scopeIds: null, canUnlockPast: true });
+const PermissionsContext = createContext({ matrix: {}, role: ADMIN_ROLE, scopeIds: null, canUnlockPast: true, canFixAttendance: true });
 
 export const PermissionsProvider = PermissionsContext.Provider;
 
@@ -38,6 +38,14 @@ export function useDepartmentScope() {
  */
 export function useCanUnlockPastSchedules() {
   return useContext(PermissionsContext).canUnlockPast;
+}
+
+/**
+ * Whether the signed-in user may record a shift's missing clock-in or clock-out by hand (with a
+ * reason): Admins always, anyone else only when ticked "Can fix attendance" on the Users page.
+ */
+export function useCanFixAttendance() {
+  return useContext(PermissionsContext).canFixAttendance;
 }
 
 /** The raw matrix + role, for the few places (sidebar, route guard) that look at more than one page. */
