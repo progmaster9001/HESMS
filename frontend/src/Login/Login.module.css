@@ -1,37 +1,78 @@
-/* The sign-in page: the whole screen, split in two — the form on the left, the green showcase
-   (LoginShowcase.module.css) filling the right. Narrow screens: the form alone. */
+/* The sign-in page: a card in the middle of a green gradient page with soft shapes in its corners.
+   The page stays green in either color scheme; the card follows the scheme like the app. Plain
+   gradients and rgba(), no color-mix(), so Windows 7's Chrome / Edge 109 show it the same. */
 .page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  min-height: 100dvh;
-  background-color: var(--mantine-color-body);
-}
-
-.formSide {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 28px 40px;
-}
-
-.header {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  overflow: hidden;
+  background-color: var(--mantine-color-teal-7);
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(150deg, var(--mantine-color-teal-6), var(--mantine-color-teal-9));
 }
 
+.page::before,
+.page::after {
+  position: absolute;
+  content: '';
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 56px;
+  background: rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+}
+
+.page::before {
+  top: -140px;
+  right: -110px;
+  width: 420px;
+  height: 420px;
+  transform: rotate(18deg);
+}
+
+.page::after {
+  bottom: -180px;
+  left: -140px;
+  width: 480px;
+  height: 480px;
+  transform: rotate(-12deg);
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 28px 28px;
+  background-color: var(--mantine-color-body);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 28px 56px -16px rgba(0, 0, 0, 0.4);
+}
+
+.themeToggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+/* The app's logo and name (constants/brand.js), centered at the top of the card. */
 .brand {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   min-width: 0;
+  margin-bottom: 20px;
 }
 
 .logo {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
 }
 
@@ -46,51 +87,22 @@
   text-overflow: ellipsis;
 }
 
-/* The form, centered in the rest of the column (the bottom padding matches the header, so it sits
-   in the middle of the screen). */
-.formArea {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 0 76px;
-}
-
-.form {
-  width: 100%;
-  max-width: 380px;
-}
-
 .intro {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 4px;
   text-align: center;
 }
 
 .title.title {
-  font-size: 34px;
-  line-height: 1.15;
+  font-size: 26px;
+  line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
-@media (max-width: 960px) {
-  .page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 480px) {
-  .formSide {
-    padding: 16px;
-  }
-
-  .formArea {
-    padding: 32px 0 60px;
-  }
-
-  .title.title {
-    font-size: 28px;
+  .card {
+    padding: 28px 20px 24px;
   }
 }
