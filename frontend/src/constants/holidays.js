@@ -14,6 +14,38 @@ export const holidayType = (value) => HOLIDAY_TYPES.find((type) => type.value ==
 const isLeapYear = (year) => new Date(year, 1, 29).getMonth() === 1;
 
 /**
+ * Tints for a holiday's column on a printed schedule (paper: fixed colors), by type — the same
+ * colors as on screen (the type's `color`).
+ */
+export const HOLIDAY_PRINT_TINT = {
+  regular: 'rgba(224, 49, 49, 0.2)',
+  specialNonWorking: 'rgba(247, 103, 7, 0.2)',
+  specialWorking: 'rgba(28, 126, 214, 0.18)',
+};
+
+/**
+ * The active holidays falling on these days (`days`: [{ key: 'YYYY-MM-DD' }]), as a Map of date →
+ * { date, name, type, color }: a day with more than one shows the first by type (regular first) and
+ * all their names.
+ */
+export function holidaysByDate(holidays, days) {
+  const keys = new Set(days.map((d) => d.key));
+  const years = [...new Set(days.map((d) => Number(d.key.slice(0, 4))))];
+  const rank = (type) => HOLIDAY_TYPES.findIndex((t) => t.value === type);
+  const byDate = new Map();
+  years
+    .flatMap((year) => holidaysInYear(holidays, year, { activeOnly: true }))
+    .filter((h) => keys.has(h.date))
+    .sort((a, b) => rank(a.type) - rank(b.type))
+    .forEach((h) => {
+      const seen = byDate.get(h.date);
+      if (seen) seen.name = `${seen.name} / ${h.name}`;
+      else byDate.set(h.date, { date: h.date, name: h.name, type: h.type, color: holidayType(h.type).color });
+    });
+  return byDate;
+}
+
+/**
  * Where each holiday falls in `year`: one that repeats yearly on its month and day (Feb 29 on the
  * 28th in other years), a one-year one only in its own year. Each comes back as the holiday with
  * `date` set to that day in `year` (`savedDate` keeps the stored one), in date order.

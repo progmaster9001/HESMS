@@ -1,4 +1,5 @@
 import { Anchor, Badge, Button, Group, Switch, Text, Title } from '@mantine/core';
+import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import classes from './ScheduleTable.module.css';
 
 const PrinterIcon = (props) => (
@@ -39,9 +40,12 @@ export default function ScheduleToolbar({
   onEditNotes,
   showPositions = true,
   onShowPositionsChange,
+  onRefreshRows,
+  legend = [],
+  ref,
 }) {
   return (
-    <div className={classes.toolbar}>
+    <div ref={ref} className={classes.toolbar}>
       <div className={classes.toolbarTop}>
         {onBack && (
           <Anchor component="button" type="button" size="sm" c="dimmed" onClick={onBack} className={classes.backLink}>
@@ -158,6 +162,17 @@ export default function ScheduleToolbar({
               {hasNotes ? 'Edit notes' : 'Add notes'}
             </Button>
           )}
+          {/* Admins only: take every row's ID, name and position again (waits for Save). */}
+          {onRefreshRows && (
+            <Button
+              variant="default"
+              onClick={onRefreshRows}
+              disabled={!isConfigured || locked}
+              title={locked ? 'This month is locked' : "Take every employee's ID, name and position again from their records"}
+            >
+              Update names &amp; positions
+            </Button>
+          )}
           {/* This schedule's own choice of printing each employee's position (Print Settings' is the default). */}
           {onShowPositionsChange && (
             <Switch
@@ -178,6 +193,23 @@ export default function ScheduleToolbar({
           </Button>
         </Group>
       </div>
+
+      {/* The shift codes this schedule uses, with their times. */}
+      {legend.length > 0 && (
+        <div className={classes.legend} aria-label="Shift codes used">
+          {legend.map((shift) => (
+            <span key={shift.code} className={classes.legendItem}>
+              <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
+                {shift.code}
+              </span>
+              <span className={classes.legendText}>
+                {shift.name}
+                {shift.ranges?.length > 0 && <span className={classes.legendTime}> · {shift.ranges.map(formatRange).join(' / ')}</span>}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

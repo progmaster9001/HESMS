@@ -9,9 +9,10 @@ import classes from './ScheduleTable.module.css';
  * and phones get their own native picker for free.
  *
  * Wrapped in memo: `options` and `onChange` are stable, so choosing a shift only
- * re-renders that one cell.
+ * re-renders that one cell. `holidayColor`: the day is a holiday of that kind (a Mantine color
+ * name — constants/holidays.js), tinting the whole column.
  */
-function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, onChange, locked }) {
+function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, holidayColor, options, onChange, locked }) {
   // keep showing a code that isn't in this employee's list (e.g. assigned before it was taken away)
   const isKnown = !value || options.some((option) => option.code === value);
 
@@ -20,6 +21,8 @@ function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, opti
       className={classes.dayCell}
       data-weekend={isWeekend || undefined}
       data-today={isToday || undefined}
+      data-holiday={holidayColor ? true : undefined}
+      style={holidayColor ? { '--holiday': `var(--mantine-color-${holidayColor}-6)` } : undefined}
     >
       <div className={classes.chipSlot}>
         {shift ? (

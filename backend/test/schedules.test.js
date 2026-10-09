@@ -256,4 +256,21 @@ describe('rows kept on a schedule', () => {
     const removed = (await admin.put(`/api/schedules/${created.id}`).send({ ...details, employeeIds: [b.id, c.id] }).expect(200)).body.data;
     assert.deepEqual(removed.employeeLines.map((l) => l.employeeId), [b.id, c.id]);
   });
+
+  it('takes every row again on request, for Admins only', async () => {
+    const { Employee } = await import('../src/models/index.js');
+    const [a, b] = members;
+    const created = (await admin.post('/api/schedules').send(schedule({ month: 11, employeeIds: [a.id, b.id] })).expect(201)).body.data;
+    await Employee.updateOne({ _id: a.id }, { $set: { idNo: 'E-RENUMBERED' } });
+    const details = { signatoryIds: [], notes: '', refreshEmployeeLines: true };
+
+    // Someone who may edit schedules, but isn't an Admin.
+    const { Role } = await import('../src/models/index.js');
+    await Role.updateOne({ name: 'Human Resource' }, { $set: { 'privileges.schedule': { view: true, add: true, edit: true, delete: true } } });
+    const hr = await ctx.signIn('hr', 'hr12345');
+    const refused = await hr.put(`/api/schedules/${created.id}`).send(details).expect(403);
+    assert.match(refused.body.error.message, /Only Admins/);
+    const refreshed = (await admin.put(`/api/schedules/${created.id}`).send(details).expect(200)).body.data;
+    assert.equal(refreshed.employeeLines[0].idNo, 'E-RENUMBERED');
+  });
 });

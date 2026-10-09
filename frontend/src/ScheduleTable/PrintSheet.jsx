@@ -4,6 +4,7 @@ import { TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { TONE_HEX, estimateFitsOnePage } from './printUtils';
+import { HOLIDAY_PRINT_TINT, holidayType, holidaysByDate } from '../constants/holidays';
 import classes from './PrintSheet.module.css';
 
 /**
@@ -15,7 +16,7 @@ import classes from './PrintSheet.module.css';
  * this schedule uses, when Print Settings' showLegend is on), the schedule's notes, and the signatories (built per schedule — see scheduleUtils.js's buildSignatories). Used both by the print-preview scaling and the real print.
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
-export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true }) {
+export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, holidays = [] }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
     rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines,
@@ -32,22 +33,69 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const footerRows = visibleFooterRows(footerTotals);
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
+  // Holidays in the period: listed in the box at the top, their columns tinted by kind.
+  const holidayOn = holidaysByDate(holidays, days);
+  const periodHolidays = [...holidayOn.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const tint = (dateKey) => {
+    const holiday = holidayOn.get(dateKey);
+    return holiday ? { boxShadow: `inset 0 0 0 30mm ${HOLIDAY_PRINT_TINT[holiday.type]}` } : undefined;
+  };
+  const hasBox = periodHolidays.length > 0 || Boolean(notes);
+
   const size = getSheetSize(settings.paper);
-  const pinned = estimateFitsOnePage({ settings, employeeCount: employees.length, legendCount: legend.length, notes, size, footerRowCount: footerRows.length });
+  const pinned = estimateFitsOnePage({
+    settings,
+    employeeCount: employees.length,
+    legendCount: legend.length,
+    notes,
+    holidayCount: periodHolidays.length,
+    size,
+    footerRowCount: footerRows.length,
+  });
 
   return (
     <div className={classes.sheet} data-pinned={pinned || undefined}>
-      <PrintHeader settings={settings} />
+      {/* The header image and the title, centered; at the top right, beside them, a box with the
+          period's holidays and the schedule's notes (when there are any). */}
+      <div className={classes.top} data-boxed={hasBox || undefined}>
+        <div className={classes.topMain}>
+          <PrintHeader settings={settings} />
+          {settings.showTitle && (
+            <div className={classes.sheetTitle}>
+              <h1>
+                Schedule for the month of {monthLabel}, <span className={classes.titlePeriod}>{span}</span>
+              </h1>
+            </div>
+          )}
+        </div>
+        {hasBox && (
+          <div className={classes.infoBox}>
+            {periodHolidays.length > 0 && (
+              <div className={classes.infoSection}>
+                <div className={classes.infoTitle}>Holidays</div>
+                {periodHolidays.map((holiday) => (
+                  <div key={holiday.date} className={classes.holidayLine}>
+                    <span className={classes.holidaySwatch} style={{ backgroundColor: HOLIDAY_PRINT_TINT[holiday.type] }} />
+                    <span>
+                      <b>{Number(holiday.date.slice(8))}</b> {holiday.name}{' '}
+                      <span className={classes.holidayType}>({holidayType(holiday.type).short})</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {notes && (
+              <div className={classes.infoSection}>
+                <div className={classes.infoTitle}>Notes</div>
+                <div className={classes.notesText}>{notes}</div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {settings.showTitle && (
-        <>
-          <div className={classes.sheetTitle}>
-            <h1>
-              Schedule for the month of {monthLabel}, <span className={classes.titlePeriod}>{span}</span>
-            </h1>
-          </div>
-          <div className={classes.scheduleName}>{schedule.name || `${department?.name ?? 'Department'} shift schedule`}</div>
-        </>
+        <div className={classes.scheduleName}>{schedule.name || `${department?.name ?? 'Department'} shift schedule`}</div>
       )}
 
       <table className={classes.grid}>
@@ -77,7 +125,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
           </tr>
           <tr>
             {days.map((day) => (
-              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined}>
+              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined} style={tint(day.key)}>
                 <span className={classes.weekday}>{day.weekday}</span>
                 <span>{day.day}</span>
               </th>
@@ -118,7 +166,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                     key={day.key}
                     className={classes.codeCell}
                     data-weekend={day.isWeekend || undefined}
-                    style={shift ? { backgroundColor: shift.background, color: shift.color } : undefined}
+                    style={{ ...(shift && { backgroundColor: shift.background, color: shift.color }), ...tint(day.key) }}
                   >
                     {code}
                   </td>
@@ -152,7 +200,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                 {row.label}
               </th>
               {days.map((day, index) => (
-                <td key={day.key} className={classes.footerCell} data-weekend={day.isWeekend || undefined}>
+                <td key={day.key} className={classes.footerCell} data-weekend={day.isWeekend || undefined} style={tint(day.key)}>
                   {formatCount(footerTotals[row.key][index])}
                 </td>
               ))}
@@ -182,14 +230,6 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {/* The schedule's notes: under the legend, or under the table when there's no legend. */}
-      {notes && (
-        <div className={classes.notes}>
-          <div className={classes.notesTitle}>Notes</div>
-          <div className={classes.notesText}>{notes}</div>
         </div>
       )}
 

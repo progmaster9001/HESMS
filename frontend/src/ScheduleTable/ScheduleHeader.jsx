@@ -3,7 +3,11 @@ import { TOTAL_COLUMNS } from './scheduleConfig';
 import { cx, toneVars } from './scheduleUtils';
 import classes from './ScheduleTable.module.css';
 
-export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMeta }) {
+/**
+ * The two header rows (sticky while the table scrolls). A holiday's day is tinted by its kind, its
+ * name on hover (`holidayOn`: date → holiday, constants/holidays.js holidaysByDate).
+ */
+export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMeta, holidayOn }) {
   return (
     <Table.Thead>
       {/* Row 1: identity columns + a label over the days and over the totals */}
@@ -24,17 +28,23 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
 
       {/* Row 2: weekday + day number, then the Total column heads */}
       <Table.Tr className={classes.headRow}>
-        {days.map((day) => (
+        {days.map((day) => {
+          const holiday = holidayOn?.get(day.key);
+          return (
           <Table.Th
             key={day.key}
             className={classes.dayHead}
             data-weekend={day.isWeekend || undefined}
             data-today={day.isToday || undefined}
+            data-holiday={holiday ? true : undefined}
+            style={holiday ? { '--holiday': `var(--mantine-color-${holiday.color}-6)` } : undefined}
+            title={holiday?.name}
           >
             <span className={classes.weekday}>{day.weekday}</span>
             <span className={classes.dayNumber}>{day.label}</span>
           </Table.Th>
-        ))}
+          );
+        })}
         {TOTAL_COLUMNS.map((col, index) => (
           <Table.Th
             key={col.key}

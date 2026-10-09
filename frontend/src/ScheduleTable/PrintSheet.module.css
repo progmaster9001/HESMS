@@ -30,6 +30,67 @@
   padding-top: 12mm;
 }
 
+/* The header image + title, centered, with the holidays & notes box at the top right beside them
+   (vertically centered on them). The side columns match, so the middle stays centered on the page. */
+.top {
+  display: grid;
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+  align-items: center;
+}
+
+.top[data-boxed] {
+  grid-template-columns: 66mm minmax(0, 1fr) 66mm;
+  column-gap: 3mm;
+  margin-bottom: 2mm;
+}
+
+.topMain {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.infoBox {
+  grid-column: 3;
+  box-sizing: border-box;
+  padding: 1.5mm 2mm;
+  font-size: 6.5pt;
+  border: 0.3mm solid #000;
+  border-radius: 1mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.infoSection + .infoSection {
+  margin-top: 1.5mm;
+  padding-top: 1.5mm;
+  border-top: 0.2mm solid #bbb;
+}
+
+.infoTitle {
+  margin-bottom: 0.8mm;
+  font-size: 7pt;
+  font-weight: 700;
+}
+
+.holidayLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5mm;
+  line-height: 1.3;
+}
+
+.holidaySwatch {
+  flex: none;
+  width: 3mm;
+  height: 3mm;
+  margin-top: 0.2mm;
+  border: 0.2mm solid #888;
+}
+
+.holidayType {
+  color: #666;
+}
+
 .sheetTitle {
   margin-bottom: 3mm;
   text-align: center;
@@ -50,7 +111,7 @@
 /* The schedule's name, just above the table on the left. */
 .scheduleName {
   margin-bottom: 2mm;
-  font-size: 20pt;
+  font-size: 20px;
   line-height: 1.15;
   font-weight: 700;
   text-align: left;
@@ -255,21 +316,9 @@
   color: #555;
 }
 
-/* ---------- notes: the schedule's own, under the legend (or the table) ---------- */
-.notes {
-  margin-top: 4mm;
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
-.notesTitle {
-  margin-bottom: 1mm;
-  font-size: 7.5pt;
-  font-weight: 700;
-}
-
+/* ---------- notes: the schedule's own, in the box at the top ---------- */
 .notesText {
-  font-size: 7pt;
+  font-size: 6.5pt;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

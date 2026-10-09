@@ -11,12 +11,15 @@ import { useEmployeeDirectory } from '../hooks/useEmployees';
 import { usePositions } from '../hooks/usePositions';
 import { updateSchedule, useScheduleById, useShifts } from '../hooks/useSchedules';
 import { usePrintSettings } from '../hooks/useSettings';
+import { useHolidays } from '../hooks/useHolidays';
+import { holidaysByDate } from '../constants/holidays';
+import { ADMIN_ROLE } from '../constants/roles';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import { getErrorMessage } from '../utils/apiErrors';
 import ScheduleFooter from './ScheduleFooter';
 import ScheduleHeader from './ScheduleHeader';
 import ScheduleRow from './ScheduleRow';
-import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
+import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions, usePermissionsState } from '../Layout/PermissionsContext';
 import { EmployeesDialog, NotesDialog, SignatoriesDialog } from './ScheduleDetailsDialogs';
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
@@ -155,6 +158,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // order the schedule prints in. Not on a locked schedule, or with only one person on it.
   const canReorder = !schedule.isLocked && can.edit && schedule.employees.length > 1;
   const tbodyRef = useRef(null);
+  const scrollerRef = useRef(null);
   const [dragOrder, setDragOrder] = useState(null); // { id, ids } while a row is being dragged
   const focusHandleOf = useRef(null); // keeps the keyboard on a moved row's handle
   const employeeById = new Map(schedule.employees.map((e) => [e.id, e]));
@@ -173,10 +177,15 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     },
     onPointerMove: (event) => {
       if (!dragOrder) return;
-      // Near the top or bottom of the window, the page scrolls along.
+      // Near the top or bottom of the table, it scrolls along (the page, once the table can't).
       const edge = 60;
-      if (event.clientY < edge) window.scrollBy(0, -14);
-      else if (event.clientY > window.innerHeight - edge) window.scrollBy(0, 14);
+      const box = scrollerRef.current?.getBoundingClientRect();
+      const step = box && event.clientY < box.top + edge ? -14 : box && event.clientY > box.bottom - edge ? 14 : 0;
+      if (step) {
+        const before = scrollerRef.current.scrollTop;
+        scrollerRef.current.scrollBy(0, step);
+        if (scrollerRef.current.scrollTop === before) window.scrollBy(0, step);
+      }
       // The row under the pointer (or the first / last, past either end) takes the dragged one's place.
       const rows = [...(tbodyRef.current?.querySelectorAll('tr[data-employee-id]') ?? [])];
       if (rows.length === 0) return;
@@ -216,6 +225,30 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     tbodyRef.current?.querySelector(`[data-drag-handle="${focusHandleOf.current}"]`)?.focus();
     focusHandleOf.current = null;
   });
+
+  // Holidays in this period: their columns are tinted by kind (Holidays page).
+  const holidayOn = holidaysByDate(useHolidays().data, days);
+
+  // The shift codes used in this schedule (as it stands), in the shift code list's order, with their
+  // times: shown in the toolbar.
+  const usedCodes = new Set(schedule.employees.flatMap((e) => days.map((d) => schedule.shifts[e.id]?.[d.key]).filter(Boolean)));
+  const legend = shiftCodes.filter((s) => usedCodes.has(s.code));
+
+  // Admins may take every row's ID, name and position again: asked first, then waits for Save.
+  const isAdmin = usePermissionsState().role === ADMIN_ROLE;
+  const [confirmingRefresh, setConfirmingRefresh] = useState(false);
+
+  // The table scrolls inside the window under the sticky toolbar, so its header and totals stay in
+  // view: it needs the toolbar's height (which changes as it wraps).
+  const toolbarRef = useRef(null);
+  const [toolbarHeight, setToolbarHeight] = useState(0);
+  useEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar) return undefined;
+    const observer = new ResizeObserver(() => setToolbarHeight(toolbar.offsetHeight));
+    observer.observe(toolbar);
+    return () => observer.disconnect();
+  }, []);
 
   // Small screens: hide the ID column and use tighter sizing.
   const compact = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
@@ -274,6 +307,9 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   return (
     <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
       <ScheduleToolbar
+        ref={toolbarRef}
+        legend={legend}
+        onRefreshRows={isAdmin && can.edit ? () => setConfirmingRefresh(true) : undefined}
         department={schedule.department}
         scheduleName={schedule.name}
         rangeLabel={rangeLabel}
@@ -406,6 +442,18 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
       />
 
       <ConfirmDeleteModal
+        opened={confirmingRefresh}
+        title="Update names and positions?"
+        description="Every employee's ID number, name and position on this schedule is taken again from their record (and Print Settings' name options), replacing the ones it was made with. Nothing changes until you Save; Discard changes undoes it."
+        confirmLabel="Update"
+        onCancel={() => setConfirmingRefresh(false)}
+        onConfirm={() => {
+          schedule.refreshEmployeeRows();
+          setConfirmingRefresh(false);
+        }}
+      />
+
+      <ConfirmDeleteModal
         opened={confirmingDiscard}
         title="Discard unsaved changes?"
         description="Every shift you've changed since the last save goes back to what's saved. This can't be undone."
@@ -437,7 +485,26 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             requestId={printRequestId}
           />
 
-          <Box className={classes.scroller} data-compact={compact || undefined} data-dragging={dragOrder ? true : undefined}>
+          {/* The schedule's notes (printed in the box at the top right). Above the table, so scrolling
+              the page moves them away first and the table then fills the window under the toolbar. */}
+          {record?.notes && (
+            <div className={classes.notesPanel}>
+              <Text size="sm" fw={600}>
+                Notes
+              </Text>
+              <Text size="sm" className={classes.notesText}>
+                {record.notes}
+              </Text>
+            </div>
+          )}
+
+          <Box
+            ref={scrollerRef}
+            className={classes.scroller}
+            data-compact={compact || undefined}
+            data-dragging={dragOrder ? true : undefined}
+            style={{ '--toolbar-h': `${toolbarHeight}px` }}
+          >
             <Table className={classes.table} withRowBorders={false} style={{ minWidth }}>
               {/* Fixed widths for every column except Employee, which takes the leftover space */}
               <colgroup>
@@ -456,6 +523,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                 monthLabel={schedule.monthLabel}
                 columnHeaders={schedule.columnHeaders}
                 showMeta={showMeta}
+                holidayOn={holidayOn}
               />
 
               <Table.Tbody ref={tbodyRef}>
@@ -472,6 +540,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     key={employee.id}
                     employee={employee}
                     line={lineOf(employee)}
+                    holidayOn={holidayOn}
                     days={days}
                     shifts={schedule.shifts[employee.id]}
                     totals={schedule.rowTotals[employee.id]}
@@ -493,21 +562,11 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                 footerTotals={schedule.footerTotals}
                 columnTotals={schedule.columnTotals}
                 showMeta={showMeta}
+                holidayOn={holidayOn}
               />
             </Table>
           </Box>
 
-          {/* The schedule's notes, as they'll print under the table (and the legend). */}
-          {record?.notes && (
-            <div className={classes.notesPanel}>
-              <Text size="sm" fw={600}>
-                Notes
-              </Text>
-              <Text size="sm" className={classes.notesText}>
-                {record.notes}
-              </Text>
-            </div>
-          )}
         </>
       )}
     </Paper>

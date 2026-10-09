@@ -4,6 +4,7 @@ import { getSheetSize } from './printUtilsProperties';
 import PrintSheet from './PrintSheet';
 import { buildPrintCss } from './printUtils';
 import classes from './PrintSheet.module.css';
+import { useHolidays } from '../hooks/useHolidays';
 
 /**
  * Renders the schedule's print sheet into a portal and calls window.print()
@@ -15,6 +16,7 @@ import classes from './PrintSheet.module.css';
  * Bump `requestId` (e.g. a counter) each time you want it to print again.
  */
 export default function SchedulePrint({ schedule, settings, signatories, positions, notes = '', showPositions = true, requestId }) {
+  const holidays = useHolidays();
   const [printing, setPrinting] = useState(false);
 
   // a change in requestId means "print now"
@@ -59,6 +61,7 @@ export default function SchedulePrint({ schedule, settings, signatories, positio
         positions={positions}
         notes={notes}
         showPositions={showPositions}
+        holidays={holidays.data}
       />
     </div>,
     document.body

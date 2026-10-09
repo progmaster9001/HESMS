@@ -550,17 +550,21 @@ function PrintSettingsForm({ saved }) {
               className={classes.previewPage}
               style={{ '--paper-w': paper.width, aspectRatio: `${paper.width} / ${paper.height}` }}
             >
-              <PrintHeader settings={settings} placeholder />
-              {settings.showTitle && (
-                <>
-                  <div className={classes.previewTitle}>
-                    <div className={classes.previewTitleMain}>
-                      Schedule for the month of Month Year, <span className={classes.previewTitlePeriod}>1–15</span>
+              {/* As on paper: the header and title centered, the holidays & notes box at the top right. */}
+              <div className={classes.previewTop}>
+                <div className={classes.previewTopMain}>
+                  <PrintHeader settings={settings} placeholder />
+                  {settings.showTitle && (
+                    <div className={classes.previewTitle}>
+                      <div className={classes.previewTitleMain}>
+                        Schedule for the month of Month Year, <span className={classes.previewTitlePeriod}>1–15</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className={classes.previewScheduleName}>Schedule name</div>
-                </>
-              )}
+                  )}
+                </div>
+                <div className={classes.previewInfoBox}>Holidays and notes, when there are any</div>
+              </div>
+              {settings.showTitle && <div className={classes.previewScheduleName}>Schedule name</div>}
               <div className={classes.previewTable}>Schedule table prints here</div>
               {settings.showLegend && <div className={classes.previewLegend}>Legend of the shift codes used prints here</div>}
               <div className={classes.previewSpacer} />

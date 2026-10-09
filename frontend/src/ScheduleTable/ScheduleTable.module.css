@@ -63,6 +63,39 @@
   border-bottom-right-radius: var(--mantine-radius-lg);
 }
 
+/* The shift codes this schedule uses, with their times: the toolbar's last row. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+}
+
+.legendCode {
+  min-width: 30px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 6px;
+}
+
+.legendText {
+  color: var(--mantine-color-text);
+}
+
+.legendTime {
+  color: var(--mantine-color-dimmed);
+}
+
 /* ==================================================================
    Scroll container + design tokens (change sizes and colors here)
    `data-compact` is set from JS on small screens.
@@ -82,14 +115,13 @@
   --line: color-mix(in srgb, var(--mantine-color-default-border) 60%, transparent);
   --line-strong: var(--mantine-color-default-border);
 
+  --foot-h: var(--row-h); /* each totals row: they stack at the bottom while the table scrolls */
+
   position: relative;
-  /* No max-height: the table grows to fit its content instead of scrolling
-     internally. Kept horizontal-only so wide tables still scroll sideways
-     (the sticky left column still pins during that); page scroll handles
-     the rest, so the header row no longer stays pinned while scrolling. */
-  overflow-x: auto;
-  overflow-y: hidden; /* never actually clips content (box always fits it); just
-                          rounds the bottom corners now that .card no longer does */
+  /* At most the window's height under the sticky toolbar (--toolbar-h, measured): the table scrolls
+     inside it, both ways, so its header rows stay at the top and its totals at the bottom. */
+  max-height: calc(100dvh - var(--toolbar-h, 0px));
+  overflow: auto;
   border-top: 1px solid var(--line-strong);
   border-bottom-left-radius: var(--mantine-radius-lg);
   border-bottom-right-radius: var(--mantine-radius-lg);
@@ -134,6 +166,9 @@
 .scroller[data-compact] {
   --id-w: 0px;
   --name-w: 190px;
+
+  /* On a phone the page itself scrolls, as before (the toolbar takes too much of the screen). */
+  max-height: none;
 }
 
 /* ==================================================================
@@ -176,6 +211,12 @@
 .table th[data-today],
 .table td[data-today] {
   background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 7%, var(--row-bg, var(--surface)));
+}
+
+/* A holiday's whole column, its day included, tinted by its kind (--holiday: the kind's color). */
+.table th[data-holiday],
+.table td[data-holiday] {
+  background-color: color-mix(in srgb, var(--holiday) 14%, var(--row-bg, var(--surface)));
 }
 
 /* ==================================================================
@@ -536,6 +577,18 @@
   --row-bg: var(--surface-muted);
 }
 
+/* The totals stay at the bottom while the table scrolls, each row above the ones under it. */
+.table tfoot th,
+.table tfoot td {
+  position: sticky;
+  bottom: var(--foot-offset, 0px);
+  z-index: 4;
+}
+
+.table tfoot th.stickyLabel {
+  z-index: 6;
+}
+
 .table tfoot tr:first-child > * {
   border-top: 1px solid var(--line-strong);
 }
@@ -601,10 +654,9 @@
   }
 }
 
-/* The schedule's notes, under the table (as they print). */
+/* The schedule's notes, between the toolbar and the table (the table's own top border under them). */
 .notesPanel {
-  padding: 12px var(--app-page-padding-x, 20px) 16px;
-  border-top: 1px solid var(--mantine-color-default-border);
+  padding: 12px var(--app-page-padding-x, 20px) 14px;
 }
 
 .notesText {

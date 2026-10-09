@@ -81,6 +81,9 @@ export default function useSchedule({
   // Who's on it: the saved roster, or — after the Employees dialog — a changed one waiting for Save
   // (`draftRoster`, null when there's none), shown in the table and saved together with the shifts.
   const [draftRoster, setDraftRoster] = useState(null);
+  // "Update names & positions" (Admins): every row shows its employee as they are now, and Save
+  // keeps that on the schedule; Discard goes back to the rows it keeps.
+  const [refreshRows, setRefreshRows] = useState(false);
   const rosterIds = draftRoster ?? schedule?.employeeIds ?? EMPTY_ARRAY;
   // In the roster's order, which can be rearranged by dragging (saved with Save like the rest).
   const employees = schedule ? rosterEmployees(allEmployees, rosterIds) : EMPTY_ARRAY;
@@ -88,6 +91,7 @@ export default function useSchedule({
     setLoadedId(scheduleId);
     setSeededFrom(savedShifts);
     setDraftRoster(null);
+    setRefreshRows(false);
     setDraft(seedDraft(savedEmployees, savedShifts));
     setIsSaved(isConfigured ? periodHasShifts(savedEmployees.map((e) => e.id), savedShifts, year, month, period) : true);
     setIsDirty(false);
@@ -171,6 +175,7 @@ export default function useSchedule({
   const discardChanges = useCallback(() => {
     if (isLocked || !isConfigured) return;
     setDraftRoster(null);
+    setRefreshRows(false);
     setDraft(seedDraft(savedEmployees, savedShifts));
     setIsSaved(periodHasShifts(savedEmployees.map((e) => e.id), savedShifts, year, month, period));
     setIsDirty(false);
@@ -194,9 +199,15 @@ export default function useSchedule({
     try {
       // A changed roster first (the API clears the removed and added people's shifts in the
       // period), then the shifts of everyone now on it.
-      if (draftRoster) {
-        await updateSchedule(scheduleId, { signatoryIds: schedule.signatoryIds ?? [], notes: schedule.notes ?? '', employeeIds: draftRoster });
+      if (draftRoster || refreshRows) {
+        await updateSchedule(scheduleId, {
+          signatoryIds: schedule.signatoryIds ?? [],
+          notes: schedule.notes ?? '',
+          ...(draftRoster && { employeeIds: draftRoster }),
+          ...(refreshRows && { refreshEmployeeLines: true }),
+        });
         setDraftRoster(null);
+        setRefreshRows(false);
       }
       await saveScheduleShifts(scheduleId, entries);
     } finally {
@@ -205,7 +216,14 @@ export default function useSchedule({
     setIsSaved(true);
     setIsDirty(false);
     return true;
-  }, [draft, draftRoster, employees, days, isLocked, leaveCreditOverages, schedule, scheduleId]);
+  }, [draft, draftRoster, refreshRows, employees, days, isLocked, leaveCreditOverages, schedule, scheduleId]);
+
+  /** Stages "Update names & positions": see `refreshRows`. */
+  const refreshEmployeeRows = useCallback(() => {
+    if (isLocked || !isConfigured) return;
+    setRefreshRows(true);
+    setIsSaved(false);
+  }, [isLocked, isConfigured]);
 
   /** Permanently removes this schedule — both its shift data in this period and the schedule
       record itself (server-side), so its employees are free to be picked for a new schedule
@@ -223,13 +241,13 @@ export default function useSchedule({
     // schedule + department
     schedule, department, name: schedule?.name, year, month, period, daysInMonth, monthLabel, days, isConfigured,
     // data
-    employees, employeeLines: view?.employeeLines ?? EMPTY_ARRAY, shifts: draft, shiftByCode, shiftCodesByEmployee, columnHeaders,
+    employees, employeeLines: refreshRows ? EMPTY_ARRAY : view?.employeeLines ?? EMPTY_ARRAY, shifts: draft, shiftByCode, shiftCodesByEmployee, columnHeaders,
     rowTotals, footerTotals, columnTotals, isSaved, isSaving, leaveCreditOverages,
     // unsaved: shift edits or a changed roster
-    isDirty: isDirty || draftRoster !== null, rosterIds, rosterChanged: draftRoster !== null,
+    isDirty: isDirty || draftRoster !== null || refreshRows, rosterIds, rosterChanged: draftRoster !== null, rowsRefreshPending: refreshRows,
     // locking
     isPastMonth, isLocked, unlock,
     // actions
-    setShift, setRoster, clearShifts, discardChanges, save, deleteSchedule,
+    setShift, setRoster, clearShifts, discardChanges, save, deleteSchedule, refreshEmployeeRows,
   };
 }

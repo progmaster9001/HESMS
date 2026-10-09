@@ -89,6 +89,30 @@
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
 }
 
+/* The header and title, centered, with the holidays & notes box at the top right (PrintSheet's .top). */
+.previewTop {
+  display: grid;
+  grid-template-columns: calc(66 * var(--mm)) minmax(0, 1fr) calc(66 * var(--mm));
+  column-gap: calc(3 * var(--mm));
+  align-items: center;
+  margin-bottom: calc(2 * var(--mm));
+}
+
+.previewTopMain {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.previewInfoBox {
+  grid-column: 3;
+  padding: calc(2 * var(--mm));
+  font-size: calc(2.6 * var(--mm));
+  color: #9a9a9a;
+  text-align: center;
+  border: 1px dashed #c4c4c4;
+  border-radius: calc(1 * var(--mm));
+}
+
 .previewTitle {
   margin-bottom: calc(3 * var(--mm));
   text-align: center;
@@ -107,7 +131,7 @@
 /* The schedule's name, just above the table on the left (as PrintSheet.module.css .scheduleName). */
 .previewScheduleName {
   margin-bottom: calc(2 * var(--mm));
-  font-size: calc(7 * var(--mm)); /* 20pt */
+  font-size: calc(5.3 * var(--mm)); /* 20px */
   line-height: 1.15;
   font-weight: 700;
 }

@@ -18,7 +18,7 @@ import { GripIcon } from '../ShiftCodeManager/Icons';
  * employee's id), a handle before the name moves the row: drag it, or focus it and press ↑ / ↓.
  * `dragging`: this row is the one being moved.
  */
-export default function ScheduleRow({ employee, line, days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false }) {
+export default function ScheduleRow({ employee, line, days, holidayOn, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false }) {
   // "Jose T. Uy, RN": the middle name as an initial, and the suffix (e.g. RN) of the position they
   // held that period after the name.
   const { idNo, name: displayName, position } = line;
@@ -89,6 +89,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
             shift={shiftByCode[value]}
             isWeekend={day.isWeekend}
             isToday={day.isToday}
+            holidayColor={holidayOn?.get(day.key)?.color}
             options={options}
             onChange={onChange}
             locked={locked}

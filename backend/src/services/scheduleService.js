@@ -357,6 +357,9 @@ export async function updateSchedule(id, body, scope, user) {
   const signatoriesChanged =
     body.refreshSignatories === true || signatoryIds.length !== savedIds.length || signatoryIds.some((id, i) => id !== savedIds[i]);
   if (signatoriesChanged) await checkSignatories(check, signatoryIds, members);
+  // Taking every row again ("Update names & positions") is for Admins only.
+  const refreshRows = body.refreshEmployeeLines === true;
+  if (refreshRows && user?.role !== ADMIN_ROLE) throw forbidden('Only Admins can update the names and positions on a schedule.');
 
   const current = new Set(schedule.employeeIds.map(String));
   let removed = [];
@@ -377,7 +380,8 @@ export async function updateSchedule(id, body, scope, user) {
 
   schedule.set({ signatoryIds, notes, showPositions, ...(employeeIds && { employeeIds }) });
   if (signatoriesChanged || !schedule.signatories) schedule.signatories = await signatoryLinesFor(schedule, signatoryIds);
-  if (employeeIds || !schedule.employeeLines) schedule.employeeLines = await rosterLines(schedule, schedule.employeeIds.map(String));
+  if (refreshRows) schedule.employeeLines = await employeeLinesFor(schedule, schedule.employeeIds.map(String));
+  else if (employeeIds || !schedule.employeeLines) schedule.employeeLines = await rosterLines(schedule, schedule.employeeIds.map(String));
   await schedule.save();
   const changed = [...removed, ...added];
   if (changed.length > 0) {

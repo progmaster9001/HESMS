@@ -199,7 +199,11 @@ export default function CreateScheduleForm({
       month,
       period,
       name: name.trim() || preset?.name || '',
-      employeeIds: availableMembers.filter((e) => selectedIds.has(e.id)).map((e) => e.id),
+      // The roster starts in order of hire date, the longest-serving first (no hire date yet: last).
+      employeeIds: availableMembers
+        .filter((e) => selectedIds.has(e.id))
+        .sort((a, b) => !a.dateHired - !b.dateHired || (a.dateHired ?? '').localeCompare(b.dateHired ?? ''))
+        .map((e) => e.id),
       signatoryIds: signatoryIds.filter((id) =>
         departmentMembers.some((e) => e.id === id && isSignatoryEligible(positions, e))
       ),

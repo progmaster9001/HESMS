@@ -9,6 +9,7 @@ import { usePositions } from '../hooks/usePositions';
 import { useScheduleById, useShifts } from '../hooks/useSchedules';
 import { usePrintSettings } from '../hooks/useSettings';
 import { useShiftCodes } from '../hooks/useShiftCodes';
+import { useHolidays } from '../hooks/useHolidays';
 import PrintSheet from './PrintSheet';
 import { PAGE_MARGIN_MM, getPaper, getSheetSize } from './printUtilsProperties';
 import { scheduleSignatories } from './scheduleUtils';
@@ -65,6 +66,7 @@ export default function SchedulePrintView({ scheduleId, onClose }) {
 
 function PrintView({ record, departments, employees, positions, shiftCodes, savedShifts, settings }) {
   const schedule = useSchedule({ schedule: record, departments, employees, shiftCodes, savedShifts });
+  const holidays = useHolidays().data;
   const { days } = schedule;
   const signatories = scheduleSignatories(record, employees, days[days.length - 1]?.key, positions, settings);
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
@@ -122,6 +124,7 @@ function PrintView({ record, departments, employees, positions, shiftCodes, save
               positions={positions}
               notes={record.notes ?? ''}
               showPositions={record.showPositions ?? settings.showPositions ?? true}
+              holidays={holidays}
             />
           </div>
         </div>
