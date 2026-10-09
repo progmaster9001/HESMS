@@ -213,9 +213,8 @@
   background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 7%, var(--row-bg, var(--surface)));
 }
 
-/* A holiday's whole column, its day included, tinted by its kind (--holiday: the kind's color). */
-.table th[data-holiday],
-.table td[data-holiday] {
+/* A holiday's day heading, tinted by its kind (--holiday: the kind's color). */
+.table th[data-holiday] {
   background-color: color-mix(in srgb, var(--holiday) 14%, var(--row-bg, var(--surface)));
 }
 

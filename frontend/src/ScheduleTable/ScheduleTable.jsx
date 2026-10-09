@@ -226,7 +226,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     focusHandleOf.current = null;
   });
 
-  // Holidays in this period: their columns are tinted by kind (Holidays page).
+  // Holidays in this period: their day headings are tinted by kind (Holidays page).
   const holidayOn = holidaysByDate(useHolidays().data, days);
 
   // The shift codes used in this schedule (as it stands), in the shift code list's order, with their
@@ -540,7 +540,6 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     key={employee.id}
                     employee={employee}
                     line={lineOf(employee)}
-                    holidayOn={holidayOn}
                     days={days}
                     shifts={schedule.shifts[employee.id]}
                     totals={schedule.rowTotals[employee.id]}
@@ -562,7 +561,6 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                 footerTotals={schedule.footerTotals}
                 columnTotals={schedule.columnTotals}
                 showMeta={showMeta}
-                holidayOn={holidayOn}
               />
             </Table>
           </Box>

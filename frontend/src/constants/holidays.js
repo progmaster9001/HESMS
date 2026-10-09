@@ -14,8 +14,8 @@ export const holidayType = (value) => HOLIDAY_TYPES.find((type) => type.value ==
 const isLeapYear = (year) => new Date(year, 1, 29).getMonth() === 1;
 
 /**
- * Tints for a holiday's column on a printed schedule (paper: fixed colors), by type — the same
- * colors as on screen (the type's `color`).
+ * Tints for a holiday's day heading on a printed schedule (paper: fixed colors), by type — the
+ * same colors as on screen (the type's `color`).
  */
 export const HOLIDAY_PRINT_TINT = {
   regular: 'rgba(224, 49, 49, 0.2)',

@@ -8,7 +8,7 @@ import classes from './ScheduleTable.module.css';
  * none when only one does, as it would just repeat it — then Total manpower of the day. They stay
  * at the bottom while the table scrolls (each row stacked above the ones under it).
  */
-export default function ScheduleFooter({ days, footerTotals, columnTotals, showMeta, holidayOn }) {
+export default function ScheduleFooter({ days, footerTotals, columnTotals, showMeta }) {
   const rows = visibleFooterRows(footerTotals);
   return (
     <Table.Tfoot>
@@ -25,14 +25,11 @@ export default function ScheduleFooter({ days, footerTotals, columnTotals, showM
 
           {days.map((day, index) => {
             const count = footerTotals[row.key][index];
-            const holiday = holidayOn?.get(day.key);
             return (
               <Table.Td
                 key={day.key}
                 data-weekend={day.isWeekend || undefined}
                 data-today={day.isToday || undefined}
-                data-holiday={holiday ? true : undefined}
-                style={holiday ? { '--holiday': `var(--mantine-color-${holiday.color}-6)` } : undefined}
               >
                 <span className={count === 0 ? classes.zero : undefined}>{formatCount(count)}</span>
               </Table.Td>

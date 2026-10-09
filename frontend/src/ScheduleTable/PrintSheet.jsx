@@ -33,7 +33,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const footerRows = visibleFooterRows(footerTotals);
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
-  // Holidays in the period: listed in the box at the top, their columns tinted by kind.
+  // Holidays in the period: listed in the box at the top, their day headings tinted by kind.
   const holidayOn = holidaysByDate(holidays, days);
   const periodHolidays = [...holidayOn.values()].sort((a, b) => a.date.localeCompare(b.date));
   const tint = (dateKey) => {
@@ -166,7 +166,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                     key={day.key}
                     className={classes.codeCell}
                     data-weekend={day.isWeekend || undefined}
-                    style={{ ...(shift && { backgroundColor: shift.background, color: shift.color }), ...tint(day.key) }}
+                    style={shift ? { backgroundColor: shift.background, color: shift.color } : undefined}
                   >
                     {code}
                   </td>
@@ -200,7 +200,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                 {row.label}
               </th>
               {days.map((day, index) => (
-                <td key={day.key} className={classes.footerCell} data-weekend={day.isWeekend || undefined} style={tint(day.key)}>
+                <td key={day.key} className={classes.footerCell} data-weekend={day.isWeekend || undefined}>
                   {formatCount(footerTotals[row.key][index])}
                 </td>
               ))}
