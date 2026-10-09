@@ -18,6 +18,12 @@ const scheduleSchema = new Schema(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     employeeIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
     signatoryIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
+    // The signature lines as they print, kept from when the schedule was made (or its Signatories
+    // were last saved): later changes to names, positions or Print Settings don't rewrite them.
+    signatories: {
+      type: [new Schema({ label: String, name: String, title: String }, { _id: false })],
+      default: undefined,
+    },
     // Optional; printed under the table (and the legend).
     notes: { type: String, trim: true, maxlength: 1000, default: '' },
     // Print each employee's position under their name: null = as Print Settings says (showPositions),

@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { ADMIN_ROLE } from '../lib/domain.js';
 import { logger } from '../lib/logger.js';
+import { signatoryLinesFor } from '../services/scheduleService.js';
 import { AttendanceDevice, Department, Employee, Holiday, Role, Schedule, ShiftCode } from '../models/index.js';
 
 /**
@@ -15,6 +16,7 @@ export async function runMigrations() {
   await devicesConnectedAt();
   await attendancePrivilege();
   await scheduleRosterOrder();
+  await scheduleSignatoryLines();
 }
 
 /**
@@ -155,4 +157,20 @@ async function scheduleRosterOrder() {
   if (updates.length > 0) await Schedule.collection.bulkWrite(updates);
   await done.insertOne({ _id: 'scheduleRosterOrder', at: new Date() });
   if (updates.length > 0) logger.info(`Migration: ${updates.length} schedule(s) keep their rows' order now that it can be rearranged.`);
+}
+
+/**
+ * Schedules keep their signature lines (`signatories`) from when they're made, so later changes to
+ * names, positions or Print Settings don't rewrite them. Those made before then get theirs once,
+ * as they print now. Per schedule: while it has no `signatories`.
+ */
+async function scheduleSignatoryLines() {
+  const schedules = await Schedule.collection
+    .find({ signatories: { $exists: false } }, { projection: { year: 1, month: 1, period: 1, signatoryIds: 1 } })
+    .toArray();
+  for (const schedule of schedules) {
+    const signatories = await signatoryLinesFor(schedule, (schedule.signatoryIds ?? []).map(String));
+    await Schedule.collection.updateOne({ _id: schedule._id }, { $set: { signatories } });
+  }
+  if (schedules.length > 0) logger.info(`Migration: ${schedules.length} schedule(s) now keep their signature lines as they print today.`);
 }

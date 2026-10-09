@@ -308,6 +308,16 @@ export function standingSignatoryLines(employees, asOfDateKey, positions = [], p
  * switched on in Print Settings, then the approver. Names and positions are as of `asOfDateKey`
  * (the name followed by that position's suffix, e.g. "Jasmine Alcantara, RN").
  */
+/**
+ * The signature lines a schedule prints: the ones kept on it when it was made (or its Signatories
+ * last saved — see the API's lib/signatoryLines.js), so later changes to names, positions or Print
+ * Settings don't change it; worked out as of now (buildSignatories) only for a schedule without them.
+ */
+export function scheduleSignatories(record, employees, asOfDateKey, positions = [], printSettings) {
+  if (record?.signatories?.length) return record.signatories.map((line, i) => ({ id: `line-${i}`, ...line }));
+  return buildSignatories(employees, record?.signatoryIds, asOfDateKey, positions, printSettings);
+}
+
 export function buildSignatories(employees, signatoryIds = [], asOfDateKey, positions = [], printSettings) {
   const standingIds = new Set(activeStanding(printSettings).filter((s) => !s.custom).map((s) => s.employeeId));
   const chosen = signatoryIds

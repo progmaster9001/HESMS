@@ -4,6 +4,7 @@ import { Checker, isObjectId, isValidDate, toObjectId } from '../lib/validation.
 import { Department, Employee, Position, Preset, Schedule, Shift, ShiftCode, Status } from '../models/index.js';
 import { assertInScope, findByIdOr404, isTaken } from './common.js';
 import { getSettings } from './settingsService.js';
+import { buildSignatoryLines } from '../lib/signatoryLines.js';
 
 /**
  * Schedules (a department's roster for one half-month period) and the shifts assigned within
@@ -17,6 +18,8 @@ import { getSettings } from './settingsService.js';
  *     anyone past their leave credits
  *   - a past month's schedules (before the current month) are locked: only Admins and users
  *     allowed to unlock past schedules may change or delete them, and only Admins may create one
+ *   - the signature lines are fixed when a schedule is made (and when its Signatories are saved):
+ *     names, positions and Print Settings changed afterwards don't change them
  */
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -30,6 +33,21 @@ export function periodRange({ year, month, period }) {
 }
 
 const periodKey = (s) => ({ year: s.year, month: s.month, period: s.period });
+
+/**
+ * The signature lines for a schedule of this period with these signatories, as they'd print today
+ * (see lib/signatoryLines.js) — to be kept on the schedule.
+ */
+export async function signatoryLinesFor(period, signatoryIds = []) {
+  const print = await getSettings('print');
+  const standingIds = (print.standingSignatories ?? []).filter((s) => !s.custom && s.employeeId).map((s) => s.employeeId);
+  const ids = [...signatoryIds, ...standingIds].map(String).filter(isObjectId);
+  const [employees, positions] = await Promise.all([
+    Employee.find({ _id: { $in: ids } }, { firstName: 1, middleName: 1, lastName: 1, name: 1, position: 1, positionHistory: 1 }).lean(),
+    Position.find({}, { name: 1, suffix: 1 }).lean(),
+  ]);
+  return buildSignatoryLines({ signatoryIds, employees, positions, print, asOfDateKey: periodRange(period).to });
+}
 
 /** True for a month before the current one (the server's calendar). */
 export function isPastMonth({ year, month }, today = new Date()) {
@@ -192,7 +210,8 @@ export async function createSchedule(body, scope, user) {
   await checkSignatories(check, signatoryIds, members);
   check.done('Unable to create schedule.');
 
-  const schedule = await Schedule.create({ departmentId, year, month, period, name, employeeIds, signatoryIds });
+  const signatories = await signatoryLinesFor({ year, month, period }, signatoryIds);
+  const schedule = await Schedule.create({ departmentId, year, month, period, name, employeeIds, signatoryIds, signatories });
 
   // A new schedule starts blank: clear the period's leftover shifts for every candidate the
   // dialog considered — but only this department's members who aren't on another schedule
@@ -304,7 +323,13 @@ export async function updateSchedule(id, body, scope, user) {
   check.done('Unable to save schedule.');
 
   const members = await schedulableMembers(schedule.departmentId);
-  await checkSignatories(check, signatoryIds, members);
+  // The signatories are only checked — and their lines worked out again — when they're picked again
+  // (`refreshSignatories`, the Signatories dialog) or changed: saving notes or the roster keeps the
+  // lines the schedule was made with, even if someone has since moved.
+  const savedIds = (schedule.signatoryIds ?? []).map(String);
+  const signatoriesChanged =
+    body.refreshSignatories === true || signatoryIds.length !== savedIds.length || signatoryIds.some((id, i) => id !== savedIds[i]);
+  if (signatoriesChanged) await checkSignatories(check, signatoryIds, members);
 
   const current = new Set(schedule.employeeIds.map(String));
   let removed = [];
@@ -324,6 +349,7 @@ export async function updateSchedule(id, body, scope, user) {
   check.done('Unable to save schedule.');
 
   schedule.set({ signatoryIds, notes, showPositions, ...(employeeIds && { employeeIds }) });
+  if (signatoriesChanged || !schedule.signatories) schedule.signatories = await signatoryLinesFor(schedule, signatoryIds);
   await schedule.save();
   const changed = [...removed, ...added];
   if (changed.length > 0) {

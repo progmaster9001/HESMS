@@ -81,4 +81,34 @@ describe('signatories: up to five lines', () => {
     const standing = await admin.post('/api/schedules').send(schedule([signer])).expect(422);
     assert.match(standing.body.error.fields.signatoryIds, /already signs every schedule/);
   });
+
+  it('keeps the signature lines a schedule was made with, until its signatories are picked again', async () => {
+    const { signer } = await signerAndNot();
+    const person = await Employee.findById(signer).lean();
+    await savePrint({}).expect(200);
+    const created = (
+      await admin
+        .post('/api/schedules')
+        .send({ departmentId: String(person.departmentId), year: 2030, month: 0, period: 1, name: 'Kept', employeeIds: [signer], signatoryIds: [signer] })
+        .expect(201)
+    ).body.data;
+    const lines = created.signatories;
+    assert.equal(lines.length, 2);
+    assert.equal(lines[0].label, 'Prepared by:');
+    assert.equal(lines[0].title, person.position);
+    assert.deepEqual(lines[1], { label: 'Approved by:', name: 'Juan Dela Cruz, MD', title: 'Medical Director' });
+
+    // Later: the signer's name, the approver and how names print all change...
+    await Employee.updateOne({ _id: signer }, { $set: { firstName: 'Renamed', name: 'Renamed Person' } });
+    await admin.put('/api/settings/print').send({ approverName: 'Someone Else', approverTitle: 'Director', signatoryNameCase: 'upper' }).expect(200);
+    // ...and saving the schedule's notes keeps its lines.
+    const details = { signatoryIds: [signer], notes: 'Holiday pay applies.' };
+    assert.deepEqual((await admin.put(`/api/schedules/${created.id}`).send(details).expect(200)).body.data.signatories, lines);
+    assert.deepEqual((await admin.get(`/api/schedules/${created.id}`).expect(200)).body.data.signatories, lines);
+
+    // Picking the signatories again (their dialog) takes today's names and settings.
+    const refreshed = (await admin.put(`/api/schedules/${created.id}`).send({ ...details, refreshSignatories: true }).expect(200)).body.data.signatories;
+    assert.match(refreshed[0].name, /^RENAMED /);
+    assert.deepEqual(refreshed[1], { label: 'Approved by:', name: 'SOMEONE ELSE', title: 'Director' });
+  });
 });

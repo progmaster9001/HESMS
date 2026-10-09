@@ -75,6 +75,8 @@ export const HEADER_ALIGNS = ['left', 'center', 'right'];
  * MAX_SIGNATORIES - 1 - (standing ones switched on): 4 down to 2.
  */
 export const MAX_SIGNATORIES = 5;
+/** The approver's line: always last, always this label. */
+export const APPROVER_LABEL = 'Approved by:';
 export const STANDING_SIGNATORIES = 2;
 export const MAX_SIGNATORY_LABEL = 40;
 

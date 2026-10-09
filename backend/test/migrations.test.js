@@ -130,3 +130,21 @@ describe('migration: schedule rows follow the roster order', () => {
     await Schedule.collection.deleteOne({ _id: insertedId });
   });
 });
+
+describe('migration: schedules keep their signature lines', () => {
+  it('gives a schedule without them its lines as they print now, once', async () => {
+    const { Schedule } = await import('../src/models/index.js');
+    const nursing = await Department.findOne({ name: 'Nursing' }).lean();
+    const { insertedId } = await Schedule.collection.insertOne({ departmentId: nursing._id, year: 2032, month: 0, period: 1, name: 'Old', employeeIds: [], signatoryIds: [] });
+
+    await runMigrations();
+    const lines = (await Schedule.collection.findOne({ _id: insertedId })).signatories;
+    assert.equal(lines.at(-1).label, 'Approved by:');
+
+    // Kept from then on.
+    await Schedule.collection.updateOne({ _id: insertedId }, { $set: { 'signatories.0.name': 'As it was' } });
+    await runMigrations();
+    assert.equal((await Schedule.collection.findOne({ _id: insertedId })).signatories[0].name, 'As it was');
+    await Schedule.collection.deleteOne({ _id: insertedId });
+  });
+});

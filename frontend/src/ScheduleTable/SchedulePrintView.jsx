@@ -11,7 +11,7 @@ import { usePrintSettings } from '../hooks/useSettings';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import PrintSheet from './PrintSheet';
 import { PAGE_MARGIN_MM, getPaper, getSheetSize } from './printUtilsProperties';
-import { buildSignatories } from './scheduleUtils';
+import { scheduleSignatories } from './scheduleUtils';
 import useSchedule from './useSchedule';
 import classes from './SchedulePrintView.module.css';
 
@@ -66,7 +66,7 @@ export default function SchedulePrintView({ scheduleId, onClose }) {
 function PrintView({ record, departments, employees, positions, shiftCodes, savedShifts, settings }) {
   const schedule = useSchedule({ schedule: record, departments, employees, shiftCodes, savedShifts });
   const { days } = schedule;
-  const signatories = buildSignatories(employees, record.signatoryIds, days[days.length - 1]?.key, positions, settings);
+  const signatories = scheduleSignatories(record, employees, days[days.length - 1]?.key, positions, settings);
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
   const paper = getPaper(settings.paper);
   const sheet = getSheetSize(settings.paper);

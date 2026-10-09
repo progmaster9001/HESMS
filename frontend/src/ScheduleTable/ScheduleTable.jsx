@@ -21,7 +21,7 @@ import { EmployeesDialog, NotesDialog, SignatoriesDialog } from './ScheduleDetai
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { buildSignatories } from './scheduleUtils';
+import { scheduleSignatories } from './scheduleUtils';
 import useSchedule from './useSchedule';
 import classes from './ScheduleTable.module.css';
 
@@ -224,7 +224,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const metaColumns = showMeta ? 2 : 1;
   // Who signs the printout: the employees picked for this schedule (Create Schedule / preset),
   // then the approver set in Print Settings. Names/positions come from the live employee records.
-  const signatories = buildSignatories(employees, schedule.schedule?.signatoryIds, days[days.length - 1]?.key, positions, settings);
+  const signatories = scheduleSignatories(record, employees, days[days.length - 1]?.key, positions, settings);
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Lets the table stay as wide as its content and scroll inside the container.
@@ -314,7 +314,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             employees={employees}
             departments={departments}
             positions={positions}
-            onSave={saveDetails}
+            onSave={(patch) => saveDetails({ ...patch, refreshSignatories: true })}
             onClose={() => setEditingSignatories(false)}
           />
           <NotesDialog opened={editingNotes} record={record} onSave={saveDetails} onClose={() => setEditingNotes(false)} />
