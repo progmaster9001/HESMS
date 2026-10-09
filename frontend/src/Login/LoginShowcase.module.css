@@ -144,7 +144,8 @@
 
 .headCell[data-weekend],
 .codeCell[data-weekend] {
-  background-color: color-mix(in srgb, var(--mantine-color-red-6) 7%, transparent);
+  /* red-6 at 7%, written out: a color-mix() would print solid red in Windows 7's Chrome 109. */
+  background-color: rgba(250, 82, 82, 0.07);
 }
 
 .codeCell {
