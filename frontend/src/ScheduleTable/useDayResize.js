@@ -2,14 +2,17 @@ import { useState } from 'react';
 
 const STORAGE_KEY = 'hhesms.scheduleTable.columnWidths';
 /**
- * The table's own widths (ScheduleTable.module.css' --cell-w / --total-w), in px. `name` (the
- * Employee column's least width, --name-w) is null until dragged: the stylesheet's then applies
- * (narrower on a phone).
+ * The table's own widths (ScheduleTable.module.css' --cell-w / --total-w), in px, and what's shown.
+ * `name` (the Employee column's least width, --name-w) is null until dragged: the stylesheet's then
+ * applies (narrower on a phone).
  */
-export const DEFAULT_COLUMN_WIDTHS = { cell: 38, total: 68, name: null };
+export const DEFAULT_COLUMN_WIDTHS = { cell: 38, total: 68, name: null, hideName: false, hideTotals: false, hideFooter: false };
 const CELL_RANGE = [30, 140];
 const TOTAL_RANGE = [44, 160];
 const NAME_RANGE = [120, 600];
+// How far past its narrowest a side has to be dragged before it snaps hidden (and back out, to show
+// it again), in px.
+const SNAP = 60;
 
 const clamp = (value, [min, max]) => Math.min(max, Math.max(min, value));
 const round = (value) => Math.round(value * 10) / 10;
@@ -22,6 +25,9 @@ function readSaved() {
         cell: clamp(saved.cell, CELL_RANGE),
         total: clamp(saved.total, TOTAL_RANGE),
         name: Number.isFinite(saved.name) ? clamp(saved.name, NAME_RANGE) : null,
+        hideName: saved.hideName === true,
+        hideTotals: saved.hideTotals === true,
+        hideFooter: saved.hideFooter === true,
       };
     }
   } catch {
@@ -39,24 +45,32 @@ function save(widths) {
 }
 
 /**
- * Widening (or narrowing) the day columns by dragging the outer edges of the days — every day
- * keeps the same width, and the edge follows the pointer, the table's width staying the same:
+ * Resizing the schedule table from the days' edges — every day keeps the same width, the edge
+ * follows the pointer and the table's width stays the same:
  *   - the start edge (beside Employee): the days grow into the Employee column's room (its least
- *     width shrinks by what they gain, and so does the room it takes when there's more);
- *   - the end edge (beside the totals): the days grow into the totals' room (they narrow).
- * Double-clicking an edge puts them all back. The widths are this browser's own preference,
- * remembered across visits (localStorage).
+ *     width shrinks by what they gain, and so does the room it takes when there's more). Dragged on
+ *     well past its narrowest, the Employee column snaps hidden — just the ID column stays — and the
+ *     days fill its room; dragged back out, it returns. (Not where there's no ID column: a phone.)
+ *   - the end edge (beside the totals): the days grow into the totals' room the same way, and past
+ *     their narrowest the totals snap hidden.
+ *   - the foot edge (along the top of the totals rows under the table): dragged down, those rows
+ *     snap hidden (a thin bar stays to bring them back); dragged up, they return.
+ * Double-clicking an edge goes all the way: that side hidden (the days as wide as they get), or —
+ * when it's hidden — shown again with the days at their narrowest. These are this browser's own
+ * preference, remembered across visits (localStorage).
  *
- * The edges are elements marked `data-resize="start" | "end"` anywhere in the table; spread the
- * handlers and `style` on the element around it (one listener for all of them):
+ * The edges are elements marked `data-resize="start" | "end" | "foot"` anywhere in the table; spread
+ * the handlers and `style` on the element around it (one listener for all of them):
  *
- *   const resize = useDayResize({ dayCount, totalCount });
+ *   const resize = useDayResize({ dayCount, totalCount, canHideName });
  *   <div onPointerDown={resize.onPointerDown} onDoubleClick={resize.onDoubleClick}
  *        data-resizing={resize.resizing || undefined} style={resize.style}>
+ *   …resize.widths.hideName / hideTotals / hideFooter say what to leave out.
  */
-export default function useDayResize({ dayCount, totalCount }) {
+export default function useDayResize({ dayCount, totalCount, canHideName = true }) {
   const [widths, setWidths] = useState(readSaved);
-  const [resizing, setResizing] = useState(null); // 'start' | 'end' while dragging
+  const [resizing, setResizing] = useState(null); // 'start' | 'end' | 'foot' while dragging
+  const hideName = canHideName && widths.hideName;
 
   const onPointerDown = (event) => {
     const handle = event.target.closest?.('[data-resize]');
@@ -64,23 +78,37 @@ export default function useDayResize({ dayCount, totalCount }) {
     event.preventDefault(); // no text selection, no select opening under the edge
     const side = handle.dataset.resize;
     const startX = event.clientX;
+    const startY = event.clientY;
     // The Employee column's least width as it stands (the stylesheet's, until dragged once).
     const name = widths.name ?? parseFloat(getComputedStyle(event.currentTarget).getPropertyValue('--name-w'));
-    const start = { ...widths, name: Number.isFinite(name) ? name : 250 };
+    const start = { ...widths, hideName, name: Number.isFinite(name) ? name : 250 };
     let latest = widths;
 
     const move = (moveEvent) => {
       const dx = moveEvent.clientX - startX;
-      if (side === 'start') {
-        // What the days gain the Employee column gives up.
-        const cell = clamp(start.cell - dx / dayCount, CELL_RANGE);
-        const nextName = clamp(start.name - (cell - start.cell) * dayCount, NAME_RANGE);
-        latest = { ...start, cell: round(start.cell + (start.name - nextName) / dayCount), name: round(nextName) };
+      const dy = moveEvent.clientY - startY;
+      if (side === 'foot') {
+        latest = { ...widths, hideFooter: start.hideFooter ? dy > -SNAP / 2 : dy > SNAP / 2 };
+      } else if (side === 'start') {
+        if (start.hideName) {
+          latest = { ...widths, hideName: dx < SNAP };
+        } else if (canHideName && start.name + dx < NAME_RANGE[0] - SNAP) {
+          latest = { ...widths, name: start.name, cell: start.cell, hideName: true };
+        } else {
+          // What the days gain the Employee column gives up.
+          const cell = clamp(start.cell - dx / dayCount, CELL_RANGE);
+          const nextName = clamp(start.name - (cell - start.cell) * dayCount, NAME_RANGE);
+          latest = { ...widths, hideName: false, cell: round(start.cell + (start.name - nextName) / dayCount), name: round(nextName) };
+        }
+      } else if (start.hideTotals) {
+        latest = { ...widths, hideTotals: dx > -SNAP };
+      } else if (dx > (start.total - TOTAL_RANGE[0]) * totalCount + SNAP) {
+        latest = { ...widths, cell: start.cell, total: start.total, hideTotals: true };
       } else {
-        // What the days gain the totals give up, so the edge stays under the pointer.
+        // What the days gain the totals give up.
         const cell = clamp(start.cell + dx / dayCount, CELL_RANGE);
         const total = clamp(start.total - ((cell - start.cell) * dayCount) / totalCount, TOTAL_RANGE);
-        latest = { ...widths, cell: round(start.cell + ((start.total - total) * totalCount) / dayCount), total: round(total) };
+        latest = { ...widths, hideTotals: false, cell: round(start.cell + ((start.total - total) * totalCount) / dayCount), total: round(total) };
       }
       setWidths(latest);
     };
@@ -97,17 +125,36 @@ export default function useDayResize({ dayCount, totalCount }) {
     setResizing(side);
   };
 
+  // All the way: hide that side (the days as wide as they go), or show it again with the days at
+  // their narrowest.
   const onDoubleClick = (event) => {
-    if (!event.target.closest?.('[data-resize]')) return;
-    setWidths(DEFAULT_COLUMN_WIDTHS);
-    save(DEFAULT_COLUMN_WIDTHS);
+    const side = event.target.closest?.('[data-resize]')?.dataset.resize;
+    if (!side) return;
+    let next = widths;
+    if (side === 'foot') next = { ...widths, hideFooter: !widths.hideFooter };
+    else if (side === 'start' && hideName) next = { ...widths, hideName: false, cell: CELL_RANGE[0] };
+    else if (side === 'start' && canHideName) next = { ...widths, hideName: true };
+    else if (side === 'end' && widths.hideTotals) next = { ...widths, hideTotals: false, cell: CELL_RANGE[0] };
+    else if (side === 'end') next = { ...widths, hideTotals: true };
+    setWidths(next);
+    save(next);
   };
 
+  // With the totals hidden, the days take their room (the Employee column keeps its own); with the
+  // Employee column hidden, the day columns share whatever is left (ScheduleTable leaves their width
+  // unset), so --cell-w only sets the table's least width.
+  const cell = widths.hideTotals && !hideName ? widths.cell + (widths.total * totalCount) / Math.max(dayCount, 1) : widths.cell;
   const style = {
-    '--cell-w': `${widths.cell}px`,
+    '--cell-w': `${round(cell)}px`,
     '--total-w': `${widths.total}px`,
     ...(widths.name != null ? { '--name-w': `${widths.name}px` } : {}),
   };
 
-  return { widths, style, resizing, onPointerDown, onDoubleClick };
+  return {
+    widths: { ...widths, hideName },
+    style,
+    resizing,
+    onPointerDown,
+    onDoubleClick,
+  };
 }

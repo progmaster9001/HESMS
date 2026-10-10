@@ -18,7 +18,7 @@ import { GripIcon } from '../ShiftCodeManager/Icons';
  * employee's id), a handle before the name moves the row: drag it, or focus it and press ↑ / ↓.
  * `dragging`: this row is the one being moved.
  */
-export default function ScheduleRow({ employee, line, days, shifts, totals, showMeta, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false }) {
+export default function ScheduleRow({ employee, line, days, shifts, totals, showMeta, showName = true, totalColumns = TOTAL_COLUMNS, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false }) {
   // "Jose T. Uy, RN": the middle name as an initial, and the suffix (e.g. RN) of the position they
   // held that period after the name.
   const { idNo, name: displayName, position } = line;
@@ -26,57 +26,60 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
   return (
     <Table.Tr data-employee-id={employee.id} data-dragging={dragging || undefined}>
       {showMeta && (
-        <Table.Td className={cx(classes.stickyId, classes.idCell)} title={idNo}>
+        <Table.Td className={cx(classes.stickyId, classes.idCell)} title={showName ? idNo : `${idNo} · ${displayName}`}>
           {idNo}
         </Table.Td>
       )}
 
-      <Table.Td className={cx(classes.stickyName, classes.employeeCell)}>
-        <div className={classes.employeeCellInner}>
-        {reorder && (
-          <button
-            type="button"
-            className={classes.dragHandle}
-            data-drag-handle={employee.id}
-            aria-label={`Move ${displayName} up or down`}
-            title="Drag to move (or press ↑ / ↓)"
-            onPointerDown={(event) => reorder.onPointerDown(event, employee.id)}
-            onPointerMove={reorder.onPointerMove}
-            onPointerUp={reorder.onPointerUp}
-            onPointerCancel={reorder.onPointerCancel}
-            onKeyDown={(event) => reorder.onKeyDown(event, employee.id)}
-          >
-            <GripIcon width={14} height={14} />
-          </button>
-        )}
-        {onOpenEmployee ? (
-          <Link
-            to={`/employees/${employee.id}?tab=attendance${attendanceQuery ? `&${attendanceQuery}` : ''}`}
-            className={cx(classes.employee, classes.employeeLink)}
-            title={`${displayName}: attendance and shifts`}
-            onClick={(event) => onOpenEmployee(event, employee)}
-          >
-            <EmployeeAvatar employee={employee} size={32} />
-            <div className={classes.employeeText}>
-              <span className={classes.employeeName}>{displayName}</span>
-              <span className={classes.employeePosition}>{position}</span>
+      {/* Hidden when the days have been dragged over it (useDayResize): just the ID column then. */}
+      {showName && (
+        <Table.Td className={cx(classes.stickyName, classes.employeeCell)}>
+          <div className={classes.employeeCellInner}>
+          {reorder && (
+            <button
+              type="button"
+              className={classes.dragHandle}
+              data-drag-handle={employee.id}
+              aria-label={`Move ${displayName} up or down`}
+              title="Drag to move (or press ↑ / ↓)"
+              onPointerDown={(event) => reorder.onPointerDown(event, employee.id)}
+              onPointerMove={reorder.onPointerMove}
+              onPointerUp={reorder.onPointerUp}
+              onPointerCancel={reorder.onPointerCancel}
+              onKeyDown={(event) => reorder.onKeyDown(event, employee.id)}
+            >
+              <GripIcon width={14} height={14} />
+            </button>
+          )}
+          {onOpenEmployee ? (
+            <Link
+              to={`/employees/${employee.id}?tab=attendance${attendanceQuery ? `&${attendanceQuery}` : ''}`}
+              className={cx(classes.employee, classes.employeeLink)}
+              title={`${displayName}: attendance and shifts`}
+              onClick={(event) => onOpenEmployee(event, employee)}
+            >
+              <EmployeeAvatar employee={employee} size={32} />
+              <div className={classes.employeeText}>
+                <span className={classes.employeeName}>{displayName}</span>
+                <span className={classes.employeePosition}>{position}</span>
+              </div>
+            </Link>
+          ) : (
+            <div className={classes.employee}>
+              <EmployeeAvatar employee={employee} size={32} />
+              <div className={classes.employeeText}>
+                <span className={classes.employeeName} title={displayName}>
+                  {displayName}
+                </span>
+                <span className={classes.employeePosition} title={position}>
+                  {position}
+                </span>
+              </div>
             </div>
-          </Link>
-        ) : (
-          <div className={classes.employee}>
-            <EmployeeAvatar employee={employee} size={32} />
-            <div className={classes.employeeText}>
-              <span className={classes.employeeName} title={displayName}>
-                {displayName}
-              </span>
-              <span className={classes.employeePosition} title={position}>
-                {position}
-              </span>
-            </div>
+          )}
           </div>
-        )}
-        </div>
-      </Table.Td>
+        </Table.Td>
+      )}
 
       {days.map((day, index) => {
         const value = shifts?.[day.key] ?? '';
@@ -97,7 +100,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
         );
       })}
 
-      {TOTAL_COLUMNS.map((col, index) => {
+      {totalColumns.map((col, index) => {
         const count = totals[col.key];
         const emphasis = col.textColor && count > 0 ? { color: `var(--mantine-color-${col.textColor}-6)` } : null;
         return (

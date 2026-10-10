@@ -26,6 +26,21 @@ export function ResizeEdge({ edge }) {
   );
 }
 
+/**
+ * The top edge of the totals rows under the table, draggable down to hide them (and back up to show
+ * them); one in every cell of their first row, or the whole thin bar left while they're hidden.
+ */
+export function FootEdge() {
+  return (
+    <span
+      className={classes.footHandle}
+      data-resize="foot"
+      aria-hidden="true"
+      title="Drag down to hide the totals rows, up to show them · double-click to switch"
+    />
+  );
+}
+
 function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, onChange, locked, edge }) {
   // keep showing a code that isn't in this employee's list (e.g. assigned before it was taken away)
   const isKnown = !value || options.some((option) => option.code === value);

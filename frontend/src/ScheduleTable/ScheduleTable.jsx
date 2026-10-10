@@ -31,6 +31,7 @@ import classes from './ScheduleTable.module.css';
 
 // A roster member with no shift codes assigned yet (a stable reference, so their cells stay memoized).
 const NO_OPTIONS = [];
+const NO_TOTAL_COLUMNS = [];
 
 /**
  * Monthly shift schedule; users only edit which shift code sits in each cell.
@@ -85,8 +86,6 @@ export default function ScheduleTable() {
 function ScheduleTableView({ record, departments, employees, positions, shiftCodes, savedShifts, settings }) {
   const schedule = useSchedule({ schedule: record, departments, employees, shiftCodes, savedShifts, positions });
   const { days } = schedule;
-  // The day columns' width (and the totals'), dragged from the days' outer edges (useDayResize).
-  const dayResize = useDayResize({ dayCount: days.length, totalCount: TOTAL_COLUMNS.length });
   const navigate = useNavigate();
   // Schedule privileges (Users > Access matrix): Edit covers filling in shifts, Save and Clear;
   // Delete covers Delete schedule. Without Edit the schedule doesn't open at all (see below).
@@ -245,7 +244,14 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const compact = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
   const showMeta = !compact;
 
-  const metaColumns = showMeta ? 2 : 1;
+  // The day columns' width (and the totals', the Employee column's), dragged from the days' edges —
+  // and what's hidden: the Employee column (not on a phone, which has no ID column to fall back
+  // on), the total columns, the totals rows (useDayResize).
+  const dayResize = useDayResize({ dayCount: days.length, totalCount: TOTAL_COLUMNS.length, canHideName: showMeta });
+  const showName = !dayResize.widths.hideName;
+  const totalColumns = dayResize.widths.hideTotals ? NO_TOTAL_COLUMNS : TOTAL_COLUMNS;
+
+  const metaColumns = (showMeta ? 1 : 0) + (showName ? 1 : 0);
   // Who signs the printout: the employees picked for this schedule (Create Schedule / preset),
   // then the approver set in Print Settings. Names/positions come from the live employee records.
   const signatories = scheduleSignatories(record, employees, days[days.length - 1]?.key, positions, settings);
@@ -254,9 +260,9 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Lets the table stay as wide as its content and scroll inside the container.
-  const minWidth = `calc(${showMeta ? 'var(--id-w) + ' : ''}var(--name-w) + ${
+  const minWidth = `calc(${showMeta ? 'var(--id-w) + ' : ''}${showName ? 'var(--name-w) + ' : ''}${
     days.length
-  } * var(--cell-w) + ${TOTAL_COLUMNS.length} * var(--total-w))`;
+  } * var(--cell-w) + ${totalColumns.length} * var(--total-w))`;
 
   // Opening a schedule takes the Schedule Edit privilege (anyone who sees the list can look at its
   // printed version there instead) — even by typing its URL.
@@ -491,14 +497,15 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             style={dayResize.style}
           >
             <Table className={classes.table} withRowBorders={false} style={{ minWidth }}>
-              {/* Fixed widths for every column except Employee, which takes the leftover space */}
+              {/* Fixed widths for every column except Employee, which takes the leftover space — or,
+                  with Employee hidden, the days, sharing it */}
               <colgroup>
                 {showMeta && <col style={{ width: 'var(--id-w)' }} />}
-                <col />
+                {showName && <col />}
                 {days.map((day) => (
-                  <col key={day.key} style={{ width: 'var(--cell-w)' }} />
+                  <col key={day.key} style={showName ? { width: 'var(--cell-w)' } : undefined} />
                 ))}
-                {TOTAL_COLUMNS.map((col) => (
+                {totalColumns.map((col) => (
                   <col key={col.key} style={{ width: 'var(--total-w)' }} />
                 ))}
               </colgroup>
@@ -508,13 +515,15 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                 monthLabel={schedule.monthLabel}
                 columnHeaders={schedule.columnHeaders}
                 showMeta={showMeta}
+                showName={showName}
+                totalColumns={totalColumns}
                 holidayOn={holidayOn}
               />
 
               <Table.Tbody ref={tbodyRef}>
                 {schedule.employees.length === 0 && (
                   <Table.Tr>
-                    <Table.Td colSpan={metaColumns + days.length + TOTAL_COLUMNS.length} className={classes.emptyCell}>
+                    <Table.Td colSpan={metaColumns + days.length + totalColumns.length} className={classes.emptyCell}>
                       Nobody's in this schedule.
                     </Table.Td>
                   </Table.Tr>
@@ -529,6 +538,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     shifts={schedule.shifts[employee.id]}
                     totals={schedule.rowTotals[employee.id]}
                     showMeta={showMeta}
+                    showName={showName}
+                    totalColumns={totalColumns}
                     shiftByCode={schedule.shiftByCode}
                     options={schedule.shiftCodesByEmployee[employee.id] ?? NO_OPTIONS}
                     onChange={schedule.setShift}
@@ -546,6 +557,9 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                 footerTotals={schedule.footerTotals}
                 columnTotals={schedule.columnTotals}
                 showMeta={showMeta}
+                showName={showName}
+                totalColumns={totalColumns}
+                hidden={dayResize.widths.hideFooter}
               />
             </Table>
           </Box>

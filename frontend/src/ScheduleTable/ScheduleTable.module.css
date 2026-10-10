@@ -588,6 +588,71 @@
   user-select: none;
 }
 
+.scroller[data-resizing='foot'],
+.scroller[data-resizing='foot'] * {
+  cursor: row-resize;
+}
+
+/* The top edge of the totals rows (useDayResize's 'foot' edge): a strip along the top of each cell
+   of their first row, lit up all along while hovered or dragged. */
+.footHandle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 7px;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.footHandle::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  content: '';
+  background-color: var(--mantine-primary-color-filled);
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.scroller:has(.footHandle:hover) .footHandle::after,
+.scroller[data-resizing='foot'] .footHandle::after {
+  opacity: 1;
+}
+
+/* The totals rows hidden: a thin bar along the bottom (the whole of it the edge to drag back up),
+   with a small grip in its middle. */
+.table tfoot tr.footCollapsed > th.footBar {
+  height: 12px;
+  padding: 0;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 0;
+}
+
+.footBar .footHandle {
+  height: 100%;
+}
+
+.footBar::before {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 36px;
+  height: 3px;
+  margin-left: -18px;
+  content: '';
+  background-color: var(--mantine-color-gray-4);
+  border-radius: 2px;
+}
+
+/* The totals rows' label: cut short with an ellipsis when only the ID column is left for it. */
+.table th.footerLabel {
+  text-overflow: ellipsis;
+}
+
 .chipSlot {
   position: absolute;
   top: 50%;

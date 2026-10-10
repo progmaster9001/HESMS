@@ -8,7 +8,7 @@ import classes from './ScheduleTable.module.css';
  * The two header rows (sticky while the table scrolls). A holiday's day is tinted by its kind, its
  * name on hover (`holidayOn`: date → holiday, constants/holidays.js holidaysByDate).
  */
-export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMeta, holidayOn }) {
+export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMeta, showName = true, totalColumns = TOTAL_COLUMNS, holidayOn }) {
   return (
     <Table.Thead>
       {/* Row 1: identity columns + a label over the days and over the totals */}
@@ -18,13 +18,17 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
             ID
           </Table.Th>
         )}
-        <Table.Th rowSpan={2} className={cx(classes.headLeft, classes.stickyName)}>
-          Employee
-        </Table.Th>
+        {showName && (
+          <Table.Th rowSpan={2} className={cx(classes.headLeft, classes.stickyName)}>
+            Employee
+          </Table.Th>
+        )}
         <Table.Th colSpan={days.length}>{monthLabel}</Table.Th>
-        <Table.Th colSpan={TOTAL_COLUMNS.length} className={classes.totalStart}>
-          Totals
-        </Table.Th>
+        {totalColumns.length > 0 && (
+          <Table.Th colSpan={totalColumns.length} className={classes.totalStart}>
+            Totals
+          </Table.Th>
+        )}
       </Table.Tr>
 
       {/* Row 2: weekday + day number, then the Total column heads */}
@@ -48,7 +52,7 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
           </Table.Th>
           );
         })}
-        {TOTAL_COLUMNS.map((col, index) => (
+        {totalColumns.map((col, index) => (
           <Table.Th
             key={col.key}
             title={columnHeaders[col.key]}
