@@ -31,7 +31,8 @@ import classes from './ScheduleTable.module.css';
 
 // A roster member with no shift codes assigned yet (a stable reference, so their cells stay memoized).
 const NO_OPTIONS = [];
-const NO_TOTAL_COLUMNS = [];
+// Folded totals (useDayResize): just Total Working Days.
+const FOLDED_TOTAL_COLUMNS = TOTAL_COLUMNS.filter((col) => col.key === 'workDays');
 // A row's height as a share of a day's width: day cells a little wider than tall (5 : 4) — and never
 // under MIN_ROW_H, the least that still holds a name over its position.
 const DAY_ASPECT = 0.8;
@@ -249,11 +250,11 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const showMeta = !compact;
 
   // The day columns' width (and the totals', the Employee column's), dragged from the days' edges —
-  // and what's hidden: the Employee column (not on a phone, which has no ID column to fall back
-  // on), the total columns, the totals rows (useDayResize).
-  const dayResize = useDayResize({ dayCount: days.length, totalCount: TOTAL_COLUMNS.length, canHideName: showMeta });
+  // and what's hidden or folded: the Employee column (not on a phone, which has no ID column to fall
+  // back on), the total columns (to Total Working Days), the totals rows (to the manpower one).
+  const dayResize = useDayResize({ dayCount: days.length, totalCount: TOTAL_COLUMNS.length, keptTotalCount: FOLDED_TOTAL_COLUMNS.length, canHideName: showMeta });
   const showName = !dayResize.widths.hideName;
-  const totalColumns = dayResize.widths.hideTotals ? NO_TOTAL_COLUMNS : TOTAL_COLUMNS;
+  const totalColumns = dayResize.widths.hideTotals ? FOLDED_TOTAL_COLUMNS : TOTAL_COLUMNS;
 
   // Days a little wider than tall: every row DAY_ASPECT of a day's width tall (never under
   // MIN_ROW_H) — measured, since with the Employee column hidden the days share whatever room is left.
@@ -581,7 +582,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                 showMeta={showMeta}
                 showName={showName}
                 totalColumns={totalColumns}
-                hidden={dayResize.widths.hideFooter}
+                folded={dayResize.widths.hideFooter}
               />
             </Table>
           </Box>

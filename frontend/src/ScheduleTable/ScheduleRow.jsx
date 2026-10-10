@@ -1,6 +1,6 @@
 import { Table } from '@mantine/core';
 import { Link } from 'react-router-dom';
-import ShiftCell from './ShiftCell';
+import ShiftCell, { ResizeEdge } from './ShiftCell';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { cx, dayEdge, formatCount, toneVars } from './scheduleUtils';
 import classes from './ScheduleTable.module.css';
@@ -28,6 +28,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
       {showMeta && (
         <Table.Td className={cx(classes.stickyId, classes.idCell)} title={showName ? idNo : `${idNo} · ${displayName}`}>
           {idNo}
+          {!showName && <ResizeEdge edge="start" place="before" extra />}
         </Table.Td>
       )}
 
@@ -78,6 +79,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
             </div>
           )}
           </div>
+          <ResizeEdge edge="start" place="before" extra />
         </Table.Td>
       )}
 
@@ -110,6 +112,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
             style={{ ...toneVars(col.color), ...emphasis }}
           >
             <span className={count === 0 ? classes.zero : undefined}>{formatCount(count)}</span>
+            {index === 0 && <ResizeEdge edge="end" place="after" extra />}
           </Table.Td>
         );
       })}

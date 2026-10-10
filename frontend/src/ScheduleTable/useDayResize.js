@@ -53,13 +53,15 @@ function save(widths) {
  *     width shrinks by what they gain, and so does the room it takes when there's more). Dragged on
  *     well past its narrowest, the Employee column snaps hidden — just the ID column stays — and the
  *     days fill its room; dragged back out, it returns. (Not where there's no ID column: a phone.)
+ *     Dragged the other way it widens without limit: past the days' narrowest the table grows.
  *   - the end edge (beside the totals): the days grow into the totals' room the same way, and past
- *     their narrowest the totals snap hidden.
+ *     their narrowest the totals fold to the last `keptTotalCount` (Total Working Days), the days
+ *     taking the room of the rest.
  *   - the foot edge (along the top of the totals rows under the table): dragged down, those rows
- *     snap hidden (a thin bar stays to bring them back); dragged up, they return.
- * Double-clicking an edge goes all the way: that side hidden (the days as wide as they get), or —
- * when it's hidden — shown again with the days at their narrowest. These are this browser's own
- * preference, remembered across visits (localStorage).
+ *     fold to Total manpower of the day; dragged up, they all return.
+ * Double-clicking an edge goes all the way: that side folded (the days as wide as they get), or —
+ * when it's folded — shown again with the days at their narrowest. These are this browser's own
+ * preference, remembered across visits (localStorage). (`hideTotals` / `hideFooter` mean folded.)
  *
  * The edges are elements marked `data-resize="start" | "end" | "foot"` anywhere in the table; spread
  * the handlers and `style` on the element around it (one listener for all of them):
@@ -69,7 +71,7 @@ function save(widths) {
  *        data-resizing={resize.resizing || undefined} style={resize.style}>
  *   …resize.widths.hideName / hideTotals / hideFooter say what to leave out.
  */
-export default function useDayResize({ dayCount, totalCount, canHideName = true }) {
+export default function useDayResize({ dayCount, totalCount, keptTotalCount = 1, canHideName = true }) {
   const [widths, setWidths] = useState(readSaved);
   const [resizing, setResizing] = useState(null); // 'start' | 'end' | 'foot' while dragging
   const hideName = canHideName && widths.hideName;
@@ -101,6 +103,12 @@ export default function useDayResize({ dayCount, totalCount, canHideName = true 
         } else if (canHideName && start.name + dx < NAME_RANGE[0] - SNAP) {
           // Dragged well past the column's narrowest: it snaps hidden (kept as it was, to come back).
           latest = { ...widths, name: start.name, cell: start.cell, hideName: true };
+        } else if (dx > 0) {
+          // Widening the Employee column: the days give it their room down to their narrowest, and
+          // past that the table simply grows wider (a small window: it scrolls sideways) so a long
+          // name never stays cut short.
+          const cell = clamp(start.cell - dx / dayCount, CELL_RANGE);
+          latest = { ...widths, hideName: false, cell: round(cell), name: round(clamp(start.name + dx, NAME_RANGE)) };
         } else {
           // What the days gain the Employee column gives up.
           const cell = clamp(start.cell - dx / dayCount, CELL_RANGE);
@@ -147,10 +155,11 @@ export default function useDayResize({ dayCount, totalCount, canHideName = true 
     save(next);
   };
 
-  // With the totals hidden, the days take their room (the Employee column keeps its own); with the
-  // Employee column hidden, the day columns share whatever is left (ScheduleTable leaves their width
-  // unset), so --cell-w only sets the table's least width.
-  const cell = widths.hideTotals && !hideName ? widths.cell + (widths.total * totalCount) / Math.max(dayCount, 1) : widths.cell;
+  // With the totals folded, the days take the room of the ones hidden (the Employee column keeps its
+  // own); with the Employee column hidden, the day columns share whatever is left (ScheduleTable
+  // leaves their width unset), so --cell-w only sets the table's least width.
+  const foldedTotals = totalCount - keptTotalCount;
+  const cell = widths.hideTotals && !hideName ? widths.cell + (widths.total * foldedTotals) / Math.max(dayCount, 1) : widths.cell;
   const style = {
     '--cell-w': `${round(cell)}px`,
     '--total-w': `${widths.total}px`,

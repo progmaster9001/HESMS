@@ -16,11 +16,13 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
         {showMeta && (
           <Table.Th rowSpan={2} className={cx(classes.headLeft, classes.stickyId)}>
             ID
+            {!showName && <ResizeEdge edge="start" place="before" extra />}
           </Table.Th>
         )}
         {showName && (
           <Table.Th rowSpan={2} className={cx(classes.headLeft, classes.stickyName)} data-col="name">
             Employee
+            <ResizeEdge edge="start" place="before" extra />
           </Table.Th>
         )}
         <Table.Th colSpan={days.length}>{monthLabel}</Table.Th>
@@ -64,6 +66,7 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
               <span className={classes.dot} />
               {columnHeaders[col.key]}
             </span>
+            {index === 0 && <ResizeEdge edge="end" place="after" extra />}
           </Table.Th>
         ))}
       </Table.Tr>

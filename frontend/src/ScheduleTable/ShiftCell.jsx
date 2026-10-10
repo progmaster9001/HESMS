@@ -13,22 +13,26 @@ import classes from './ScheduleTable.module.css';
  */
 /**
  * A draggable outer edge of the days (`edge`: 'start' — beside Employee — or 'end' — beside the
- * totals), in the first / last day cell of every row; useDayResize does the dragging.
+ * totals); useDayResize does the dragging. In the first / last day cell of every row (`place`
+ * 'after' / 'before' the line: the one drawing it), and — `extra` — in the cell across the line
+ * too (the Employee or label cell, the first total), so it's easy to grab from either side.
  */
-export function ResizeEdge({ edge }) {
+export function ResizeEdge({ edge, place = edge === 'start' ? 'after' : 'before', extra = false }) {
   return (
     <span
       className={classes.resizeHandle}
       data-resize={edge}
+      data-place={place}
+      data-extra={extra || undefined}
       aria-hidden="true"
-      title="Drag to widen or narrow the days · double-click to reset"
+      title="Drag to widen or narrow the days · double-click to hide or show that side"
     />
   );
 }
 
 /**
- * The top edge of the totals rows under the table, draggable down to hide them (and back up to show
- * them); one in every cell of their first row, or the whole thin bar left while they're hidden.
+ * The top edge of the totals rows under the table, draggable down to fold them into just Total
+ * manpower of the day (and back up to show them all); one in every cell of their first row.
  */
 export function FootEdge() {
   return (
@@ -36,7 +40,7 @@ export function FootEdge() {
       className={classes.footHandle}
       data-resize="foot"
       aria-hidden="true"
-      title="Drag down to hide the totals rows, up to show them · double-click to switch"
+      title="Drag down to keep just Total manpower of the day, up to show every total row · double-click to switch"
     />
   );
 }

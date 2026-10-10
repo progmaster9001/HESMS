@@ -536,8 +536,10 @@
   border-bottom-color: var(--line-strong);
 }
 
-/* The days' outer edges, draggable to widen or narrow every day (useDayResize): a strip over the
-   edge of the first / last day cell in each row. Hovering one lights up that whole edge in teal. */
+/* The days' outer edges, draggable to widen or narrow every day (useDayResize): a strip on each side
+   of the line — in the first / last day cell (data-place 'after' / 'before' the line), which draws
+   the line, and in the cell across it (data-extra: the Employee / ID / label cell, the first total),
+   so the edge is easy to grab from either side. Hovering lights the whole edge up in teal. */
 .resizeHandle {
   position: absolute;
   top: 0;
@@ -548,30 +550,34 @@
   touch-action: none;
 }
 
-.resizeHandle[data-resize='start'] {
+.resizeHandle[data-place='after'] {
   left: -1px;
 }
 
-.resizeHandle[data-resize='end'] {
+.resizeHandle[data-place='before'] {
   right: 0;
 }
 
-.resizeHandle::after {
+.resizeHandle[data-extra] {
+  width: 6px;
+}
+
+.resizeHandle:not([data-extra])::after {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 3px;
+  width: 2px;
   content: '';
   background-color: var(--mantine-primary-color-filled);
   opacity: 0;
   transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.resizeHandle[data-resize='start']::after {
+.resizeHandle[data-place='after']::after {
   left: 0;
 }
 
-.resizeHandle[data-resize='end']::after {
+.resizeHandle[data-place='before']::after {
   right: 0;
 }
 
@@ -582,18 +588,21 @@
   opacity: 1;
 }
 
-/* A side snapped hidden: its edge keeps a dark line, showing where to drag it back out (teal again
-   on hover). */
+/* A side snapped hidden or folded: its edge keeps a quiet grey line, showing where to drag it back
+   out (teal again on hover). */
 .scroller[data-hide-name] .resizeHandle[data-resize='start']::after,
-.scroller[data-hide-totals] .resizeHandle[data-resize='end']::after {
-  background-color: var(--mantine-color-dark-5);
+.scroller[data-hide-totals] .resizeHandle[data-resize='end']::after,
+.scroller[data-hide-footer] .footHandle::after {
+  background-color: var(--mantine-color-gray-5);
   opacity: 1;
 }
 
 .scroller[data-hide-name]:has(.resizeHandle[data-resize='start']:hover) .resizeHandle[data-resize='start']::after,
 .scroller[data-hide-totals]:has(.resizeHandle[data-resize='end']:hover) .resizeHandle[data-resize='end']::after,
+.scroller[data-hide-footer]:has(.footHandle:hover) .footHandle::after,
 .scroller[data-hide-name][data-resizing='start'] .resizeHandle[data-resize='start']::after,
-.scroller[data-hide-totals][data-resizing='end'] .resizeHandle[data-resize='end']::after {
+.scroller[data-hide-totals][data-resizing='end'] .resizeHandle[data-resize='end']::after,
+.scroller[data-hide-footer][data-resizing='foot'] .footHandle::after {
   background-color: var(--mantine-primary-color-filled);
 }
 
@@ -617,7 +626,7 @@
   right: 0;
   left: 0;
   z-index: 2;
-  height: 7px;
+  height: 8px;
   cursor: row-resize;
   touch-action: none;
 }
@@ -627,7 +636,7 @@
   top: 0;
   right: 0;
   left: 0;
-  height: 3px;
+  height: 2px;
   content: '';
   background-color: var(--mantine-primary-color-filled);
   opacity: 0;
@@ -637,37 +646,6 @@
 .scroller:has(.footHandle:hover) .footHandle::after,
 .scroller[data-resizing='foot'] .footHandle::after {
   opacity: 1;
-}
-
-/* The totals rows hidden: a thin bar along the bottom (the whole of it the edge to drag back up),
-   with a small grip in its middle. */
-.table tfoot tr.footCollapsed > th.footBar {
-  height: 12px;
-  padding: 0;
-  /* the dark line of a snapped-hidden side (as on the start / end edges) */
-  border-top: 3px solid var(--mantine-color-dark-5);
-  border-bottom: 0;
-}
-
-.scroller:has(.footBar .footHandle:hover) .footBar,
-.scroller[data-resizing='foot'] .footBar {
-  border-top-color: var(--mantine-primary-color-filled);
-}
-
-.footBar .footHandle {
-  height: 100%;
-}
-
-.footBar::before {
-  position: absolute;
-  top: 4px;
-  left: 50%;
-  width: 36px;
-  height: 3px;
-  margin-left: -18px;
-  content: '';
-  background-color: var(--mantine-color-gray-4);
-  border-radius: 2px;
 }
 
 /* The totals rows' label: cut short with an ellipsis when only the ID column is left for it. */

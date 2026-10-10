@@ -7,25 +7,14 @@ import classes from './ScheduleTable.module.css';
 /**
  * The total rows under the table: the shift rows (Day, AM, PM, Night) that have something in them —
  * none when only one does, as it would just repeat it — then Total manpower of the day. They stay
- * at the bottom while the table scrolls (each row stacked above the ones under it).
+ * at the bottom while the table scrolls (each row stacked above the ones under it). `folded`
+ * (dragged down, useDayResize): just Total manpower of the day.
  */
-export default function ScheduleFooter({ days, footerTotals, columnTotals, showMeta, showName = true, totalColumns = TOTAL_COLUMNS, hidden = false }) {
-  const rows = visibleFooterRows(footerTotals);
+export default function ScheduleFooter({ days, footerTotals, columnTotals, showMeta, showName = true, totalColumns = TOTAL_COLUMNS, folded = false }) {
+  const shown = visibleFooterRows(footerTotals);
+  const rows = folded ? shown.filter((row) => row.showColumnTotals) : shown;
   // The label spans the ID and Employee columns, whichever are shown.
   const labelSpan = Math.max(1, (showMeta ? 1 : 0) + (showName ? 1 : 0));
-
-  // Hidden (dragged down, useDayResize): a thin bar along the bottom, to drag them back up.
-  if (hidden) {
-    return (
-      <Table.Tfoot>
-        <Table.Tr className={classes.footCollapsed}>
-          <Table.Th colSpan={labelSpan + days.length + totalColumns.length} className={classes.footBar}>
-            <FootEdge />
-          </Table.Th>
-        </Table.Tr>
-      </Table.Tfoot>
-    );
-  }
 
   return (
     <Table.Tfoot>
@@ -38,6 +27,7 @@ export default function ScheduleFooter({ days, footerTotals, columnTotals, showM
           {/* Label spans the ID + Employee columns, whichever are shown */}
           <Table.Th colSpan={labelSpan} scope="row" className={cx(classes.stickyLabel, classes.footerLabel)} title={row.label}>
             {row.label}
+            <ResizeEdge edge="start" place="before" extra />
             {rowIndex === 0 && <FootEdge />}
           </Table.Th>
 
@@ -64,6 +54,7 @@ export default function ScheduleFooter({ days, footerTotals, columnTotals, showM
               style={toneVars(col.color)}
             >
               {row.showColumnTotals ? formatCount(columnTotals[col.key]) : null}
+              {index === 0 && <ResizeEdge edge="end" place="after" extra />}
               {rowIndex === 0 && <FootEdge />}
             </Table.Td>
           ))}
