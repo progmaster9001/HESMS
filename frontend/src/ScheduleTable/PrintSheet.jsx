@@ -75,17 +75,19 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
         {legend.length > 0 && (
           <div className={classes.legendBox}>
             <div className={classes.infoTitle}>Legend</div>
-            {legend.map((shift) => (
-              <div key={shift.code} className={classes.legendItem}>
-                <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
-                  {shift.code}
-                </span>
-                <span className={classes.legendName}>
-                  {shift.name}
-                  {shift.ranges?.length > 0 && <span className={classes.legendTime}> · {shift.ranges.map(formatRange).join(' / ')}</span>}
-                </span>
-              </div>
-            ))}
+            <div className={classes.legendGrid}>
+              {legend.map((shift) => (
+                <div key={shift.code} className={classes.legendItem}>
+                  <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
+                    {shift.code}
+                  </span>
+                  <span className={classes.legendName}>
+                    {shift.name}
+                    {shift.ranges?.length > 0 && <span className={classes.legendTime}> · {shift.ranges.map(formatRange).join(' / ')}</span>}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
         <div className={classes.topMain}>

@@ -45,7 +45,8 @@
 }
 
 .top[data-boxed] {
-  grid-template-columns: 66mm minmax(0, 1fr) 66mm;
+  /* wide enough for the legend's three columns (3 x 24mm + gaps); the same on the right keeps the title centred */
+  grid-template-columns: 78mm minmax(0, 1fr) 78mm;
   column-gap: 3mm;
   margin-bottom: 2mm;
 }
@@ -56,16 +57,19 @@
   min-width: 0;
 }
 
-/* The legend (top left) and the holidays & notes (top right): outlined boxes beside the header. */
+/* The legend (top left, unboxed) and the holidays & notes (top right, an outlined box) beside the header. */
 .legendBox,
 .infoBox {
   box-sizing: border-box;
-  padding: 1.5mm 2mm;
   font-size: 6.5pt;
-  border: 0.3mm solid #000;
-  border-radius: 1mm;
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+.infoBox {
+  padding: 1.5mm 2mm;
+  border: 0.3mm solid #000;
+  border-radius: 1mm;
 }
 
 .legendBox {
@@ -136,10 +140,12 @@
 }
 
 /* ---------- table ---------- */
+/* A thicker outer border than the lines inside (collapsed borders: the wider one wins at the edge). */
 .grid {
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
+  border: 0.6mm solid #000;
 }
 
 .grid th,
@@ -176,7 +182,7 @@
 
 .monthHead,
 .totalsHead {
-  height: 5.5mm;
+  height: 5mm;
   font-size: 8pt;
 }
 
@@ -185,7 +191,7 @@
 }
 
 .dayHead {
-  height: 9mm;
+  height: 8mm;
   vertical-align: middle;
 }
 
@@ -217,7 +223,7 @@
 }
 
 .grid td.employeeCell {
-  height: 8mm;
+  height: 7mm;
   padding: 0 1.5mm;
   text-align: left;
 }
@@ -258,7 +264,7 @@
 }
 
 .grid th.footerLabel {
-  height: 5.5mm;
+  height: 5mm;
   padding: 0 2mm;
   font-size: 7pt;
   font-weight: 500;
@@ -284,20 +290,23 @@
   color: #666;
 }
 
-/* ---------- legend: the shift codes this schedule uses, one per line in the top-left box ---------- */
+/* ---------- legend: the shift codes this schedule uses, top left — three fixed-width columns, filled row by row ---------- */
+.legendGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 24mm);
+  gap: 0.8mm 1.5mm;
+}
+
 .legendItem {
   display: flex;
   align-items: flex-start;
-  gap: 1.5mm;
-}
-
-.legendItem + .legendItem {
-  margin-top: 0.8mm;
+  gap: 1mm;
+  min-width: 0;
 }
 
 .legendCode {
   flex: none;
-  min-width: 9mm;
+  min-width: 7mm;
   padding: 0.4mm 1mm;
   font-size: 6.5pt;
   font-weight: 700;
@@ -308,7 +317,8 @@
 .legendName {
   min-width: 0;
   padding-top: 0.3mm;
-  font-size: 6.5pt;
+  font-size: 6pt;
+  overflow-wrap: anywhere;
   line-height: 1.3;
 }
 

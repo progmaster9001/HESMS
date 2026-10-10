@@ -41,15 +41,16 @@ export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, 
   const header = settings.headerImage ? settings.headerImageHeight + 4 : 0;
   const heading = settings.showTitle ? 9 : 0; // "Schedule for the month of …"
   const name = settings.showTitle ? 10 : 0; // the schedule's name, above the table
-  const tableHead = 15; // two header rows
-  const summaryRows = footerRowCount * 5.8; // the total rows that have something in them (up to five)
-  const rows = Math.max(employeeCount, 1) * 8;
-  // The legend box at the top left: a heading, then one shift code per line.
-  const legend = settings.showLegend && legendCount > 0 ? 7 + legendCount * 3.6 : 0;
+  const tableHead = 13.5; // two header rows (5mm + 8mm, and the thicker outer border)
+  const summaryRows = footerRowCount * 5.3; // the total rows that have something in them (up to five)
+  const rows = Math.max(employeeCount, 1) * 7.2;
+  // The legend at the top left: a heading, then the shift codes three to a row (a long name may
+  // wrap onto a second line).
+  const legend = settings.showLegend && legendCount > 0 ? 4 + Math.ceil(legendCount / 3) * 5 : 0;
 
   // The holidays & notes box beside the header and title: a heading per part, ~3mm per line (about
-  // 55 characters of notes fit across it).
-  const noteLines = notes ? notes.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 55)), 0) : 0;
+  // 65 characters of notes fit across it).
+  const noteLines = notes ? notes.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 65)), 0) : 0;
   const box = (holidayCount ? 4 + holidayCount * 3 : 0) + (noteLines ? 4 + noteLines * 3 : 0) + (holidayCount || noteLines ? 5 : 0);
   const top = Math.max(header + heading, box, legend);
 
