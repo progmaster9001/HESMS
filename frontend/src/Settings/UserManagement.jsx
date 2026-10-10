@@ -117,6 +117,8 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  // Skip the password rules for this account (any password, just not blank). Never for an Admin.
+  const [skipPasswordRules, setSkipPasswordRules] = useState(false);
   const [role, setRole] = useState(defaultRole);
   // Department limit: off = sees everything; on = only the ticked departments (and their subs).
   const [limited, setLimited] = useState(false);
@@ -159,6 +161,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     setEmail('');
     setUsername('');
     setPassword('');
+    setSkipPasswordRules(false);
     setRole(defaultRole);
     setLimited(false);
     setDepartmentIds([]);
@@ -175,6 +178,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     setEmail(user.email ?? '');
     setUsername(user.username ?? '');
     setPassword('');
+    setSkipPasswordRules(false);
     setRole(user.role);
     setLimited(Boolean(user.scope?.limited));
     // Drop ids of departments that have since been deleted.
@@ -204,7 +208,8 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
     if (!trimmedUsername) next.username = 'Enter a username.';
     else if (!USERNAME_PATTERN.test(trimmedUsername)) next.username = 'Use letters, numbers, dots, dashes or underscores only.';
     else if (isDuplicateUsername(trimmedUsername, editing.id)) next.username = 'That username is already taken.';
-    const weakPassword = needsPassword ? passwordProblem(password, trimmedUsername) : null;
+    const skipRules = skipPasswordRules && role !== ADMIN_ROLE;
+    const weakPassword = !needsPassword ? null : skipRules ? (password ? null : 'Enter a password.') : passwordProblem(password, trimmedUsername);
     if (weakPassword) next.password = weakPassword;
     if (existing && isLastAdmin(existing) && role !== ADMIN_ROLE) {
       next.role = 'This is the only Admin — make someone else an Admin before changing this role.';
@@ -225,6 +230,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
       canUnlockPastSchedules: role !== ADMIN_ROLE && canUnlockPast,
       canFixAttendance: role !== ADMIN_ROLE && canFixAttendance,
       active,
+      skipPasswordRules: skipRules,
     };
     // The checks above are instant feedback; the API re-validates and may still reject (e.g. a
     // username someone else took meanwhile) — its field messages land on the same inputs.
@@ -482,13 +488,36 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
             />
             <PasswordInput
               label="Password"
-              description={editing?.id === null ? PASSWORD_HINT : `Leave blank to keep the current password. New passwords: ${PASSWORD_HINT.toLowerCase()}`}
+              description={
+                editing?.id === null
+                  ? skipPasswordRules && role !== ADMIN_ROLE
+                    ? 'Any password (no requirements).'
+                    : PASSWORD_HINT
+                  : skipPasswordRules && role !== ADMIN_ROLE
+                    ? 'Leave blank to keep the current password. A new one can be anything.'
+                    : `Leave blank to keep the current password. New passwords: ${PASSWORD_HINT.toLowerCase()}`
+              }
               variant="filled"
               autoComplete="new-password"
               value={password}
               error={errors.password}
               onChange={(e) => {
                 setPassword(e.currentTarget.value);
+                clearError('password');
+              }}
+            />
+            {/* Admins always need a password that meets the rules, so for them it's shown off and fixed. */}
+            <Checkbox
+              label="No password requirements"
+              description={
+                role === ADMIN_ROLE
+                  ? 'Admin accounts must meet the password requirements.'
+                  : 'Any password will do (just not blank) — skips the length, letter-and-number and username rules.'
+              }
+              checked={role !== ADMIN_ROLE && skipPasswordRules}
+              disabled={role === ADMIN_ROLE}
+              onChange={(e) => {
+                setSkipPasswordRules(e.currentTarget.checked);
                 clearError('password');
               }}
             />

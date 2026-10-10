@@ -59,6 +59,14 @@ describe('password policy', () => {
     assert.match(await problem('Password123'), /too common/);
     await create('Tidal-Lantern-42').expect(201);
   });
+
+  it('skips the rules when asked (any password, still not blank) — never for an Admin', async () => {
+    const create = (fields) => admin.post('/api/users').send({ name: 'Q', username: 'quinn', role: 'User', skipPasswordRules: true, ...fields });
+    assert.match((await create({ password: '' }).expect(422)).body.error.fields.password, /Enter a password/);
+    assert.match((await create({ password: '1234', role: 'Admin' }).expect(422)).body.error.fields.password, /Admin/);
+    await create({ password: '1234' }).expect(201);
+    await ctx.signIn('quinn', '1234');
+  });
 });
 
 describe('access matrix enforcement', () => {

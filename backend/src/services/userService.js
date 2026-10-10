@@ -33,12 +33,21 @@ async function validate(body, existing, currentUser = null) {
   const canFixAttendance = check.boolean(body.canFixAttendance, 'canFixAttendance') && role !== ADMIN_ROLE;
   // Deactivated users can't sign in. Not sent: unchanged (active for a new user).
   const active = check.boolean(body.active, 'active', existing ? existing.active !== false : true);
+  // The password rules (length, a letter and a number, …) can be skipped for an account — any 1–200
+  // characters, like `npm run set-password -- --allow-weak` — but never for an Admin.
+  const skipPasswordRules = check.boolean(body.skipPasswordRules, 'skipPasswordRules');
 
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) check.error('email', 'Enter a valid email address.');
   if (username && !USERNAME_PATTERN.test(username)) check.error('username', 'Use letters, numbers, dots, dashes or underscores only.');
   if (!existing || password !== '') {
-    const problem = passwordProblem(password, { username });
-    if (problem) check.error('password', problem);
+    if (skipPasswordRules && role === ADMIN_ROLE) {
+      check.error('password', 'Admin accounts must meet the password requirements.');
+    } else if (skipPasswordRules) {
+      if (password === '') check.error('password', 'Enter a password.');
+    } else {
+      const problem = passwordProblem(password, { username });
+      if (problem) check.error('password', problem);
+    }
   }
   if (limited && departmentIds.length === 0) check.error('departments', 'Choose at least one department.');
   check.done('Unable to save user.');
