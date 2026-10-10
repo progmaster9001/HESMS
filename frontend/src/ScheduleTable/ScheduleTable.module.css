@@ -522,20 +522,6 @@
   position: relative;
 }
 
-/* The days are a grid in black lines: every day cell outlined — a line between the days, from the headings
-   through the totals rows, and a full line under each employee's day cells. (A left edge each, so
-   the line before the first day lines up with the Employee column's and the last day's meets the
-   Totals' own left line, never doubling.) */
-.table th.dayHead,
-.table td.dayCell,
-.table td.dayFoot {
-  border-left: 1px solid #000;
-}
-
-.table td.dayCell {
-  border-bottom-color: #000;
-}
-
 /* The days' outer edges, draggable to widen or narrow every day (useDayResize): a strip on each side
    of the line — in the first / last day cell (data-place 'after' / 'before' the line), which draws
    the line, and in the cell across it (data-extra: the Employee / ID / label cell, the first total),

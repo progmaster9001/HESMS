@@ -36,7 +36,6 @@ export default function ScheduleFooter({ days, footerTotals, columnTotals, showM
             return (
               <Table.Td
                 key={day.key}
-                className={classes.dayFoot}
                 data-weekend={day.isWeekend || undefined}
                 data-today={day.isToday || undefined}
               >
