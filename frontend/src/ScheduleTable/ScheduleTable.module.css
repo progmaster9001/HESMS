@@ -5,11 +5,27 @@
   background-color: var(--mantine-color-body);
 }
 
-.toolbar {
+/* Off a phone (data-fill, ScheduleTable.jsx) the page is exactly the window's height: the toolbar
+   (and any notice under it), then the table taking all the rest. */
+.card[data-fill] {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-page-padding-bottom);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.card[data-fill] .scroller {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Two rows: the schedule and its actions, then the legend. */
+.toolbar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px var(--app-page-padding-x) 12px;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -19,36 +35,79 @@
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
-.title {
-  letter-spacing: -0.01em;
-}
-
-/* Top row: Back to schedules at the left, Delete then Save at the right (Save is the last thing
-   under the thumb's reach, Delete sits to its left). */
-.toolbarTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.mainActions {
-  margin-left: auto;
-  justify-content: flex-end;
-}
-
-.backLink {
-  white-space: nowrap;
-}
-
-/* Second row: the schedule's name and range at the left, the secondary actions beside it (or
-   below it, left-aligned, when there isn't room — a phone). */
-.toolbarBottom {
+/* Row 1: Back + the schedule's name and details at the left, its actions at the right (on a narrow
+   window the actions wrap under the name rather than widening the page). */
+.toolbarMain {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
+  gap: 10px 24px;
+}
+
+.heading {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.headingText {
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title.title {
+  overflow: hidden;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.titleBadge {
+  flex: none;
+}
+
+.subtitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.actionGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.actionDivider {
+  height: 24px;
+  margin: 0 4px;
+  align-self: center;
+}
+
+/* An icon action marked disabled but still hoverable, for its tooltip (ScheduleToolbar's IconAction). */
+.iconAction[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .promptState {
@@ -63,11 +122,14 @@
   border-bottom-right-radius: var(--mantine-radius-lg);
 }
 
-/* The shift codes this schedule uses, with their times: the toolbar's last row. */
+/* The shift codes this schedule uses, with their times: the toolbar's second row — one line, scrolling
+   sideways when there are more codes than fit. */
 .legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
+  flex-wrap: nowrap;
+  gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .legendItem {
@@ -118,9 +180,8 @@
   --foot-h: var(--row-h); /* each totals row: they stack at the bottom while the table scrolls */
 
   position: relative;
-  /* At most the window's height under the sticky toolbar (--toolbar-h, measured): the table scrolls
+  /* Off a phone it fills the window under the toolbar (.card[data-fill]) and the table scrolls
      inside it, both ways, so its header rows stay at the top and its totals at the bottom. */
-  max-height: calc(100dvh - var(--toolbar-h, 0px));
   overflow: auto;
   border-top: 1px solid var(--line-strong);
   border-bottom-left-radius: var(--mantine-radius-lg);
@@ -168,7 +229,6 @@
   --name-w: 190px;
 
   /* On a phone the page itself scrolls, as before (the toolbar takes too much of the screen). */
-  max-height: none;
 }
 
 /* ==================================================================
@@ -461,6 +521,20 @@
   position: relative;
 }
 
+/* The days are a grid: every day cell outlined — a line between the days, from the headings
+   through the totals rows, and a full line under each employee's day cells. (A left edge each, so
+   the line before the first day lines up with the Employee column's and the last day's meets the
+   Totals' own left line, never doubling.) */
+.table th.dayHead,
+.table td.dayCell,
+.table td.dayFoot {
+  border-left: 1px solid var(--line-strong);
+}
+
+.table td.dayCell {
+  border-bottom-color: var(--line-strong);
+}
+
 .chipSlot {
   position: absolute;
   top: 50%;
@@ -635,15 +709,11 @@
     border-top-right-radius: 0;
   }
 
-  /* Nothing in the toolbar may be wider than the screen — a phone would zoom the whole page out
-     to fit it. Shorter labels ("← Back", "Discard"), and the row wraps if it still doesn't fit. */
-  .toolbarTop {
-    flex-wrap: wrap;
-    row-gap: 8px;
-  }
-
-  .longLabel {
-    display: none;
+  /* Nothing in the toolbar may be wider than the screen — a phone would zoom the whole page out to
+     fit it: the actions wrap under the name, as many rows as they need, left-aligned. */
+  .actions {
+    justify-content: flex-start;
+    margin-left: 0;
   }
 
   .scroller,
@@ -651,15 +721,4 @@
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
   }
-}
-
-/* The schedule's notes, between the toolbar and the table (the table's own top border under them). */
-.notesPanel {
-  padding: 12px var(--app-page-padding-x, 20px) 14px;
-}
-
-.notesText {
-  margin-top: 4px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }

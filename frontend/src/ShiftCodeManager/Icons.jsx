@@ -58,6 +58,59 @@ export const MinusIcon = (props) => (
   </svg>
 );
 
+export const ArrowLeftIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M19 12H5M12 19l-7-7 7-7" />
+  </svg>
+);
+
+export const EraserIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M7 21h10M5.6 15.4l8.5-8.5a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 20H7.4l-1.8-1.8a2 2 0 0 1 0-2.8z" />
+    <path d="M9.5 11.5l5 5" />
+  </svg>
+);
+
+export const UsersIcon = (props) => (
+  <svg {...base} {...props}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20" />
+  </svg>
+);
+
+export const SignatureIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M3 17c3-1 4-9 6.5-9S9 16 11 16s2.5-4 4-4 1 3 2.5 3S21 13 21 13M3 21h18" />
+  </svg>
+);
+
+export const NoteIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+    <path d="M14 3v6h6M8 13h8M8 17h5" />
+  </svg>
+);
+
+export const RefreshIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M20 11a8 8 0 0 0-14.6-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14.6 4.5L21 15M21 20v-5h-5" />
+  </svg>
+);
+
+export const BriefcaseIcon = (props) => (
+  <svg {...base} {...props}>
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
+  </svg>
+);
+
+export const UndoIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M9 14L4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </svg>
+);
+
 export const PencilIcon = (props) => (
   <svg {...base} {...props}>
     <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />

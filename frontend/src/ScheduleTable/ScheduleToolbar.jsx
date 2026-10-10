@@ -1,12 +1,67 @@
-import { Anchor, Badge, Button, Group, Switch, Text, Title } from '@mantine/core';
+import { ActionIcon, Badge, Button, Divider, Indicator, Text, Title, Tooltip } from '@mantine/core';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
-import { PrinterIcon } from '../ShiftCodeManager/Icons';
+import {
+  ArrowLeftIcon,
+  BriefcaseIcon,
+  EraserIcon,
+  NoteIcon,
+  PrinterIcon,
+  RefreshIcon,
+  SignatureIcon,
+  TrashIcon,
+  UndoIcon,
+  UsersIcon,
+} from '../ShiftCodeManager/Icons';
 import classes from './ScheduleTable.module.css';
 
+const LOCKED = 'This month is locked';
+
 /**
- * Department, year, month and period are all fixed once you land here (set by the schedule
- * browser) — there's nothing to pick in this toolbar anymore, just the current schedule's
- * name/range plus its actions.
+ * An icon-only action with its name in a tooltip (and as its accessible name). Disabled ones still
+ * show their tooltip — saying why, when `reason` is given — so they're marked disabled rather than
+ * made unclickable (Mantine's `disabled` would swallow the hover).
+ */
+function IconAction({ label, reason, icon, onClick, disabled = false, color = 'gray', active, dot = false }) {
+  const button = (
+    <ActionIcon
+      variant={active ? 'light' : 'default'}
+      color={active ? undefined : color}
+      size="lg"
+      aria-label={label}
+      aria-pressed={active === undefined ? undefined : active}
+      aria-disabled={disabled || undefined}
+      data-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
+      className={classes.iconAction}
+    >
+      {icon}
+    </ActionIcon>
+  );
+  return (
+    <Tooltip
+      label={disabled && reason ? reason : label}
+      multiline
+      maw={320}
+      withArrow
+      openDelay={150}
+      styles={{ tooltip: { whiteSpace: 'pre-line' } }}
+    >
+      {dot ? (
+        <Indicator size={8} offset={4} color="teal" withBorder>
+          {button}
+        </Indicator>
+      ) : (
+        button
+      )}
+    </Tooltip>
+  );
+}
+
+/**
+ * The schedule page's toolbar, in two rows. The first: Back, the schedule's name and details at the
+ * left, its actions at the right — the occasional ones as icons (named in their tooltips), then
+ * Print, Delete, Discard changes and, last, Save. The second: the legend of the shift codes it uses.
+ * Department, year, month and period are fixed once you land here (set by the schedule browser).
  */
 export default function ScheduleToolbar({
   department,
@@ -26,7 +81,7 @@ export default function ScheduleToolbar({
   onDelete,
   onPrint,
   onBack,
-  hasNotes = false,
+  notes = '',
   onEditEmployees,
   onEditSignatories,
   onEditNotes,
@@ -36,157 +91,125 @@ export default function ScheduleToolbar({
   legend = [],
   ref,
 }) {
+  const off = !isConfigured || locked; // nothing to change, or a locked month
+  const reason = locked ? LOCKED : undefined;
+
   return (
     <div ref={ref} className={classes.toolbar}>
-      <div className={classes.toolbarTop}>
-        {onBack && (
-          <Anchor component="button" type="button" size="sm" c="dimmed" onClick={onBack} className={classes.backLink}>
-            ← Back<span className={classes.longLabel}> to schedules</span>
-          </Anchor>
-        )}
+      <div className={classes.toolbarMain}>
+        <div className={classes.heading}>
+          {onBack && (
+            <Tooltip label="Back to schedules" withArrow openDelay={150}>
+              <ActionIcon variant="default" size="lg" aria-label="Back to schedules" onClick={onBack}>
+                <ArrowLeftIcon />
+              </ActionIcon>
+            </Tooltip>
+          )}
+          <div className={classes.headingText}>
+            <div className={classes.titleRow}>
+              <Title order={2} className={classes.title}>
+                {scheduleName || department?.name || 'No department selected'}
+              </Title>
+              {isConfigured && (
+                <Badge variant="light" color="gray" size="md" radius="sm" tt="none" className={classes.titleBadge}>
+                  {employeeCount} {employeeCount === 1 ? 'employee' : 'employees'}
+                </Badge>
+              )}
+              {isDirty && (
+                <Badge variant="light" color="orange" size="md" radius="sm" tt="none" role="status" className={classes.titleBadge}>
+                  Pending save
+                </Badge>
+              )}
+            </div>
+            <Text size="sm" c="dimmed" className={classes.subtitle}>
+              {scheduleName && department ? `${department.name} · ` : ''}
+              {rangeLabel}
+            </Text>
+          </div>
+        </div>
 
-        {/* Delete and Discard changes sit to the left of Save, and Save is the right-most button on the
-            page. On a phone the labels shorten (see .longLabel) so the row fits the screen; if it
-            still doesn't, it wraps rather than widening the page (which makes phones zoom out). */}
-        <Group gap="sm" className={classes.mainActions}>
+        <div className={classes.actions}>
+          {canEdit && (
+            <div className={classes.actionGroup}>
+              <IconAction label="Clear shown shifts" reason={reason} icon={<EraserIcon />} onClick={onClearShifts} disabled={off} />
+              {/* Who's on it: a change waits for Save, like the shifts. */}
+              {onEditEmployees && (
+                <IconAction label="Employees — add or take off" reason={reason} icon={<UsersIcon />} onClick={onEditEmployees} disabled={off} />
+              )}
+              {/* Signatories and notes are part of the printout; like the shifts, a locked month can't change them. */}
+              {onEditSignatories && (
+                <IconAction label="Signatories — who signs the printout" reason={reason} icon={<SignatureIcon />} onClick={onEditSignatories} disabled={off} />
+              )}
+              {onEditNotes && (
+                <IconAction
+                  label={notes ? `Notes (printed at the top right) — click to edit:\n${notes}` : 'Add notes (printed at the top right)'}
+                  reason={notes ? `${LOCKED}. Notes:\n${notes}` : reason}
+                  icon={<NoteIcon />}
+                  onClick={onEditNotes}
+                  disabled={off}
+                  dot={Boolean(notes)}
+                />
+              )}
+              {/* Admins only: take every row's ID, name and position again (waits for Save). */}
+              {onRefreshRows && (
+                <IconAction
+                  label="Update names & positions from the employees' records"
+                  reason={reason}
+                  icon={<RefreshIcon />}
+                  onClick={onRefreshRows}
+                  disabled={off}
+                />
+              )}
+            </div>
+          )}
+          {/* This schedule's own choice of printing each employee's position (Print Settings' is the default). */}
+          {onShowPositionsChange && (
+            <IconAction
+              label={showPositions ? 'Positions on the printout: shown (click to hide)' : 'Positions on the printout: hidden (click to show)'}
+              reason={reason}
+              icon={<BriefcaseIcon />}
+              onClick={() => onShowPositionsChange(!showPositions)}
+              disabled={!canEdit || off}
+              active={showPositions}
+            />
+          )}
+          <IconAction
+            label="Print"
+            reason={isConfigured && !isSaved ? 'Save this schedule before printing' : undefined}
+            icon={<PrinterIcon />}
+            onClick={onPrint}
+            disabled={!isConfigured || !isSaved}
+          />
+
+          {(canDelete || canEdit) && <Divider orientation="vertical" className={classes.actionDivider} />}
+
+          {/* Delete and Discard changes sit to the left of Save, the right-most button on the page. */}
           {canDelete && (
-            <Button
-              variant="outline"
-              color="red"
-              onClick={onDelete}
-              disabled={!isConfigured || locked}
-              title={locked ? 'This month is locked' : undefined}
-            >
-              Delete
-            </Button>
+            <IconAction label="Delete this schedule" reason={reason} icon={<TrashIcon />} color="red" onClick={onDelete} disabled={off} />
           )}
           {canEdit && (
-            <Button
-              variant="default"
+            <IconAction
+              label="Discard changes — back to the last saved shifts"
+              reason={locked ? LOCKED : 'No unsaved changes to discard'}
+              icon={<UndoIcon />}
               onClick={onDiscard}
-              disabled={!isConfigured || !isDirty || isSaving || locked}
-              title={
-                locked ? 'This month is locked' : !isDirty ? 'No unsaved changes to discard' : 'Revert to the last saved shifts'
-              }
-            >
-              <span>
-                Discard<span className={classes.longLabel}> changes</span>
-              </span>
-            </Button>
+              disabled={off || !isDirty || isSaving}
+            />
           )}
           {canEdit && (
             <Button
               onClick={onSave}
               loading={isSaving}
               disabled={!isConfigured || isSaved || locked}
-              title={locked ? 'This month is locked' : undefined}
+              title={locked ? LOCKED : undefined}
             >
               Save
             </Button>
           )}
-        </Group>
-      </div>
-
-      <div className={classes.toolbarBottom}>
-        <div>
-          <Group gap="sm" align="center">
-            <Title order={2} className={classes.title}>
-              {scheduleName || department?.name || 'No department selected'}
-            </Title>
-            {isConfigured && (
-              <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
-                {employeeCount} {employeeCount === 1 ? 'employee' : 'employees'}
-              </Badge>
-            )}
-            {isDirty && (
-              <Badge variant="light" color="orange" size="md" radius="sm" tt="none" role="status">
-                Pending save
-              </Badge>
-            )}
-          </Group>
-          <Text size="sm" c="dimmed" mt={2}>
-            {scheduleName && department ? `${department.name} · ` : ''}
-            {rangeLabel}
-          </Text>
         </div>
-
-        <Group gap="sm" align="center">
-          {canEdit && (
-            <Button
-              variant="subtle"
-              color="gray"
-              onClick={onClearShifts}
-              disabled={!isConfigured || locked}
-              title={locked ? 'This month is locked' : undefined}
-            >
-              Clear shown shifts
-            </Button>
-          )}
-          {/* Who's on it: a change waits for Save, like the shifts. */}
-          {canEdit && onEditEmployees && (
-            <Button
-              variant="default"
-              onClick={onEditEmployees}
-              disabled={!isConfigured || locked}
-              title={locked ? 'This month is locked' : 'Add or take off employees'}
-            >
-              Employees
-            </Button>
-          )}
-          {/* Signatories and notes are part of the printout; like the shifts, a locked month can't change them. */}
-          {canEdit && onEditSignatories && (
-            <Button
-              variant="default"
-              onClick={onEditSignatories}
-              disabled={!isConfigured || locked}
-              title={locked ? 'This month is locked' : 'Who signs the printed schedule'}
-            >
-              Signatories
-            </Button>
-          )}
-          {canEdit && onEditNotes && (
-            <Button
-              variant="default"
-              onClick={onEditNotes}
-              disabled={!isConfigured || locked}
-              title={locked ? 'This month is locked' : 'Notes printed under the schedule'}
-            >
-              {hasNotes ? 'Edit notes' : 'Add notes'}
-            </Button>
-          )}
-          {/* Admins only: take every row's ID, name and position again (waits for Save). */}
-          {onRefreshRows && (
-            <Button
-              variant="default"
-              onClick={onRefreshRows}
-              disabled={!isConfigured || locked}
-              title={locked ? 'This month is locked' : "Take every employee's ID, name and position again from their records"}
-            >
-              Update names &amp; positions
-            </Button>
-          )}
-          {/* This schedule's own choice of printing each employee's position (Print Settings' is the default). */}
-          {onShowPositionsChange && (
-            <Switch
-              label="Positions on printout"
-              checked={showPositions}
-              disabled={!canEdit || !isConfigured || locked}
-              onChange={(e) => onShowPositionsChange(e.currentTarget.checked)}
-            />
-          )}
-          <Button
-            variant="default"
-            leftSection={<PrinterIcon />}
-            onClick={onPrint}
-            disabled={!isConfigured || !isSaved}
-            title={isConfigured && !isSaved ? 'Save this schedule before printing' : undefined}
-          >
-            Print
-          </Button>
-        </Group>
       </div>
 
-      {/* The shift codes this schedule uses, with their times. */}
+      {/* The shift codes this schedule uses, with their times: one row, scrolling sideways if long. */}
       {legend.length > 0 && (
         <div className={classes.legend} aria-label="Shift codes used">
           {legend.map((shift) => (

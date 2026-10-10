@@ -238,18 +238,6 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const isAdmin = usePermissionsState().role === ADMIN_ROLE;
   const [confirmingRefresh, setConfirmingRefresh] = useState(false);
 
-  // The table scrolls inside the window under the sticky toolbar, so its header and totals stay in
-  // view: it needs the toolbar's height (which changes as it wraps).
-  const toolbarRef = useRef(null);
-  const [toolbarHeight, setToolbarHeight] = useState(0);
-  useEffect(() => {
-    const toolbar = toolbarRef.current;
-    if (!toolbar) return undefined;
-    const observer = new ResizeObserver(() => setToolbarHeight(toolbar.offsetHeight));
-    observer.observe(toolbar);
-    return () => observer.disconnect();
-  }, []);
-
   // Small screens: hide the ID column and use tighter sizing.
   const compact = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
   const showMeta = !compact;
@@ -305,9 +293,11 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   }
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
+    // Off a phone the page is exactly the window's height: the toolbar, then the table filling the
+    // rest (it scrolls inside, both ways, its header and totals staying in view). On a phone the
+    // page scrolls as a whole instead.
+    <Paper withBorder radius="lg" shadow="xs" className={classes.card} data-fill={!compact || undefined}>
       <ScheduleToolbar
-        ref={toolbarRef}
         legend={legend}
         onRefreshRows={isAdmin && can.edit ? () => setConfirmingRefresh(true) : undefined}
         department={schedule.department}
@@ -327,7 +317,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         onDelete={() => setConfirmingDelete(true)}
         onPrint={() => setPrintRequestId((id) => id + 1)}
         onBack={goBackToBrowser}
-        hasNotes={Boolean(record?.notes)}
+        notes={record?.notes ?? ''}
         onEditEmployees={() => setEditingEmployees(true)}
         onEditSignatories={() => setEditingSignatories(true)}
         onEditNotes={() => setEditingNotes(true)}
@@ -485,25 +475,13 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             requestId={printRequestId}
           />
 
-          {/* The schedule's notes (printed in the box at the top right). Above the table, so scrolling
-              the page moves them away first and the table then fills the window under the toolbar. */}
-          {record?.notes && (
-            <div className={classes.notesPanel}>
-              <Text size="sm" fw={600}>
-                Notes
-              </Text>
-              <Text size="sm" className={classes.notesText}>
-                {record.notes}
-              </Text>
-            </div>
-          )}
-
+          {/* The schedule's notes (printed in the box at the top right) show in the toolbar's Notes
+              button's tooltip, so the table keeps the whole window under the toolbar. */}
           <Box
             ref={scrollerRef}
             className={classes.scroller}
             data-compact={compact || undefined}
             data-dragging={dragOrder ? true : undefined}
-            style={{ '--toolbar-h': `${toolbarHeight}px` }}
           >
             <Table className={classes.table} withRowBorders={false} style={{ minWidth }}>
               {/* Fixed widths for every column except Employee, which takes the leftover space */}
