@@ -32,6 +32,7 @@ export const HOME_SECTIONS = [
   { key: 'homePeriod', label: 'Period stats' },
   { key: 'homeTeam', label: 'Team stats' },
   { key: 'homeAttention', label: 'Matters of urgency' },
+  { key: 'homeLeaveCredits', label: 'Leave credits exceeded' },
 ];
 
 /** Pages with no records to add or remove — they can only be looked at or changed. */

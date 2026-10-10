@@ -187,19 +187,19 @@ export default function useSchedule({
     setIsDirty(false);
   }, [isLocked, isConfigured, savedEmployees, savedShifts, year, month, period]);
 
-  // Anyone in this schedule whose draft has them using more leave credits than they have. A
-  // schedule like that can't be saved (see `save`) — the UI shows who, so it can be fixed first.
+  // Anyone in this schedule whose draft has them using more leave credits than they have. Still
+  // saved (their balance just goes negative) — the UI points them out once it is.
   const leaveCreditOverages = useMemo(
     () => getLeaveCreditOverages(employees, draft, shiftCodes),
     [employees, draft, shiftCodes]
   );
 
   /** Sends the draft to the API — this is what the schedule browser and the Print button see.
-      Resolves false (without saving) while anyone's over their leave credits, true once saved;
+      Resolves true once saved (false when there's nothing it may save: a locked month);
       rejects with an ApiError if the server refuses. */
   const [isSaving, setIsSaving] = useState(false);
   const save = useCallback(async () => {
-    if (isLocked || leaveCreditOverages.length > 0 || !scheduleId) return false;
+    if (isLocked || !scheduleId) return false;
     const entries = shiftMapToEntries(draft, employees.map((e) => e.id), days.map((d) => d.key));
     setIsSaving(true);
     try {
@@ -222,7 +222,7 @@ export default function useSchedule({
     setIsSaved(true);
     setIsDirty(false);
     return true;
-  }, [draft, draftRoster, refreshRows, employees, days, isLocked, leaveCreditOverages, schedule, scheduleId]);
+  }, [draft, draftRoster, refreshRows, employees, days, isLocked, schedule, scheduleId]);
 
   /** Stages "Update names & positions": see `refreshRows`. */
   const refreshEmployeeRows = useCallback(() => {

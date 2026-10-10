@@ -97,13 +97,13 @@ describe('shifts', () => {
     await admin.put(`/api/schedules/${id}/shifts`).send({ shifts: 'everything' }).expect(422);
   });
 
-  it('refuses a save that would exceed an employee’s leave credits', async () => {
+  it('saves leave-consuming shifts past an employee’s leave credits (the balance just goes negative)', async () => {
     const { id } = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data;
     const employee = members[0];
     const sickDays = Array.from({ length: employee.leaveCredits + 1 }, (_, i) => ({ employeeId: employee.id, date: `2026-01-0${i + 1}`, code: 'SL' }));
-    const res = await admin.put(`/api/schedules/${id}/shifts`).send({ shifts: sickDays }).expect(422);
-    assert.match(res.body.error.message, /Leave credits exceeded/);
-    await admin.put(`/api/schedules/${id}/shifts`).send({ shifts: sickDays.slice(0, employee.leaveCredits) }).expect(200);
+    await admin.put(`/api/schedules/${id}/shifts`).send({ shifts: sickDays }).expect(200);
+    const saved = (await admin.get('/api/shifts')).body.data.filter((s) => s.employeeId === employee.id && s.code === 'SL');
+    assert.equal(saved.length, employee.leaveCredits + 1);
   });
 
   it('clears leftover period shifts for the dialog’s candidates — never another schedule’s roster', async () => {

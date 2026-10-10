@@ -213,7 +213,7 @@ unset (it defaults to `/api`).
 | 2 | **Employees reference position and status by name** | Renames need cascades; history entries keep old names | Store `positionId`/`statusId`; resolve names in `utils/transforms.js` |
 | 3 | ~~File attachments as `File` objects in JSON~~ | **Resolved:** uploaded via `POST /files` (GridFS) before saving | — |
 | 4 | ~~Department scope / access matrix only in the browser~~ | **Resolved for writes:** the backend enforces both from the session. Reads aren't scoped yet | Scope list reads server-side |
-| 5 | ~~Leave-credit overages only checked client-side~~ | **Resolved:** `PUT /schedules/:id/shifts` returns 422 | — |
+| 5 | ~~Leave-credit overages only checked client-side~~ | **Changed:** overages are allowed — the schedule saves, the balance goes negative, and the app shows who is over (after saving, and on Home) | — |
 | 6 | **Branding/print settings save on every change** (optimistic `PUT`) | Many requests while dragging a slider or typing a name | Debounce in `useSettings.js`, or switch those pages to a Save button |
 | 7 | **No concurrency control** | Two editors: last write wins | `updatedAt`/ETag + 409 on mismatch |
 | 8 | `AnimatedOutlet` (pre-existing) uses `AnimatePresence mode="wait"` | New pages appear only after the old one's exit animation, and never in a background tab | Same approach as `DataState`: don't gate content on exit |

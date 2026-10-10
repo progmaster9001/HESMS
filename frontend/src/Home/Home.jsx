@@ -14,7 +14,9 @@ import { useShiftCodes } from '../hooks/useShiftCodes';
 import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
 import { positionAsOf, suffixOf, withSuffix } from '../ScheduleTable/scheduleUtils';
+import { getLeaveCreditOverages } from '../EmployeeManagement/employeeScheduleUtils';
 import AttentionCard from './AttentionCard';
+import LeaveCreditsCard from './LeaveCreditsCard';
 import BirthdaysCard from './BirthdaysCard';
 import HolidaysCard from './HolidaysCard';
 import TodayCard from './TodayCard';
@@ -127,6 +129,7 @@ function HomeView({
     period: usePermissions('homePeriod').view,
     team: usePermissions('homeTeam').view,
     attention: usePermissions('homeAttention').view,
+    leaveCredits: usePermissions('homeLeaveCredits').view,
   };
   // Re-rendered every minute, so "on duty now" follows the clock.
   const [, setMinute] = useState(0);
@@ -180,6 +183,10 @@ function HomeView({
   });
   const emptyOnes = emptySchedules({ schedules: scopedSchedules, shifts, today });
   const birthdays = birthdaysThisMonth(activeEmployees, today);
+  // Over their leave credits (a schedule may be saved that way): most over first, then by name.
+  const leaveOverages = getLeaveCreditOverages(activeEmployees, shifts, shiftCodes).sort(
+    (a, b) => b.over - a.over || a.employee.name.localeCompare(b.employee.name)
+  );
 
   // ---- charts
   const periodDays = currentPeriodDays(today);
@@ -293,6 +300,13 @@ function HomeView({
           licenseWarningDays={licenseExpiryWarningDays}
         />
       ),
+    },
+    {
+      key: 'leaveCredits',
+      shown: show.leaveCredits,
+      order: 6,
+      height: 90 + (leaveOverages.length === 0 ? 40 : rowsOf(leaveOverages.length)),
+      node: <LeaveCreditsCard overages={leaveOverages} labelOf={labelOf} canViewEmployees={employeesCan.view} />,
     },
   ];
   const cards = allCards.filter((card) => card.shown);

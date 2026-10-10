@@ -291,27 +291,11 @@ async function fillWeekendShifts(period, employeeIds) {
   if (writes.length > 0) await Shift.bulkWrite(writes, { ordered: false });
 }
 
-/** Names of roster employees whose leave-consuming shifts would exceed their credits. */
-async function leaveCreditOverages(roster, entries, range) {
-  const consuming = (await ShiftCode.find({ consumesLeaveCredit: true }, { code: 1 }).lean()).map((s) => s.code);
-  if (consuming.length === 0) return [];
-  const consumingSet = new Set(consuming);
-
-  const used = new Map();
-  const outside = await Shift.aggregate([
-    { $match: { employeeId: { $in: roster }, code: { $in: consuming }, $or: [{ date: { $lt: range.from } }, { date: { $gt: range.to } }] } },
-    { $group: { _id: '$employeeId', count: { $sum: 1 } } },
-  ]);
-  outside.forEach(({ _id, count }) => used.set(String(_id), count));
-  entries.forEach((e) => consumingSet.has(e.code) && used.set(e.employeeId, (used.get(e.employeeId) ?? 0) + 1));
-
-  const employees = await Employee.find({ _id: { $in: [...used.keys()] } }, { name: 1, leaveCredits: 1 }).lean();
-  return employees
-    .map((e) => ({ name: e.name, over: (used.get(String(e._id)) ?? 0) - (e.leaveCredits ?? 0) }))
-    .filter((e) => e.over > 0);
-}
-
-/** PUT /schedules/:id/shifts — replaces every shift of the roster within the schedule's period. */
+/**
+ * PUT /schedules/:id/shifts — replaces every shift of the roster within the schedule's period.
+ * Leave-consuming shifts are saved even past someone's leave credits: their balance simply goes
+ * negative (the app shows who is over — the schedule after saving, Home's "Leave credits exceeded").
+ */
 export async function saveScheduleShifts(id, body, scope, user) {
   const schedule = await getSchedule(id);
   assertInScope(scope, schedule.departmentId, 'This schedule belongs to a department you are not assigned to.');
@@ -339,12 +323,6 @@ export async function saveScheduleShifts(id, body, scope, user) {
     return entry;
   });
   check.done('Unable to save schedule.');
-
-  const overages = await leaveCreditOverages(schedule.employeeIds, entries, range);
-  if (overages.length > 0) {
-    const who = overages.map((e) => `${e.name} (${e.over} over)`).join(', ');
-    throw validationError({ shifts: `Not enough leave credits: ${who}.` }, `Leave credits exceeded: ${who}.`);
-  }
 
   // Upsert the new set first, then remove whatever the roster had in the period that isn't in it,
   // so a failure part-way never leaves the period emptier than either version.

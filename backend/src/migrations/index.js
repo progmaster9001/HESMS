@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { ADMIN_ROLE, HOME_SECTIONS } from '../lib/domain.js';
+import { ADMIN_ROLE } from '../lib/domain.js';
 import { logger } from '../lib/logger.js';
 import { employeeLinesFor, signatoryLinesFor } from '../services/scheduleService.js';
 import { AttendanceDevice, Department, Employee, Holiday, Role, Schedule, ShiftCode } from '../models/index.js';
@@ -196,12 +196,15 @@ async function scheduleEmployeeLines() {
 /**
  * Home's cards became privileges of their own (Users › Access matrix › Home). Every role had all of
  * them before, so each existing role keeps seeing all of them; new roles start with none, like every
- * other privilege. Done once (`migrations` marker).
+ * other privilege. Done once (`migrations` marker). The cards there were then — a card added since
+ * (e.g. Leave credits exceeded) starts unticked, like any new privilege.
  */
+const ORIGINAL_HOME_SECTIONS = ['homeToday', 'homeHolidays', 'homeBirthdays', 'homePeriod', 'homeTeam', 'homeAttention'];
+
 async function homeSectionPrivileges() {
   const done = mongoose.connection.collection('migrations');
   if (await done.findOne({ _id: 'homeSectionPrivileges' })) return;
-  const grant = Object.fromEntries(HOME_SECTIONS.map((key) => [`privileges.${key}`, { view: true }]));
+  const grant = Object.fromEntries(ORIGINAL_HOME_SECTIONS.map((key) => [`privileges.${key}`, { view: true }]));
   const result = await Role.collection.updateMany({ name: { $ne: ADMIN_ROLE } }, { $set: grant });
   await done.insertOne({ _id: 'homeSectionPrivileges', at: new Date() });
   if (result.modifiedCount > 0) logger.info(`Migration: ${result.modifiedCount} role(s) keep every Home card (now ticked in Users › Access matrix › Home).`);

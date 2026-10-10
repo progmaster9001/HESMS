@@ -132,13 +132,13 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     }
   };
 
-  // Saving is refused while anyone's over their leave credits — instead of saving, this shows
-  // who, so the schedule can be fixed first.
+  // Saved even when someone's over their leave credits (their balance goes negative) — then this
+  // points out who, once it's saved.
   const [showingOverages, setShowingOverages] = useState(false);
   const handleSave = async () => {
     setActionError('');
     try {
-      if (!(await schedule.save())) setShowingOverages(schedule.leaveCreditOverages.length > 0);
+      if ((await schedule.save()) && schedule.leaveCreditOverages.length > 0) setShowingOverages(true);
     } catch (error) {
       setActionError(`Schedule not saved: ${getErrorMessage(error)}`);
     }
@@ -406,14 +406,15 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
       <Modal
         opened={showingOverages}
         onClose={() => setShowingOverages(false)}
-        title={<Text fw={600}>Can't save — leave credits exceeded</Text>}
+        title={<Text fw={600}>Saved — leave credits exceeded</Text>}
         centered
         radius="lg"
       >
         <Stack gap="md">
           <Text size="sm" c="dimmed">
-            These employees have more leave-consuming shifts scheduled than leave credits left. Remove or
-            change those shifts (or add credits from their employee page), then save again.
+            The schedule is saved, but these employees have more leave-consuming shifts than leave
+            credits, so their balance is now below zero. Change those shifts, or add credits from their
+            employee page, if that isn&apos;t intended.
           </Text>
           <Stack gap="xs">
             {schedule.leaveCreditOverages.map(({ employee, balance, used, over }) => (
@@ -435,7 +436,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             ))}
           </Stack>
           <Group justify="flex-end">
-            <Button onClick={() => setShowingOverages(false)}>Got it</Button>
+            <Button onClick={() => setShowingOverages(false)}>OK</Button>
           </Group>
         </Stack>
       </Modal>
