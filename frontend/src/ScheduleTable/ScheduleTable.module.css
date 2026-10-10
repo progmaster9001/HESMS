@@ -522,19 +522,23 @@
   position: relative;
 }
 
-/* The days are a grid in black hairlines — as thin as the screen draws a line (0.5px: one device
+/* The days are a grid in soft dark-grey hairlines (--day-grid) — as thin as the screen draws a line (0.5px: one device
    pixel on a high-resolution screen, one pixel on an ordinary one): a line between the days, from
    the headings through the totals rows, and a full line under each employee's day cells. (A left
    edge each, so the line before the first day lines up with the Employee column's and the last
    day's meets the Totals' own left line, never doubling.) */
+.table {
+  --day-grid: #6c757d; /* softer than black */
+}
+
 .table th.dayHead,
 .table td.dayCell,
 .table td.dayFoot {
-  border-left: 0.5px solid #000;
+  border-left: 0.5px solid var(--day-grid);
 }
 
 .table td.dayCell {
-  border-bottom: 0.5px solid #000;
+  border-bottom: 0.5px solid var(--day-grid);
 }
 
 /* The days' outer edges, draggable to widen or narrow every day (useDayResize): a strip on each side
