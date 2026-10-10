@@ -131,18 +131,59 @@ Skip this for a clean start — Part 2 creates the first account instead.
 
 ### 1.6 Backups — don't skip this
 
-The database holds every record *and* every uploaded document and picture. One backup:
+The database holds every record *and* every uploaded document and picture.
+`backend\scripts\backup-database.ps1` makes a **full backup** of it, one compressed file such as
+`D:\HHESMS-backups\hhesms-2026-10-11_0200.archive.gz`, and then deletes the old ones so that only the
+newest **4** are kept (a month of weekly backups). It reads the database address and password from
+`backend\.env`, so there's nothing to fill in.
+
+* **Nothing old is deleted unless the new backup worked**, so a failed week never removes good copies.
+* **Each run adds a line to `backup.log`** in the backups folder: the date, the backup's size, how
+  many old ones were removed, or what went wrong.
+* **Size:** about the total of every uploaded document and picture, plus a few MB of records
+  (attendance punches add roughly 10 MB a year). Keep about 5× that free: 4 backups, plus the
+  next one while it's being made.
+
+**Try it once by hand (Administrator):**
 
 ```powershell
-mongodump --uri="mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/hhesms?authSource=hhesms" --out="D:\HHESMS-backups\$(Get-Date -Format yyyy-MM-dd)"
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\HHESMS\backend\scripts\backup-database.ps1
 ```
 
-* Make it automatic with **Task Scheduler**: *Create Basic Task* → *Daily* → *Start a program* →
-  program `powershell.exe`, arguments `-NoProfile -Command "<the mongodump command above>"`.
-* Copy the backups to another drive or PC regularly — a backup on the same disk doesn't survive that
-  disk failing.
-* Restoring: the same `mongorestore` as in 1.5, pointed at the backup's folder, plus `--drop` (which
-  replaces what's there).
+It prints `OK  hhesms-….archive.gz  12.3 MB  (removed 0 old)`. Options, added to the end of that line:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `-BackupDir "E:\Backups"` | `D:\HHESMS-backups` | Where the backups go |
+| `-CopyDir "\\OTHER-PC\HHESMS-backups"` | none | Also copies each backup there (another drive or PC), keeping 4 there too |
+| `-Keep 4` | `4` | How many backups to keep |
+
+No `D:` drive? Give a `-BackupDir` (e.g. `-BackupDir "C:\HHESMS-backups"`). Better still, use a
+`-BackupDir` on a **different disk** from the database, and preferably a `-CopyDir` too: a backup
+on the same disk doesn't survive that disk failing.
+
+**Every week, automatically (Administrator)**: every Sunday at 2:00 AM:
+
+```powershell
+schtasks /Create /TN "HHESMS weekly backup" /SC WEEKLY /D SUN /ST 02:00 /RU SYSTEM /RL HIGHEST /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\HHESMS\backend\scripts\backup-database.ps1"
+```
+
+* Add your options at the end of the `/TR "…"` text, inside its quotes.
+* A `-CopyDir` on **another PC** (`\\OTHER-PC\…`) can't be reached by `SYSTEM`. For that, use
+  `/RU YOUR-WINDOWS-USER /RP` instead of `/RU SYSTEM` (it asks for that account's password), with
+  an account that can write to the shared folder.
+* The server PC has to be on at that time. To check on it: Task Scheduler › *HHESMS weekly backup*
+  › *Last Run Result* `0x0` means it worked, `0x1` that it failed (`backup.log` says why). To run it
+  now: `schtasks /Run /TN "HHESMS weekly backup"`.
+
+**Restoring** a backup replaces everything in the database with what's in it (`--drop`). Stop the
+API first (`C:\nssm\nssm.exe stop HHESMS-API`, 4.6), then:
+
+```powershell
+mongorestore --uri="mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/?authSource=hhesms" --gzip --archive="D:\HHESMS-backups\hhesms-2026-10-11_0200.archive.gz" --nsInclude="hhesms.*" --drop
+```
+
+and start it again (`C:\nssm\nssm.exe start HHESMS-API`). Practising this once, before it's needed, is worth it.
 
 ---
 
@@ -447,7 +488,7 @@ database refuse to run, and the development tools aren't installed (`--omit=dev`
 | `npm run dev` | Don't: it's `npm start` that restarts on every file change, for development |
 | `npm run db:dev`, `npm test` | Not available: they need the development tools, which aren't installed |
 
-Database work (backups, restores) is done with MongoDB's own tools — 1.6.
+Backups and restores: 1.6 (`scripts\backup-database.ps1`, and MongoDB's own `mongorestore`).
 
 ---
 

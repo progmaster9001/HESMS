@@ -201,8 +201,9 @@ Development mode (`npm run dev`) is for working on the app, not for real users. 
 ### 4.1 A real MongoDB
 
 `npm run db:dev` is development only. Use a proper MongoDB 6+: **MongoDB Community Server** installed
-as a service on the server, or **MongoDB Atlas** (hosted). Back it up regularly (for example with
-`mongodump`). It holds every record *and* every uploaded document and picture.
+as a service on the server, or **MongoDB Atlas** (hosted). Back it up regularly: `backend\scripts\backup-database.ps1`
+makes a weekly full backup and keeps the last 4 (PRODUCTION.md 1.6). It holds every record *and* every uploaded
+document and picture.
 
 ### 4.2 The backend
 
