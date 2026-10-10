@@ -210,9 +210,10 @@
   line-height: 1.2;
 }
 
+/* The row number and the ID, in black like the rest of the row. */
 .idCell {
   font-size: 6.5pt;
-  color: #333;
+  color: #000;
 }
 
 .grid td.employeeCell {
