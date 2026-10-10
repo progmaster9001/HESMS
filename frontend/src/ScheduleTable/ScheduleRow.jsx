@@ -58,7 +58,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
               title={`${displayName}: attendance and shifts`}
               onClick={(event) => onOpenEmployee(event, employee)}
             >
-              <EmployeeAvatar employee={employee} size={32} />
+              <EmployeeAvatar employee={employee} size={28} />
               <div className={classes.employeeText}>
                 <span className={classes.employeeName}>{displayName}</span>
                 <span className={classes.employeePosition}>{position}</span>
@@ -66,7 +66,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
             </Link>
           ) : (
             <div className={classes.employee}>
-              <EmployeeAvatar employee={employee} size={32} />
+              <EmployeeAvatar employee={employee} size={28} />
               <div className={classes.employeeText}>
                 <span className={classes.employeeName} title={displayName}>
                   {displayName}

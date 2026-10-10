@@ -7,8 +7,8 @@ const STORAGE_KEY = 'hhesms.scheduleTable.columnWidths';
  * applies (narrower on a phone).
  */
 export const DEFAULT_COLUMN_WIDTHS = { cell: 42, total: 68, name: null, hideName: false, hideTotals: false, hideFooter: false };
-// Days are square (a row is as tall as a day is wide), so no narrower than a row can hold a name
-// and its position.
+// A row is as tall as most of a day's width (ScheduleTable's DAY_ASPECT), so no narrower than makes
+// a row that can still hold a name and its position.
 const CELL_RANGE = [40, 140];
 const TOTAL_RANGE = [44, 160];
 const NAME_RANGE = [120, 2000];

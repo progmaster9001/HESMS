@@ -32,6 +32,10 @@ import classes from './ScheduleTable.module.css';
 // A roster member with no shift codes assigned yet (a stable reference, so their cells stay memoized).
 const NO_OPTIONS = [];
 const NO_TOTAL_COLUMNS = [];
+// A row's height as a share of a day's width: day cells a little wider than tall (5 : 4) — and never
+// under MIN_ROW_H, the least that still holds a name over its position.
+const DAY_ASPECT = 0.8;
+const MIN_ROW_H = 32;
 
 /**
  * Monthly shift schedule; users only edit which shift code sits in each cell.
@@ -251,8 +255,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const showName = !dayResize.widths.hideName;
   const totalColumns = dayResize.widths.hideTotals ? NO_TOTAL_COLUMNS : TOTAL_COLUMNS;
 
-  // Square days: every row as tall as a day is wide — measured, since with the Employee column
-  // hidden the days share whatever room is left.
+  // Days a little wider than tall: every row DAY_ASPECT of a day's width tall (never under
+  // MIN_ROW_H) — measured, since with the Employee column hidden the days share whatever room is left.
   const [daySize, setDaySize] = useState(null);
   useEffect(() => {
     const firstDay = scrollerRef.current?.querySelector('[data-col="first-day"]');
@@ -508,7 +512,11 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             data-hide-footer={dayResize.widths.hideFooter || undefined}
             onPointerDown={dayResize.onPointerDown}
             onDoubleClick={dayResize.onDoubleClick}
-            style={daySize ? { ...dayResize.style, '--row-h': `${daySize}px` } : dayResize.style}
+            style={
+              daySize
+                ? { ...dayResize.style, '--row-h': `${Math.max(MIN_ROW_H, Math.round(daySize * DAY_ASPECT))}px` }
+                : dayResize.style
+            }
           >
             <Table className={classes.table} withRowBorders={false} style={{ minWidth }}>
               {/* Fixed widths for every column except Employee, which takes the leftover space — or,
