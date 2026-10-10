@@ -11,7 +11,22 @@ import classes from './ScheduleTable.module.css';
  * Wrapped in memo: `options` and `onChange` are stable, so choosing a shift only
  * re-renders that one cell.
  */
-function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, onChange, locked }) {
+/**
+ * A draggable outer edge of the days (`edge`: 'start' — beside Employee — or 'end' — beside the
+ * totals), in the first / last day cell of every row; useDayResize does the dragging.
+ */
+export function ResizeEdge({ edge }) {
+  return (
+    <span
+      className={classes.resizeHandle}
+      data-resize={edge}
+      aria-hidden="true"
+      title="Drag to widen or narrow the days · double-click to reset"
+    />
+  );
+}
+
+function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, onChange, locked, edge }) {
   // keep showing a code that isn't in this employee's list (e.g. assigned before it was taken away)
   const isKnown = !value || options.some((option) => option.code === value);
 
@@ -49,6 +64,7 @@ function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, opti
           </option>
         ))}
       </select>
+      {edge && <ResizeEdge edge={edge} />}
     </Table.Td>
   );
 }

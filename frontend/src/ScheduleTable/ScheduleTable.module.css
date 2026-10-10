@@ -535,6 +535,59 @@
   border-bottom-color: var(--line-strong);
 }
 
+/* The days' outer edges, draggable to widen or narrow every day (useDayResize): a strip over the
+   edge of the first / last day cell in each row. Hovering one lights up that whole edge in teal. */
+.resizeHandle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizeHandle[data-resize='start'] {
+  left: -1px;
+}
+
+.resizeHandle[data-resize='end'] {
+  right: 0;
+}
+
+.resizeHandle::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  content: '';
+  background-color: var(--mantine-primary-color-filled);
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.resizeHandle[data-resize='start']::after {
+  left: 0;
+}
+
+.resizeHandle[data-resize='end']::after {
+  right: 0;
+}
+
+.scroller:has(.resizeHandle[data-resize='start']:hover) .resizeHandle[data-resize='start']::after,
+.scroller:has(.resizeHandle[data-resize='end']:hover) .resizeHandle[data-resize='end']::after,
+.scroller[data-resizing='start'] .resizeHandle[data-resize='start']::after,
+.scroller[data-resizing='end'] .resizeHandle[data-resize='end']::after {
+  opacity: 1;
+}
+
+/* While dragging: the resize cursor everywhere, and no text selected along the way. */
+.scroller[data-resizing],
+.scroller[data-resizing] * {
+  cursor: col-resize;
+  user-select: none;
+}
+
 .chipSlot {
   position: absolute;
   top: 50%;

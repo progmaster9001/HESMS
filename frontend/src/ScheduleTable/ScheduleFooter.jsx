@@ -1,6 +1,7 @@
 import { Table } from '@mantine/core';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { cx, formatCount, toneVars, visibleFooterRows } from './scheduleUtils';
+import { cx, dayEdge, formatCount, toneVars, visibleFooterRows } from './scheduleUtils';
+import { ResizeEdge } from './ShiftCell';
 import classes from './ScheduleTable.module.css';
 
 /**
@@ -33,6 +34,7 @@ export default function ScheduleFooter({ days, footerTotals, columnTotals, showM
                 data-today={day.isToday || undefined}
               >
                 <span className={count === 0 ? classes.zero : undefined}>{formatCount(count)}</span>
+                {dayEdge(index, days.length) && <ResizeEdge edge={dayEdge(index, days.length)} />}
               </Table.Td>
             );
           })}

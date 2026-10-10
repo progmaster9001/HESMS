@@ -6,6 +6,9 @@ import { activeStanding, approverSignatory, caseText, printName, scheduleSignato
 
 export const cx = (...names) => names.filter(Boolean).join(' ');
 
+/** Which outer edge of the days a day column has (useDayResize's handles): 'start', 'end' or none. */
+export const dayEdge = (index, dayCount) => (index === 0 ? 'start' : index === dayCount - 1 ? 'end' : undefined);
+
 /** Zero is shown as a bullet, like the template. */
 export const formatCount = (n) => (n === 0 ? '•' : n);
 

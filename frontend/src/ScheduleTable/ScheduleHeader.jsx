@@ -1,6 +1,7 @@
 import { Table } from '@mantine/core';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { cx, toneVars } from './scheduleUtils';
+import { cx, dayEdge, toneVars } from './scheduleUtils';
+import { ResizeEdge } from './ShiftCell';
 import classes from './ScheduleTable.module.css';
 
 /**
@@ -28,8 +29,9 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
 
       {/* Row 2: weekday + day number, then the Total column heads */}
       <Table.Tr className={classes.headRow}>
-        {days.map((day) => {
+        {days.map((day, index) => {
           const holiday = holidayOn?.get(day.key);
+          const edge = dayEdge(index, days.length);
           return (
           <Table.Th
             key={day.key}
@@ -42,6 +44,7 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
           >
             <span className={classes.weekday}>{day.weekday}</span>
             <span className={classes.dayNumber}>{day.label}</span>
+            {edge && <ResizeEdge edge={edge} />}
           </Table.Th>
           );
         })}

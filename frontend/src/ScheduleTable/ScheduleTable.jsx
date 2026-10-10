@@ -25,6 +25,7 @@ import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { rosterLineOf, scheduleSignatories } from './scheduleUtils';
+import useDayResize from './useDayResize';
 import useSchedule from './useSchedule';
 import classes from './ScheduleTable.module.css';
 
@@ -84,6 +85,8 @@ export default function ScheduleTable() {
 function ScheduleTableView({ record, departments, employees, positions, shiftCodes, savedShifts, settings }) {
   const schedule = useSchedule({ schedule: record, departments, employees, shiftCodes, savedShifts, positions });
   const { days } = schedule;
+  // The day columns' width (and the totals'), dragged from the days' outer edges (useDayResize).
+  const dayResize = useDayResize({ dayCount: days.length, totalCount: TOTAL_COLUMNS.length });
   const navigate = useNavigate();
   // Schedule privileges (Users > Access matrix): Edit covers filling in shifts, Save and Clear;
   // Delete covers Delete schedule. Without Edit the schedule doesn't open at all (see below).
@@ -482,6 +485,10 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             className={classes.scroller}
             data-compact={compact || undefined}
             data-dragging={dragOrder ? true : undefined}
+            data-resizing={dayResize.resizing || undefined}
+            onPointerDown={dayResize.onPointerDown}
+            onDoubleClick={dayResize.onDoubleClick}
+            style={dayResize.style}
           >
             <Table className={classes.table} withRowBorders={false} style={{ minWidth }}>
               {/* Fixed widths for every column except Employee, which takes the leftover space */}

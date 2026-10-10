@@ -2,7 +2,7 @@ import { Table } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import ShiftCell from './ShiftCell';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { cx, formatCount, toneVars } from './scheduleUtils';
+import { cx, dayEdge, formatCount, toneVars } from './scheduleUtils';
 import classes from './ScheduleTable.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
 import { GripIcon } from '../ShiftCodeManager/Icons';
@@ -78,11 +78,12 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
         </div>
       </Table.Td>
 
-      {days.map((day) => {
+      {days.map((day, index) => {
         const value = shifts?.[day.key] ?? '';
         return (
           <ShiftCell
             key={day.key}
+            edge={dayEdge(index, days.length)}
             employeeId={employee.id}
             dateKey={day.key}
             value={value}
