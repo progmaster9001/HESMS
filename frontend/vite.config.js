@@ -19,6 +19,14 @@ export default defineConfig(({ mode }) => {
       // Bind to every network interface (not just localhost) so other devices on the same
       // Wi-Fi network can reach the dev server at http://<this-machine's-LAN-IP>:5173.
       host: true,
+      // Vite answers only localhost and IP addresses unless told otherwise. Also answer Tailscale's
+      // MagicDNS names (any *.ts.net, e.g. http://devpc.tail1234.ts.net:5173, or `tailscale serve`'s
+      // https:// one), plus any short names listed in DEV_ALLOWED_HOSTS (comma-separated, e.g.
+      // DEV_ALLOWED_HOSTS=devpc in .env.development.local) — see README › Running it from anywhere.
+      allowedHosts: [
+        '.ts.net',
+        ...(env.DEV_ALLOWED_HOSTS || '').split(',').map((name) => name.trim()).filter(Boolean),
+      ],
       // The app calls the API at the relative path /api (see .env.development), and the dev server
       // forwards those requests to the backend. A phone on the Wi-Fi therefore only needs to reach
       // this port: no "localhost" that would point at the phone itself, no CORS, and the session

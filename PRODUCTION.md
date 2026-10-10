@@ -29,6 +29,9 @@ Throughout, replace:
 
 Commands marked **(Administrator)** need PowerShell opened with *Run as administrator*.
 
+To also reach it from outside the hospital, privately, add [Part 5](#part-5-reaching-it-from-outside-the-hospital-tailscale)
+(Tailscale) once the rest works.
+
 ---
 
 ## Part 1: MongoDB (the database)
@@ -448,6 +451,141 @@ Database work (backups, restores) is done with MongoDB's own tools — 1.6.
 
 ---
 
+## Part 5: Reaching it from outside the hospital (Tailscale)
+
+Optional. Everything above works inside the hospital's network only. **Tailscale** adds a private
+network on top of the internet: the server PC and the devices you add to it (an admin's laptop at
+home, a supervisor's phone on mobile data) reach each other by private addresses, from anywhere,
+with **nothing opened to the internet** and no router changes. Everyone else still can't reach the
+app.
+
+```
+ at the hospital:  phones / PCs ──https──▶ Caddy :443 (https://192.168.1.200)
+ anywhere else:    phones / PCs ──Tailscale──▶ Caddy :443 (Tailscale address)
+ biometric devices ──http, hospital network only──▶ HHESMS API :5000/iclock
+```
+
+What doesn't change: the biometric devices can't run Tailscale and keep sending to
+`192.168.1.200:5000` on the hospital network — **don't** open port 5000 to Tailscale. Windows 7 PCs
+can't run Tailscale either (it needs Windows 10 or later); they keep using the hospital address.
+
+### 5.1 Tailscale on the server PC
+
+1. Make a Tailscale account (tailscale.com — free for a small team), install Tailscale for Windows
+   on the server PC and sign in.
+2. In the Tailscale icon by the clock › **Preferences**, switch on **Run unattended**, so it stays
+   connected while nobody is logged in (after a restart, too).
+3. In the admin console (login.tailscale.com) › **Machines**: on the server PC's row, **…** ›
+   **Disable key expiry** — otherwise it drops off every few months until someone signs in again.
+   While there, **rename** it to something clear, e.g. `hhesms-server`.
+4. Note its two addresses (they don't change):
+   * its Tailscale IP, `100.x.y.z` (below: `100.101.102.103`);
+   * its name, `hhesms-server.<your-tailnet>.ts.net` (admin console › **DNS** shows the tailnet name).
+
+Install Tailscale on each device that should reach the app from outside, signed in to the same
+tailnet (or invite people: admin console › **Users**).
+
+### 5.2 Choose an address
+
+**A — the Tailscale IP, with Caddy's own certificate (simplest).** Devices use
+`https://100.101.102.103` and need Caddy's certificate installed once (3.5), as at the hospital.
+
+**B — the Tailscale name, with a real certificate (recommended).** Devices use
+`https://hhesms-server.<your-tailnet>.ts.net`, with no certificate to install and no warning,
+because Tailscale provides a real one. In the admin console › **DNS**, turn on **MagicDNS** and
+**HTTPS Certificates** first. (Such certificates are listed in public certificate logs, so the
+tailnet's name becomes publicly visible — the app itself stays private.)
+
+### 5.3 The Caddyfile
+
+**A:** add the Tailscale IP to the site's first line; the rest stays as in 3.4:
+
+```
+https://192.168.1.200, https://100.101.102.103 {
+    tls internal
+    ...
+```
+
+**B:** a second site for the name. To keep one copy of the settings, move them into a snippet that
+both sites import — the whole `C:\caddy\Caddyfile` becomes:
+
+```
+(hhesms) {
+    request_body {
+        max_size 600MB
+    }
+
+    handle /api/* {
+        reverse_proxy 127.0.0.1:5000 {
+            flush_interval -1
+        }
+    }
+
+    handle {
+        root * C:\HHESMS\frontend\dist
+        encode gzip
+        try_files {path} /index.html
+        file_server
+    }
+}
+
+https://192.168.1.200 {
+    tls internal
+    import hhesms
+}
+
+https://hhesms-server.<your-tailnet>.ts.net {
+    import hhesms
+}
+```
+
+No `tls` line on the second site: for a `*.ts.net` name, Caddy asks the Tailscale running on this
+PC for the certificate (and renews it) by itself. If `caddy.log` says it couldn't get one, make
+the files with Tailscale instead **(Administrator)**:
+
+```powershell
+cd C:\caddy
+tailscale cert hhesms-server.<your-tailnet>.ts.net
+```
+
+and add `tls C:\caddy\hhesms-server.<your-tailnet>.ts.net.crt C:\caddy\hhesms-server.<your-tailnet>.ts.net.key`
+inside that site. These last about 90 days: run the same command again before then (a monthly
+Task Scheduler task running it, then `C:\nssm\nssm.exe restart HHESMS-Web`, does it for you).
+
+### 5.4 `backend\.env`
+
+Add the new address to `CLIENT_URL`, comma-separated after the hospital one:
+
+```
+CLIENT_URL=https://192.168.1.200,https://100.101.102.103
+```
+
+(B: `https://hhesms-server.<your-tailnet>.ts.net` instead of the IP.)
+
+### 5.5 Firewall **(Administrator)**
+
+The rules in 3.6 cover the hospital network (Private); Tailscale's network adapter may not count as
+one. Allow port 443 on the Tailscale adapter only:
+
+```powershell
+New-NetFirewallRule -DisplayName "HHESMS web (Tailscale)" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -InterfaceAlias Tailscale
+```
+
+### 5.6 Apply and check
+
+1. `C:\nssm\nssm.exe restart HHESMS-API` (it reads `.env` again) and
+   `C:\nssm\nssm.exe restart HHESMS-Web` (the Caddyfile).
+2. On a phone with Tailscale on and **Wi-Fi off** (mobile data), open the new address and sign in.
+
+### 5.7 Keeping it private
+
+* **Don't use Tailscale Funnel** — it would put the app on the public internet.
+* Only add devices and people who should use the app. To go further, the admin console › **Access
+  controls** can limit them to the server's port 443.
+* Removing someone's access: admin console › **Machines** (their device) or **Users**.
+
+---
+
 ## When something goes wrong
 
 | Symptom | Look at |
@@ -458,3 +596,6 @@ Database work (backups, restores) is done with MongoDB's own tools — 1.6.
 | Signing in doesn't stick | Opened over `http://` instead of `https://`, or `CLIENT_URL` doesn't match the address used |
 | API log says it can't reach MongoDB | Is the *MongoDB* service running? Password in `MONGODB_URI` right (1.4)? |
 | Devices don't send punches | Firewall rule for 5000 (3.6); the device's server address is `192.168.1.200`, port `5000` |
+| Doesn't open over Tailscale | Tailscale on and connected on both (the icon by the clock / the app)? *Run unattended* on (5.1)? Firewall rule for Tailscale (5.5)? |
+| Opens over Tailscale, but signing in doesn't stick | The Tailscale address isn't in `CLIENT_URL` (5.4), or the API wasn't restarted |
+| The `.ts.net` name gives a certificate error | MagicDNS and HTTPS Certificates on (5.2)? `caddy.log` — fall back to `tailscale cert` (5.3) |

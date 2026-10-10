@@ -84,6 +84,24 @@ firewall. Run once, in PowerShell **as Administrator**:
 New-NetFirewallRule -DisplayName "HHESMS dev (port 5173)" -Direction Inbound -Protocol TCP -LocalPort 5173 -Action Allow -Profile Private -RemoteAddress LocalSubnet
 ```
 
+**Running it from anywhere (Tailscale).** [Tailscale](https://tailscale.com) gives each of your devices a
+private address that reaches the others from any network, with nothing opened to the internet.
+
+1. Install Tailscale on this PC and on the phone or laptop, signed in to the same account. In the
+   Tailscale app, note this PC's address (`100.x.y.z`) and its name (e.g. `devpc`).
+2. Start the app as usual, then on the other device open `http://100.x.y.z:5173`. Nothing else is
+   needed: the dev server already listens on every network and passes `/api` on to the API, and
+   signing in works over plain `http` in development.
+3. **By name:** `http://devpc.<your-tailnet>.ts.net:5173` works too (`vite.config.js` allows any
+   `*.ts.net` name). For the short name (`http://devpc:5173`), add it to
+   `frontend/.env.development.local` — `DEV_ALLOWED_HOSTS=devpc` — and restart `npm run dev`.
+4. **Over HTTPS (optional):** in the Tailscale admin console › DNS, turn on **MagicDNS** and
+   **HTTPS Certificates**; then run `tailscale serve --bg 5173` and open
+   `https://devpc.<your-tailnet>.ts.net`. `tailscale serve reset` turns it off.
+
+If Windows asks whether to let `node.exe` through the firewall, allow it. Running the real server
+over Tailscale: [`PRODUCTION.md` › Part 5](PRODUCTION.md#part-5-reaching-it-from-outside-the-hospital-tailscale).
+
 **Common problems**
 
 * *"Port already in use" (EADDRINUSE)*: that part is already running somewhere. Close the other copy.
