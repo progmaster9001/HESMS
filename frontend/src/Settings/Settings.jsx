@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Alert, Button, FileButton, Group, Paper, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, FileButton, Group, Paper, Switch, Text, TextInput, Title } from '@mantine/core';
 import { useSearchParams } from 'react-router-dom';
 import DataState from '../components/DataState';
 import FolderTabs from '../components/FolderTabs';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { saveBrandingSettings, useBrandingSettings } from '../hooks/useSettings';
 import { CalendarIcon } from '../Layout/Icons';
+import { setAnimationsDisabled, useAnimationsDisabled } from '../motion/animationPreference';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { MAX_IMAGE_BYTES, fileToDataUrl } from '../ScheduleTable/printUtilsProperties';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
@@ -37,10 +38,10 @@ const TABS = [
 ];
 
 /**
- * App-wide settings, in two folder tabs: General — the sidebar logo and its label — and Biometric
+ * Settings, in two folder tabs: General — this browser's own preferences, the sidebar logo and its label — and Biometric
  * devices — the fingerprint / face devices that send clock-ins and clock-outs, importing from the
  * attendance software's database, and punches no employee matches. The open tab is in the address
- * (?tab=devices). Settings privileges (Users › Access matrix) cover both; without Edit the controls
+ * (?tab=devices). Settings privileges (Users › Access matrix) cover both; without Edit the app-wide controls
  * are locked.
  *
  *   <Settings />
@@ -69,7 +70,7 @@ export default function Settings() {
               Settings
             </Title>
             <Text size="sm" c="dimmed" mt={2}>
-              App-wide preferences, and the biometric devices that send clock-ins and clock-outs.
+              This device's and the app's preferences, and the biometric devices that send clock-ins and clock-outs.
             </Text>
           </div>
         </div>
@@ -83,13 +84,42 @@ export default function Settings() {
   );
 }
 
-/** General: the sidebar logo and label. Edits are a local draft until Save (PUT /settings/branding). */
+/**
+ * General: this browser's own preferences (saved as soon as they're changed, and open to anyone who
+ * can see Settings), then the sidebar logo and label — a local draft until Save (PUT /settings/branding).
+ */
 function GeneralSettings({ canEdit }) {
   const branding = useBrandingSettings();
   return (
-    <DataState state={branding} loadingLabel="Loading settings…" errorTitle="Unable to load settings.">
-      {() => <BrandingForm saved={branding.settings} canEdit={canEdit} />}
-    </DataState>
+    <div className={layout.page}>
+      <DevicePreferences />
+      <DataState state={branding} loadingLabel="Loading settings…" errorTitle="Unable to load settings.">
+        {() => <BrandingForm saved={branding.settings} canEdit={canEdit} />}
+      </DataState>
+    </div>
+  );
+}
+
+/** Kept in this browser only (see motion/animationPreference.js), not shared with other devices or users. */
+function DevicePreferences() {
+  const animationsDisabled = useAnimationsDisabled();
+  return (
+    <>
+      <div className={layout.sectionHead}>
+        <Text fw={700}>This device</Text>
+        <Text size="xs" c="dimmed">
+          Preferences for this browser only — other devices and users keep their own.
+        </Text>
+      </div>
+      <div className={layout.card}>
+        <Switch
+          label="Disable animations"
+          description="Dialogs, menus, page changes and other movement happen instantly instead of sliding or fading."
+          checked={animationsDisabled}
+          onChange={(e) => setAnimationsDisabled(e.currentTarget.checked)}
+        />
+      </div>
+    </>
   );
 }
 

@@ -7,6 +7,7 @@ import '@mantine/charts/styles.css';
 import './motion/motion.css';
 import './theme/tokens.css';
 import { defaultTransition, menuTransitionProps, modalTransitionProps } from './motion/motion';
+import { useAnimationsDisabled } from './motion/animationPreference';
 import AttendanceSnackbar from './components/AttendanceSnackbar';
 import DataState from './components/DataState';
 import { combineResources } from './hooks/resourceStore';
@@ -36,28 +37,34 @@ import UserManagement from './Settings/UserManagement';
 
 // One place for the look of the whole app: teal accent, softer corners, system UI font.
 // Modal/Drawer/Menu transitions are centralized here too (see src/motion/motion.js) — every
-// existing modal in the app picks these up automatically, with no per-component changes.
-const theme = createTheme({
-  primaryColor: 'teal',
-  defaultRadius: 'md',
-  fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
-  headings: {
+// existing modal in the app picks these up automatically, with no per-component changes. With
+// "Disable animations" on (Settings › General, per browser) they open and close instantly.
+const NO_TRANSITION = { duration: 0, exitDuration: 0 };
+const buildTheme = (still) =>
+  createTheme({
+    primaryColor: 'teal',
+    defaultRadius: 'md',
     fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
-    fontWeight: '600',
-  },
-  components: {
-    Modal: { defaultProps: { transitionProps: modalTransitionProps } },
-    Drawer: { defaultProps: { transitionProps: modalTransitionProps } },
-    Menu: { defaultProps: { transitionProps: menuTransitionProps } },
-  },
-});
+    headings: {
+      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+      fontWeight: '600',
+    },
+    components: {
+      Modal: { defaultProps: { transitionProps: still ? NO_TRANSITION : modalTransitionProps } },
+      Drawer: { defaultProps: { transitionProps: still ? NO_TRANSITION : modalTransitionProps } },
+      Menu: { defaultProps: { transitionProps: still ? NO_TRANSITION : menuTransitionProps } },
+    },
+  });
+const theme = buildTheme(false);
+const stillTheme = buildTheme(true);
 
 const EMPLOYEE_MANAGEMENT_PATHS = ['/employees', '/departments', '/positions', '/salaries', '/status', '/employees-config'];
 
 function App() {
+  const animationsDisabled = useAnimationsDisabled();
   return (
-    <MantineProvider theme={theme} defaultColorScheme="light">
-      <MotionConfig reducedMotion="user" transition={defaultTransition}>
+    <MantineProvider theme={animationsDisabled ? stillTheme : theme} defaultColorScheme="light">
+      <MotionConfig reducedMotion={animationsDisabled ? 'always' : 'user'} transition={defaultTransition}>
         <BrowserRouter>
           <SessionGate />
         </BrowserRouter>

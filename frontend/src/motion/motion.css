@@ -23,3 +23,25 @@
     --motion-duration-slow: 0ms;
   }
 }
+
+/*
+ * "Disable animations" (Settings › General, kept per browser — see animationPreference.js): no
+ * transitions or animations anywhere, except the loading spinners, which keep turning so a wait
+ * still looks like a wait.
+ */
+:root[data-no-motion] {
+  --motion-duration-fast: 0ms;
+  --motion-duration-base: 0ms;
+  --motion-duration-slow: 0ms;
+}
+
+:root[data-no-motion] *:not(.mantine-Loader-root):not(.mantine-Loader-root *),
+:root[data-no-motion] *:not(.mantine-Loader-root)::before,
+:root[data-no-motion] *:not(.mantine-Loader-root)::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
