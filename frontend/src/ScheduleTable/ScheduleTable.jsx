@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Badge, Box, Button, Group, Paper, Stack, Table, Text } from '@mantine/core';
-import Modal from '../components/Modal';
+import { Alert, Box, Button, Group, Paper, Table, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
@@ -132,13 +131,12 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     }
   };
 
-  // Saved even when someone's over their leave credits (their balance goes negative) — then this
-  // points out who, once it's saved.
-  const [showingOverages, setShowingOverages] = useState(false);
+  // Saves straight away — even when someone's over their leave credits (their balance just goes
+  // negative; Home's "Leave credits exceeded" lists who).
   const handleSave = async () => {
     setActionError('');
     try {
-      if ((await schedule.save()) && schedule.leaveCreditOverages.length > 0) setShowingOverages(true);
+      await schedule.save();
     } catch (error) {
       setActionError(`Schedule not saved: ${getErrorMessage(error)}`);
     }
@@ -403,43 +401,6 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         </Alert>
       )}
 
-      <Modal
-        opened={showingOverages}
-        onClose={() => setShowingOverages(false)}
-        title={<Text fw={600}>Saved — leave credits exceeded</Text>}
-        centered
-        radius="lg"
-      >
-        <Stack gap="md">
-          <Text size="sm" c="dimmed">
-            The schedule is saved, but these employees have more leave-consuming shifts than leave
-            credits, so their balance is now below zero. Change those shifts, or add credits from their
-            employee page, if that isn&apos;t intended.
-          </Text>
-          <Stack gap="xs">
-            {schedule.leaveCreditOverages.map(({ employee, balance, used, over }) => (
-              <Paper key={employee.id} withBorder radius="md" p="sm">
-                <Group justify="space-between" wrap="nowrap" gap="sm">
-                  <div>
-                    <Text size="sm" fw={600}>
-                      {employee.name}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {balance} {balance === 1 ? 'credit' : 'credits'} available · {used} scheduled
-                    </Text>
-                  </div>
-                  <Badge color="red" variant="light" tt="none">
-                    {over} over
-                  </Badge>
-                </Group>
-              </Paper>
-            ))}
-          </Stack>
-          <Group justify="flex-end">
-            <Button onClick={() => setShowingOverages(false)}>OK</Button>
-          </Group>
-        </Stack>
-      </Modal>
 
       <ConfirmDeleteModal
         opened={confirmingDelete}

@@ -294,7 +294,7 @@ async function fillWeekendShifts(period, employeeIds) {
 /**
  * PUT /schedules/:id/shifts — replaces every shift of the roster within the schedule's period.
  * Leave-consuming shifts are saved even past someone's leave credits: their balance simply goes
- * negative (the app shows who is over — the schedule after saving, Home's "Leave credits exceeded").
+ * negative (Home's "Leave credits exceeded" card shows who is over).
  */
 export async function saveScheduleShifts(id, body, scope, user) {
   const schedule = await getSchedule(id);

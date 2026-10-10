@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { getLeaveCreditOverages } from '../EmployeeManagement/employeeScheduleUtils';
 import { deleteSchedule as deleteScheduleRequest, saveScheduleShifts, updateSchedule } from '../hooks/useSchedules';
 import { shiftMapToEntries } from '../utils/transforms';
 import { buildScheduleView, periodHasShifts, rosterEmployees, weekendShiftsFor } from './scheduleUtils';
@@ -187,13 +186,6 @@ export default function useSchedule({
     setIsDirty(false);
   }, [isLocked, isConfigured, savedEmployees, savedShifts, year, month, period]);
 
-  // Anyone in this schedule whose draft has them using more leave credits than they have. Still
-  // saved (their balance just goes negative) — the UI points them out once it is.
-  const leaveCreditOverages = useMemo(
-    () => getLeaveCreditOverages(employees, draft, shiftCodes),
-    [employees, draft, shiftCodes]
-  );
-
   /** Sends the draft to the API — this is what the schedule browser and the Print button see.
       Resolves true once saved (false when there's nothing it may save: a locked month);
       rejects with an ApiError if the server refuses. */
@@ -248,7 +240,7 @@ export default function useSchedule({
     schedule, department, name: schedule?.name, year, month, period, daysInMonth, monthLabel, days, isConfigured,
     // data
     employees, employeeLines: refreshRows ? EMPTY_ARRAY : view?.employeeLines ?? EMPTY_ARRAY, shifts: draft, shiftByCode, shiftCodesByEmployee, columnHeaders,
-    rowTotals, footerTotals, columnTotals, isSaved, isSaving, leaveCreditOverages,
+    rowTotals, footerTotals, columnTotals, isSaved, isSaving,
     // unsaved: shift edits or a changed roster
     isDirty: isDirty || draftRoster !== null || refreshRows, rosterIds, rosterChanged: draftRoster !== null, rowsRefreshPending: refreshRows,
     // locking
