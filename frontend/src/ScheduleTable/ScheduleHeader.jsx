@@ -19,7 +19,7 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
           </Table.Th>
         )}
         {showName && (
-          <Table.Th rowSpan={2} className={cx(classes.headLeft, classes.stickyName)}>
+          <Table.Th rowSpan={2} className={cx(classes.headLeft, classes.stickyName)} data-col="name">
             Employee
           </Table.Th>
         )}
@@ -40,6 +40,7 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
           <Table.Th
             key={day.key}
             className={classes.dayHead}
+            data-col={index === 0 ? 'first-day' : undefined}
             data-weekend={day.isWeekend || undefined}
             data-today={day.isToday || undefined}
             data-holiday={holiday ? true : undefined}

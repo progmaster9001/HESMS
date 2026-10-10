@@ -168,7 +168,7 @@
   --head-h: 46px;
   --id-w: 76px;
   --name-w: 250px;
-  --cell-w: 38px;
+  --cell-w: 42px; /* useDayResize sets it; days are square (--row-h follows the measured width) */
   --total-w: 68px;
 
   --surface: var(--mantine-color-body);
@@ -581,6 +581,21 @@
   opacity: 1;
 }
 
+/* A side snapped hidden: its edge keeps a dark line, showing where to drag it back out (teal again
+   on hover). */
+.scroller[data-hide-name] .resizeHandle[data-resize='start']::after,
+.scroller[data-hide-totals] .resizeHandle[data-resize='end']::after {
+  background-color: var(--mantine-color-dark-5);
+  opacity: 1;
+}
+
+.scroller[data-hide-name]:has(.resizeHandle[data-resize='start']:hover) .resizeHandle[data-resize='start']::after,
+.scroller[data-hide-totals]:has(.resizeHandle[data-resize='end']:hover) .resizeHandle[data-resize='end']::after,
+.scroller[data-hide-name][data-resizing='start'] .resizeHandle[data-resize='start']::after,
+.scroller[data-hide-totals][data-resizing='end'] .resizeHandle[data-resize='end']::after {
+  background-color: var(--mantine-primary-color-filled);
+}
+
 /* While dragging: the resize cursor everywhere, and no text selected along the way. */
 .scroller[data-resizing],
 .scroller[data-resizing] * {
@@ -628,8 +643,14 @@
 .table tfoot tr.footCollapsed > th.footBar {
   height: 12px;
   padding: 0;
-  border-top: 1px solid var(--line-strong);
+  /* the dark line of a snapped-hidden side (as on the start / end edges) */
+  border-top: 3px solid var(--mantine-color-dark-5);
   border-bottom: 0;
+}
+
+.scroller:has(.footBar .footHandle:hover) .footBar,
+.scroller[data-resizing='foot'] .footBar {
+  border-top-color: var(--mantine-primary-color-filled);
 }
 
 .footBar .footHandle {

@@ -6,10 +6,12 @@ const STORAGE_KEY = 'hhesms.scheduleTable.columnWidths';
  * `name` (the Employee column's least width, --name-w) is null until dragged: the stylesheet's then
  * applies (narrower on a phone).
  */
-export const DEFAULT_COLUMN_WIDTHS = { cell: 38, total: 68, name: null, hideName: false, hideTotals: false, hideFooter: false };
-const CELL_RANGE = [30, 140];
+export const DEFAULT_COLUMN_WIDTHS = { cell: 42, total: 68, name: null, hideName: false, hideTotals: false, hideFooter: false };
+// Days are square (a row is as tall as a day is wide), so no narrower than a row can hold a name
+// and its position.
+const CELL_RANGE = [40, 140];
 const TOTAL_RANGE = [44, 160];
-const NAME_RANGE = [120, 600];
+const NAME_RANGE = [120, 2000];
 // How far past its narrowest a side has to be dragged before it snaps hidden (and back out, to show
 // it again), in px.
 const SNAP = 60;
@@ -79,9 +81,13 @@ export default function useDayResize({ dayCount, totalCount, canHideName = true 
     const side = handle.dataset.resize;
     const startX = event.clientX;
     const startY = event.clientY;
-    // The Employee column's least width as it stands (the stylesheet's, until dragged once).
-    const name = widths.name ?? parseFloat(getComputedStyle(event.currentTarget).getPropertyValue('--name-w'));
-    const start = { ...widths, hideName, name: Number.isFinite(name) ? name : 250 };
+    // The Employee column as wide as it is on screen (it takes whatever room is left, so often more
+    // than its least width); hidden, as it was last set (the stylesheet's, until dragged once).
+    const nameCell = event.currentTarget.querySelector('[data-col="name"]');
+    const name = nameCell
+      ? nameCell.getBoundingClientRect().width
+      : (widths.name ?? parseFloat(getComputedStyle(event.currentTarget).getPropertyValue('--name-w')));
+    const start = { ...widths, hideName, name: clamp(Number.isFinite(name) ? name : 250, NAME_RANGE) };
     let latest = widths;
 
     const move = (moveEvent) => {
@@ -93,6 +99,7 @@ export default function useDayResize({ dayCount, totalCount, canHideName = true 
         if (start.hideName) {
           latest = { ...widths, hideName: dx < SNAP };
         } else if (canHideName && start.name + dx < NAME_RANGE[0] - SNAP) {
+          // Dragged well past the column's narrowest: it snaps hidden (kept as it was, to come back).
           latest = { ...widths, name: start.name, cell: start.cell, hideName: true };
         } else {
           // What the days gain the Employee column gives up.

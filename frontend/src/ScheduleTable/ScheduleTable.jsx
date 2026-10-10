@@ -251,6 +251,17 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const showName = !dayResize.widths.hideName;
   const totalColumns = dayResize.widths.hideTotals ? NO_TOTAL_COLUMNS : TOTAL_COLUMNS;
 
+  // Square days: every row as tall as a day is wide — measured, since with the Employee column
+  // hidden the days share whatever room is left.
+  const [daySize, setDaySize] = useState(null);
+  useEffect(() => {
+    const firstDay = scrollerRef.current?.querySelector('[data-col="first-day"]');
+    if (!firstDay) return undefined;
+    const observer = new ResizeObserver(() => setDaySize(Math.round(firstDay.getBoundingClientRect().width)));
+    observer.observe(firstDay);
+    return () => observer.disconnect();
+  }, [schedule.isConfigured, days.length]);
+
   const metaColumns = (showMeta ? 1 : 0) + (showName ? 1 : 0);
   // Who signs the printout: the employees picked for this schedule (Create Schedule / preset),
   // then the approver set in Print Settings. Names/positions come from the live employee records.
@@ -492,9 +503,12 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             data-compact={compact || undefined}
             data-dragging={dragOrder ? true : undefined}
             data-resizing={dayResize.resizing || undefined}
+            data-hide-name={dayResize.widths.hideName || undefined}
+            data-hide-totals={dayResize.widths.hideTotals || undefined}
+            data-hide-footer={dayResize.widths.hideFooter || undefined}
             onPointerDown={dayResize.onPointerDown}
             onDoubleClick={dayResize.onDoubleClick}
-            style={dayResize.style}
+            style={daySize ? { ...dayResize.style, '--row-h': `${daySize}px` } : dayResize.style}
           >
             <Table className={classes.table} withRowBorders={false} style={{ minWidth }}>
               {/* Fixed widths for every column except Employee, which takes the leftover space — or,
