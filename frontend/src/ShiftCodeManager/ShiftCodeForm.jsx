@@ -211,6 +211,13 @@ export default function ShiftCodeForm({ shift, groups, existingShifts, readOnly 
             onChange={(e) => set({ consumesLeaveCredit: e.currentTarget.checked })}
           />
 
+          <Checkbox
+            label="All employees"
+            description="Every employee can be given this code in a schedule, without picking it on their Shifts list."
+            checked={Boolean(draft.allEmployees)}
+            onChange={(e) => set({ allEmployees: e.currentTarget.checked })}
+          />
+
           {groups.length > 0 && (
             <Section title="Schedule totals" description="Which total column in the schedule counts this code.">
               <InlineSelect

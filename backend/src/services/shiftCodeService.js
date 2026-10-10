@@ -24,6 +24,7 @@ async function validate(body, current) {
     period: check.oneOf(body.period, 'period', SHIFT_PERIODS, { fallback: '' }),
     isHoliday: check.boolean(body.isHoliday, 'isHoliday'),
     consumesLeaveCredit: check.boolean(body.consumesLeaveCredit, 'consumesLeaveCredit'),
+    allEmployees: check.boolean(body.allEmployees, 'allEmployees'),
     value: check.number(body.value, 'value', { min: 0, max: 10, fallback: 1, message: 'Enter a value from 0 to 10.' }),
     ranges,
   };

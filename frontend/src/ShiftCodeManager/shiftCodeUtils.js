@@ -34,9 +34,14 @@ export const newShiftDraft = () => ({
   period: '', // time of day this shift represents: 'am' | 'day' | 'pm' | 'night' | '' (none)
   isHoliday: false, // whether this code represents a holiday (duty on one, or the holiday off)
   consumesLeaveCredit: false, // whether being assigned this code deducts one of the employee's leave credits
+  allEmployees: false, // every employee can be given it, without picking it on their Shifts list
   value: DEFAULT_SHIFT_VALUE, // workload weight: 0.5, 1, 1.5, 2, ...
   ranges: [],
 });
+
+/** Whether `employee` can be given `shift` in a schedule: it's one of their Shifts, or it's for all employees. */
+export const employeeHasShiftCode = (employee, shift) =>
+  Boolean(shift?.allEmployees) || (employee?.shiftCodeIds ?? []).includes(shift?.id);
 
 /* ---------- time formatting ---------- */
 

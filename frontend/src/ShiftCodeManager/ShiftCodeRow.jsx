@@ -56,6 +56,11 @@ export default function ShiftCodeRow({ shift, groupLabel, periodLabel, onOpen })
               Leave credit
             </Badge>
           )}
+          {shift.allEmployees && (
+            <Badge size="xs" variant="light" color="teal" radius="sm" tt="none" title="Every employee can be given this code">
+              All employees
+            </Badge>
+          )}
         </div>
       </Table.Td>
 

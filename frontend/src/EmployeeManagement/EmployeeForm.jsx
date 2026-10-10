@@ -20,6 +20,7 @@ import {
 } from '@mantine/core';
 import Modal from '../components/Modal';
 import { ArrowDownIcon, ArrowRightIcon, CheckCircleIcon, ClockIcon, PaperclipIcon, PlusIcon, SwapIcon, XIcon } from '../ShiftCodeManager/Icons';
+import { employeeHasShiftCode } from '../ShiftCodeManager/shiftCodeUtils';
 import AddDocumentModal from './AddDocumentModal';
 import AttachmentField from './AttachmentField';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
@@ -886,7 +887,7 @@ export default function EmployeeForm({
               title="The shift codes this employee can be given in a schedule"
               onClick={() => setEditingShifts(true)}
             >
-              Shifts · {(draft.shiftCodeIds ?? []).length}
+              Shifts · {shiftCodes.filter((s) => employeeHasShiftCode(draft, s)).length}
             </Button>
           </div>
           <Select

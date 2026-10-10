@@ -10,6 +10,9 @@ import classes from './EmployeeForm.module.css';
  * and, for codes with several time ranges, which of those times they work (one or more; attendance
  * is checked against them). A checklist of every shift code (searchable, with Select all / Clear);
  * "Done" hands both lists back to the employee form (`onApply`), which saves them with the employee.
+ * Codes for all employees (Shift Codes' "All employees") are ticked and locked: everyone has them,
+ * with all their times. Whatever this employee had stored for one is kept as it was, so it comes
+ * back if the code stops being for everyone.
  *
  *   <EmployeeShiftsDialog opened={…} shiftCodes={allCodes}
  *     value={{ shiftCodeIds: draft.shiftCodeIds, shiftRanges: draft.shiftRanges }}
@@ -45,8 +48,10 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
     ? shiftCodes.filter((s) => `${s.code} ${s.name} ${s.ranges.map(formatRange).join(' ')}`.toLowerCase().includes(needle))
     : shiftCodes;
 
-  // Codes and their times move together: a code goes on with all its times, off with none.
-  const setCodes = (shifts, on) => {
+  // Codes and their times move together: a code goes on with all its times, off with none. Codes
+  // for all employees aren't picked here.
+  const setCodes = (all, on) => {
+    const shifts = all.filter((s) => !s.allEmployees);
     setPicked((current) => {
       const next = new Set(current);
       shifts.forEach((s) => (on ? next.add(s.id) : next.delete(s.id)));
@@ -117,20 +122,24 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
         ) : (
           <div className={classes.shiftChecklist}>
             {shown.map((shift) => {
-              const severalTimes = shift.ranges.length > 1;
-              const times = severalTimes ? '' : shift.ranges.map(formatRange).join('');
+              const forAll = Boolean(shift.allEmployees);
+              const severalTimes = !forAll && shift.ranges.length > 1;
+              const times = severalTimes ? '' : shift.ranges.map(formatRange).join(' / ');
               return (
                 <div key={shift.id} className={classes.shiftOption}>
                   <label className={classes.shiftOptionHead}>
                     <Checkbox
-                      checked={picked.has(shift.id)}
+                      checked={forAll || picked.has(shift.id)}
+                      disabled={forAll}
                       onChange={() => setCodes([shift], !picked.has(shift.id))}
                       aria-label={`${shift.code} – ${shift.name}`}
                     />
                     <ShiftBadge code={shift.code} background={shift.background} color={shift.color} />
                     <span className={classes.shiftOptionText}>
                       <span className={classes.shiftOptionName}>{shift.name}</span>
-                      {times && <span className={classes.shiftOptionTime}>{times}</span>}
+                      {(times || forAll) && (
+                        <span className={classes.shiftOptionTime}>{[times, forAll && 'All employees'].filter(Boolean).join(' · ')}</span>
+                      )}
                     </span>
                   </label>
                   {severalTimes && (
@@ -156,7 +165,7 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
 
       <Group justify="space-between" gap="xs">
         <Text size="xs" c="dimmed">
-          {picked.size} of {shiftCodes.length} selected
+          {shiftCodes.filter((s) => s.allEmployees || picked.has(s.id)).length} of {shiftCodes.length} selected
         </Text>
         <Group gap="xs">
           <Button variant="default" onClick={onClose}>
