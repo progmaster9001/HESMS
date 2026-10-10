@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Button, Checkbox, ColorInput, Group, NumberInput, Select, Stack, Text, TextInput } from '@mantine/core';
 import { SHIFT_PERIODS } from '../ScheduleTable/scheduleConfig';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
@@ -15,6 +15,22 @@ import {
   validateShift,
 } from './shiftCodeUtils';
 import classes from './ShiftCodeManager.module.css';
+
+// The list opens inside the dialog, under its field — not floating over the page (Mantine's
+// default), where on a phone it could flip up over the fields above and trail behind its field as
+// the dialog scrolled.
+const INLINE_DROPDOWN = { withinPortal: false, position: 'bottom', middlewares: { flip: false, shift: false } };
+
+/** A Select for this form: its list opens below it, scrolls with the form, and is brought into view. */
+function InlineSelect(props) {
+  const ref = useRef(null);
+  const reveal = () =>
+    requestAnimationFrame(() => {
+      const list = document.getElementById(ref.current?.getAttribute('aria-controls') ?? '');
+      list?.closest('.mantine-Select-dropdown')?.scrollIntoView({ block: 'nearest' });
+    });
+  return <Select ref={ref} comboboxProps={INLINE_DROPDOWN} onDropdownOpen={reveal} {...props} />;
+}
 
 function Section({ title, description, children }) {
   return (
@@ -171,7 +187,7 @@ export default function ShiftCodeForm({ shift, groups, existingShifts, readOnly 
             title="Shift period"
             description="Time of day this shift represents — lets Home and the employee Shift summary tally AM/Day/PM/Night shifts for any code, not just ones literally named AM/PM/N."
           >
-            <Select
+            <InlineSelect
               aria-label="Shift period"
               variant="filled"
               data={[{ value: 'none', label: 'None' }, ...SHIFT_PERIODS]}
@@ -197,7 +213,7 @@ export default function ShiftCodeForm({ shift, groups, existingShifts, readOnly 
 
           {groups.length > 0 && (
             <Section title="Schedule totals" description="Which total column in the schedule counts this code.">
-              <Select
+              <InlineSelect
                 aria-label="Counts toward"
                 variant="filled"
                 data={[{ value: 'none', label: 'Not counted' }, ...groups]}
