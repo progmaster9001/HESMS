@@ -17,7 +17,9 @@ $log = Join-Path $Root 'logs\install.log'
 
 function Log([string]$Message) {
   $line = '{0}  [uninstall] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
-  Write-Output $line
+  # Write-Host, not Write-Output: what a function writes to its output becomes part of what it
+  # returns, so a log line would end up in, say, the path a function hands back.
+  Write-Host $line
   try { Add-Content -LiteralPath $log -Value $line -Encoding UTF8 } catch { }
 }
 

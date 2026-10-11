@@ -47,7 +47,9 @@ New-Item -ItemType Directory -Force -Path $Logs, $Config | Out-Null
 
 function Log([string]$Message) {
   $line = '{0}  [{1}] {2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Step, $Message
-  Write-Output $line
+  # Write-Host, not Write-Output: what a function writes to its output becomes part of what it
+  # returns, so a log line would end up in, say, the path a function hands back.
+  Write-Host $line
   Add-Content -LiteralPath (Join-Path $Logs 'install.log') -Value $line -Encoding UTF8
 }
 
