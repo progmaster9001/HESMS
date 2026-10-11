@@ -86,9 +86,13 @@ namespace Hhesms.Manager
                     var trimmed = line.Trim();
                     int port;
                     if (trimmed.StartsWith("PORT=") && int.TryParse(trimmed.Substring(5).Trim('"', '\''), out port)) Port = port;
+                    if (trimmed.StartsWith("CLIENT_URL=")) ClientUrl = trimmed.Substring(11).Split(',')[0].Trim().Trim('"', '\'').TrimEnd('/');
                 }
             }
         }
+
+        /// <summary>The first address the app accepts (backend\.env's CLIENT_URL), e.g. "https://192.168.1.200".</summary>
+        public string ClientUrl = "";
 
         public string Get(string key)
         {
@@ -98,12 +102,18 @@ namespace Hhesms.Manager
 
         public string Logs { get { return Path.Combine(Root, "logs"); } }
         public string BackupDir { get { var dir = Get("BackupDir"); return dir.Length > 0 ? dir : @"D:\HHESMS-backups"; } }
+        /// <summary>
+        /// Where people open HHESMS: the install's address (hhesms.ini), else the first address the app
+        /// accepts (.env). Never localhost - the web server only answers on the server's own address.
+        /// Empty when neither is known.
+        /// </summary>
         public string AppUrl
         {
             get
             {
                 var address = Get("Address");
-                return "https://" + (address.Length > 0 ? address : "localhost") + "/";
+                if (address.Length > 0) return "https://" + address + "/";
+                return ClientUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? ClientUrl + "/" : "";
             }
         }
     }
@@ -203,7 +213,10 @@ namespace Hhesms.Manager
             Controls.Add(BuildHeader());
             BuildTray();
 
-            timer.Tick += delegate { RefreshAll(); };
+            // The info box (addresses, disk space, last backup) every 30 seconds: the setup or the Remote
+            // access tab may have changed it since.
+            var ticks = 0;
+            timer.Tick += delegate { RefreshAll(); if (++ticks % 10 == 0 && !busy) RefreshInfo(); };
             Load += delegate
             {
                 RefreshAll();
@@ -308,7 +321,7 @@ namespace Hhesms.Manager
             health = new Label { AutoSize = true, Margin = new Padding(4, 10, 4, 4), Text = "App: checking..." };
 
             var actions = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, Margin = new Padding(0, 6, 0, 6) };
-            actions.Controls.Add(MakeButton("Open HHESMS", delegate { OpenUrl(install.AppUrl); }, true));
+            actions.Controls.Add(MakeButton("Open HHESMS", delegate { OpenApp(); }, true));
             actions.Controls.Add(MakeButton("Restart everything", delegate
             {
                 if (Confirm("Restart the database, app server and web server? HHESMS is unavailable for a minute.")) RunControl("Restarting everything", RestartAll);
@@ -446,7 +459,7 @@ namespace Hhesms.Manager
             tray.Visible = true;
             var menu = new ContextMenuStrip();
             menu.Items.Add("Open Server Manager", null, delegate { ShowFromTray(); });
-            menu.Items.Add("Open HHESMS", null, delegate { OpenUrl(install.AppUrl); });
+            menu.Items.Add("Open HHESMS", null, delegate { OpenApp(); });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Restart everything", null, delegate
             {
@@ -619,7 +632,7 @@ namespace Hhesms.Manager
             infoVersion.Text = version.Length > 0 ? version : "-";
             var addresses = new[] { install.Get("Address"), install.Get("TailscaleAddress") }.Where(a => a.Length > 0).Select(a => "https://" + a);
             infoAddress.Text = string.Join("   ", addresses.ToArray());
-            if (infoAddress.Text.Length == 0) infoAddress.Text = "-";
+            if (infoAddress.Text.Length == 0) infoAddress.Text = install.ClientUrl.Length > 0 ? install.ClientUrl : "-";
             infoFolder.Text = install.Root;
             infoMongo.Text = MongoVersion();
             try
@@ -1149,6 +1162,16 @@ namespace Hhesms.Manager
         bool Confirm(string question)
         {
             return MessageBox.Show(this, question, Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK;
+        }
+
+        /// <summary>Opens HHESMS in the browser, at the install's address as it is now.</summary>
+        void OpenApp()
+        {
+            install.Reload();
+            var url = install.AppUrl;
+            if (url.Length == 0)
+                MessageBox.Show(this, "No server address is recorded yet (" + Path.Combine(install.Root, "hhesms.ini") + "). Run the setup to finish installing.", Text);
+            else OpenUrl(url);
         }
 
         void OpenUrl(string url)
