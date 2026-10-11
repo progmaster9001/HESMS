@@ -53,7 +53,9 @@ Add a section to the top of **`CHANGELOG.md`**:
 ```
 
 One line per change, written for the people who use HHESMS (what they'll notice), not for
-developers. The build **stops** if the version has no section. When the setup updates a server, it
+developers. Changes made before a release is decided on can be gathered under `## Unreleased` at
+the top; when releasing, rename that heading to the version and date (the build ignores an
+`Unreleased` section). The build **stops** if the version has no section. When the setup updates a server, it
 shows a **What's new** page with every version newer than the one installed.
 
 ### 1.4 Commit and build the setup
