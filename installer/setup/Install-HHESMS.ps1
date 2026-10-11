@@ -56,6 +56,13 @@ function Log([string]$Message) {
 
 function Fail([string]$Message) { throw $Message }
 
+# Something the person installing should act on: logged, and listed on the setup's last page
+# (logs\install-notes.txt, started afresh by the check step).
+function Note([string]$Message) {
+  Log "Note: $Message"
+  Add-Content -LiteralPath (Join-Path $Logs 'install-notes.txt') -Value $Message -Encoding ASCII # no BOM for the setup to show
+}
+
 function Random-Text([int]$Bytes) {
   $buffer = New-Object byte[] $Bytes
   [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buffer)
@@ -198,6 +205,7 @@ try {
   switch ($Step) {
 
     'check' {
+      Remove-Item -LiteralPath (Join-Path $Logs 'install-notes.txt') -ErrorAction SilentlyContinue
       $os = [Environment]::OSVersion.Version
       if ($os.Major -lt 10) { Fail 'HHESMS needs Windows 10 or 11, or Windows Server 2016 or later.' }
       Add-Type -Namespace Hhesms -Name Cpu -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool IsProcessorFeaturePresent(uint feature);'
@@ -468,11 +476,14 @@ $headers
           New-NetFirewallRule -DisplayName 'HHESMS web (Tailscale)' -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -InterfaceAlias Tailscale | Out-Null
           Log 'Port 443 open on Tailscale.'
         } else {
-          Log 'No Tailscale network adapter yet: install Tailscale and run the setup again (PRODUCTION.md Part 5).'
+          Note 'Tailscale is not connected on this PC yet, so its firewall rule was not added: connect Tailscale, then turn remote access on in the Server Manager (Remote access).'
         }
       }
       $profiles = Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' }
-      foreach ($p in $profiles) { Log "Note: the network '$($p.Name)' is set to Public, where these rules don't apply. Set it to Private." }
+      foreach ($p in $profiles) {
+        Note ("This PC's network '$($p.Name)' is set to Public, where Windows doesn't apply the firewall rules: other PCs and " +
+          'the devices cannot reach HHESMS. Set it to Private: Settings > Network & internet > (the connection) > Private network.')
+      }
     }
 
     'backup' {
@@ -495,9 +506,17 @@ $headers
       $options = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 4)
       Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Principal $principal -Settings $options `
         -Description 'Full HHESMS database backup, keeping the newest 4 (PRODUCTION.md 1.6).' | Out-Null
-      New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+      try {
+        New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+        $probe = Join-Path $backupDir 'hhesms-write-test.tmp'
+        Set-Content -LiteralPath $probe -Value 'test'
+        Remove-Item -LiteralPath $probe
+      } catch {
+        Fail ("Can't write to the backups folder $backupDir ($($_.Exception.Message)). It must be on a hard drive, not a " +
+          "DVD/CD drive or a read-only one. Run the setup again and choose another folder.")
+      }
       Log "Weekly backup every $day at $time into $backupDir$(if ($copyDir) { ", copied to $copyDir" })."
-      if ($copyDir -like '\\*') { Log 'Note: a backup copy on another PC needs the task to run as a Windows account that can write there (PRODUCTION.md 1.6).' }
+      if ($copyDir -like '\\*') { Note 'The backup copy goes to another PC: the weekly backup must run as a Windows account that can write there (PRODUCTION.md 1.6).' }
     }
 
     'finish' {
@@ -536,7 +555,7 @@ $headers
       # Only Administrators and Windows itself (the services) may read the install: backend\.env holds
       # the database password and the session secret.
       $acl = Run-Logged 'icacls.exe' @($Root, '/inheritance:r', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', '/Q')
-      if ($acl.Code -ne 0) { Log 'Note: could not limit who may read the install folder (icacls).' }
+      if ($acl.Code -ne 0) { Note 'Could not limit who may read the install folder (icacls): only Administrators should be able to open C:\HHESMS.' }
       Log "HHESMS $version is set up."
     }
   }

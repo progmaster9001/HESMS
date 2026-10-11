@@ -86,6 +86,27 @@ const
 function IsProcessorFeaturePresent(Feature: DWORD): BOOL;
   external 'IsProcessorFeaturePresent@kernel32.dll stdcall';
 
+function GetDriveType(RootPath: String): UINT;
+  external 'GetDriveTypeW@kernel32.dll stdcall';
+
+const
+  DRIVE_FIXED = 3; { a hard drive - not a DVD/CD drive, a USB stick or a network drive }
+
+{ Whether the folder exists or can be made, and a file can be written in it (a DVD drive or a
+  read-only drive can't). }
+function CanWriteTo(Dir: String): Boolean;
+var
+  Probe: String;
+begin
+  Result := False;
+  if (Dir = '') or not ForceDirectories(Dir) then exit;
+  Probe := AddBackslash(Dir) + 'hhesms-write-test.tmp';
+  if SaveStringToFile(Probe, 'test', False) then begin
+    DeleteFile(Probe);
+    Result := True;
+  end;
+end;
+
 var
   AddressPage: TInputQueryWizardPage;
   AdminPage: TInputQueryWizardPage;
@@ -246,7 +267,8 @@ begin
     'A folder on a different disk is safer, and a second copy on another PC or drive safer still.',
     False, '');
   BackupPage.Add('Backups folder:');
-  if DirExists('D:\') then DefaultBackups := 'D:\HHESMS-backups' else DefaultBackups := 'C:\HHESMS-backups';
+  { D: only when it's a second hard drive (on many PCs, and most virtual machines, D: is the DVD drive). }
+  if GetDriveType('D:\') = DRIVE_FIXED then DefaultBackups := 'D:\HHESMS-backups' else DefaultBackups := 'C:\HHESMS-backups';
   BackupPage.Values[0] := DefaultBackups;
 
   { The second copy is a plain box of its own: a folder page's boxes must all be filled in, and this
@@ -362,6 +384,21 @@ begin
     end else if (CopyEdit.Text <> '') and (Pos(':', CopyEdit.Text) <> 2) and (Pos('\\', CopyEdit.Text) <> 1) then begin
       MsgBox('Enter the second copy''s folder as a full path, like E:\HHESMS-backups or \\OTHER-PC\HHESMS-backups (or leave it empty).', mbError, MB_OK);
       Result := False;
+    end else if not CanWriteTo(Trim(BackupPage.Values[0])) then begin
+      MsgBox('Can''t write to ' + Trim(BackupPage.Values[0]) + '.' + #13#10#13#10 +
+        'Choose a folder on a hard drive - not a DVD/CD drive or a read-only drive.', mbError, MB_OK);
+      Result := False;
+    end else if (CopyEdit.Text <> '') and not CanWriteTo(CopyEdit.Text) then begin
+      if Pos('\\', CopyEdit.Text) = 1 then
+        { A shared folder may only be writable by the account the backup will run as (PRODUCTION.md 1.6). }
+        Result := MsgBox('Can''t write to ' + CopyEdit.Text + ' from here.' + #13#10#13#10 +
+          'Use it anyway? (The weekly backup must then run as a Windows account that can write there.)',
+          mbConfirmation, MB_YESNO) = IDYES
+      else begin
+        MsgBox('Can''t write to ' + CopyEdit.Text + '.' + #13#10#13#10 +
+          'Choose a folder on a hard drive - not a DVD/CD drive or a read-only drive - or leave it empty.', mbError, MB_OK);
+        Result := False;
+      end;
     end;
   end;
 end;
@@ -493,6 +530,20 @@ begin
   WizardForm.ProgressGauge.Style := npbstNormal;
 end;
 
+{ What the setup steps found that needs doing (logs\install-notes.txt), for the last page. }
+function Notes: String;
+var
+  Lines: TArrayOfString;
+  I: Integer;
+begin
+  Result := '';
+  if LoadStringsFromFile(ExpandConstant('{app}\logs\install-notes.txt'), Lines) and (GetArrayLength(Lines) > 0) then begin
+    Result := #13#10#13#10 + 'Please note:';
+    for I := 0 to GetArrayLength(Lines) - 1 do
+      if Trim(Lines[I]) <> '' then Result := Result + #13#10 + '- ' + Lines[I];
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then RunSetupSteps;
@@ -518,6 +569,7 @@ begin
       ' and ' + ExpandConstant('{app}\config\database-admin.txt') + ' (the database passwords).'
   else
     Text := Text + 'Updated to version {#AppVersion}. A backup was made before the update.';
+  Text := Text + Notes;
   WizardForm.FinishedLabel.Caption := Text;
   WizardForm.FinishedLabel.AdjustHeight;
 end;
