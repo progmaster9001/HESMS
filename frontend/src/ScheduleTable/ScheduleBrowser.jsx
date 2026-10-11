@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ActionIcon, Button, Group, Table, Text, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, Table, Text, Title, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import { motion } from 'framer-motion';
 import { listContainerVariants, listItemVariants } from '../motion/motion';
@@ -37,18 +37,43 @@ const ViewIcon = (props) => (
   </svg>
 );
 
-const METRIC_COLUMNS = [
-  { key: 'day', label: 'Total Day Shift' },
-  { key: 'am', label: 'Total AM Shift' },
-  { key: 'pm', label: 'Total PM Shift' },
-  { key: 'night', label: 'Total Night Shift' },
-  { key: 'present', label: 'Phy. Pres' },
-  { key: 'phyOff', label: 'Phy. OFF' },
-  { key: 'incentive', label: 'Incen.' },
-  { key: 'unpaid', label: 'Unpaid Leave' },
-  { key: 'onCall', label: 'On Call Duty' },
-  { key: 'workDays', label: 'Total Working Days' },
+const OpenIcon = (props) => (
+  <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
+       strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
+    <path d="m9 6 6 6-6 6" />
+  </svg>
+);
+
+// The totals each row shows, in two groups under the table's top header row; `title` is the full
+// name (the schedule table's own footer wording), shown on hover. `tone` marks the shift columns.
+const SHIFT_COLUMNS = [
+  { key: 'day', label: 'Day', title: 'Total Day Shift', tone: 'day' },
+  { key: 'am', label: 'AM', title: 'Total AM Shift', tone: 'am' },
+  { key: 'pm', label: 'PM', title: 'Total PM Shift', tone: 'pm' },
+  { key: 'night', label: 'Night', title: 'Total Night Shift', tone: 'night' },
 ];
+const DAY_COLUMNS = [
+  { key: 'present', label: 'Present', title: 'Physically present' },
+  { key: 'phyOff', label: 'Off', title: 'Physically off' },
+  { key: 'incentive', label: 'Incentive', title: 'Incentive leave' },
+  { key: 'unpaid', label: 'Unpaid', title: 'Unpaid leave' },
+  { key: 'onCall', label: 'On call', title: 'On call duty' },
+];
+const METRIC_COLUMNS = [...SHIFT_COLUMNS, ...DAY_COLUMNS];
+
+/** Up to two letters for a schedule's tile: "Night Crew" → "NC", "Nursing" → "NU". */
+const initialsOf = (name = '') => {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+};
+
+/** A total in the table: zeros faded, so the numbers that matter stand out. */
+const Count = ({ value }) => (
+  <span className={classes.count} data-zero={!value || undefined}>
+    {value ?? 0}
+  </span>
+);
 
 /**
  * Landing page for Shift Management > Schedule: pick a year/month from the side panel, see
@@ -199,10 +224,20 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
         </div>
 
         {browser.periods.map(({ period, label, rows }) => (
-          <div key={period} className={classes.periodSection}>
-            <Text fw={600} size="sm" className={classes.periodTitle}>
-              Period {period} · Days {label}
-            </Text>
+          <section key={period} className={classes.periodCard}>
+            <div className={classes.periodHead}>
+              <div>
+                <Text fw={700} size="sm">
+                  Period {period}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  Days {label}
+                </Text>
+              </div>
+              <Badge variant="light" color="gray" radius="sm" tt="none">
+                {rows.length} {rows.length === 1 ? 'schedule' : 'schedules'}
+              </Badge>
+            </div>
 
             {rows.length === 0 ? (
               <Text size="sm" c="dimmed" className={classes.periodEmpty}>
@@ -212,55 +247,96 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
               <div className={classes.tableScroll}>
                 <Table className={classes.table} withRowBorders={false}>
                   <Table.Thead>
+                    <Table.Tr className={classes.groupRow}>
+                      <Table.Th rowSpan={2} className={classes.nameHead}>
+                        Schedule
+                      </Table.Th>
+                      <Table.Th colSpan={SHIFT_COLUMNS.length} className={classes.groupHead}>
+                        Shifts
+                      </Table.Th>
+                      <Table.Th colSpan={DAY_COLUMNS.length} className={classes.groupHead}>
+                        Days
+                      </Table.Th>
+                      <Table.Th rowSpan={2} className={classes.totalHead} title="Total working days">
+                        Working days
+                      </Table.Th>
+                      <Table.Th rowSpan={2} className={classes.actionsHead} aria-label="Actions" />
+                    </Table.Tr>
                     <Table.Tr>
-                      <Table.Th>Schedule</Table.Th>
                       {METRIC_COLUMNS.map((col) => (
-                        <Table.Th key={col.key}>{col.label}</Table.Th>
+                        <Table.Th key={col.key} title={col.title} data-group-start={col.key === DAY_COLUMNS[0].key || undefined}>
+                          {col.tone && <span className={classes.toneDot} data-tone={col.tone} />}
+                          {col.label}
+                        </Table.Th>
                       ))}
-                      <Table.Th />
                     </Table.Tr>
                   </Table.Thead>
                   <MotionTbody variants={listContainerVariants} initial="hidden" animate="visible">
-                    {rows.map((row) => (
-                      <MotionTr
-                        key={row.schedule.id}
-                        variants={listItemVariants}
-                        className={classes.row}
-                        data-openable={canOpen || undefined}
-                        onClick={canOpen ? () => goToTable(row.schedule.id) : undefined}
-                      >
-                        <Table.Td className={classes.deptCell}>
-                          {row.schedule.name}{' '}
-                          <Text span c="dimmed" size="sm">
-                            ({mainDepartmentName(row.department)} · {row.employeeCount})
-                          </Text>
-                        </Table.Td>
-                        {METRIC_COLUMNS.map((col) => (
-                          <Table.Td key={col.key}>{row[col.key]}</Table.Td>
-                        ))}
-                        <Table.Td>
-                          {/* The printed version, to look at: open to anyone who sees the list, past months too. */}
-                          <Tooltip label="View printed version" position="left" withArrow openDelay={300}>
-                            <ActionIcon
-                              variant="subtle"
-                              color="gray"
-                              aria-label="View printed version"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setViewingPrint(row.schedule.id);
-                              }}
-                            >
-                              <ViewIcon />
-                            </ActionIcon>
-                          </Tooltip>
-                        </Table.Td>
-                      </MotionTr>
-                    ))}
+                    {rows.map((row) => {
+                      const department = mainDepartmentName(row.department);
+                      const empty = METRIC_COLUMNS.every((col) => !row[col.key]) && !row.workDays;
+                      return (
+                        <MotionTr
+                          key={row.schedule.id}
+                          variants={listItemVariants}
+                          className={classes.row}
+                          data-openable={canOpen || undefined}
+                          onClick={canOpen ? () => goToTable(row.schedule.id) : undefined}
+                        >
+                          <Table.Td className={classes.nameCell}>
+                            <div className={classes.scheduleName}>
+                              <span className={classes.initials} aria-hidden>
+                                {initialsOf(row.schedule.name)}
+                              </span>
+                              <span className={classes.nameText}>
+                                <span className={classes.nameLine}>{row.schedule.name}</span>
+                                <span className={classes.subLine}>
+                                  {department && department !== row.schedule.name && `${department} · `}
+                                  {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
+                                  {empty && (
+                                    <Badge size="xs" variant="light" color="orange" radius="sm" tt="none" ml={6}>
+                                      No shifts yet
+                                    </Badge>
+                                  )}
+                                </span>
+                              </span>
+                            </div>
+                          </Table.Td>
+                          {METRIC_COLUMNS.map((col) => (
+                            <Table.Td key={col.key} data-group-start={col.key === DAY_COLUMNS[0].key || undefined}>
+                              <Count value={row[col.key]} />
+                            </Table.Td>
+                          ))}
+                          <Table.Td className={classes.totalCell}>
+                            <Count value={row.workDays} />
+                          </Table.Td>
+                          <Table.Td className={classes.actionsCell}>
+                            <Group gap={2} wrap="nowrap" justify="flex-end">
+                              {/* The printed version, to look at: open to anyone who sees the list, past months too. */}
+                              <Tooltip label="View printed version" position="left" withArrow openDelay={300}>
+                                <ActionIcon
+                                  variant="subtle"
+                                  color="gray"
+                                  aria-label="View printed version"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    setViewingPrint(row.schedule.id);
+                                  }}
+                                >
+                                  <ViewIcon />
+                                </ActionIcon>
+                              </Tooltip>
+                              {canOpen && <OpenIcon className={classes.openIcon} />}
+                            </Group>
+                          </Table.Td>
+                        </MotionTr>
+                      );
+                    })}
                   </MotionTbody>
                 </Table>
               </div>
             )}
-          </div>
+          </section>
         ))}
       </div>
 

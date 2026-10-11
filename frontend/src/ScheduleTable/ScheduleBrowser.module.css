@@ -156,19 +156,35 @@
   margin-bottom: 24px;
 }
 
-.periodSection + .periodSection {
-  margin-top: 32px;
+/* ---------- a period: a card with its heading, then its schedules' table ---------- */
+.periodCard {
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+  background-color: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
 }
 
-.periodTitle {
-  margin-bottom: 10px;
-  color: var(--mantine-color-dimmed);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+.periodCard + .periodCard {
+  margin-top: 20px;
+}
+
+.periodHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  /* The thin green line along the top, as on Home's cards. */
+  background-image: linear-gradient(90deg, var(--mantine-color-teal-5), rgba(18, 184, 134, 0.15) 70%, rgba(18, 184, 134, 0));
+  background-repeat: no-repeat;
+  background-size: 100% 3px;
 }
 
 .periodEmpty {
-  padding: 4px 0 8px;
+  padding: 18px;
+  text-align: center;
 }
 
 /* ---------- table ---------- */
@@ -177,15 +193,27 @@
 }
 
 .table {
+  --row-hover: rgba(18, 184, 134, 0.06);
+  --total-bg: rgba(18, 184, 134, 0.07);
+
   font-size: 13px;
   white-space: nowrap;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .table th {
+  padding-top: 6px;
+  padding-bottom: 6px;
   color: var(--mantine-color-dimmed);
   font-weight: 600;
   font-size: 11.5px;
   white-space: nowrap;
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
+
+.table thead tr:last-child th {
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 .table th:not(:first-child),
@@ -193,9 +221,153 @@
   text-align: center;
 }
 
-.deptCell {
-  font-weight: 600;
-  white-space: nowrap;
+/* "Shifts" and "Days" over their columns. */
+.groupHead.groupHead {
+  padding-top: 10px;
+  padding-bottom: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A faint line where the Days group starts, top to bottom. */
+.table [data-group-start] {
+  border-left: 1px solid var(--mantine-color-default-border);
+}
+.groupHead + .groupHead {
+  border-left: 1px solid var(--mantine-color-default-border);
+}
+
+.nameHead.nameHead {
+  min-width: 220px;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.totalHead.totalHead {
+  vertical-align: bottom;
+  color: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-3));
+  background-color: light-dark(rgba(18, 184, 134, 0.1), rgba(18, 184, 134, 0.14));
+}
+
+.actionsHead {
+  width: 1%;
+}
+
+/* A dot in the shift's usual colour before its column's name. */
+.toneDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+.toneDot[data-tone='day'] {
+  background-color: #12b886;
+}
+.toneDot[data-tone='am'] {
+  background-color: #f59f00;
+}
+.toneDot[data-tone='pm'] {
+  background-color: #339af0;
+}
+.toneDot[data-tone='night'] {
+  background-color: #5c5fdb;
+}
+
+.table td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-body);
+  transition: background-color 120ms ease;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* The schedule column stays put while the totals scroll sideways on a narrow screen. */
+.table th:first-child,
+.nameCell {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.nameCell {
+  box-shadow: 1px 0 0 var(--mantine-color-default-border);
+}
+
+.scheduleName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.initials {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--mantine-radius-md);
+  color: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-3));
+  font-size: 12px;
+  font-weight: 700;
+  background-color: light-dark(rgba(18, 184, 134, 0.12), rgba(18, 184, 134, 0.2));
+}
+
+.nameText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nameLine {
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.subLine {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--mantine-color-dimmed);
+}
+
+.count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.count[data-zero] {
+  color: var(--mantine-color-dimmed);
+  opacity: 0.55;
+}
+
+/* The total that matters most: its own tinted column, in bold. */
+.totalCell.totalCell {
+  background-image: linear-gradient(var(--total-bg), var(--total-bg));
+}
+.totalCell .count {
+  font-size: 14px;
+  font-weight: 700;
+  color: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-4));
+}
+
+.actionsCell {
+  width: 1%;
+  padding-right: 12px;
+}
+
+.openIcon {
+  color: var(--mantine-color-dimmed);
+  opacity: 0.5;
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease;
 }
 
 /* A row opens its schedule only with the Schedule Edit privilege. */
@@ -203,6 +375,16 @@
   cursor: pointer;
 }
 
-.row[data-openable]:hover {
-  background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 5%, transparent);
+.row[data-openable]:hover td {
+  background-image: linear-gradient(var(--row-hover), var(--row-hover));
+}
+.row[data-openable]:hover .totalCell {
+  background-image:
+    linear-gradient(var(--row-hover), var(--row-hover)),
+    linear-gradient(var(--total-bg), var(--total-bg));
+}
+
+.row[data-openable]:hover .openIcon {
+  opacity: 1;
+  transform: translateX(2px);
 }

@@ -18,6 +18,9 @@ stops if the version has none. One line per change, as the people using it would
 - Home › Duties today: the whole card is a sky for the time of day (dawn, morning, noon, afternoon, dusk,
   night) with the sun or moon, and cloud and rain from the weather; its panels, text and dialogs
   follow the sky. Switching its On duty / Not on duty tabs slides the panel in.
+- Schedule › Browse schedules: each period is a card; its table groups the totals under Shifts and
+  Days with short headings (full names on hover), fades zeros, highlights Working days, marks
+  schedules with no shifts yet, and keeps the schedule column in place while the totals scroll.
 - Sidebar: the version under the logo and name.
 - Create Schedule: the period stands out; less explanatory text there, in the preset dialog and on the
   schedule page (its toolbar's tooltips, the Notes and Signatories dialogs).
