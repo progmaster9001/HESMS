@@ -91,6 +91,9 @@ var
   AdminPage: TInputQueryWizardPage;
   BackupPage: TInputDirWizardPage;
   WeeklyBox: TNewCheckBox;
+  CopyLabel: TNewStaticText;
+  CopyEdit: TNewEdit;
+  CopyBrowse: TNewButton;
   Upgrading: Boolean;
   PreviousDir: String;
   SetupFailed: Boolean;
@@ -197,6 +200,14 @@ begin
   if Upgrading then PreviousDir := RemoveBackslashUnlessRoot(PreviousDir);
 end;
 
+procedure CopyBrowseClick(Sender: TObject);
+var
+  Dir: String;
+begin
+  Dir := Trim(CopyEdit.Text);
+  if BrowseForFolder('Choose the folder for the second copy of each backup:', Dir, True) then CopyEdit.Text := Dir;
+end;
+
 procedure InitializeWizard;
 var
   DefaultBackups: String;
@@ -225,13 +236,36 @@ begin
     'A folder on a different disk is safer, and a second copy on another PC or drive safer still.',
     False, '');
   BackupPage.Add('Backups folder:');
-  BackupPage.Add('Second copy (optional - another drive, or a shared folder like \\OTHER-PC\HHESMS-backups):');
   if DirExists('D:\') then DefaultBackups := 'D:\HHESMS-backups' else DefaultBackups := 'C:\HHESMS-backups';
   BackupPage.Values[0] := DefaultBackups;
-  BackupPage.Values[1] := '';
+
+  { The second copy is a plain box of its own: a folder page's boxes must all be filled in, and this
+    one may stay empty. }
+  CopyLabel := TNewStaticText.Create(BackupPage);
+  CopyLabel.Parent := BackupPage.Surface;
+  CopyLabel.Top := BackupPage.Edits[0].Top + BackupPage.Edits[0].Height + ScaleY(16);
+  CopyLabel.Width := BackupPage.SurfaceWidth;
+  CopyLabel.WordWrap := True;
+  CopyLabel.AutoSize := True;
+  CopyLabel.Caption := 'Second copy (optional - leave empty for none; another drive, or a shared folder like \\OTHER-PC\HHESMS-backups):';
+  CopyEdit := TNewEdit.Create(BackupPage);
+  CopyEdit.Parent := BackupPage.Surface;
+  CopyEdit.Top := CopyLabel.Top + CopyLabel.Height + ScaleY(4);
+  CopyEdit.Left := BackupPage.Edits[0].Left;
+  CopyEdit.Width := BackupPage.Edits[0].Width;
+  CopyEdit.Text := '';
+  CopyBrowse := TNewButton.Create(BackupPage);
+  CopyBrowse.Parent := BackupPage.Surface;
+  CopyBrowse.Left := BackupPage.Buttons[0].Left;
+  CopyBrowse.Width := BackupPage.Buttons[0].Width;
+  CopyBrowse.Height := BackupPage.Buttons[0].Height;
+  CopyBrowse.Top := CopyEdit.Top + (CopyEdit.Height - CopyBrowse.Height) div 2;
+  CopyBrowse.Caption := BackupPage.Buttons[0].Caption;
+  CopyBrowse.OnClick := @CopyBrowseClick;
+
   WeeklyBox := TNewCheckBox.Create(BackupPage);
   WeeklyBox.Parent := BackupPage.Surface;
-  WeeklyBox.Top := BackupPage.Edits[1].Top + BackupPage.Edits[1].Height + ScaleY(18);
+  WeeklyBox.Top := CopyEdit.Top + CopyEdit.Height + ScaleY(18);
   WeeklyBox.Width := BackupPage.SurfaceWidth;
   WeeklyBox.Caption := 'Back up automatically every Sunday at 2:00 AM';
   WeeklyBox.Checked := True;
@@ -275,8 +309,12 @@ begin
       Result := False;
     end;
   end else if CurPageID = BackupPage.ID then begin
-    if WeeklyBox.Checked and (Trim(BackupPage.Values[0]) = '') then begin
-      MsgBox('Choose a folder for the backups (or untick the weekly backup).', mbError, MB_OK);
+    CopyEdit.Text := Trim(CopyEdit.Text);
+    if (CopyEdit.Text <> '') and (CompareText(RemoveBackslashUnlessRoot(CopyEdit.Text), RemoveBackslashUnlessRoot(Trim(BackupPage.Values[0]))) = 0) then begin
+      MsgBox('The second copy must go somewhere else than the backups folder (or leave it empty).', mbError, MB_OK);
+      Result := False;
+    end else if (CopyEdit.Text <> '') and (Pos(':', CopyEdit.Text) <> 2) and (Pos('\\', CopyEdit.Text) <> 1) then begin
+      MsgBox('Enter the second copy''s folder as a full path, like E:\HHESMS-backups or \\OTHER-PC\HHESMS-backups (or leave it empty).', mbError, MB_OK);
       Result := False;
     end;
   end;
@@ -345,7 +383,7 @@ begin
       '"AdminName":' + JsonStr(Trim(AdminPage.Values[1])) + ',' +
       '"AdminPassword":' + JsonStr(AdminPage.Values[2]) + ',' +
       '"BackupDir":' + JsonStr(Trim(BackupPage.Values[0])) + ',' +
-      '"CopyDir":' + JsonStr(Trim(BackupPage.Values[1])) + ',' +
+      '"CopyDir":' + JsonStr(Trim(CopyEdit.Text)) + ',' +
       '"WeeklyBackup":' + JsonBool(WeeklyBox.Checked) + ',' +
       '"StartManager":' + JsonBool(WizardIsTaskSelected('startmanager')) + '}';
   end;
