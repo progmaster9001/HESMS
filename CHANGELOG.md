@@ -6,6 +6,11 @@ on its "What's new" page, when it updates a server (`installer\build.ps1` reads 
 For each release: raise `"version"` in `backend\package.json` and add its section here — the build
 stops if the version has none. One line per change, as the people using it would describe it.
 
+## 1.1.2 — 2026-10-11
+
+- Logs: the app server no longer logs passing health checks (the Server Manager asks every few seconds,
+  which buried everything else); failing ones still are.
+
 ## 1.1.1 — 2026-10-11
 
 - The 1.1.0 setup carried the previous version's screens: the Doctors Directory still kept doctors in each
