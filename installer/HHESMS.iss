@@ -502,9 +502,13 @@ begin
     WizardForm.PreparingLabel.Caption := 'Backing up the database before updating...';
     WizardForm.PreparingLabel.Visible := True;
     if not Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then begin
-      Result := 'The backup before updating failed, so nothing was changed.' + #13#10 +
-        'See backup.log in ' + BackupDir + ', fix the problem and run the setup again.';
-      exit;
+      { Don't let a broken backup block the update that may fix it - but only on purpose (a silent
+        update stops). }
+      if SuppressibleMsgBox('The backup before updating failed (see backup.log in ' + BackupDir + ').' + #13#10#13#10 +
+          'Update without a backup?', mbError, MB_YESNO or MB_DEFBUTTON2, IDNO) <> IDYES then begin
+        Result := 'The backup before updating failed, so nothing was changed. See backup.log in ' + BackupDir + '.';
+        exit;
+      end;
     end;
   end;
 

@@ -89,8 +89,20 @@ try {
   $config = Join-Path ([IO.Path]::GetTempPath()) ("hhesms-backup-{0}.yaml" -f [guid]::NewGuid())
   Set-Content -LiteralPath $config -Value ('uri: "{0}"' -f $uri.Replace('"', '\"')) -Encoding ASCII
 
-  & $MongoDump "--config=$config" "--archive=$partial" --gzip --quiet
-  if ($LASTEXITCODE -ne 0) { throw "mongodump failed (exit code $LASTEXITCODE)." }
+  # mongodump's own messages go to backup-last-run.txt (it hides the password in them); on a failure
+  # its error lines go into backup.log too. Its error output isn't a failure by itself (it reports
+  # progress there) - the exit code decides.
+  $saved = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  $output = @(& $MongoDump "--config=$config" "--archive=$partial" --gzip 2>&1 | ForEach-Object { "$_" })
+  $code = $LASTEXITCODE
+  $ErrorActionPreference = $saved
+  Set-Content -LiteralPath (Join-Path $BackupDir 'backup-last-run.txt') -Value $output -Encoding UTF8
+  if ($code -ne 0) {
+    $why = @($output | Where-Object { $_ -match 'error|fail|denied|not authorized|unable' } | Select-Object -Last 3) -join ' / '
+    if (-not $why) { $why = ($output | Select-Object -Last 2) -join ' / ' }
+    throw "mongodump failed (exit code $code): $why"
+  }
 
   $size = (Get-Item -LiteralPath $partial).Length
   if ($size -lt $MinBytes) { throw "The backup came out at only $size bytes; keeping the old ones." }
