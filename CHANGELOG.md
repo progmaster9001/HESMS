@@ -6,8 +6,15 @@ on its "What's new" page, when it updates a server (`installer\build.ps1` reads 
 For each release: raise `"version"` in `backend\package.json` and add its section here — the build
 stops if the version has none. One line per change, as the people using it would describe it.
 
+## 1.1.1 — 2026-10-11
+
+- The 1.1.0 setup carried the previous version's screens: the Doctors Directory still kept doctors in each
+  browser, and new employees were still offered E-0xx IDs. 1.1.1 brings the 1.1.0 screens - the
+  directory on the server (doctors a browser still holds can be moved there) and whole-number IDs.
+
 ## 1.1.0 — 2026-10-11
 
+- Backups say why they failed; a failed backup before an update asks whether to update anyway.
 - Doctors Directory: doctors and their credentials are now kept in the database, shared by every
   computer and included in the backups (before, each browser kept its own). Doctors a browser still
   holds can be moved to the server once, from the Doctors Directory.

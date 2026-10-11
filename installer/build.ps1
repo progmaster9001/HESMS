@@ -107,9 +107,24 @@ foreach ($dir in 'backend', 'frontend', 'runtime\node', 'runtime\caddy', 'instal
 }
 
 Step 'Frontend (the screens)'
+$frontend = Join-Path $Repo 'frontend'
 if (-not $SkipFrontendBuild) {
-  if (-not (Test-Path -LiteralPath (Join-Path $Repo 'frontend\node_modules'))) { Run 'npm.cmd' @('ci') (Join-Path $Repo 'frontend') }
-  Run 'npm.cmd' @('run', 'build') (Join-Path $Repo 'frontend')
+  if (-not (Test-Path -LiteralPath (Join-Path $frontend 'node_modules'))) { Run 'npm.cmd' @('ci') $frontend }
+  Run 'npm.cmd' @('run', 'build') $frontend
+} else {
+  # Reusing frontend\dist is only safe when it was built after every change to the screens' source -
+  # otherwise the setup would carry the previous version's screens.
+  $built = Join-Path $frontend 'dist\index.html'
+  if (-not (Test-Path -LiteralPath $built)) { throw 'frontend\dist has not been built: run without -SkipFrontendBuild.' }
+  $builtAt = (Get-Item -LiteralPath $built).LastWriteTime
+  $sources = @(Get-ChildItem -Path (Join-Path $frontend 'src'), (Join-Path $frontend 'public') -Recurse -File) +
+    @(Get-Item -LiteralPath (Join-Path $frontend 'index.html'), (Join-Path $frontend 'package.json'))
+  $newer = @($sources | Where-Object { $_.LastWriteTime -gt $builtAt })
+  if ($newer.Count -gt 0) {
+    throw ("frontend\dist is older than its source ($($newer[0].FullName.Substring($frontend.Length + 1)) and " +
+      "$($newer.Count - 1) more changed since): run without -SkipFrontendBuild.")
+  }
+  Write-Host '   reusing frontend\dist (up to date with its source)'
 }
 Copy-Item -LiteralPath (Join-Path $Repo 'frontend\dist') -Destination (Join-Path $Staging 'frontend') -Recurse
 
