@@ -305,20 +305,6 @@
   gap: 10px;
 }
 
-.initials {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--mantine-radius-md);
-  color: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-3));
-  font-size: 12px;
-  font-weight: 700;
-  background-color: light-dark(rgba(18, 184, 134, 0.12), rgba(18, 184, 134, 0.2));
-}
-
 .nameText {
   display: flex;
   flex-direction: column;

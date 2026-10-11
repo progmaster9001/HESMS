@@ -61,13 +61,6 @@ const DAY_COLUMNS = [
 ];
 const METRIC_COLUMNS = [...SHIFT_COLUMNS, ...DAY_COLUMNS];
 
-/** Up to two letters for a schedule's tile: "Night Crew" → "NC", "Nursing" → "NU". */
-const initialsOf = (name = '') => {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '?';
-  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
-};
-
 /** A total in the table: zeros faded, so the numbers that matter stand out. */
 const Count = ({ value }) => (
   <span className={classes.count} data-zero={!value || undefined}>
@@ -285,9 +278,6 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                         >
                           <Table.Td className={classes.nameCell}>
                             <div className={classes.scheduleName}>
-                              <span className={classes.initials} aria-hidden>
-                                {initialsOf(row.schedule.name)}
-                              </span>
                               <span className={classes.nameText}>
                                 <span className={classes.nameLine}>{row.schedule.name}</span>
                                 <span className={classes.subLine}>
