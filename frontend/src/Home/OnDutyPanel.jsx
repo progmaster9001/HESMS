@@ -122,7 +122,7 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
 
   return (
     <>
-      {/* The count of who is on duty now sits in the card's sky (SkyBanner). */}
+      {/* The count of who is on duty now sits in the card's sky (SkyCard). */}
       <div className={classes.tiles}>
         {tiles.map((tile) => (
           <div key={tile.key} className={classes.tile}>

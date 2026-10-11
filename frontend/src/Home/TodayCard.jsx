@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Paper, SegmentedControl } from '@mantine/core';
+import { SegmentedControl } from '@mantine/core';
 import NotOnDutyPanel from './NotOnDutyPanel';
 import OnDutyPanel from './OnDutyPanel';
-import SkyBanner from './weather/SkyBanner';
+import SkyCard from './weather/SkyCard';
 import classes from './Home.module.css';
 
 /**
@@ -12,21 +12,21 @@ import classes from './Home.module.css';
  * without a shift yet). Both panels get data already limited to the departments the signed-in user
  * may see.
  *
- * Its top is a sky for the time of day - dawn, morning, noon, afternoon, dusk, night - with the
- * weather's cloud and rain when `weather` (Home's, may be null) has it; see weather/SkyBanner.jsx.
+ * The whole card is a sky for the time of day - dawn, morning, noon, afternoon, dusk, night - with
+ * the weather's cloud and rain when `weather` (Home's, may be null) has it; see weather/SkyCard.jsx.
  */
 export default function TodayCard({ rows, nowRows, now, byPeriod, offRows, unassigned, dateLabel, departments, labelOf, clockOf, weather }) {
   const [tab, setTab] = useState('duty');
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.skyCard}>
-      <SkyBanner now={now} weather={weather} count={nowRows.length} total={rows.length} dateLabel={dateLabel} />
-      <div className={classes.skyCardBody}>
+    <SkyCard now={now} weather={weather} count={nowRows.length} total={rows.length} dateLabel={dateLabel}>
+      <div className={classes.skyBody}>
         <SegmentedControl
           fullWidth
           size="xs"
           value={tab}
           onChange={setTab}
+          classNames={{ root: classes.skySegments, indicator: classes.skySegmentIndicator, label: classes.skySegmentLabel }}
           data={[
             { value: 'duty', label: `On duty · ${rows.length}` },
             { value: 'off', label: `Not on duty · ${offRows.length + unassigned.length}` },
@@ -47,6 +47,6 @@ export default function TodayCard({ rows, nowRows, now, byPeriod, offRows, unass
           <NotOnDutyPanel offRows={offRows} unassigned={unassigned} labelOf={labelOf} dateLabel={dateLabel} />
         )}
       </div>
-    </Paper>
+    </SkyCard>
   );
 }

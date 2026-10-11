@@ -45,7 +45,7 @@ export default function NotOnDutyPanel({ offRows, unassigned, labelOf, dateLabel
 
       <div className={classes.section}>
         <div className={classes.sectionHead}>
-          <Badge variant="light" color="orange" size="sm" radius="sm" tt="none">
+          <Badge variant="light" color="orange" size="sm" radius="sm" tt="none" data-tone="warn">
             No shift assigned yet · {unassigned.length}
           </Badge>
         </div>

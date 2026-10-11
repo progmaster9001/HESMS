@@ -1,36 +1,57 @@
-/* ---------- the Duties today card's sky (SkyBanner.jsx) ----------
-   One sky per time of day (sky.js); cloud and rain over it from the weather. Plain gradients and
-   rgba() only - the screens must work in Windows 7's Chrome 109. Its animations (twinkling,
-   drifting, rain) stop with "Disable animations" and with the system's reduced motion. */
+/* ---------- the Duties today card, drawn as the sky (SkyCard.jsx) ----------
+   One sky per time of day (sky.js); cloud and rain over it from the weather. Each sky also sets the
+   ink and the see-through panels its content uses (--sky-ink, --sky-dim, --sky-glass,
+   --sky-glass-strong, --sky-line; Home.module.css' .skyBody maps the card's parts onto them):
+   dark ink on the bright daytime skies, white on the rest and whenever it's overcast.
+   Plain gradients and rgba() only - the screens must work in Windows 7's Chrome 109. Its animations
+   (twinkling, drifting, rain) stop with "Disable animations" and with the system's reduced motion. */
 
 .sky {
+  --sky-ink: #fff;
+  --sky-dim: rgba(255, 255, 255, 0.78);
+  --sky-glass: rgba(255, 255, 255, 0.13);
+  --sky-glass-strong: rgba(255, 255, 255, 0.24);
+  --sky-line: rgba(255, 255, 255, 0.24);
+
   position: relative;
-  height: 138px;
+  min-width: 0;
   overflow: hidden;
-  color: #fff;
-  border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
-  transition: background 600ms ease;
+  color: var(--sky-ink);
+  border-radius: var(--mantine-radius-lg);
+  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55);
 }
 
 .sky[data-phase='dawn'] {
-  background: linear-gradient(180deg, #2d3b78 0%, #7d5aa0 42%, #e98f7d 78%, #f8c79a 100%);
+  background: linear-gradient(180deg, #2d3b78 0%, #6c4f98 30%, #c9758a 70%, #f3b48e 100%);
 }
 .sky[data-phase='morning'] {
-  color: #0f2b45;
-  background: linear-gradient(180deg, #62b3ee 0%, #a7d8f6 55%, #fde6b8 100%);
+  background: linear-gradient(180deg, #5aaeec 0%, #9dd3f5 45%, #fde6b8 100%);
 }
 .sky[data-phase='noon'] {
-  background: linear-gradient(180deg, #1f7fd6 0%, #4fa9ec 55%, #a9dcfb 100%);
+  background: linear-gradient(180deg, #2e8ee6 0%, #6ab7f0 45%, #bfe4fb 100%);
 }
 .sky[data-phase='afternoon'] {
-  color: #10283f;
-  background: linear-gradient(180deg, #4b9bdb 0%, #93c8ec 50%, #f8cf92 100%);
+  background: linear-gradient(180deg, #4b9bdb 0%, #93c8ec 40%, #f6cb8c 100%);
 }
 .sky[data-phase='dusk'] {
-  background: linear-gradient(180deg, #262c69 0%, #7e3a77 45%, #e8735a 82%, #f6ad66 100%);
+  background: linear-gradient(180deg, #262c69 0%, #6a3474 35%, #c75a62 75%, #e9935c 100%);
 }
 .sky[data-phase='night'] {
-  background: linear-gradient(180deg, #060b22 0%, #0f1a42 55%, #1c2a5e 100%);
+  --sky-glass: rgba(255, 255, 255, 0.08);
+  --sky-glass-strong: rgba(255, 255, 255, 0.17);
+  --sky-line: rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, #060b22 0%, #0f1a42 50%, #1c2a5e 100%);
+}
+
+/* Bright daytime skies: dark ink, milky panels. */
+.sky[data-phase='morning']:not([data-weather]),
+.sky[data-phase='noon']:not([data-weather]),
+.sky[data-phase='afternoon']:not([data-weather]) {
+  --sky-ink: #0d2640;
+  --sky-dim: rgba(13, 38, 64, 0.72);
+  --sky-glass: rgba(255, 255, 255, 0.46);
+  --sky-glass-strong: rgba(255, 255, 255, 0.72);
+  --sky-line: rgba(255, 255, 255, 0.7);
 }
 
 /* Overcast or raining: the same sky, greyed. */
@@ -39,15 +60,11 @@
   inset: 0;
   z-index: 0;
   content: '';
-  background: linear-gradient(180deg, rgba(71, 85, 105, 0.5), rgba(100, 116, 139, 0.25));
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.55), rgba(71, 85, 105, 0.42));
   pointer-events: none;
 }
 .sky[data-weather='rain']::before {
-  background: linear-gradient(180deg, rgba(51, 65, 85, 0.62), rgba(71, 85, 105, 0.32));
-}
-.sky[data-weather][data-phase='morning'],
-.sky[data-weather][data-phase='afternoon'] {
-  color: #fff;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.66), rgba(51, 65, 85, 0.52));
 }
 
 .scene {
@@ -55,6 +72,15 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
+}
+
+/* Where the sun or moon travels and the clouds float: the card's top, behind its heading. */
+.sceneTop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 138px;
 }
 
 .arc {
@@ -65,7 +91,7 @@
 }
 .arc path {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.35);
+  stroke: rgba(255, 255, 255, 0.4);
   stroke-width: 1.2;
   stroke-dasharray: 3 5;
 }
@@ -110,22 +136,23 @@
   animation-duration: 38s;
 }
 .sky[data-weather='rain'] .cloud {
-  fill: rgba(203, 213, 225, 0.85);
+  fill: rgba(203, 213, 225, 0.8);
 }
 .sky[data-phase='night'] .cloud,
 .sky[data-phase='dusk'] .cloud {
   fill: rgba(148, 163, 184, 0.55);
 }
 
+/* Rain falls down the whole card, faintly. */
 .raindrop {
   position: absolute;
   top: -20px;
   width: 1.5px;
   height: 14px;
   border-radius: 1px;
-  background: linear-gradient(180deg, rgba(219, 234, 254, 0), rgba(219, 234, 254, 0.85));
+  background: linear-gradient(180deg, rgba(219, 234, 254, 0), rgba(219, 234, 254, 0.7));
   transform: rotate(12deg);
-  animation: fall 0.9s linear infinite;
+  animation: fall 1.6s linear infinite;
 }
 
 .hills {
@@ -134,10 +161,10 @@
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 34px;
+  height: 46px;
 }
 .hills path {
-  fill: rgba(255, 255, 255, 0.16);
+  fill: rgba(255, 255, 255, 0.18);
 }
 .sky[data-phase='night'] .hills path,
 .sky[data-phase='dusk'] .hills path,
@@ -145,7 +172,7 @@
   fill: rgba(5, 10, 30, 0.35);
 }
 
-/* The words over the sky. */
+/* The heading over the sky's top band. */
 .skyText {
   position: relative;
   z-index: 1;
@@ -153,13 +180,20 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  height: 100%;
-  padding: 16px 20px;
+  min-height: 116px;
+  padding: 16px 20px 8px;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 .sky[data-phase='morning']:not([data-weather]) .skyText,
+.sky[data-phase='noon']:not([data-weather]) .skyText,
 .sky[data-phase='afternoon']:not([data-weather]) .skyText {
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.4);
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+/* The card's body, below the heading. */
+.skyContent {
+  position: relative;
+  z-index: 1;
 }
 
 .kicker {
@@ -233,10 +267,10 @@
 
 @keyframes fall {
   from {
-    transform: translateY(0) rotate(12deg);
+    top: -20px;
   }
   to {
-    transform: translateY(170px) rotate(12deg);
+    top: 100%;
   }
 }
 

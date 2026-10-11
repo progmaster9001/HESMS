@@ -15,8 +15,8 @@ stops if the version has none. One line per change, as the people using it would
 - Home › Weather: today's weather above Duties today - now, high/low, rain chance, sunrise/sunset and
   hour by hour to tomorrow morning (Open-Meteo, free, no key; fetched by the server, kept 30 minutes).
   Location in Settings › General; "Weather" in the access matrix. Needs internet on the server.
-- Home › Duties today: its top is a sky for the time of day (dawn, morning, noon, afternoon, dusk,
-  night) with the sun or moon, and cloud and rain from the weather.
+- Home › Duties today: the whole card is a sky for the time of day (dawn, morning, noon, afternoon, dusk,
+  night) with the sun or moon, and cloud and rain from the weather; its panels and text follow the sky.
 - Sidebar: the version under the logo and name.
 - Create Schedule: the period stands out; less explanatory text there, in the preset dialog and on the
   schedule page (its toolbar's tooltips, the Notes and Signatories dialogs).

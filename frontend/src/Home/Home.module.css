@@ -126,18 +126,87 @@
   background-size: 100% 3px;
 }
 
-/* Duties today: a sky across its top (weather/SkyBanner.jsx) instead of the title and green line. */
-.skyCard {
-  min-width: 0;
-  overflow: hidden;
-  background-color: var(--mantine-color-body);
-}
+/* Duties today's body, over its sky (weather/SkyCard.jsx): everything in the sky's ink, on
+   see-through panels. Mantine's own colour variables are pointed at the sky's here, so its text,
+   dimmed text, borders and default buttons follow it; badges and buttons set theirs inline, hence
+   the !important on their variables. Dialogs open outside the card and keep the app's colours. */
+.skyBody {
+  --mantine-color-text: var(--sky-ink);
+  --mantine-color-dimmed: var(--sky-dim);
+  --mantine-color-default-border: var(--sky-line);
+  --mantine-color-default-hover: var(--sky-glass);
 
-.skyCardBody {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px 20px 18px;
+  padding: 4px 20px 22px;
+  color: var(--sky-ink);
+}
+
+.skyBody .tile {
+  border: 1px solid var(--sky-line);
+  background-color: var(--sky-glass);
+}
+
+.skyBody .tileLabel,
+.skyBody .groupHead {
+  color: var(--sky-dim);
+}
+
+/* The people lists: one panel each. */
+.skyBody .list,
+.skyBody .compactList {
+  padding: 4px 12px;
+  border: 1px solid var(--sky-line);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--sky-glass);
+}
+
+.skyBody .empty {
+  padding: 8px 12px;
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--sky-glass);
+}
+
+.skyBody .clockTimes [data-late] {
+  color: #ffb347;
+}
+
+.skyBody :global(.mantine-Button-root) {
+  --button-bg: var(--sky-glass-strong) !important;
+  --button-hover: var(--sky-glass) !important;
+  --button-color: var(--sky-ink) !important;
+  --button-bd: 1px solid var(--sky-line) !important;
+}
+
+.skyBody :global(.mantine-Badge-root) {
+  --badge-bg: var(--sky-glass-strong) !important;
+  --badge-color: var(--sky-ink) !important;
+  --badge-bd: 1px solid var(--sky-line) !important;
+}
+
+.skyBody :global(.mantine-Badge-root)[data-tone='warn'] {
+  --badge-bg: rgba(253, 126, 20, 0.32) !important;
+}
+
+/* The On duty / Not on duty switch. */
+.skySegments.skySegments {
+  border: 1px solid var(--sky-line);
+  background-color: var(--sky-glass);
+}
+
+.skySegmentIndicator.skySegmentIndicator {
+  background-color: var(--sky-glass-strong);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+}
+
+.skySegmentLabel.skySegmentLabel,
+.skySegmentLabel.skySegmentLabel:hover {
+  color: var(--sky-dim);
+}
+
+.skySegmentLabel.skySegmentLabel[data-active] {
+  color: var(--sky-ink);
 }
 
 .cardHead {
