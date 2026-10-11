@@ -296,6 +296,8 @@ web server's address on the device.
 
 ### 4.5 Updating a running installation
 
+The full guide, with a checklist: **[UPDATING.md](UPDATING.md)**.
+
 **Installed with the setup program** (PRODUCTION.md Part 0) — the usual way:
 
 1. On the development PC: make and test the changes, raise `"version"` in `backend/package.json`

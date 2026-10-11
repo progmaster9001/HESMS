@@ -141,6 +141,8 @@ signs in* ticked, it's there after every sign-in.
 
 ### 0.4 Updating
 
+**Everything about updates, step by step, with a checklist: [UPDATING.md](UPDATING.md).** In short:
+
 A new version is delivered as a new setup, run over the installed one. HHESMS is unavailable for a
 minute or two while it updates, so do it outside busy hours.
 
