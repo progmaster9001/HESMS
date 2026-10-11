@@ -842,3 +842,15 @@
     border-bottom-right-radius: 0;
   }
 }
+
+/* On a phone the actions wrap onto rows of their own: no divider left dangling at a row's end, and
+   Save keeps to the right of whichever row it lands on. */
+@media (max-width: 48em) {
+  .actionDivider {
+    display: none;
+  }
+
+  .saveAction {
+    margin-left: auto;
+  }
+}

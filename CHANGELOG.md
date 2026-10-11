@@ -10,6 +10,12 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.2.1 — 2026-10-11
+
+- Schedule › Browse schedules on a phone: a card per schedule (its working days, then its shift and
+  day totals) instead of a table too wide for the screen.
+- Schedule on a phone: the toolbar's actions wrap cleanly, with Save at the right.
+
 ## 1.2.0 — 2026-10-11
 
 - Home › Duties today: each person's clock-in and clock-out times for their shift (late ones in orange),

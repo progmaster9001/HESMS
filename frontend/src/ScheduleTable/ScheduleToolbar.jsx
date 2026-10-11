@@ -198,6 +198,7 @@ export default function ScheduleToolbar({
           )}
           {canEdit && (
             <Button
+              className={classes.saveAction}
               onClick={onSave}
               loading={isSaving}
               disabled={!isConfigured || isSaved || locked}

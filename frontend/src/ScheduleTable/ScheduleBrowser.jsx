@@ -162,6 +162,11 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   // (Nursing) here — the list is grouped by the main departments people think in.
   const mainDepartmentName = (department) =>
     (department?.parentId ? departments.find((d) => d.id === department.parentId) : department)?.name;
+  // A row's main department's name, and whether it has no shifts yet (every total zero).
+  const rowInfo = (row) => ({
+    department: mainDepartmentName(row.department),
+    empty: METRIC_COLUMNS.every((col) => !row[col.key]) && !row.workDays,
+  });
 
   // Opening a schedule (its table, where shifts are filled in) takes the Schedule Edit privilege;
   // anyone who can see the list can still look at its printed version (the eye button).
@@ -237,94 +242,160 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                 No schedules yet for this period.
               </Text>
             ) : (
-              <div className={classes.tableScroll}>
-                <Table className={classes.table} withRowBorders={false}>
-                  <Table.Thead>
-                    <Table.Tr className={classes.groupRow}>
-                      <Table.Th rowSpan={2} className={classes.nameHead}>
-                        Schedule
-                      </Table.Th>
-                      <Table.Th colSpan={SHIFT_COLUMNS.length} className={classes.groupHead}>
-                        Shifts
-                      </Table.Th>
-                      <Table.Th colSpan={DAY_COLUMNS.length} className={classes.groupHead}>
-                        Days
-                      </Table.Th>
-                      <Table.Th rowSpan={2} className={classes.totalHead} title="Total working days">
-                        Working days
-                      </Table.Th>
-                      <Table.Th rowSpan={2} className={classes.actionsHead} aria-label="Actions" />
-                    </Table.Tr>
-                    <Table.Tr>
-                      {METRIC_COLUMNS.map((col) => (
-                        <Table.Th key={col.key} title={col.title} data-group-start={col.key === DAY_COLUMNS[0].key || undefined}>
-                          {col.tone && <span className={classes.toneDot} data-tone={col.tone} />}
-                          {col.label}
+              <>
+                {/* Wider screens: the table. Phones get the cards below instead (CSS picks one). */}
+                <div className={classes.tableScroll}>
+                  <Table className={classes.table} withRowBorders={false}>
+                    <Table.Thead>
+                      <Table.Tr className={classes.groupRow}>
+                        <Table.Th rowSpan={2} className={classes.nameHead}>
+                          Schedule
                         </Table.Th>
-                      ))}
-                    </Table.Tr>
-                  </Table.Thead>
-                  <MotionTbody variants={listContainerVariants} initial="hidden" animate="visible">
-                    {rows.map((row) => {
-                      const department = mainDepartmentName(row.department);
-                      const empty = METRIC_COLUMNS.every((col) => !row[col.key]) && !row.workDays;
-                      return (
-                        <MotionTr
-                          key={row.schedule.id}
-                          variants={listItemVariants}
-                          className={classes.row}
-                          data-openable={canOpen || undefined}
-                          onClick={canOpen ? () => goToTable(row.schedule.id) : undefined}
-                        >
-                          <Table.Td className={classes.nameCell}>
-                            <div className={classes.scheduleName}>
-                              <span className={classes.nameText}>
-                                <span className={classes.nameLine}>{row.schedule.name}</span>
-                                <span className={classes.subLine}>
-                                  {department && department !== row.schedule.name && `${department} · `}
-                                  {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
-                                  {empty && (
-                                    <Badge size="xs" variant="light" color="orange" radius="sm" tt="none" ml={6}>
-                                      No shifts yet
-                                    </Badge>
-                                  )}
+                        <Table.Th colSpan={SHIFT_COLUMNS.length} className={classes.groupHead}>
+                          Shifts
+                        </Table.Th>
+                        <Table.Th colSpan={DAY_COLUMNS.length} className={classes.groupHead}>
+                          Days
+                        </Table.Th>
+                        <Table.Th rowSpan={2} className={classes.totalHead} title="Total working days">
+                          Working days
+                        </Table.Th>
+                        <Table.Th rowSpan={2} className={classes.actionsHead} aria-label="Actions" />
+                      </Table.Tr>
+                      <Table.Tr>
+                        {METRIC_COLUMNS.map((col) => (
+                          <Table.Th key={col.key} title={col.title} data-group-start={col.key === DAY_COLUMNS[0].key || undefined}>
+                            {col.tone && <span className={classes.toneDot} data-tone={col.tone} />}
+                            {col.label}
+                          </Table.Th>
+                        ))}
+                      </Table.Tr>
+                    </Table.Thead>
+                    <MotionTbody variants={listContainerVariants} initial="hidden" animate="visible">
+                      {rows.map((row) => {
+                        const { department, empty } = rowInfo(row);
+                        return (
+                          <MotionTr
+                            key={row.schedule.id}
+                            variants={listItemVariants}
+                            className={classes.row}
+                            data-openable={canOpen || undefined}
+                            onClick={canOpen ? () => goToTable(row.schedule.id) : undefined}
+                          >
+                            <Table.Td className={classes.nameCell}>
+                              <div className={classes.scheduleName}>
+                                <span className={classes.nameText}>
+                                  <span className={classes.nameLine}>{row.schedule.name}</span>
+                                  <span className={classes.subLine}>
+                                    {department && department !== row.schedule.name && `${department} · `}
+                                    {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
+                                    {empty && (
+                                      <Badge size="xs" variant="light" color="orange" radius="sm" tt="none" ml={6}>
+                                        No shifts yet
+                                      </Badge>
+                                    )}
+                                  </span>
                                 </span>
-                              </span>
-                            </div>
-                          </Table.Td>
-                          {METRIC_COLUMNS.map((col) => (
-                            <Table.Td key={col.key} data-group-start={col.key === DAY_COLUMNS[0].key || undefined}>
-                              <Count value={row[col.key]} />
+                              </div>
                             </Table.Td>
-                          ))}
-                          <Table.Td className={classes.totalCell}>
+                            {METRIC_COLUMNS.map((col) => (
+                              <Table.Td key={col.key} data-group-start={col.key === DAY_COLUMNS[0].key || undefined}>
+                                <Count value={row[col.key]} />
+                              </Table.Td>
+                            ))}
+                            <Table.Td className={classes.totalCell}>
+                              <Count value={row.workDays} />
+                            </Table.Td>
+                            <Table.Td className={classes.actionsCell}>
+                              <Group gap={2} wrap="nowrap" justify="flex-end">
+                                {/* The printed version, to look at: open to anyone who sees the list, past months too. */}
+                                <Tooltip label="View printed version" position="left" withArrow openDelay={300}>
+                                  <ActionIcon
+                                    variant="subtle"
+                                    color="gray"
+                                    aria-label="View printed version"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      setViewingPrint(row.schedule.id);
+                                    }}
+                                  >
+                                    <ViewIcon />
+                                  </ActionIcon>
+                                </Tooltip>
+                                {canOpen && <OpenIcon className={classes.openIcon} />}
+                              </Group>
+                            </Table.Td>
+                          </MotionTr>
+                        );
+                      })}
+                    </MotionTbody>
+                  </Table>
+                </div>
+
+                <motion.div className={classes.cards} variants={listContainerVariants} initial="hidden" animate="visible">
+                  {rows.map((row) => {
+                    const { department, empty } = rowInfo(row);
+                    return (
+                      <motion.div
+                        key={row.schedule.id}
+                        variants={listItemVariants}
+                        className={classes.scheduleCard}
+                        data-openable={canOpen || undefined}
+                        onClick={canOpen ? () => goToTable(row.schedule.id) : undefined}
+                      >
+                        <div className={classes.cardTop}>
+                          <span className={classes.nameText}>
+                            <span className={classes.nameLine}>{row.schedule.name}</span>
+                            <span className={classes.subLine}>
+                              {department && department !== row.schedule.name && `${department} · `}
+                              {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
+                            </span>
+                            {empty && (
+                              <Badge size="xs" variant="light" color="orange" radius="sm" tt="none" mt={4}>
+                                No shifts yet
+                              </Badge>
+                            )}
+                          </span>
+                          <span className={classes.cardTotal}>
                             <Count value={row.workDays} />
-                          </Table.Td>
-                          <Table.Td className={classes.actionsCell}>
-                            <Group gap={2} wrap="nowrap" justify="flex-end">
-                              {/* The printed version, to look at: open to anyone who sees the list, past months too. */}
-                              <Tooltip label="View printed version" position="left" withArrow openDelay={300}>
-                                <ActionIcon
-                                  variant="subtle"
-                                  color="gray"
-                                  aria-label="View printed version"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    setViewingPrint(row.schedule.id);
-                                  }}
-                                >
-                                  <ViewIcon />
-                                </ActionIcon>
-                              </Tooltip>
-                              {canOpen && <OpenIcon className={classes.openIcon} />}
-                            </Group>
-                          </Table.Td>
-                        </MotionTr>
-                      );
-                    })}
-                  </MotionTbody>
-                </Table>
-              </div>
+                            <span className={classes.cardTotalLabel}>working days</span>
+                          </span>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            aria-label="View printed version"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setViewingPrint(row.schedule.id);
+                            }}
+                          >
+                            <ViewIcon />
+                          </ActionIcon>
+                        </div>
+                        {[
+                          ['Shifts', SHIFT_COLUMNS],
+                          ['Days', DAY_COLUMNS],
+                        ].map(([group, columns]) => (
+                          <div key={group} className={classes.cardGroup}>
+                            <span className={classes.cardGroupLabel}>{group}</span>
+                            <div className={classes.cardStats} style={{ '--stats': columns.length }}>
+                              {columns.map((col) => (
+                                <span key={col.key} className={classes.cardStat} title={col.title}>
+                                  <Count value={row[col.key]} />
+                                  <span className={classes.cardStatLabel}>
+                                    {col.tone && <span className={classes.toneDot} data-tone={col.tone} />}
+                                    {col.label}
+                                  </span>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </motion.div>
+                    );
+                  })}
+                </motion.div>
+              </>
             )}
           </section>
         ))}
