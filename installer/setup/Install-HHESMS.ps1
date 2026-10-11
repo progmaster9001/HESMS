@@ -261,14 +261,11 @@ try {
       $clientUrl = ($addresses | ForEach-Object { "https://$_" }) -join ','
 
       if (Test-Path -LiteralPath $EnvFile) {
-        if ($S.Upgrade) {
-          Log 'Keeping backend\.env as it is.'
-        } else {
-          # Set up again over an existing install: keep its passwords and secret, take the new addresses.
-          $lines = Get-Content -LiteralPath $EnvFile -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*CLIENT_URL\s*=' }
-          Write-Utf8 $EnvFile (((@($lines) + "CLIENT_URL=$clientUrl") -join "`n") + "`n")
-          Log "Kept backend\.env; addresses set to $clientUrl."
-        }
+        # An update, or setting up again: keep its passwords and secret; the addresses the app accepts
+        # follow the install's addresses (hhesms.ini on updates - e.g. a Tailscale address added there).
+        $lines = Get-Content -LiteralPath $EnvFile -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*CLIENT_URL\s*=' }
+        Write-Utf8 $EnvFile (((@($lines) + "CLIENT_URL=$clientUrl") -join "`n") + "`n")
+        Log "Kept backend\.env; addresses: $clientUrl."
         break
       }
 

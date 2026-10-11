@@ -296,6 +296,27 @@ web server's address on the device.
 
 ### 4.5 Updating a running installation
 
+**Installed with the setup program** (PRODUCTION.md Part 0) — the usual way:
+
+1. On the development PC: make and test the changes, raise `"version"` in `backend/package.json`
+   (e.g. `1.1.0`), commit, and build the setup: `powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1`.
+   Keep every setup you release — it's the way back.
+2. Copy `installer\out\HHESMS-Setup-1.1.0.exe` to the server (USB, a shared folder, or over Tailscale).
+3. Run it there. It asks nothing (the install's settings are in `C:\HHESMS\hhesms.ini`): it **backs up
+   the database first** (and changes nothing if that fails), stops the services, replaces the app,
+   Node.js and Caddy — keeping `backend\.env`, the certificate and the data — and starts everything
+   again. The app server converts stored data for the new version by itself on starting
+   (`backend/src/migrations`). Unattended: `HHESMS-Setup-1.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES`.
+4. People reload the page; they stay signed in. HHESMS is unavailable for a minute or two, so pick a
+   quiet time.
+
+Going back: run the previous version's setup, and if the new version had changed stored data, restore
+the backup it made just before updating. When changing the code, keep in mind that updates keep the
+server's `.env` (a new setting needs a default in `src/config/env.js`) and that data changes belong in
+`src/migrations`. Details: [PRODUCTION.md › 0.4](PRODUCTION.md#04-updating).
+
+**Installed by hand** (without the setup program):
+
 1. Back up the database.
 2. Bring in the new code (`git pull`, or copy the files over).
 3. `npm install` in both folders.

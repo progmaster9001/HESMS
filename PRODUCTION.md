@@ -737,6 +737,25 @@ because Tailscale provides a real one. In the admin console › **DNS**, turn on
 **HTTPS Certificates** first. (Such certificates are listed in public certificate logs, so the
 tailnet's name becomes publicly visible — the app itself stays private.)
 
+### With the setup program (Part 0): 5.3–5.6 are done for you
+
+Do 5.1 and 5.2 first — Tailscale installed and connected on the server, so the setup finds its
+network adapter. Then give the setup the address you chose (A: the `100.x.y.z` IP, B: the
+`….ts.net` name):
+
+* **Installing now:** enter it on the wizard's *Server address* page, under *Tailscale address or
+  name*.
+* **Already installed:** open `C:\HHESMS\hhesms.ini` in Notepad (as Administrator), set
+  `TailscaleAddress=` to it, save, and **run the installed version's setup again** — it backs up,
+  then adds the address to the Caddyfile, to `CLIENT_URL` in `backend\.env` and to the firewall
+  (port 443 on the Tailscale adapter only), and restarts the services. The same way removes it
+  (leave `TailscaleAddress=` empty) or changes it.
+
+Then check from a phone with Wi-Fi off (5.6). With B, if the `.ts.net` name gives a certificate error
+(`C:\HHESMS\logs\web.log` says Caddy couldn't get one from Tailscale), use A instead. The rest of
+Part 5 (5.3–5.6) is the same done by hand, for a server set up without the setup program; 5.7
+applies either way.
+
 ### 5.3 The Caddyfile
 
 **A:** add the Tailscale IP to the site's first line; the rest stays as in 3.4:
