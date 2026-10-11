@@ -299,7 +299,8 @@ web server's address on the device.
 **Installed with the setup program** (PRODUCTION.md Part 0) — the usual way:
 
 1. On the development PC: make and test the changes, raise `"version"` in `backend/package.json`
-   (e.g. `1.1.0`), commit, and build the setup: `powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1`.
+   (e.g. `1.1.0`), add its section to `CHANGELOG.md` (the update setup shows it on a "What's new"
+   page), commit, and build the setup: `powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1`.
    Keep every setup you release — it's the way back.
 2. Copy `installer\out\HHESMS-Setup-1.1.0.exe` to the server (USB, a shared folder, or over Tailscale).
 3. Run it there. It asks nothing (the install's settings are in `C:\HHESMS\hhesms.ini`): it **backs up

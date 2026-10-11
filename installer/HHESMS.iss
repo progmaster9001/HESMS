@@ -56,6 +56,8 @@ Source: "{#Staging}\installer\*"; DestDir: "{app}\installer"; Flags: ignoreversi
 Source: "{#Staging}\manager\*"; DestDir: "{app}\manager"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; The app's own icon (the Server Manager has its own): for Windows' Apps list and the browser shortcut.
 Source: "{#Staging}\hhesms.ico"; DestDir: "{app}"; Flags: ignoreversion
+; The release notes (CHANGELOG.md, made plain by build.ps1), for the "What's new" page of an update.
+Source: "{#Staging}\whats-new.txt"; Flags: dontcopy
 
 [InstallDelete]
 ; An update replaces these whole, so files dropped from a new version don't linger.
@@ -114,6 +116,8 @@ begin
 end;
 
 var
+  WhatsNewPage: TOutputMsgMemoWizardPage;
+  InstalledVersion: String;
   AddressPage: TInputQueryWizardPage;
   AdminPage: TInputQueryWizardPage;
   BackupPage: TInputDirWizardPage;
@@ -213,6 +217,62 @@ begin
   Result := not SetupFailed;
 end;
 
+{ ---------- what's new ---------- }
+
+{ "1.10.2" -> 1, 10, 2 (missing parts are 0). }
+procedure SplitVersion(V: String; var A, B, C: Integer);
+var
+  P: Integer;
+begin
+  A := 0; B := 0; C := 0;
+  P := Pos('.', V);
+  if P = 0 then begin A := StrToIntDef(V, 0); exit; end;
+  A := StrToIntDef(Copy(V, 1, P - 1), 0);
+  V := Copy(V, P + 1, Length(V));
+  P := Pos('.', V);
+  if P = 0 then begin B := StrToIntDef(V, 0); exit; end;
+  B := StrToIntDef(Copy(V, 1, P - 1), 0);
+  C := StrToIntDef(Copy(V, P + 1, Length(V)), 0);
+end;
+
+function IsNewer(V, Than: String): Boolean;
+var
+  A1, B1, C1, A2, B2, C2: Integer;
+begin
+  SplitVersion(V, A1, B1, C1);
+  SplitVersion(Than, A2, B2, C2);
+  Result := (A1 > A2) or ((A1 = A2) and ((B1 > B2) or ((B1 = B2) and (C1 > C2))));
+end;
+
+{ The release notes of every version newer than the installed one, newest first. }
+function WhatsNewText: String;
+var
+  Lines: TArrayOfString;
+  I, Space: Integer;
+  Version, Rest: String;
+  Showing: Boolean;
+begin
+  Result := '';
+  ExtractTemporaryFile('whats-new.txt');
+  if not LoadStringsFromFile(ExpandConstant('{tmp}\whats-new.txt'), Lines) then exit;
+  Showing := False;
+  for I := 0 to GetArrayLength(Lines) - 1 do begin
+    if Copy(Lines[I], 1, 3) = '## ' then begin
+      Rest := Copy(Lines[I], 4, Length(Lines[I]));
+      Space := Pos(' ', Rest);
+      if Space > 0 then Version := Copy(Rest, 1, Space - 1) else Version := Rest;
+      Showing := (InstalledVersion = '') or IsNewer(Version, InstalledVersion);
+      if Showing then begin
+        if Result <> '' then Result := Result + #13#10;
+        if Space > 0 then Result := Result + 'Version ' + Version + '  (' + Trim(Copy(Rest, Space + 1, Length(Rest))) + ')' + #13#10
+        else Result := Result + 'Version ' + Version + #13#10;
+      end;
+    end else if Showing then
+      Result := Result + Lines[I] + #13#10;
+  end;
+  if Result = '' then Result := 'No changes listed for this version.';
+end;
+
 { ---------- wizard ---------- }
 
 function InitializeSetup: Boolean;
@@ -227,6 +287,7 @@ begin
   Upgrading := RegQueryStringValue(HKLM64, UNINSTALL_KEY, 'InstallLocation', PreviousDir) and
     FileExists(AddBackslash(PreviousDir) + 'hhesms.ini');
   if Upgrading then PreviousDir := RemoveBackslashUnlessRoot(PreviousDir);
+  if not RegQueryStringValue(HKLM64, UNINSTALL_KEY, 'DisplayVersion', InstalledVersion) then InstalledVersion := '';
 end;
 
 procedure CopyBrowseClick(Sender: TObject);
@@ -249,6 +310,11 @@ var
   DefaultBackups: String;
   Hour: Integer;
 begin
+  { An update's first page after the welcome: what changed since the installed version. }
+  WhatsNewPage := CreateOutputMsgMemoPage(wpWelcome,
+    'What''s new', 'HHESMS {#AppVersion}',
+    'Installed now: version ' + InstalledVersion + '. This update brings:', WhatsNewText);
+
   AddressPage := CreateInputQueryPage(wpSelectTasks,
     'Server address', 'How the other PCs, phones and devices reach this server',
     'People will open https://<this address> in their browsers. Give this PC a fixed address in the ' +
@@ -349,6 +415,8 @@ function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   { An update keeps what the install was set up with (hhesms.ini). }
   Result := Upgrading and ((PageID = AddressPage.ID) or (PageID = AdminPage.ID) or (PageID = BackupPage.ID));
+  { What's new: only for an update (a first install has nothing to compare with). }
+  if PageID = WhatsNewPage.ID then Result := not Upgrading;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

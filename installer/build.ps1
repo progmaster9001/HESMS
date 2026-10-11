@@ -144,6 +144,29 @@ Compile 'winexe' (Join-Path $Staging 'manager\HHESMS Manager.exe') @(
   "-win32icon:$managerIcon", "-win32manifest:$(Join-Path $Installer 'manager\app.manifest')"
 ) (Join-Path $Installer 'manager\Manager.cs')
 
+Step "What's new (CHANGELOG.md)"
+# The setup shows the sections newer than the installed version when it updates a server. Every
+# version needs its section: the build stops without one, so no release goes out unexplained.
+$changelog = Get-Content -LiteralPath (Join-Path $Repo 'CHANGELOG.md') -Encoding UTF8
+$notes = @()
+$inSection = $false
+foreach ($line in $changelog) {
+  if ($line -match '^##\s+(\d+\.\d+\.\d+)[^\w]*(.*)$') {
+    $inSection = $true
+    $notes += "## $($Matches[1]) $($Matches[2])".TrimEnd()
+  } elseif ($line -match '^#\s') {
+    $inSection = $false
+  } elseif ($inSection -and $line.Trim()) {
+    $notes += ($line.TrimEnd() -replace '`', '')
+  }
+}
+if (-not ($notes -match "^## $([regex]::Escape($Version))(\s|$)")) {
+  throw "CHANGELOG.md has no section for ${Version}: add '## $Version - <date>' with what changed, then build again."
+}
+# Plain Windows text for the setup to read.
+[IO.File]::WriteAllLines((Join-Path $Staging 'whats-new.txt'), [string[]]$notes, [Text.Encoding]::Default)
+Write-Host "   $(($notes | Where-Object { $_ -like '## *' }).Count) version(s) of notes"
+
 Step 'Setup scripts'
 Copy-Item -Path (Join-Path $Installer 'setup\*.ps1') -Destination (Join-Path $Staging 'installer')
 Copy-Item -LiteralPath (Join-Path $Installer 'versions.psd1') -Destination (Join-Path $Staging 'installer')

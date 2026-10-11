@@ -246,6 +246,18 @@ try {
         Log "Installing MongoDB $want ..."
         Install-Msi (Get-Installer $Versions.MongoDB) 'ADDLOCAL="ServerService" SHOULD_INSTALL_COMPASS="0"' 'mongodb-install.log'
       }
+      # A new log each time MongoDB starts (the old one kept as mongod.log.<date>, removed after 30
+      # days by Clean-Logs.ps1) - as installed, it would add to one log forever.
+      $mongoService = Get-CimInstance Win32_Service -Filter "Name='MongoDB'"
+      if ($mongoService.PathName -match '--config\s+"?([^"]+\.cfg)"?') {
+        $cfgPath = $Matches[1]
+        $cfgText = Get-Content -LiteralPath $cfgPath -Raw
+        if ($cfgText -match '(?m)^(\s*)logAppend\s*:\s*true\s*$') {
+          Set-Content -LiteralPath $cfgPath -Value ($cfgText -replace '(?m)^(\s*)logAppend\s*:\s*true\s*$', '${1}logAppend: false') -NoNewline -Encoding ASCII
+          Log 'MongoDB now starts a new log file each time it starts.'
+          if ((Get-Service MongoDB).Status -eq 'Running') { Restart-Service MongoDB -Force }
+        }
+      }
       Set-Service -Name MongoDB -StartupType Automatic
       if ((Get-Service MongoDB).Status -ne 'Running') { Start-Service MongoDB }
       Wait-Until { (Get-Service MongoDB).Status -eq 'Running' } 60 'the MongoDB service to start'
@@ -538,6 +550,17 @@ $headers
       }
       $text = @('[HHESMS]') + ($values.Keys | ForEach-Object { "$_=$($values[$_])" })
       Write-Utf8 $Ini ($text -join "`r`n")
+
+      # Old logs cleared away whenever Windows starts, and weekly (Clean-Logs.ps1).
+      $cleanupTask = 'HHESMS log cleanup'
+      Unregister-ScheduledTask -TaskName $cleanupTask -Confirm:$false -ErrorAction SilentlyContinue
+      $cleanupAction = New-ScheduledTaskAction -Execute 'powershell.exe' `
+        -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$Root\installer\Clean-Logs.ps1`" -InstallDir `"$Root`""
+      $cleanupTriggers = @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At '9:00AM'))
+      Register-ScheduledTask -TaskName $cleanupTask -Action $cleanupAction -Trigger $cleanupTriggers `
+        -Principal (New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest) `
+        -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10)) `
+        -Description 'Removes HHESMS logs older than 30 days (MongoDB) and trims the setup log.' | Out-Null
 
       # The Server Manager in the tray whenever an administrator signs in (elevated, without a prompt).
       $managerTask = 'HHESMS Server Manager'

@@ -122,7 +122,10 @@ In the Start menu (and on the desktop): a window for the server, without the com
 * **Overview** — whether MongoDB, the app server and the web server are running and the app
   answers; *Start*, *Stop*, *Restart* each, or *Restart everything*; *Open HHESMS*; the
   certificate file for devices; the version, addresses, free disk space and the last backup.
-* **Logs** — the app server's, web server's, setup's and backups' logs, following new lines.
+* **Logs** — the app server's, web server's, setup's and backups' logs, following new lines. They
+  look after themselves: the app and web servers' logs start a new file past 10 MB and keep the
+  last 5; MongoDB starts a new log each time it starts, and a cleanup task (at every Windows start,
+  and weekly) removes its logs older than 30 days and trims the setup's log past 5 MB.
 * **Backups** — the backups with their sizes, the last backup's result, and *Back up now*.
 * **Remote access** — Tailscale (optional, Part 5): whether it's connected on this PC, and turning
   HHESMS's remote access on, changing its address, or off — any time, no setup needed.
@@ -141,6 +144,9 @@ minute or two while it updates, so do it outside busy hours.
 * Make and test the changes as usual.
 * Raise the version in `backend\package.json` (e.g. `"version": "1.1.0"`) — it's what the setup,
   Windows' *Apps* list and the Server Manager show.
+* Add the version's section to **`CHANGELOG.md`** (`## 1.1.0 — <date>`, one line per change). The
+  build stops without it; the update setup shows it on a **What's new** page — every version newer
+  than the one installed.
 * Commit, then build the setup (0.1). `-Offline` isn't needed for updates: MongoDB is already there.
 * Ideally run it over an older install on a test PC or virtual machine first.
 * **Keep every setup you release** (a `releases` folder, say): it's the way back (below).

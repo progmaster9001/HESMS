@@ -1,0 +1,25 @@
+# HHESMS changes
+
+What each version changes, newest first. The setup shows the versions newer than the one installed,
+on its "What's new" page, when it updates a server (`installer\build.ps1` reads this file).
+
+For each release: raise `"version"` in `backend\package.json` and add its section here — the build
+stops if the version has none. One line per change, as the people using it would describe it.
+
+## 1.1.0 — 2026-10-11
+
+- Doctors Directory: doctors and their credentials are now kept in the database, shared by every
+  computer and included in the backups (before, each browser kept its own). Doctors a browser still
+  holds can be moved to the server once, from the Doctors Directory.
+- Doctors Directory: no sample doctors any more — it starts empty.
+- Employees: ID numbers are whole numbers from 1 (the same as the biometric devices' User IDs). A new
+  employee's ID is filled in with the next number; leading zeros are dropped (007 becomes 7).
+- Server Manager: its own icon (a server), told apart from the app's; "Open HHESMS" always opens the
+  server's address.
+- Logs: MongoDB starts a new log each time it starts, and its logs older than 30 days are removed.
+- Setup: shows what's new when updating; "Start HHESMS now" and "Open HHESMS in the browser" on its
+  last page; the weekly backup's day and time can be chosen; the backup folders are checked.
+
+## 1.0.0 — 2026-10-11
+
+- First release with the setup program and the HHESMS Server Manager.
