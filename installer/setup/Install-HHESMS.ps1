@@ -488,7 +488,7 @@ $headers
           New-NetFirewallRule -DisplayName 'HHESMS web (Tailscale)' -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -InterfaceAlias Tailscale | Out-Null
           Log 'Port 443 open on Tailscale.'
         } else {
-          Note 'Tailscale is not connected on this PC yet, so its firewall rule was not added: connect Tailscale, then turn remote access on in the Server Manager (Remote access).'
+          Note 'Tailscale is not connected on this PC yet, so its firewall rule was not added: connect Tailscale, then turn remote access on in the Server Manager (Addresses).'
         }
       }
       $profiles = Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' }

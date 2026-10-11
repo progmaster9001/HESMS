@@ -127,8 +127,13 @@ In the Start menu (and on the desktop): a window for the server, without the com
   last 5; MongoDB starts a new log each time it starts, and a cleanup task (at every Windows start,
   and weekly) removes its logs older than 30 days and trims the setup's log past 5 MB.
 * **Backups** — the backups with their sizes, the last backup's result, and *Back up now*.
-* **Remote access** — Tailscale (optional, Part 5): whether it's connected on this PC, and turning
-  HHESMS's remote access on, changing its address, or off — any time, no setup needed.
+* **Addresses** — any time, no setup needed:
+  * *This server*: its local network address (*Use this PC's address* fills it in). If the server's
+    IP changes, set the new one here and *Apply*: the web server and its certificate, the app's
+    allowed addresses (`CLIENT_URL`), the firewall and the browser shortcut follow, and the app and
+    web servers restart. (Editing `hhesms.ini` or the Caddyfile by hand doesn't do all of that.)
+  * *Remote access (Tailscale)* — optional, Part 5: whether Tailscale is connected on this PC, and
+    turning remote access on, changing its address, or off.
 
 Closing the window keeps it in the tray (by the clock), where it warns if a service stops;
 right-click → *Exit* to quit. With the setup's *Start the Server Manager when an administrator
@@ -765,7 +770,7 @@ tailnet's name becomes publicly visible — the app itself stays private.)
 Remote access is optional, and can be turned on (or off) whenever it's wanted. Do 5.1 and 5.2
 first — Tailscale installed and connected on the server, so its network adapter exists. Then:
 
-* **Any time, on an installed server:** HHESMS Server Manager → **Remote access**. It shows whether
+* **Any time, on an installed server:** HHESMS Server Manager → **Addresses** → *Remote access*. It shows whether
   Tailscale is connected on this PC; *Use its IP* or *Use its name* fills in the address you chose
   (A: the `100.x.y.z` IP, B: the `….ts.net` name), then **Apply**. It adds the address to the
   Caddyfile, to `CLIENT_URL` in `backend\.env` and to the firewall (port 443 on the Tailscale adapter
