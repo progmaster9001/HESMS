@@ -38,6 +38,7 @@ Log 'Removed the firewall rules.'
 Unregister-ScheduledTask -TaskName 'HHESMS weekly backup' -Confirm:$false -ErrorAction SilentlyContinue
 Unregister-ScheduledTask -TaskName 'HHESMS Server Manager' -Confirm:$false -ErrorAction SilentlyContinue
 Unregister-ScheduledTask -TaskName 'HHESMS log cleanup' -Confirm:$false -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName 'HHESMS Tailscale certificate' -Confirm:$false -ErrorAction SilentlyContinue
 Get-Process -Name 'HHESMS Manager' -ErrorAction SilentlyContinue | Stop-Process -Force
 Log 'Removed the weekly backup task and the Server Manager sign-in task.'
 

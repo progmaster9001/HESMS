@@ -6,6 +6,12 @@ on its "What's new" page, when it updates a server (`installer\build.ps1` reads 
 For each release: raise `"version"` in `backend\package.json` and add its section here — the build
 stops if the version has none. One line per change, as the people using it would describe it.
 
+## 1.1.3 — 2026-10-11
+
+- Remote access with a Tailscale name (….ts.net): its certificate now comes from the Tailscale on the
+  server (renewed by a task at start-up and weekly). Before, the web server could ask Let's Encrypt
+  itself, which fails for a private server (ERR_SSL_PROTOCOL_ERROR, then an hour's lock-out).
+
 ## 1.1.2 — 2026-10-11
 
 - Logs: the app server no longer logs passing health checks (the Server Manager asks every few seconds,

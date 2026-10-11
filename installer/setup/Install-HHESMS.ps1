@@ -399,14 +399,42 @@ $headers
 }
 "@
       # Addresses Caddy makes its own certificate for (IPs and plain names), and *.ts.net names,
-      # which get a real certificate from the Tailscale running on this PC.
+      # whose real certificate comes from the Tailscale running on this PC: fetched here with
+      # `tailscale cert` and handed to Caddy as files (`tls <cert> <key>`), so Caddy never asks Let's
+      # Encrypt itself - which can't reach a private server, and soon refuses after failed tries.
       $internal = @(Addresses | Where-Object { $_ -notmatch '\.ts\.net$' })
       $tailnet = @(Addresses | Where-Object { $_ -match '\.ts\.net$' })
+      $certDirTs = Join-Path $CaddyData 'tailscale-certs'
+      foreach ($name in $tailnet) {
+        $tailscaleExe = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
+        if (-not (Test-Path -LiteralPath $tailscaleExe)) { Fail "Tailscale isn't installed on this PC, so there's no certificate for $name." }
+        New-Item -ItemType Directory -Force -Path $certDirTs | Out-Null
+        $got = Run-Logged $tailscaleExe @('cert', '--cert-file', (Join-Path $certDirTs "$name.crt"), '--key-file', (Join-Path $certDirTs "$name.key"), $name)
+        if ($got.Code -ne 0) {
+          Fail ("Tailscale couldn't issue a certificate for ${name}: $(($got.Output | Select-Object -Last 2) -join ' '). " +
+            'In the Tailscale admin console, turn on MagicDNS and HTTPS Certificates, and check the name is this PC''s.')
+        }
+        Log "Got the certificate for $name from Tailscale."
+      }
+      # Renewed by Renew-TailscaleCert.ps1 at every start and weekly - only while a *.ts.net name is used.
+      $renewTask = 'HHESMS Tailscale certificate'
+      Unregister-ScheduledTask -TaskName $renewTask -Confirm:$false -ErrorAction SilentlyContinue
+      if ($tailnet.Count -gt 0) {
+        $renewAction = New-ScheduledTaskAction -Execute 'powershell.exe' `
+          -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$Root\installer\Renew-TailscaleCert.ps1`" -InstallDir `"$Root`""
+        Register-ScheduledTask -TaskName $renewTask -Action $renewAction `
+          -Trigger @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Tuesday -At '9:00AM')) `
+          -Principal (New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest) `
+          -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10)) `
+          -Description 'Renews the Tailscale name''s certificate for the HHESMS web server.' | Out-Null
+      }
       $sites = @()
       if ($internal.Count -gt 0) {
         $sites += "$(($internal | ForEach-Object { "https://$_" }) -join ', ') {`r`n    tls internal`r`n    import hhesms`r`n}"
       }
-      foreach ($name in $tailnet) { $sites += "https://$name {`r`n    import hhesms`r`n}" }
+      foreach ($name in $tailnet) {
+        $sites += "https://$name {`r`n    tls `"$certDirTs\$name.crt`" `"$certDirTs\$name.key`"`r`n    import hhesms`r`n}"
+      }
       $global = "{`r`n    admin off`r`n}"
       Write-Utf8 (Join-Path $Config 'Caddyfile') (($global, $snippet) + $sites -join "`r`n`r`n")
       Log 'Wrote config\Caddyfile and the two .service files.'

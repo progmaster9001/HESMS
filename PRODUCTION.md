@@ -782,10 +782,13 @@ first — Tailscale installed and connected on the server, so its network adapte
 (Without the Server Manager: set `TailscaleAddress=` in `C:\HHESMS\hhesms.ini` and run the installed
 version's setup again — the same result, with a backup and every step redone.)
 
-Then check from a phone with Wi-Fi off (5.6). With B, if the `.ts.net` name gives a certificate error
-(`C:\HHESMS\logs\web.log` says Caddy couldn't get one from Tailscale), use A instead. The rest of
-Part 5 (5.3–5.6) is the same done by hand, for a server set up without the setup program; 5.7
-applies either way.
+Then check from a phone with Wi-Fi off (5.6). With B, the certificate comes from the Tailscale on
+the server (`tailscale cert`, kept in `C:\HHESMS\caddy-data\tailscale-certs`) and the task *HHESMS
+Tailscale certificate* renews it at every start and weekly; if Tailscale can't issue it, *Apply*
+says why (usually MagicDNS or HTTPS Certificates is off in the admin console) and changes nothing.
+Only one Tailscale address is used at a time: with the name set, the `100.x.y.z` IP no longer
+answers. The rest of Part 5 (5.3–5.6) is the same done by hand, for a server set up without the
+setup program; 5.7 applies either way.
 
 ### 5.3 The Caddyfile
 
@@ -838,9 +841,11 @@ https://hhesms-server.<your-tailnet>.ts.net {
 }
 ```
 
-No `tls` line on the second site: for a `*.ts.net` name, Caddy asks the Tailscale running on this
-PC for the certificate (and renews it) by itself. If `caddy.log` says it couldn't get one, make
-the files with Tailscale instead **(Administrator)**:
+No `tls` line on the second site: for a `*.ts.net` name, Caddy is meant to ask the Tailscale running
+on this PC for the certificate by itself. If it can't, it tries Let's Encrypt directly instead —
+which can't reach a private server, fails, and after 5 failures locks that name out for an hour
+(`caddy.log`: `rateLimited`). So it's more dependable to make the files with Tailscale
+**(Administrator)**:
 
 ```powershell
 cd C:\caddy
