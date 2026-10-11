@@ -126,66 +126,122 @@
   background-size: 100% 3px;
 }
 
-/* Duties today's body, over its sky (weather/SkyCard.jsx): everything in the sky's ink, on
-   see-through panels. Mantine's own colour variables are pointed at the sky's here, so its text,
-   dimmed text, borders and default buttons follow it; badges and buttons set theirs inline, hence
-   the !important on their variables. Dialogs open outside the card and keep the app's colours. */
+/* Duties today's body, over its sky (weather/SkyCard.jsx). */
 .skyBody {
-  --mantine-color-text: var(--sky-ink);
-  --mantine-color-dimmed: var(--sky-dim);
-  --mantine-color-default-border: var(--sky-line);
-  --mantine-color-default-hover: var(--sky-glass);
-
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 4px 20px 22px;
+}
+
+/* The tab's panel slides in from the side of the tab chosen (data-from), and fades in. */
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tabPanel[data-from] {
+  animation: tabIn 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.tabPanel[data-from='right'] {
+  --tab-shift: 18px;
+}
+.tabPanel[data-from='left'] {
+  --tab-shift: -18px;
+}
+
+@keyframes tabIn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--tab-shift, 0));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabPanel[data-from] {
+    animation: none;
+  }
+}
+
+/* Over a sky - Duties today's body and the dialogs it opens (weather/skyContext.js): everything in
+   the sky's ink, on see-through panels. Mantine's own colour variables are pointed at the sky's
+   here, so its text, dimmed text, borders and default buttons follow it; badges and buttons set
+   theirs inline, hence the !important on their variables. */
+.skyInk {
+  --mantine-color-text: var(--sky-ink);
+  --mantine-color-dimmed: var(--sky-dim);
+  --mantine-color-default-border: var(--sky-line);
+  --mantine-color-default-hover: var(--sky-glass);
+  --mantine-color-placeholder: var(--sky-dim);
+
   color: var(--sky-ink);
 }
 
-.skyBody .tile {
+/* A dialog's whole list, and its search box. */
+.skyInk .dialogList {
+  padding: 4px 12px 8px;
+  border: 1px solid var(--sky-line);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--sky-glass);
+}
+
+.skyInk :global(.mantine-Input-input) {
+  --input-bg: var(--sky-glass-strong) !important;
+  --input-bd: var(--sky-line) !important;
+  --input-color: var(--sky-ink) !important;
+  border-color: var(--sky-line);
+}
+.skyInk :global(.mantine-Input-input)::placeholder {
+  color: var(--sky-dim);
+}
+
+.skyInk .tile {
   border: 1px solid var(--sky-line);
   background-color: var(--sky-glass);
 }
 
-.skyBody .tileLabel,
-.skyBody .groupHead {
+.skyInk .tileLabel,
+.skyInk .groupHead {
   color: var(--sky-dim);
 }
 
 /* The people lists: one panel each. */
-.skyBody .list,
-.skyBody .compactList {
+.skyInk .list,
+.skyInk .compactList {
   padding: 4px 12px;
   border: 1px solid var(--sky-line);
   border-radius: var(--mantine-radius-md);
   background-color: var(--sky-glass);
 }
 
-.skyBody .empty {
+.skyInk .empty {
   padding: 8px 12px;
   border-radius: var(--mantine-radius-md);
   background-color: var(--sky-glass);
 }
 
-.skyBody .clockTimes [data-late] {
+.skyInk .clockTimes [data-late] {
   color: #ffb347;
 }
 
-.skyBody :global(.mantine-Button-root) {
+.skyInk :global(.mantine-Button-root) {
   --button-bg: var(--sky-glass-strong) !important;
   --button-hover: var(--sky-glass) !important;
   --button-color: var(--sky-ink) !important;
   --button-bd: 1px solid var(--sky-line) !important;
 }
 
-.skyBody :global(.mantine-Badge-root) {
+.skyInk :global(.mantine-Badge-root) {
   --badge-bg: var(--sky-glass-strong) !important;
   --badge-color: var(--sky-ink) !important;
   --badge-bd: 1px solid var(--sky-line) !important;
 }
 
-.skyBody :global(.mantine-Badge-root)[data-tone='warn'] {
+.skyInk :global(.mantine-Badge-root)[data-tone='warn'] {
   --badge-bg: rgba(253, 126, 20, 0.32) !important;
 }
 

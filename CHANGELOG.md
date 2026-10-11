@@ -16,7 +16,8 @@ stops if the version has none. One line per change, as the people using it would
   hour by hour to tomorrow morning (Open-Meteo, free, no key; fetched by the server, kept 30 minutes).
   Location in Settings › General; "Weather" in the access matrix. Needs internet on the server.
 - Home › Duties today: the whole card is a sky for the time of day (dawn, morning, noon, afternoon, dusk,
-  night) with the sun or moon, and cloud and rain from the weather; its panels and text follow the sky.
+  night) with the sun or moon, and cloud and rain from the weather; its panels, text and dialogs
+  follow the sky. Switching its On duty / Not on duty tabs slides the panel in.
 - Sidebar: the version under the logo and name.
 - Create Schedule: the period stands out; less explanatory text there, in the preset dialog and on the
   schedule page (its toolbar's tooltips, the Notes and Signatories dialogs).

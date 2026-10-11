@@ -6,6 +6,7 @@ import ShiftBadge from '../ShiftCodeManager/ShiftBadge';
 import { formatRange, formatTime } from '../ShiftCodeManager/shiftCodeUtils';
 import { EmptyNote, PersonRow } from './HomeCard';
 import { HOME_LIST_LIMIT } from './homeConfig';
+import { useSkyDialogProps } from './weather/skyContext';
 import { rangesOf } from './homeUtils';
 import classes from './Home.module.css';
 
@@ -39,6 +40,8 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
   const [open, setOpen] = useState(null); // null | 'now' | 'day'
   const [query, setQuery] = useState('');
   const fullScreen = useMediaQuery('(max-width: 48em)');
+  // Opened from Duties today: the dialog wears its sky.
+  const skyDialog = useSkyDialogProps();
 
   const departmentName = (id) => departments.find((d) => d.id === id)?.name ?? 'No department';
   const order = (id) => {
@@ -153,6 +156,7 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
       )}
 
       <Modal
+        {...skyDialog}
         opened={open !== null}
         onClose={close}
         title={

@@ -17,35 +17,44 @@ import classes from './Home.module.css';
  */
 export default function TodayCard({ rows, nowRows, now, byPeriod, offRows, unassigned, dateLabel, departments, labelOf, clockOf, weather }) {
   const [tab, setTab] = useState('duty');
+  const [switched, setSwitched] = useState(false);
+  const switchTo = (next) => {
+    setTab(next);
+    setSwitched(true);
+  };
 
   return (
     <SkyCard now={now} weather={weather} count={nowRows.length} total={rows.length} dateLabel={dateLabel}>
-      <div className={classes.skyBody}>
+      <div className={`${classes.skyBody} ${classes.skyInk}`}>
         <SegmentedControl
           fullWidth
           size="xs"
           value={tab}
-          onChange={setTab}
+          onChange={switchTo}
           classNames={{ root: classes.skySegments, indicator: classes.skySegmentIndicator, label: classes.skySegmentLabel }}
           data={[
             { value: 'duty', label: `On duty · ${rows.length}` },
             { value: 'off', label: `Not on duty · ${offRows.length + unassigned.length}` },
           ]}
         />
-        {tab === 'duty' ? (
-          <OnDutyPanel
-            rows={rows}
-            nowRows={nowRows}
-            now={now}
-            byPeriod={byPeriod}
-            dateLabel={dateLabel}
-            departments={departments}
-            labelOf={labelOf}
-            clockOf={clockOf}
-          />
-        ) : (
-          <NotOnDutyPanel offRows={offRows} unassigned={unassigned} labelOf={labelOf} dateLabel={dateLabel} />
-        )}
+        {/* Keyed by tab, so switching replays its slide-in - from the side of the tab chosen. Not
+            on first showing (`switched`), where the card shouldn't move. */}
+        <div key={tab} className={classes.tabPanel} data-from={switched ? (tab === 'off' ? 'right' : 'left') : undefined}>
+          {tab === 'duty' ? (
+            <OnDutyPanel
+              rows={rows}
+              nowRows={nowRows}
+              now={now}
+              byPeriod={byPeriod}
+              dateLabel={dateLabel}
+              departments={departments}
+              labelOf={labelOf}
+              clockOf={clockOf}
+            />
+          ) : (
+            <NotOnDutyPanel offRows={offRows} unassigned={unassigned} labelOf={labelOf} dateLabel={dateLabel} />
+          )}
+        </div>
       </div>
     </SkyCard>
   );

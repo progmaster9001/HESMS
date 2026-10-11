@@ -1,5 +1,6 @@
 import { CLOUDY_KINDS, RAINY_KINDS, describeWeather } from './weatherCodes';
 import { arcPosition, skyOf } from './sky';
+import { SkyContext } from './skyContext';
 import classes from './Weather.module.css';
 
 // Fixed spots (in %) for the stars, so they don't jump around on every render.
@@ -24,7 +25,8 @@ function CloudShape({ className, style }) {
  * night - see sky.js): the sun or the moon along its arc at the top, stars at night, cloud and rain
  * when the weather says so. Its top reads the time of day and how many are on duty now; `children`
  * (the card's body) sit below on see-through panels in the sky's own ink - the sky sets
- * --sky-ink, --sky-dim, --sky-glass, --sky-glass-strong and --sky-line for them.
+ * --sky-ink, --sky-dim, --sky-glass, --sky-glass-strong and --sky-line for them - and the dialogs
+ * they open wear the same sky (skyContext.js).
  *
  *   <SkyCard now={now} weather={weather} count={nowRows.length} total={rows.length} dateLabel={…}>…</SkyCard>
  */
@@ -37,9 +39,10 @@ export default function SkyCard({ now, weather, count, total, dateLabel, childre
   const body = arcPosition(sky.progress);
   const showStars = (sky.phase === 'night' || sky.phase === 'dawn' || sky.phase === 'dusk') && !cloudy;
   const time = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const look = rainy ? 'rain' : cloudy ? 'cloudy' : undefined;
 
   return (
-    <section className={classes.sky} data-phase={sky.phase} data-weather={rainy ? 'rain' : cloudy ? 'cloudy' : undefined}>
+    <section className={`${classes.sky} ${classes.skyPaint}`} data-phase={sky.phase} data-weather={look}>
       <div className={classes.scene} aria-hidden>
         {showStars &&
           STARS.map(([left, top, size], i) => (
@@ -86,7 +89,9 @@ export default function SkyCard({ now, weather, count, total, dateLabel, childre
         </div>
       </div>
 
-      <div className={classes.skyContent}>{children}</div>
+      <div className={classes.skyContent}>
+        <SkyContext.Provider value={{ phase: sky.phase, weather: look }}>{children}</SkyContext.Provider>
+      </div>
     </section>
   );
 }

@@ -1,52 +1,54 @@
 /* ---------- the Duties today card, drawn as the sky (SkyCard.jsx) ----------
-   One sky per time of day (sky.js); cloud and rain over it from the weather. Each sky also sets the
-   ink and the see-through panels its content uses (--sky-ink, --sky-dim, --sky-glass,
-   --sky-glass-strong, --sky-line; Home.module.css' .skyBody maps the card's parts onto them):
-   dark ink on the bright daytime skies, white on the rest and whenever it's overcast.
+   One sky per time of day (sky.js); cloud and rain over it from the weather.
+
+   .skyPaint is the sky itself - its colours, greyed when overcast or raining, and the ink and the
+   see-through panels for what sits on it (--sky-ink, --sky-dim, --sky-glass, --sky-glass-strong,
+   --sky-line; Home.module.css' .skyInk maps the card's parts onto them): dark ink on the bright
+   daytime skies, white on the rest and whenever it's overcast. The card wears it, and so do the
+   dialogs opened from it (skyContext.js), by data-phase and data-weather.
+
    Plain gradients and rgba() only - the screens must work in Windows 7's Chrome 109. Its animations
    (twinkling, drifting, rain) stop with "Disable animations" and with the system's reduced motion. */
 
-.sky {
+.skyPaint {
   --sky-ink: #fff;
   --sky-dim: rgba(255, 255, 255, 0.78);
   --sky-glass: rgba(255, 255, 255, 0.13);
   --sky-glass-strong: rgba(255, 255, 255, 0.24);
   --sky-line: rgba(255, 255, 255, 0.24);
+  --sky-veil: linear-gradient(transparent, transparent);
+  --sky-colours: linear-gradient(180deg, #060b22, #1c2a5e);
 
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
   color: var(--sky-ink);
-  border-radius: var(--mantine-radius-lg);
-  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55);
+  background: var(--sky-veil), var(--sky-colours);
 }
 
-.sky[data-phase='dawn'] {
-  background: linear-gradient(180deg, #2d3b78 0%, #6c4f98 30%, #c9758a 70%, #f3b48e 100%);
+.skyPaint[data-phase='dawn'] {
+  --sky-colours: linear-gradient(180deg, #2d3b78 0%, #6c4f98 30%, #c9758a 70%, #f3b48e 100%);
 }
-.sky[data-phase='morning'] {
-  background: linear-gradient(180deg, #5aaeec 0%, #9dd3f5 45%, #fde6b8 100%);
+.skyPaint[data-phase='morning'] {
+  --sky-colours: linear-gradient(180deg, #5aaeec 0%, #9dd3f5 45%, #fde6b8 100%);
 }
-.sky[data-phase='noon'] {
-  background: linear-gradient(180deg, #2e8ee6 0%, #6ab7f0 45%, #bfe4fb 100%);
+.skyPaint[data-phase='noon'] {
+  --sky-colours: linear-gradient(180deg, #2e8ee6 0%, #6ab7f0 45%, #bfe4fb 100%);
 }
-.sky[data-phase='afternoon'] {
-  background: linear-gradient(180deg, #4b9bdb 0%, #93c8ec 40%, #f6cb8c 100%);
+.skyPaint[data-phase='afternoon'] {
+  --sky-colours: linear-gradient(180deg, #4b9bdb 0%, #93c8ec 40%, #f6cb8c 100%);
 }
-.sky[data-phase='dusk'] {
-  background: linear-gradient(180deg, #262c69 0%, #6a3474 35%, #c75a62 75%, #e9935c 100%);
+.skyPaint[data-phase='dusk'] {
+  --sky-colours: linear-gradient(180deg, #262c69 0%, #6a3474 35%, #c75a62 75%, #e9935c 100%);
 }
-.sky[data-phase='night'] {
+.skyPaint[data-phase='night'] {
   --sky-glass: rgba(255, 255, 255, 0.08);
   --sky-glass-strong: rgba(255, 255, 255, 0.17);
   --sky-line: rgba(255, 255, 255, 0.16);
-  background: linear-gradient(180deg, #060b22 0%, #0f1a42 50%, #1c2a5e 100%);
+  --sky-colours: linear-gradient(180deg, #060b22 0%, #0f1a42 50%, #1c2a5e 100%);
 }
 
 /* Bright daytime skies: dark ink, milky panels. */
-.sky[data-phase='morning']:not([data-weather]),
-.sky[data-phase='noon']:not([data-weather]),
-.sky[data-phase='afternoon']:not([data-weather]) {
+.skyPaint[data-phase='morning']:not([data-weather]),
+.skyPaint[data-phase='noon']:not([data-weather]),
+.skyPaint[data-phase='afternoon']:not([data-weather]) {
   --sky-ink: #0d2640;
   --sky-dim: rgba(13, 38, 64, 0.72);
   --sky-glass: rgba(255, 255, 255, 0.46);
@@ -55,16 +57,36 @@
 }
 
 /* Overcast or raining: the same sky, greyed. */
-.sky[data-weather]::before {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  content: '';
-  background: linear-gradient(180deg, rgba(51, 65, 85, 0.55), rgba(71, 85, 105, 0.42));
-  pointer-events: none;
+.skyPaint[data-weather] {
+  --sky-veil: linear-gradient(180deg, rgba(51, 65, 85, 0.55), rgba(71, 85, 105, 0.42));
 }
-.sky[data-weather='rain']::before {
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.66), rgba(51, 65, 85, 0.52));
+.skyPaint[data-weather='rain'] {
+  --sky-veil: linear-gradient(180deg, rgba(30, 41, 59, 0.66), rgba(51, 65, 85, 0.52));
+}
+
+.sky {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-lg);
+  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55);
+}
+
+/* A dialog opened from the card (skyContext.js): the same sky, its header see-through. */
+.skyDialog {
+  box-shadow: 0 24px 48px -20px rgba(2, 6, 23, 0.6);
+}
+
+.skyDialogHeader {
+  color: var(--sky-ink);
+  background: transparent;
+}
+
+.skyDialogClose {
+  color: var(--sky-ink);
+}
+.skyDialogClose:hover {
+  background-color: var(--sky-glass-strong);
 }
 
 .scene {
