@@ -10,14 +10,13 @@ import {
   daysUntil,
   summarizeCredentials,
 } from './credentialRules';
-import { MOCK_CREDENTIALS, MOCK_DOCTORS } from './doctorsMockData';
 
 /**
  * The Doctors Directory's data service — the only module the screens talk to for doctors. For now
- * it's a mock: the records live in this browser (seeded from doctorsMockData.js and kept in
- * localStorage so edits survive a reload), behind the same async, paginated interface a backend
- * would offer, and it rejects bad input with the API's own error shape (api/errors.js) so the forms
- * already handle it. Swap the bodies for API calls when the backend exists; nothing else changes.
+ * the records live in this browser only (localStorage, so edits survive a reload; it starts empty),
+ * behind the same async, paginated interface a backend would offer, and it rejects bad input with
+ * the API's own error shape (api/errors.js) so the forms already handle it. Swap the bodies for API
+ * calls when the backend exists; nothing else changes.
  *
  * Doctors and credentials are separate records linked by `doctorId`; no employee record is ever
  * created or read.
@@ -42,14 +41,34 @@ const LATENCY_MS = 120; // like a request, so loading states show
 
 /* ---------- the store ---------- */
 
+// Earlier versions started the directory with five sample doctors (DR-0001 to DR-0005, with their
+// credentials CR-0001 to CR-0005); anything added by hand was numbered from 6 on. A browser that
+// still has them drops them once, keeping everything else (and the numbering, so no id is reused).
+const SAMPLE_IDS = new Set(['0001', '0002', '0003', '0004', '0005']);
+const isSample = (id, prefix) => typeof id === 'string' && id.startsWith(prefix) && SAMPLE_IDS.has(id.slice(prefix.length));
+
+function withoutSamples(saved) {
+  if (saved.samplesRemoved) return saved;
+  return {
+    ...saved,
+    doctors: saved.doctors.filter((d) => !isSample(d.id, 'DR-')),
+    credentials: saved.credentials.filter((c) => !isSample(c.id, 'CR-') && !isSample(c.doctorId, 'DR-')),
+    samplesRemoved: true,
+  };
+}
+
 function loadState() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (saved?.doctors && saved?.credentials) return { warningDays: DEFAULT_WARNING_DAYS, ...saved };
+    if (saved?.doctors && saved?.credentials) {
+      const cleaned = withoutSamples({ warningDays: DEFAULT_WARNING_DAYS, ...saved });
+      if (cleaned !== saved) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+      return cleaned;
+    }
   } catch {
-    // no storage (private window, blocked) or unreadable: start from the mock data
+    // no storage (private window, blocked) or unreadable: start empty
   }
-  return { doctors: MOCK_DOCTORS, credentials: MOCK_CREDENTIALS, warningDays: DEFAULT_WARNING_DAYS, nextDoctor: 6, nextCredential: 6 };
+  return { doctors: [], credentials: [], warningDays: DEFAULT_WARNING_DAYS, nextDoctor: 1, nextCredential: 1, samplesRemoved: true };
 }
 
 let state = loadState();

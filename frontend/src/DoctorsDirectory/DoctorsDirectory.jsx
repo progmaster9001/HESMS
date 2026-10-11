@@ -55,7 +55,7 @@ const VALIDITY_OPTIONS = STATUS_ORDER.map((status) => ({ value: status, label: S
  * once — see credentialRules.js); the table searches, filters, sorts and pages; both exports take
  * every doctor matching the current search and filters, across all pages.
  *
- * Data comes from doctorsService.js (mock data for now, the backend's interface later). Privileges:
+ * Data comes from doctorsService.js (kept in this browser for now, the backend's interface later). Privileges:
  * Users › Access matrix › Doctors Directory (Add adds doctors, Edit changes them and their credentials,
  * Delete removes a doctor with their credentials).
  */

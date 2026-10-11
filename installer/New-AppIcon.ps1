@@ -1,13 +1,19 @@
 <#
-  Draws HHESMS's icon (the sign-in page's logo: a white calendar with a plus on a green rounded
-  square, frontend/public/brand/logo.svg) into a Windows .ico with the usual sizes, for the setup
-  and the Server Manager. Used by build.ps1:
+  Draws HHESMS's icons into Windows .ico files with the usual sizes. Used by build.ps1:
 
-    powershell -NoProfile -File installer\New-AppIcon.ps1 -Path installer\out\hhesms.ico
+    powershell -NoProfile -File installer\New-AppIcon.ps1 -Path out\hhesms.ico                   # the app
+    powershell -NoProfile -File installer\New-AppIcon.ps1 -Path out\manager.ico -Style Manager   # Server Manager
+
+  App: the sign-in page's logo - a white calendar with a plus on a green rounded square
+  (frontend/public/brand/logo.svg) - for the setup and the service host.
+  Manager: the same green square with a white server rack, so the Server Manager is told apart.
 
   Plain ASCII only in this file: Windows PowerShell 5.1 reads scripts in the PC's own code page.
 #>
-param([Parameter(Mandatory = $true)][string]$Path)
+param(
+  [Parameter(Mandatory = $true)][string]$Path,
+  [ValidateSet('App', 'Manager')][string]$Style = 'App'
+)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -37,13 +43,23 @@ function Draw([int]$Size) {
   $width = if ($Size -le 24) { 6 } elseif ($Size -le 48) { 5 } else { 4 }
   $pen = New-Object Drawing.Pen ([Drawing.Color]::White), $width
   $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $pen.LineJoin = 'Round'
-  $g.DrawPath($pen, (Rounded 14 17 36 33 6))
-  $g.DrawLine($pen, 14, 27, 50, 27)
-  $g.DrawLine($pen, 23, 12, 23, 21)
-  $g.DrawLine($pen, 41, 12, 41, 21)
-  if ($Size -ge 32) {
-    $g.DrawLine($pen, 32, 32, 32, 44)
-    $g.DrawLine($pen, 26, 38, 38, 38)
+  if ($Style -eq 'Manager') {
+    # A server rack: two units, each with a status light and a drive slot.
+    $white = New-Object Drawing.SolidBrush ([Drawing.Color]::White)
+    foreach ($top in 13, 35) {
+      $g.DrawPath($pen, (Rounded 13 $top 38 16 4))
+      $g.FillEllipse($white, [float]18.5, [float]($top + 5.5), [float]5, [float]5)
+      if ($Size -ge 24) { $g.DrawLine($pen, [float]30, [float]($top + 8), [float]44, [float]($top + 8)) }
+    }
+  } else {
+    $g.DrawPath($pen, (Rounded 14 17 36 33 6))
+    $g.DrawLine($pen, 14, 27, 50, 27)
+    $g.DrawLine($pen, 23, 12, 23, 21)
+    $g.DrawLine($pen, 41, 12, 41, 21)
+    if ($Size -ge 32) {
+      $g.DrawLine($pen, 32, 32, 32, 44)
+      $g.DrawLine($pen, 26, 38, 38, 38)
+    }
   }
   $g.Dispose()
   $stream = New-Object IO.MemoryStream

@@ -135,11 +135,13 @@ Remove-Item -LiteralPath $unpack -Recurse -Force
 
 Step 'Icon, service host and Server Manager'
 $icon = Join-Path $Staging 'hhesms.ico'
+$managerIcon = Join-Path $Out 'manager.ico'
 Run 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Installer 'New-AppIcon.ps1'), '-Path', $icon)
+Run 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Installer 'New-AppIcon.ps1'), '-Path', $managerIcon, '-Style', 'Manager')
 Compile 'exe' (Join-Path $Staging 'runtime\HHESMS.ServiceHost.exe') @('-r:System.ServiceProcess.dll', "-win32icon:$icon") (Join-Path $Installer 'servicehost\ServiceHost.cs')
 Compile 'winexe' (Join-Path $Staging 'manager\HHESMS Manager.exe') @(
   '-r:System.ServiceProcess.dll', '-r:System.Windows.Forms.dll', '-r:System.Drawing.dll', '-r:System.Core.dll',
-  "-win32icon:$icon", "-win32manifest:$(Join-Path $Installer 'manager\app.manifest')"
+  "-win32icon:$managerIcon", "-win32manifest:$(Join-Path $Installer 'manager\app.manifest')"
 ) (Join-Path $Installer 'manager\Manager.cs')
 
 Step 'Setup scripts'

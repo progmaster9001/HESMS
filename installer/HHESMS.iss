@@ -35,7 +35,7 @@ MinVersion=10.0
 OutputDir={#OutputDir}
 OutputBaseFilename=HHESMS-Setup-{#AppVersion}
 SetupIconFile={#Staging}\hhesms.ico
-UninstallDisplayIcon={app}\manager\HHESMS Manager.exe
+UninstallDisplayIcon={app}\hhesms.ico
 UninstallDisplayName=HHESMS
 WizardStyle=modern
 Compression=lzma2/max
@@ -54,6 +54,8 @@ Source: "{#Staging}\frontend\dist\*"; DestDir: "{app}\frontend\dist"; Flags: ign
 Source: "{#Staging}\runtime\*"; DestDir: "{app}\runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Staging}\installer\*"; DestDir: "{app}\installer"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Staging}\manager\*"; DestDir: "{app}\manager"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The app's own icon (the Server Manager has its own): for Windows' Apps list and the browser shortcut.
+Source: "{#Staging}\hhesms.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
 ; An update replaces these whole, so files dropped from a new version don't linger.
@@ -68,7 +70,7 @@ Filename: "{app}\HHESMS.url"; Section: "InternetShortcut"; Key: "URL"; String: "
 
 [Icons]
 Name: "{autoprograms}\HHESMS Server Manager"; Filename: "{app}\manager\HHESMS Manager.exe"
-Name: "{autoprograms}\HHESMS (open in the browser)"; Filename: "{app}\HHESMS.url"; IconFilename: "{app}\manager\HHESMS Manager.exe"
+Name: "{autoprograms}\HHESMS (open in the browser)"; Filename: "{app}\HHESMS.url"; IconFilename: "{app}\hhesms.ico"
 Name: "{autodesktop}\HHESMS Server Manager"; Filename: "{app}\manager\HHESMS Manager.exe"; Tasks: desktopicon
 
 [Run]
