@@ -55,6 +55,12 @@ Caddy (checked against the checksums in `installer\versions.psd1`), compiles the
 the Server Manager, and writes `installer\out\HHESMS-Setup-<version>.exe` (about 100 MB). The
 version is `backend\package.json`'s `"version"` — raise it for every release.
 
+Nothing is installed on the development PC: Node.js and Caddy are only downloaded (kept in
+`installer\downloads\` for the next build) and packed into the setup. On the server, the setup puts
+them in `C:\HHESMS\runtime` — private copies only HHESMS's services use, not added to PATH, so they
+don't clash with any other Node.js there; updates replace them and uninstalling removes them.
+MongoDB is the exception: the setup installs it as a normal Windows program, since it holds the data.
+
 MongoDB itself (about 780 MB) is downloaded **during setup** on the server. For a server without
 internet, build with `-Offline`: `installer\out\HHESMS-<version>-offline\` then holds the setup and
 both MongoDB installers — copy the whole folder over and run the setup from it. Either way, the
