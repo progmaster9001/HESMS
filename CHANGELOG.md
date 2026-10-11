@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.2.0 — 2026-10-11
+
 - Home › Duties today: each person's clock-in and clock-out times for their shift (late ones in orange),
   for roles given "Duties today: clock-in / clock-out times" in the access matrix.
 - Home › Weather: today's weather above Duties today - now, high/low, rain chance, sunrise/sunset and
