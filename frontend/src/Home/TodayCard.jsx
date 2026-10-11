@@ -11,7 +11,7 @@ import OnDutyPanel from './OnDutyPanel';
  * without a shift yet). Both panels get data already limited to the departments the signed-in user
  * may see.
  */
-export default function TodayCard({ rows, nowRows, now, byPeriod, offRows, unassigned, dateLabel, departments, labelOf }) {
+export default function TodayCard({ rows, nowRows, now, byPeriod, offRows, unassigned, dateLabel, departments, labelOf, clockOf }) {
   const [tab, setTab] = useState('duty');
 
   return (
@@ -35,6 +35,7 @@ export default function TodayCard({ rows, nowRows, now, byPeriod, offRows, unass
           dateLabel={dateLabel}
           departments={departments}
           labelOf={labelOf}
+          clockOf={clockOf}
         />
       ) : (
         <NotOnDutyPanel offRows={offRows} unassigned={unassigned} labelOf={labelOf} dateLabel={dateLabel} />

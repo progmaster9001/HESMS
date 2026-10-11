@@ -585,3 +585,24 @@
   color: var(--mantine-color-dimmed);
   white-space: nowrap;
 }
+
+/* Today › On duty: the shift (time and code), and under it when they clocked in and out. */
+.dutyRight {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.clockTimes {
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.clockTimes [data-late] {
+  color: var(--mantine-color-orange-7);
+  font-weight: 600;
+}

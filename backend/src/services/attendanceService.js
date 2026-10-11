@@ -474,6 +474,50 @@ export async function trackingSince() {
  * first (how open apps pick up new ones to announce). Optional `from` / `to` ('YYYY-MM-DD') and
  * `employeeId`; `limit` up to 1000. Department-limited users only see their departments' employees.
  */
+/**
+ * GET /attendance/clock-times?from=YYYY-MM-DD&to=YYYY-MM-DD (at most 2 days, e.g. yesterday and
+ * today — a night shift from yesterday is still on duty this morning). Per employee and shift day:
+ * the first clock-in and the last clock-out, as 'HH:mm' with the date each was punched, and how
+ * late the clock-in was. A punch counts for the day of the shift it was matched to (a fix's own
+ * shift day first); one the device's In/Out key decided, for the day it was punched. Only
+ * employees in `scope`.
+ *
+ *   [{ employeeId, date, clockIn: { date, time, lateMinutes } | null, clockOut: { date, time } | null }]
+ */
+export async function clockTimes(query, scope) {
+  const from = query.from;
+  const to = query.to ?? query.from;
+  if (!isValidDate(from) || !isValidDate(to) || to < from) throw badRequest('`from` and `to` must be dates (YYYY-MM-DD), `to` not before `from`.');
+  const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
+  if (span > 1) throw badRequest('At most 2 days at a time.');
+
+  const days = { $gte: from, $lte: to };
+  const filter = {
+    employeeId: { $ne: null },
+    $or: [{ 'override.shiftDate': days }, { shiftDate: days }, { shiftDate: '', date: days }],
+  };
+  if (scope) {
+    const inScope = await Employee.find({ departmentId: { $in: [...scope].map(toObjectId) } }, { _id: 1 }).lean();
+    filter.employeeId = { $in: inScope.map((e) => e._id) };
+  }
+  const logs = await AttendanceLog.find(filter, { employeeId: 1, type: 1, date: 1, time: 1, punchedAt: 1, shiftDate: 1, lateMinutes: 1, override: 1 })
+    .sort({ punchedAt: 1 })
+    .lean();
+
+  const byShift = new Map();
+  for (const log of logs) {
+    const day = log.override?.shiftDate || log.shiftDate || log.date;
+    if (day < from || day > to) continue;
+    const key = `${log.employeeId}|${day}`;
+    const entry = byShift.get(key) ?? { employeeId: String(log.employeeId), date: day, clockIn: null, clockOut: null };
+    const at = { date: log.date, time: log.time.slice(0, 5) };
+    if (log.type === 'in' && !entry.clockIn) entry.clockIn = { ...at, lateMinutes: log.lateMinutes ?? 0 }; // the first
+    if (log.type === 'out') entry.clockOut = at; // the last (sorted by time)
+    byShift.set(key, entry);
+  }
+  return [...byShift.values()];
+}
+
 export async function listAttendance(query, scope) {
   const filter = {};
   const after = typeof query.after === 'string' ? query.after : '';

@@ -9,3 +9,6 @@ export const APP_NAME = 'HHESMS';
 
 /** Served from public/ as is — a square image (SVG, PNG…). */
 export const LOGO_URL = '/brand/logo.svg';
+
+/** The version being run (frontend/package.json, raised with each release - UPDATING.md). */
+export const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '';

@@ -1,7 +1,7 @@
 import { MultiSelect } from '@mantine/core';
 import { usePrintSettings } from '../hooks/useSettings';
 import { isSignatoryEligible } from './scheduleUtils';
-import { activeStanding, scheduleSignatorySlots, signatoryLabel } from './printUtilsProperties';
+import { activeStanding, scheduleSignatorySlots } from './printUtilsProperties';
 
 /**
  * Who signs the printed schedule, picked from the schedule's department (`members` is already
@@ -13,9 +13,9 @@ import { activeStanding, scheduleSignatorySlots, signatoryLabel } from './printU
  * offered, so `positions` is needed too. Used by Create Schedule (CreateScheduleForm.jsx), the
  * preset editor (PresetsDialog.jsx) and a schedule's Signatories dialog (ScheduleDetailsDialogs.jsx).
  *
- *   <SignatoryPicker members={employees} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
+ *   <SignatoryPicker members={employees} positions={positions} value={signatoryIds} onChange={setSignatoryIds} [hideLabel] />
  */
-export default function SignatoryPicker({ members, positions, value, onChange }) {
+export default function SignatoryPicker({ members, positions, value, onChange, hideLabel = false }) {
   const { settings } = usePrintSettings();
   const slots = scheduleSignatorySlots(settings);
   const standingIds = new Set(
@@ -34,15 +34,17 @@ export default function SignatoryPicker({ members, positions, value, onChange })
     // Once every line is taken, everyone else is greyed out until one is removed.
     disabled: full && !picked.includes(employee.id),
   }));
-  const labels = Array.from({ length: slots }, (_, i) => signatoryLabel(settings, i).replace(/:$/, ''));
 
   return (
     <MultiSelect
-      label="Signatories"
+      // In the Signatories dialog its title already says it.
+      label={hideLabel ? undefined : 'Signatories'}
+      aria-label="Signatories"
+      // Only when nobody can be picked — the field would otherwise just look broken.
       description={
         eligible.length === 0
           ? 'No one here can sign yet — tick "can be a signatory" on a position in Employee Management › Positions.'
-          : `Up to ${slots} from this department, printed in the order you pick them (${labels.join(' / ')}).`
+          : undefined
       }
       placeholder={picked.length === 0 ? 'Choose who signs' : undefined}
       variant="filled"

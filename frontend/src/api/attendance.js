@@ -10,6 +10,12 @@ const devicePath = (id) => `/attendance/devices/${encodeURIComponent(id)}`;
  */
 export const getAttendance = (params = {}) => apiClient.get('/attendance', { params }).then(unwrap);
 
+/**
+ * Home › Duties today: per employee and shift day ('YYYY-MM-DD', at most 2 days), the first clock-in and
+ * last clock-out - [{ employeeId, date, clockIn: { date, time, lateMinutes } | null, clockOut: { date, time } | null }].
+ */
+export const getClockTimes = ({ from, to }) => apiClient.get('/attendance/clock-times', { params: { from, to } }).then(unwrap);
+
 /** { devices: [{ id, serialNumber, allowed, lastSeenAt, lastAddress }], server: { addresses, port } } */
 export const getAttendanceDevices = () => apiClient.get('/attendance/devices').then(unwrap);
 export const updateAttendanceDevice = (id, changes) => apiClient.put(devicePath(id), changes).then(unwrap);

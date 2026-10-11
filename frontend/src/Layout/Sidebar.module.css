@@ -38,16 +38,41 @@
 .brand {
   display: flex;
   flex: none;
-  align-items: center;
-  gap: 10px;
-  height: 72px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  /* One height whether expanded or on the rail, so hovering the rail doesn't shift the list. */
+  height: 84px;
   padding: 0 14px;
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 .sidebar[data-rail] .brand {
   padding: 0;
+  align-items: center;
+}
+
+.sidebar[data-rail] .brandRow {
   justify-content: center;
+}
+
+/* The version, under the logo and label. */
+.version {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--mantine-color-dimmed);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Sized to read as an actual logo rather than a small icon-button, but still a fixed box — an

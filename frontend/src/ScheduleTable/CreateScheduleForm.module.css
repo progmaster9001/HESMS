@@ -44,6 +44,33 @@
   }
 }
 
+/* The period (which half of the month) — set apart, since who's available depends on it. */
+.periodBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-teal-3);
+  border-left-width: 4px;
+  border-radius: var(--mantine-radius-md);
+  background: rgba(18, 184, 134, 0.07);
+}
+
+.periodLabel {
+  letter-spacing: 0.06em;
+}
+
+.periodSwitch {
+  min-width: 170px;
+}
+
+[data-mantine-color-scheme='dark'] .periodBox {
+  border-color: var(--mantine-color-teal-8);
+  background: rgba(18, 184, 134, 0.12);
+}
+
 /* Left column (department/name/month/year/period) — a fixed-ish width while it shares a row
    with .employeeColumn, same flex-wrap-by-container-width convention as EmployeeForm.module.css,
    so a very wide dialog doesn't just stretch a handful of short inputs edge to edge. */

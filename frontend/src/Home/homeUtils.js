@@ -24,13 +24,13 @@ import {
 /** 'YYYY-MM-DD' for a Date. */
 export const dateKeyOf = (date) => toDateKey(date.getFullYear(), date.getMonth(), date.getDate());
 
-/** Everyone who has a (known) shift code on `dateKey`, with that shift: `{ employee, code, shift }[]`. */
+/** Everyone who has a (known) shift code on `dateKey`, with that shift: `{ employee, code, shift, dateKey }[]`. */
 export function getDayRows({ employees, shifts, shiftCodes, dateKey }) {
   const byCode = indexByCode(shiftCodes);
   return employees.flatMap((employee) => {
     const code = shifts[employee.id]?.[dateKey];
     const shift = code ? byCode[code] : undefined;
-    return shift ? [{ employee, code, shift }] : [];
+    return shift ? [{ employee, code, shift, dateKey }] : [];
   });
 }
 

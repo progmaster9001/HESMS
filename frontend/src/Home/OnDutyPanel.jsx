@@ -3,7 +3,7 @@ import { Button, Text, TextInput } from '@mantine/core';
 import Modal from '../components/Modal';
 import { useMediaQuery } from '@mantine/hooks';
 import ShiftBadge from '../ShiftCodeManager/ShiftBadge';
-import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
+import { formatRange, formatTime } from '../ShiftCodeManager/shiftCodeUtils';
 import { EmptyNote, PersonRow } from './HomeCard';
 import { HOME_LIST_LIMIT } from './homeConfig';
 import { rangesOf } from './homeUtils';
@@ -35,7 +35,7 @@ const CalendarIcon = () => (
  * outlined "Everyone with duty today" button below opens the whole day's list — both grouped by
  * department and searchable.
  */
-export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, departments, labelOf }) {
+export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, departments, labelOf, clockOf }) {
   const [open, setOpen] = useState(null); // null | 'now' | 'day'
   const [query, setQuery] = useState('');
   const fullScreen = useMediaQuery('(max-width: 48em)');
@@ -67,11 +67,14 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
     setQuery('');
   };
 
-  // A person: their shift code, and the time of it (the one covering now, or all of theirs).
+  // A person: their shift code, and the time of it (the one covering now, or all of theirs) - and,
+  // for roles allowed (clockOf), when they clocked in and out for that shift.
   const renderRow = (row) => {
     const { employee, code, shift } = row;
     const { name, position } = labelOf(employee);
     const time = row.range ? formatRange(row.range) : rangesOf(row).map(formatRange).join(' / ');
+    const clock = clockOf ? clockOf(row) : null;
+    const late = clock?.clockIn?.lateMinutes > 0 ? clock.clockIn.lateMinutes : 0;
     return (
       <PersonRow
         key={employee.id}
@@ -79,9 +82,20 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
         name={name}
         subtitle={position}
         right={
-          <span className={classes.shiftWithTime}>
-            {time && <span className={classes.shiftTime}>{time}</span>}
-            <ShiftBadge code={code} background={shift.background} color={shift.color} title={shift.name} />
+          <span className={classes.dutyRight}>
+            <span className={classes.shiftWithTime}>
+              {time && <span className={classes.shiftTime}>{time}</span>}
+              <ShiftBadge code={code} background={shift.background} color={shift.color} title={shift.name} />
+            </span>
+            {clock && (
+              <span className={classes.clockTimes}>
+                <span data-late={late > 0 || undefined} title={late > 0 ? `${late} min late` : undefined}>
+                  In {clock.clockIn ? formatTime(clock.clockIn.time) : '—'}
+                </span>
+                {' · '}
+                <span>Out {clock.clockOut ? formatTime(clock.clockOut.time) : '—'}</span>
+              </span>
+            )}
           </span>
         }
       />

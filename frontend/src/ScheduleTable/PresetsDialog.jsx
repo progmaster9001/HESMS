@@ -155,11 +155,7 @@ export default function PresetsDialog({
                 </Stack>
 
                 {departmentId && (
-                  <Input.Wrapper
-                    label="Who's in this preset"
-                    className={classes.employeeColumn}
-                    description="Check everyone who belongs to this group."
-                  >
+                  <Input.Wrapper label="Who's in this preset" className={classes.employeeColumn}>
                     {members.length === 0 ? (
                       <Text size="sm" c="dimmed" mt={4}>
                         Nobody's assigned to this department yet.

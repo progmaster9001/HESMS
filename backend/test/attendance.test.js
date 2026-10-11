@@ -107,6 +107,30 @@ describe('attendance devices (ADMS push)', () => {
     const stranger = list.find((p) => p.pin === '9999');
     assert.equal(stranger.employee, null);
 
+    // Home's clock-in / clock-out times: per shift day (the night shift's out is the next morning's).
+    const times = (from, to) => admin.get(`/api/attendance/clock-times?from=${from}&to=${to}`);
+    const of = (data, date) => data.find((t) => t.employeeId === String(employee._id) && t.date === date);
+    const days56 = (await times('2026-10-05', '2026-10-06').expect(200)).body.data;
+    assert.deepEqual(of(days56, '2026-10-05'), {
+      employeeId: String(employee._id),
+      date: '2026-10-05',
+      clockIn: { date: '2026-10-05', time: '06:20', lateMinutes: 20 },
+      clockOut: { date: '2026-10-05', time: '13:30' },
+    });
+    const days67 = (await times('2026-10-06', '2026-10-07').expect(200)).body.data;
+    assert.deepEqual([of(days67, '2026-10-06').clockIn.time, of(days67, '2026-10-06').clockOut], ['21:50', { date: '2026-10-07', time: '06:05' }]);
+    assert.deepEqual([of(days67, '2026-10-07').clockIn, of(days67, '2026-10-07').clockOut.time], [null, '12:00']);
+    await times('2026-10-05', '2026-10-07').expect(400); // more than 2 days
+
+    // Only for roles given it (or Attendance): not the User role by default.
+    const user = await ctx.signIn('user');
+    await user.get('/api/attendance/clock-times?from=2026-10-05&to=2026-10-06').expect(403);
+    const matrix = (await admin.get('/api/access-matrix')).body.data;
+    matrix.User = { ...matrix.User, homeClockTimes: { view: true } };
+    await admin.put('/api/access-matrix').send({ matrix }).expect(200);
+    await user.get('/api/attendance/clock-times?from=2026-10-05&to=2026-10-06').expect(200);
+    await user.get('/api/attendance?from=2026-10-05').expect(403); // still not the punches themselves
+
     // Devices resend what they aren't sure was received: stored once.
     await upload(attlog([['1', '2026-10-05 06:20:00', 1]])).expect(200);
     assert.equal(await AttendanceLog.countDocuments(), 6);

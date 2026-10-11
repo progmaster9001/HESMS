@@ -6,6 +6,8 @@ import * as attendance from '../services/attendanceService.js';
 export const listAttendance = async (req, res) =>
   res.json({ data: await attendance.listAttendance(req.query, await departmentScope(req.user)) });
 
+export const clockTimes = async (req, res) =>
+  res.json({ data: await attendance.clockTimes(req.query, await departmentScope(req.user)) });
 export const trackingSince = async (_req, res) => res.json({ data: await attendance.trackingSince() });
 
 /** A shift's missing clock-in / clock-out recorded by hand (see attendanceService.fixPunch). */

@@ -6,6 +6,16 @@ on its "What's new" page, when it updates a server (`installer\build.ps1` reads 
 For each release: raise `"version"` in `backend\package.json` and add its section here — the build
 stops if the version has none. One line per change, as the people using it would describe it.
 
+## Unreleased
+
+(Gathered here until the next release: rename the heading to its version and date, then build.)
+
+- Home › Duties today: each person's clock-in and clock-out times for their shift (late ones in orange),
+  for roles given "Duties today: clock-in / clock-out times" in the access matrix.
+- Sidebar: the version under the logo and name.
+- Create Schedule: the period stands out; less explanatory text there, in the preset dialog and on the
+  schedule page (its toolbar's tooltips, the Notes and Signatories dialogs).
+
 ## 1.1.3 — 2026-10-11
 
 - Remote access with a Tailscale name (….ts.net): its certificate now comes from the Tailscale on the

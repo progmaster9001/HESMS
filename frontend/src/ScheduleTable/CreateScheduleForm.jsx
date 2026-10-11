@@ -224,23 +224,30 @@ export default function CreateScheduleForm({
           <Stack gap="md" className={classes.formColumn}>
             {/* The month/year are whichever is being browsed; only the half of it is chosen here.
                 It comes first because who's available (and so who's locked out) depends on it. */}
-            <Group justify="space-between" gap="sm" wrap="nowrap">
-              <Text size="xs" c="dimmed">
-                Period · {MONTHS[month]} {year}
-              </Text>
+            <div className={classes.periodBox}>
+              <div>
+                <Text size="xs" fw={700} tt="uppercase" c="teal.8" className={classes.periodLabel}>
+                  Period
+                </Text>
+                <Text fw={700} size="md">
+                  {MONTHS[month]} {year}
+                </Text>
+              </div>
               <SegmentedControl
-                size="xs"
+                size="sm"
+                radius="md"
+                color="teal"
                 aria-label="Period"
                 data={periodOptions}
                 value={String(period)}
                 onChange={(value) => setPeriod(Number(value))}
+                className={classes.periodSwitch}
               />
-            </Group>
+            </div>
 
             <TextInput
               label="Schedule name"
               placeholder={preset?.name ?? department?.name ?? 'Defaults to the department name'}
-              description="Optional — leave blank to use the preset's or department's name. Must be different from the other schedules in this period."
               variant="filled"
               data-autofocus
               error={nameError ?? serverErrors.name}
@@ -277,15 +284,7 @@ export default function CreateScheduleForm({
           </Stack>
 
           {/* Always shown (the dialog opens at full size); until a department is chosen it says so. */}
-          <Input.Wrapper
-            label="Who's in this schedule"
-            className={classes.employeeColumn}
-            description={
-              !departmentId || departmentMembers.length === 0
-                ? undefined
-                : "Not-yet-assigned employees are listed first and pre-checked — uncheck anyone not needed this period. Employees already in another schedule for this department/period are locked out at the bottom."
-            }
-          >
+          <Input.Wrapper label="Who's in this schedule" className={classes.employeeColumn}>
             {!departmentId ? (
               <div className={classes.employeePlaceholder}>
                 <Text size="sm" fw={600}>

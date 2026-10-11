@@ -125,6 +125,8 @@ export function createApiRouter() {
   // data, so only for roles that may view employees, within their departments.
   api.get('/attendance', allow('attendance', 'view'), attendance.listAttendance);
   api.get('/attendance/tracking', allow('attendance', 'view'), attendance.trackingSince);
+  // Home › Duties today's clock-in / clock-out times: just those, for roles given that (not all punches).
+  api.get('/attendance/clock-times', requireAnyPermission(['homeClockTimes', 'view'], ['attendance', 'view']), attendance.clockTimes);
   // A shift's missing punch recorded by hand: also needs "Can fix attendance" (Users page) unless Admin.
   api.post('/attendance/fixes', allow('attendance', 'view'), announces('attendance'), attendance.fixPunch);
   api.delete('/attendance/fixes/:punchId', allow('attendance', 'view'), announces('attendance'), attendance.undoFix);

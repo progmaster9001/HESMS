@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Button, Text, Title } from '@mantine/core';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
+import { getClockTimes } from '../api/attendance';
+import { onLiveChange } from '../hooks/useLiveUpdates';
 import { isStatusSchedulable } from '../EmployeeManagement/employeeUtils';
 import { useDepartments } from '../hooks/useDepartments';
 import { useEmployeeDirectory } from '../hooks/useEmployees';
@@ -131,6 +133,8 @@ function HomeView({
     attention: usePermissions('homeAttention').view,
     leaveCredits: usePermissions('homeLeaveCredits').view,
   };
+  // Duties today's clock-in / clock-out times: their own privilege (Users › Access matrix › Home).
+  const canSeeClockTimes = usePermissions('homeClockTimes').view;
   // Re-rendered every minute, so "on duty now" follows the clock.
   const [, setMinute] = useState(0);
   useEffect(() => {
@@ -141,6 +145,9 @@ function HomeView({
   const today = new Date();
   const todayKey = dateKeyOf(today);
   const yesterdayKey = dateKeyOf(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
+  const clockTimes = useClockTimes(canSeeClockTimes && show.today, yesterdayKey, todayKey);
+  // A duty row's clock-in / clock-out (for its own shift day), or null when they aren't shown.
+  const clockOf = clockTimes ? (row) => clockTimes.get(`${row.employee.id}|${row.dateKey}`) ?? {} : null;
 
   // Everything below is computed from these — the user's own slice of the data, nothing else.
   const scopedEmployees = employees.filter((e) => scope.allows(e.departmentId));
@@ -237,6 +244,7 @@ function HomeView({
           dateLabel={dateLabel}
           departments={scopedDepartments}
           labelOf={labelOf}
+          clockOf={clockOf}
         />
       ),
     },
@@ -359,4 +367,31 @@ function HomeView({
       </div>
     </div>
   );
+}
+
+/**
+ * Clock-in / clock-out times for yesterday's and today's shifts (a night shift from yesterday is
+ * still on duty this morning), as a Map of 'employeeId|YYYY-MM-DD' → { clockIn, clockOut } - or
+ * null when not wanted (`enabled` false) or not loaded yet. Read again whenever punches arrive
+ * (live updates: 'attendance').
+ */
+function useClockTimes(enabled, from, to) {
+  const [times, setTimes] = useState(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let current = true;
+    const load = () =>
+      getClockTimes({ from, to })
+        .then((list) => current && setTimes(new Map(list.map((t) => [`${t.employeeId}|${t.date}`, t]))))
+        .catch(() => {}); // left as it was: the card works without them
+    load();
+    const stop = onLiveChange((resources) => {
+      if (!resources || resources.includes('attendance')) load();
+    });
+    return () => {
+      current = false;
+      stop();
+    };
+  }, [enabled, from, to]);
+  return enabled ? times : null;
 }

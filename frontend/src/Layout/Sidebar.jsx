@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ActionIcon, Button, Group, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import Modal from '../components/Modal';
+import { APP_VERSION } from '../constants/brand';
 import { LayoutGroup, motion } from 'framer-motion';
 import { defaultTransition } from '../motion/motion';
 import { getInitials } from '../ScheduleTable/scheduleUtils';
@@ -80,15 +81,19 @@ export default function Sidebar({
       onMouseLeave={() => setHoveredAndNotify(false)}
     >
       <div className={classes.brand}>
-        <div className={classes.logo} data-default={!logoImage || undefined}>
-          {logoImage ? <img src={logoImage} alt="" className={classes.logoImage} /> : <CalendarIcon width={24} height={24} />}
-        </div>
-        {!isRail && appName && (
-          <div className={classes.brandText}>
-            <span className={classes.brandHeading}>{appName}</span>
-            <span className={classes.brandSubtext}>Employee and Scheduling Management System</span>
+        <div className={classes.brandRow}>
+          <div className={classes.logo} data-default={!logoImage || undefined}>
+            {logoImage ? <img src={logoImage} alt="" className={classes.logoImage} /> : <CalendarIcon width={24} height={24} />}
           </div>
-        )}
+          {!isRail && appName && (
+            <div className={classes.brandText}>
+              <span className={classes.brandHeading}>{appName}</span>
+              <span className={classes.brandSubtext}>Employee and Scheduling Management System</span>
+            </div>
+          )}
+        </div>
+        {/* The version being run (constants/brand.js) - short on the icon-only rail. */}
+        {APP_VERSION && <span className={classes.version}>{isRail ? `v${APP_VERSION}` : `Version ${APP_VERSION}`}</span>}
       </div>
 
       <div className={classes.navList}>

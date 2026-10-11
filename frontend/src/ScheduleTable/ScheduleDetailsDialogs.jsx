@@ -115,7 +115,7 @@ function SignatoriesForm({ record, employees, departments, positions, onSave, on
 
   return (
     <Stack gap="md">
-      <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
+      <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} hideLabel />
       {save.error && (
         <Alert color="red" variant="light" radius="md" role="alert">
           {getSingleFieldError(save.error, 'signatoryIds')}
@@ -154,8 +154,7 @@ function NotesForm({ record, onSave, onClose }) {
   return (
     <Stack gap="md">
       <Textarea
-        label="Notes"
-        description="Printed under the schedule (below the legend when it's shown). Leave it empty for no notes."
+        aria-label="Notes"
         placeholder="e.g. Holiday duty on the 25th is paid double."
         variant="filled"
         autosize

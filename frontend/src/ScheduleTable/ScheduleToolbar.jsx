@@ -134,15 +134,15 @@ export default function ScheduleToolbar({
               <IconAction label="Clear shown shifts" reason={reason} icon={<EraserIcon />} onClick={onClearShifts} disabled={off} />
               {/* Who's on it: a change waits for Save, like the shifts. */}
               {onEditEmployees && (
-                <IconAction label="Employees — add or take off" reason={reason} icon={<UsersIcon />} onClick={onEditEmployees} disabled={off} />
+                <IconAction label="Employees" reason={reason} icon={<UsersIcon />} onClick={onEditEmployees} disabled={off} />
               )}
               {/* Signatories and notes are part of the printout; like the shifts, a locked month can't change them. */}
               {onEditSignatories && (
-                <IconAction label="Signatories — who signs the printout" reason={reason} icon={<SignatureIcon />} onClick={onEditSignatories} disabled={off} />
+                <IconAction label="Signatories" reason={reason} icon={<SignatureIcon />} onClick={onEditSignatories} disabled={off} />
               )}
               {onEditNotes && (
                 <IconAction
-                  label={notes ? `Notes (printed at the top right) — click to edit:\n${notes}` : 'Add notes (printed at the top right)'}
+                  label={notes ? `Notes:\n${notes}` : 'Notes'}
                   reason={notes ? `${LOCKED}. Notes:\n${notes}` : reason}
                   icon={<NoteIcon />}
                   onClick={onEditNotes}
@@ -153,7 +153,7 @@ export default function ScheduleToolbar({
               {/* Admins only: take every row's ID, name and position again (waits for Save). */}
               {onRefreshRows && (
                 <IconAction
-                  label="Update names & positions from the employees' records"
+                  label="Update names & positions"
                   reason={reason}
                   icon={<RefreshIcon />}
                   onClick={onRefreshRows}
@@ -165,7 +165,7 @@ export default function ScheduleToolbar({
           {/* This schedule's own choice of printing each employee's position (Print Settings' is the default). */}
           {onShowPositionsChange && (
             <IconAction
-              label={showPositions ? 'Positions on the printout: shown (click to hide)' : 'Positions on the printout: hidden (click to show)'}
+              label={showPositions ? 'Positions on printout: shown' : 'Positions on printout: hidden'}
               reason={reason}
               icon={<BriefcaseIcon />}
               onClick={() => onShowPositionsChange(!showPositions)}
@@ -185,11 +185,11 @@ export default function ScheduleToolbar({
 
           {/* Delete and Discard changes sit to the left of Save, the right-most button on the page. */}
           {canDelete && (
-            <IconAction label="Delete this schedule" reason={reason} icon={<TrashIcon />} color="red" onClick={onDelete} disabled={off} />
+            <IconAction label="Delete schedule" reason={reason} icon={<TrashIcon />} color="red" onClick={onDelete} disabled={off} />
           )}
           {canEdit && (
             <IconAction
-              label="Discard changes — back to the last saved shifts"
+              label="Discard changes"
               reason={locked ? LOCKED : 'No unsaved changes to discard'}
               icon={<UndoIcon />}
               onClick={onDiscard}
