@@ -88,9 +88,16 @@ The wizard asks for:
 It then works through its steps with a progress bar. If one fails, it says which and why (also in
 `C:\HHESMS\logs\install.log`); fix that and run the setup again — every step is safe to repeat.
 
-When it's done:
+When it's done, the last page offers (each can be unticked):
 
-* HHESMS is running at `https://<address>`; sign in with the Admin account.
+* **Start HHESMS now** — otherwise it starts by itself the next time Windows starts (or from the
+  Server Manager);
+* **Open the HHESMS Server Manager**;
+* **Open HHESMS in the browser** — only if it's started.
+
+Then:
+
+* HHESMS is at `https://<address>`; sign in with the Admin account.
 * Install `C:\HHESMS\certificate\HHESMS-certificate.crt` on the other devices once (3.5). The server
   PC already trusts it.
 * **Keep private copies** of `C:\HHESMS\backend\.env` and `C:\HHESMS\config\database-admin.txt`
@@ -141,15 +148,17 @@ minute or two while it updates, so do it outside busy hours.
 **2. Copy `HHESMS-Setup-1.1.0.exe` to the server** — USB, a shared folder, or over Tailscale (e.g.
 Remote Desktop).
 
-**3. Run it on the server.** It recognises the existing install and asks nothing (it reads the
-address and backup settings from `C:\HHESMS\hhesms.ini`), then:
+**3. Run it on the server** — while HHESMS is running; there's nothing to stop first (it asks to
+close the Server Manager if it's open). It recognises the existing install and asks nothing (it reads
+the address and backup settings from `C:\HHESMS\hhesms.ini`), then:
 
 1. **backs up the database** — and stops, changing nothing, if that fails;
 2. stops the app server and the web server;
 3. replaces the app, Node.js and Caddy — keeping `backend\.env`, the certificate, the settings and
    all the data;
-4. starts everything again. On starting, the app server brings the data up to date with the new
-   version by itself (`backend\src\migrations` — each change runs once and is safe to repeat).
+4. starts everything again (*Start HHESMS now* on its last page, ticked; a silent update always
+   does). On starting, the app server brings the data up to date with the new version by itself
+   (`backend\src\migrations` — each change runs once and is safe to repeat).
 
 MongoDB gets bug-fix updates within 8.0 (8.0.x) the same way; moving to a new major version is a
 separate step (1.7).

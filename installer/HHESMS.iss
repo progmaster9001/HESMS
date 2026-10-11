@@ -72,8 +72,12 @@ Name: "{autoprograms}\HHESMS (open in the browser)"; Filename: "{app}\HHESMS.url
 Name: "{autodesktop}\HHESMS Server Manager"; Filename: "{app}\manager\HHESMS Manager.exe"; Tasks: desktopicon
 
 [Run]
+; The last page's choices, in this order (NextButtonClick relies on it). The setup's steps leave the
+; app and web servers stopped; "Start HHESMS now" starts them (also in a silent update), otherwise
+; they start with Windows next time. The browser opens as the signed-in user, not as administrator.
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\Start-HHESMS.ps1"""; Description: "Start HHESMS now (otherwise it starts by itself the next time Windows starts)"; StatusMsg: "Starting HHESMS..."; Flags: postinstall runhidden waituntilterminated; Check: SetupSucceeded
 Filename: "{app}\manager\HHESMS Manager.exe"; Description: "Open the HHESMS Server Manager"; Flags: postinstall nowait skipifsilent; Check: SetupSucceeded
-Filename: "{app}\HHESMS.url"; Description: "Open HHESMS in the browser"; Flags: postinstall shellexec nowait skipifsilent unchecked; Check: SetupSucceeded
+Filename: "{app}\HHESMS.url"; Description: "Open HHESMS in the browser"; Flags: postinstall shellexec nowait skipifsilent runasoriginaluser; Check: SetupSucceeded
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\Uninstall-HHESMS.ps1"" -InstallDir ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveServices"
@@ -350,7 +354,12 @@ var
   Username, Password: String;
 begin
   Result := True;
-  if CurPageID = AddressPage.ID then begin
+  if CurPageID = wpFinished then begin
+    { Opening HHESMS only works when it's started: the browser choice follows "Start HHESMS now"
+      ([Run]: start, Server Manager, browser - listed only when the setup succeeded). }
+    if (WizardForm.RunList.Items.Count = 3) and not WizardForm.RunList.Checked[0] then
+      WizardForm.RunList.Checked[2] := False;
+  end else if CurPageID = AddressPage.ID then begin
     AddressPage.Values[0] := CleanAddress(AddressPage.Values[0]);
     AddressPage.Values[1] := CleanAddress(AddressPage.Values[1]);
     if (AddressPage.Values[0] = '') or (Pos(' ', AddressPage.Values[0]) > 0) then begin
@@ -560,7 +569,7 @@ begin
       'The log ' + ExpandConstant('{app}\logs\install.log') + ' says why. Fix it, then run this setup again.';
     exit;
   end;
-  Text := 'HHESMS is running at https://' + AppAddress('') + #13#10#13#10;
+  Text := 'HHESMS is set up at https://' + AppAddress('') + #13#10#13#10;
   if not Upgrading then
     Text := Text + 'Sign in as ' + Trim(AdminPage.Values[0]) + '.' + #13#10#13#10 +
       'Other PCs and phones need the certificate in ' + ExpandConstant('{app}\certificate') +

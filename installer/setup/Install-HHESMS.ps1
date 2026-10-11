@@ -556,6 +556,9 @@ $headers
       # the database password and the session secret.
       $acl = Run-Logged 'icacls.exe' @($Root, '/inheritance:r', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', '/Q')
       if ($acl.Code -ne 0) { Note 'Could not limit who may read the install folder (icacls): only Administrators should be able to open C:\HHESMS.' }
+      # Left stopped: the setup's last page starts them ("Start HHESMS now"), or Windows does at its next
+      # start. (MongoDB keeps running.)
+      Stop-Service -Name HHESMS-Web, HHESMS-API -Force -ErrorAction SilentlyContinue
       Log "HHESMS $version is set up."
     }
   }
