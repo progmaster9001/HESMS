@@ -1,0 +1,354 @@
+/* ---------- the Duties today card's sky (SkyBanner.jsx) ----------
+   One sky per time of day (sky.js); cloud and rain over it from the weather. Plain gradients and
+   rgba() only - the screens must work in Windows 7's Chrome 109. Its animations (twinkling,
+   drifting, rain) stop with "Disable animations" and with the system's reduced motion. */
+
+.sky {
+  position: relative;
+  height: 138px;
+  overflow: hidden;
+  color: #fff;
+  border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
+  transition: background 600ms ease;
+}
+
+.sky[data-phase='dawn'] {
+  background: linear-gradient(180deg, #2d3b78 0%, #7d5aa0 42%, #e98f7d 78%, #f8c79a 100%);
+}
+.sky[data-phase='morning'] {
+  color: #0f2b45;
+  background: linear-gradient(180deg, #62b3ee 0%, #a7d8f6 55%, #fde6b8 100%);
+}
+.sky[data-phase='noon'] {
+  background: linear-gradient(180deg, #1f7fd6 0%, #4fa9ec 55%, #a9dcfb 100%);
+}
+.sky[data-phase='afternoon'] {
+  color: #10283f;
+  background: linear-gradient(180deg, #4b9bdb 0%, #93c8ec 50%, #f8cf92 100%);
+}
+.sky[data-phase='dusk'] {
+  background: linear-gradient(180deg, #262c69 0%, #7e3a77 45%, #e8735a 82%, #f6ad66 100%);
+}
+.sky[data-phase='night'] {
+  background: linear-gradient(180deg, #060b22 0%, #0f1a42 55%, #1c2a5e 100%);
+}
+
+/* Overcast or raining: the same sky, greyed. */
+.sky[data-weather]::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: '';
+  background: linear-gradient(180deg, rgba(71, 85, 105, 0.5), rgba(100, 116, 139, 0.25));
+  pointer-events: none;
+}
+.sky[data-weather='rain']::before {
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.62), rgba(71, 85, 105, 0.32));
+}
+.sky[data-weather][data-phase='morning'],
+.sky[data-weather][data-phase='afternoon'] {
+  color: #fff;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.arc path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 5;
+}
+
+.sun,
+.moon {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.sun {
+  background: radial-gradient(circle at 40% 40%, #fff7d6 0%, #ffd34e 45%, #f7a928 100%);
+  box-shadow:
+    0 0 0 6px rgba(255, 214, 102, 0.25),
+    0 0 28px 12px rgba(255, 200, 80, 0.45);
+  animation: sunGlow 6s ease-in-out infinite;
+}
+/* A crescent: a see-through disc with its lit edge drawn by an inset shadow. */
+.moon {
+  box-shadow: inset 9px -5px 0 0 #f4f0d4;
+  filter: drop-shadow(0 0 7px rgba(225, 230, 255, 0.6));
+}
+
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.6);
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+.cloud {
+  position: absolute;
+  height: auto;
+  fill: rgba(255, 255, 255, 0.82);
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.15));
+  animation: drift 26s ease-in-out infinite alternate;
+}
+.cloudSlow {
+  animation-duration: 38s;
+}
+.sky[data-weather='rain'] .cloud {
+  fill: rgba(203, 213, 225, 0.85);
+}
+.sky[data-phase='night'] .cloud,
+.sky[data-phase='dusk'] .cloud {
+  fill: rgba(148, 163, 184, 0.55);
+}
+
+.raindrop {
+  position: absolute;
+  top: -20px;
+  width: 1.5px;
+  height: 14px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, rgba(219, 234, 254, 0), rgba(219, 234, 254, 0.85));
+  transform: rotate(12deg);
+  animation: fall 0.9s linear infinite;
+}
+
+.hills {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 34px;
+}
+.hills path {
+  fill: rgba(255, 255, 255, 0.16);
+}
+.sky[data-phase='night'] .hills path,
+.sky[data-phase='dusk'] .hills path,
+.sky[data-phase='dawn'] .hills path {
+  fill: rgba(5, 10, 30, 0.35);
+}
+
+/* The words over the sky. */
+.skyText {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
+  padding: 16px 20px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.sky[data-phase='morning']:not([data-weather]) .skyText,
+.sky[data-phase='afternoon']:not([data-weather]) .skyText {
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+.kicker {
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.phase {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.skyMeta {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+
+.skyCount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: right;
+}
+
+.skyNumber {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes sunGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 6px rgba(255, 214, 102, 0.25),
+      0 0 28px 12px rgba(255, 200, 80, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9px rgba(255, 214, 102, 0.18),
+      0 0 36px 16px rgba(255, 200, 80, 0.5);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-12px);
+  }
+  to {
+    transform: translateX(16px);
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: translateY(0) rotate(12deg);
+  }
+  to {
+    transform: translateY(170px) rotate(12deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star,
+  .sun,
+  .cloud,
+  .raindrop {
+    animation: none;
+  }
+}
+
+/* ---------- the Weather card (WeatherCard.jsx) ---------- */
+
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.nowMain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.temperature {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.condition {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.details {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 14px;
+  font-size: 12px;
+}
+.facts dt {
+  color: var(--mantine-color-dimmed);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Hour by hour, scrolling sideways; the current hour marked. */
+.hours {
+  position: relative; /* the hours' offsetLeft is measured from here */
+  display: flex;
+  gap: 6px;
+  margin: 0 -4px;
+  padding: 2px 4px 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.hour {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 52px;
+  padding: 7px 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-md);
+  font-size: 11px;
+}
+.hour[data-past] {
+  opacity: 0.5;
+}
+.hour[data-now] {
+  border-color: var(--mantine-color-teal-4);
+  background: rgba(18, 184, 134, 0.1);
+}
+
+.hourTime {
+  color: var(--mantine-color-dimmed);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hour[data-now] .hourTime {
+  color: var(--mantine-color-teal-7);
+}
+
+.hourTemp {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hourRain {
+  min-height: 14px;
+  color: #1c7ed6;
+  font-weight: 600;
+}
+
+.source {
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+}

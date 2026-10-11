@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, FileButton, Group, Paper, Switch, Text, TextInput, Title } from '@mantine/core';
 import { useSearchParams } from 'react-router-dom';
 import DataState from '../components/DataState';
 import FolderTabs from '../components/FolderTabs';
+import { getWeatherSettings, saveWeatherSettings, searchWeatherPlaces } from '../api/weather';
 import useAsyncAction from '../hooks/useAsyncAction';
+import { onLiveChange } from '../hooks/useLiveUpdates';
 import { saveBrandingSettings, useBrandingSettings } from '../hooks/useSettings';
 import { CalendarIcon } from '../Layout/Icons';
 import { setAnimationsDisabled, useAnimationsDisabled } from '../motion/animationPreference';
@@ -96,7 +98,130 @@ function GeneralSettings({ canEdit }) {
       <DataState state={branding} loadingLabel="Loading settings…" errorTitle="Unable to load settings.">
         {() => <BrandingForm saved={branding.settings} canEdit={canEdit} />}
       </DataState>
+      <WeatherSettings canEdit={canEdit} />
     </div>
+  );
+}
+
+/**
+ * The place Home's weather is for (PUT /settings/weather): found by name through Open-Meteo's
+ * place search, saved as soon as one is picked. Turning it off hides the forecast.
+ */
+function WeatherSettings({ canEdit }) {
+  const [place, setPlace] = useState(undefined); // undefined while loading, null when not set
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState(null);
+  const search = useAsyncAction();
+  const save = useAsyncAction();
+
+  useEffect(() => {
+    let current = true;
+    const load = () =>
+      getWeatherSettings()
+        .then((saved) => current && setPlace(saved))
+        .catch(() => current && setPlace(null));
+    load();
+    const stop = onLiveChange((resources) => {
+      if (!resources || resources.includes('weather')) load();
+    });
+    return () => {
+      current = false;
+      stop();
+    };
+  }, []);
+
+  const runSearch = () =>
+    search.run(async () => {
+      setResults(await searchWeatherPlaces(query.trim()));
+    });
+  const choose = (next) =>
+    save.run(async () => {
+      setPlace(await saveWeatherSettings(next));
+      setResults(null);
+      setQuery('');
+    });
+
+  return (
+    <>
+      <div className={layout.sectionHead}>
+        <Text fw={700}>Weather</Text>
+        <Text size="xs" c="dimmed">
+          Location for Home&apos;s forecast (Open-Meteo).
+        </Text>
+      </div>
+      <div className={layout.card}>
+        <Group justify="space-between" gap="sm">
+          <Text size="sm">
+            {place === undefined ? 'Loading…' : place ? <b>{place.name}</b> : 'Not set'}
+            {place && (
+              <Text span size="xs" c="dimmed">
+                {' '}
+                · {place.latitude.toFixed(2)}, {place.longitude.toFixed(2)} · {place.timezone}
+              </Text>
+            )}
+          </Text>
+          {canEdit && place && (
+            <Button variant="subtle" color="red" size="compact-sm" onClick={() => choose({ name: '' })} loading={save.pending}>
+              Turn off
+            </Button>
+          )}
+        </Group>
+        {canEdit && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (query.trim().length >= 2) runSearch();
+            }}
+          >
+            <Group gap="xs" align="flex-start" wrap="nowrap">
+              <TextInput
+                aria-label="Search a place"
+                placeholder="City or town"
+                variant="filled"
+                value={query}
+                onChange={(e) => setQuery(e.currentTarget.value)}
+                style={{ flex: 1 }}
+              />
+              <Button type="submit" variant="light" loading={search.pending} disabled={query.trim().length < 2}>
+                Search
+              </Button>
+            </Group>
+          </form>
+        )}
+        {results && (
+          <div className={classes.placeResults}>
+            {results.length === 0 ? (
+              <Text size="xs" c="dimmed">
+                No matches.
+              </Text>
+            ) : (
+              results.map((result) => (
+                <Button
+                  key={`${result.latitude},${result.longitude}`}
+                  variant="default"
+                  justify="space-between"
+                  fullWidth
+                  disabled={save.pending}
+                  onClick={() => choose(result)}
+                  rightSection={
+                    <Text span size="xs" c="dimmed">
+                      {result.timezone}
+                    </Text>
+                  }
+                >
+                  {result.name}
+                </Button>
+              ))
+            )}
+          </div>
+        )}
+        {(search.error || save.error) && (
+          <Text size="xs" c="red">
+            {getErrorMessage(search.error || save.error)}
+          </Text>
+        )}
+      </div>
+    </>
   );
 }
 

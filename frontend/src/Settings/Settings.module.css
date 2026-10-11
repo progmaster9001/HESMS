@@ -130,3 +130,14 @@
     padding: 16px 14px 24px;
   }
 }
+
+/* Weather: the places a search found. */
+.placeResults {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.placeResults button {
+  height: auto;
+  min-height: 36px;
+}

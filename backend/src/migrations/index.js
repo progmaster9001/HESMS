@@ -19,6 +19,7 @@ export async function runMigrations() {
   await scheduleSignatoryLines();
   await scheduleEmployeeLines();
   await homeSectionPrivileges();
+  await homeWeatherPrivilege();
 }
 
 /**
@@ -208,4 +209,19 @@ async function homeSectionPrivileges() {
   const result = await Role.collection.updateMany({ name: { $ne: ADMIN_ROLE } }, { $set: grant });
   await done.insertOne({ _id: 'homeSectionPrivileges', at: new Date() });
   if (result.modifiedCount > 0) logger.info(`Migration: ${result.modifiedCount} role(s) keep every Home card (now ticked in Users › Access matrix › Home).`);
+}
+
+/**
+ * Home's Weather card (above Duties today) arrived later: roles that see Duties today see it too -
+ * it's only the day's weather. Done once (`migrations` marker), so unticking it afterwards sticks.
+ */
+async function homeWeatherPrivilege() {
+  const done = mongoose.connection.collection('migrations');
+  if (await done.findOne({ _id: 'homeWeatherPrivilege' })) return;
+  const result = await Role.collection.updateMany(
+    { name: { $ne: ADMIN_ROLE }, 'privileges.homeToday.view': true },
+    { $set: { 'privileges.homeWeather': { view: true } } }
+  );
+  await done.insertOne({ _id: 'homeWeatherPrivilege', at: new Date() });
+  if (result.modifiedCount > 0) logger.info(`Migration: ${result.modifiedCount} role(s) that see Duties today now see the Weather card too.`);
 }

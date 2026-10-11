@@ -122,13 +122,7 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
 
   return (
     <>
-      <div className={classes.bigCount}>
-        <span className={classes.bigNumber}>{nowRows.length}</span>
-        <Text size="sm" c="dimmed">
-          on duty now ({timeNow}) · {rows.length} with duty today
-        </Text>
-      </div>
-
+      {/* The count of who is on duty now sits in the card's sky (SkyBanner). */}
       <div className={classes.tiles}>
         {tiles.map((tile) => (
           <div key={tile.key} className={classes.tile}>

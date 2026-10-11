@@ -4,6 +4,7 @@ import { Button, Text, Title } from '@mantine/core';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { getClockTimes } from '../api/attendance';
+import { getWeather } from '../api/weather';
 import { onLiveChange } from '../hooks/useLiveUpdates';
 import { isStatusSchedulable } from '../EmployeeManagement/employeeUtils';
 import { useDepartments } from '../hooks/useDepartments';
@@ -22,6 +23,7 @@ import LeaveCreditsCard from './LeaveCreditsCard';
 import BirthdaysCard from './BirthdaysCard';
 import HolidaysCard from './HolidaysCard';
 import TodayCard from './TodayCard';
+import WeatherCard from './WeatherCard';
 import { ChartSkeleton } from './charts/ChartParts';
 import {
   ageBands,
@@ -123,8 +125,10 @@ function HomeView({
   const scope = useDepartmentScope();
   const scheduleCan = usePermissions('schedule');
   const employeesCan = usePermissions('employees');
+  const settingsCan = usePermissions('settings');
   // Which cards this role sees (Users › Access matrix › Home).
   const show = {
+    weather: usePermissions('homeWeather').view,
     today: usePermissions('homeToday').view,
     holidays: usePermissions('homeHolidays').view,
     birthdays: usePermissions('homeBirthdays').view,
@@ -148,6 +152,8 @@ function HomeView({
   const clockTimes = useClockTimes(canSeeClockTimes && show.today, yesterdayKey, todayKey);
   // A duty row's clock-in / clock-out (for its own shift day), or null when they aren't shown.
   const clockOf = clockTimes ? (row) => clockTimes.get(`${row.employee.id}|${row.dateKey}`) ?? {} : null;
+  // The weather card's, and the Duties today sky's cloud and rain (and its sunrise and sunset).
+  const weather = useWeather(show.weather);
 
   // Everything below is computed from these — the user's own slice of the data, nothing else.
   const scopedEmployees = employees.filter((e) => scope.allows(e.departmentId));
@@ -221,14 +227,22 @@ function HomeView({
 
   const allCards = [
     {
+      key: 'weather',
+      shown: show.weather,
+      order: 0,
+      column: 0, // above Duties today
+      height: weather?.configured && !weather.unavailable ? 290 : 110,
+      node: <WeatherCard weather={weather} now={today} canSetUp={settingsCan.edit} />,
+    },
+    {
       key: 'today',
       shown: show.today,
       order: 1,
       column: 0, // the top of the left column
-      // tabs + header + big number + shift tiles, then up to 5 people on duty now (a "View all"
+      // sky + tabs + shift tiles, then up to 5 people on duty now (a "View all"
       // button past that) and the "everyone with duty today" button
       height:
-        280 +
+        330 +
         Math.min(workingNow.length, HOME_LIST_LIMIT) * 42 +
         (workingNow.length > HOME_LIST_LIMIT ? 44 : 0) +
         (workingNow.length === 0 ? 40 : 0) +
@@ -245,6 +259,7 @@ function HomeView({
           departments={scopedDepartments}
           labelOf={labelOf}
           clockOf={clockOf}
+          weather={weather?.current ? weather : null}
         />
       ),
     },
@@ -394,4 +409,32 @@ function useClockTimes(enabled, from, to) {
     };
   }, [enabled, from, to]);
   return enabled ? times : null;
+}
+
+/**
+ * Today's weather (api/weather.js) - null while loading or when not wanted (`enabled` false). Read
+ * again every 15 minutes (the server asks Open-Meteo at most every 30) and when the location is
+ * changed in Settings (live updates: 'weather').
+ */
+function useWeather(enabled) {
+  const [weather, setWeather] = useState(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let current = true;
+    const load = () =>
+      getWeather()
+        .then((answer) => current && setWeather(answer))
+        .catch(() => current && setWeather((last) => last ?? { configured: true, unavailable: true, reason: 'the server did not answer' }));
+    load();
+    const timer = setInterval(load, 15 * 60_000);
+    const stop = onLiveChange((resources) => {
+      if (!resources || resources.includes('weather')) load();
+    });
+    return () => {
+      current = false;
+      clearInterval(timer);
+      stop();
+    };
+  }, [enabled]);
+  return enabled ? weather : null;
 }

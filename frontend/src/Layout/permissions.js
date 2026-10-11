@@ -26,6 +26,7 @@ const ALWAYS_OPEN_PAGES = new Set(['home']);
 
 /** Home's cards, in the order they appear — each shown only to roles with it ticked. */
 export const HOME_SECTIONS = [
+  { key: 'homeWeather', label: 'Weather' },
   { key: 'homeToday', label: 'Duties today' },
   // Not a card: adds each person's clock-in and clock-out times to Duties today.
   { key: 'homeClockTimes', label: 'Duties today: clock-in / clock-out times' },

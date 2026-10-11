@@ -126,31 +126,25 @@
   background-size: 100% 3px;
 }
 
+/* Duties today: a sky across its top (weather/SkyBanner.jsx) instead of the title and green line. */
+.skyCard {
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--mantine-color-body);
+}
+
+.skyCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 20px 18px;
+}
+
 .cardHead {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-}
-
-.bigCount {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.bigNumber {
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--mantine-primary-color-filled);
-  /* Green gradient lettering where the browser can clip a background to text (the plain colour
-     above otherwise). */
-  background-image: var(--app-green-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 .list {

@@ -11,6 +11,7 @@ import * as holidays from '../controllers/holidayController.js';
 import * as org from '../controllers/organizationController.js';
 import * as schedules from '../controllers/scheduleController.js';
 import * as settings from '../controllers/settingsController.js';
+import * as weather from '../controllers/weatherController.js';
 import { requireAnyPermission, requireAuth, requirePermission as allow } from '../middleware/auth.js';
 import { createLoginLimiters } from '../middleware/loginLimiter.js';
 import { announces, streamChanges } from '../lib/changeFeed.js';
@@ -148,6 +149,12 @@ export function createApiRouter() {
   api.post('/doctors/:id/credentials', allow('doctors', 'edit'), announces('doctors'), doctors.createCredential);
   api.put('/doctor-credentials/:id', allow('doctors', 'edit'), announces('doctors'), doctors.updateCredential);
   api.delete('/doctor-credentials/:id', allow('doctors', 'edit'), announces('doctors'), doctors.deleteCredential);
+
+  // Home's weather (Open-Meteo, through this server - weatherService.js) and where it's for.
+  api.get('/weather', allow('homeWeather', 'view'), weather.getWeather);
+  api.get('/weather/places', allow('settings', 'edit'), weather.searchPlaces);
+  api.get('/settings/weather', allow('settings', 'view'), weather.getWeatherSettings);
+  api.put('/settings/weather', allow('settings', 'edit'), announces('weather'), weather.updateWeatherSettings);
 
   api.get('/settings/policy', settings.getPolicy);
   api.put('/settings/policy', allow('employeesConfig', 'edit'), announces('policy'), settings.updatePolicy);

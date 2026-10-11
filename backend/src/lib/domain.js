@@ -47,7 +47,7 @@ export const SHIFT_PERIODS = ['', 'am', 'day', 'pm', 'night'];
 
 /** Home's cards, each shown to a role only when ticked in the access matrix (view only). */
 // homeClockTimes isn't a card: it adds clock-in / clock-out times to Duties today (GET /attendance/clock-times).
-export const HOME_SECTIONS = ['homeToday', 'homeClockTimes', 'homeHolidays', 'homeBirthdays', 'homePeriod', 'homeTeam', 'homeAttention', 'homeLeaveCredits'];
+export const HOME_SECTIONS = ['homeWeather', 'homeToday', 'homeClockTimes', 'homeHolidays', 'homeBirthdays', 'homePeriod', 'homeTeam', 'homeAttention', 'homeLeaveCredits'];
 
 /** Page keys of the access matrix and the actions each allows (Layout/navConfig.js, Layout/permissions.js). */
 export const PAGE_ACTIONS = {
