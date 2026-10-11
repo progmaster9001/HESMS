@@ -60,6 +60,11 @@ async function start() {
   };
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
+  // As a Windows service (the installer's service host) there are no signals: the host closes this
+  // process's input to ask it to stop.
+  if (process.env.STOP_ON_STDIN_CLOSE === '1') {
+    process.stdin.on('end', () => shutdown('Service stop')).resume();
+  }
 }
 
 process.on('unhandledRejection', (error) => logger.error('Unhandled promise rejection', error));

@@ -1,0 +1,540 @@
+<#
+  HHESMS setup: does what PRODUCTION.md Parts 1-4 describe, one step at a time. HHESMS-Setup.exe
+  (installer/HHESMS.iss) copies the files, then runs this once per step, showing each step's name:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File Install-HHESMS.ps1 -Settings <file.json> -Step <step>
+
+  Steps, in order: check, mongodb, tools, database, services, admin, firewall, backup, finish.
+  Every step can run again safely (a repeated setup, or an update over an existing install).
+
+  The settings file (written by the setup wizard, deleted by it afterwards):
+    InstallDir, SourceDir (the folder HHESMS-Setup.exe was started from), Upgrade (true/false),
+    Address, TailscaleAddress, DeviceAddresses (comma-separated), AdminUsername, AdminName,
+    AdminPassword, BackupDir, CopyDir, WeeklyBackup (true/false)
+
+  Everything is logged to <InstallDir>\logs\install.log. Exit code 0 = done, anything else = the
+  step failed (the log's last lines say why).
+
+  Plain ASCII only in this file: Windows PowerShell 5.1 reads scripts in the PC's own code page.
+#>
+param(
+  [Parameter(Mandatory = $true)][string]$Settings,
+  [Parameter(Mandatory = $true)]
+  [ValidateSet('check', 'mongodb', 'tools', 'database', 'services', 'admin', 'firewall', 'backup', 'finish')]
+  [string]$Step
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue' # Invoke-WebRequest is many times faster without its progress bar
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
+$S = Get-Content -LiteralPath $Settings -Raw -Encoding UTF8 | ConvertFrom-Json
+$Root = $S.InstallDir.TrimEnd('\')
+$Backend = Join-Path $Root 'backend'
+$Runtime = Join-Path $Root 'runtime'
+$Config = Join-Path $Root 'config'
+$Logs = Join-Path $Root 'logs'
+$CaddyData = Join-Path $Root 'caddy-data'
+$Node = Join-Path $Runtime 'node\node.exe'
+$Caddy = Join-Path $Runtime 'caddy\caddy.exe'
+$ServiceHost = Join-Path $Runtime 'HHESMS.ServiceHost.exe'
+$Downloads = Join-Path $env:ProgramData 'HHESMS\downloads'
+$Ini = Join-Path $Root 'hhesms.ini'
+$EnvFile = Join-Path $Backend '.env'
+$Versions = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'versions.psd1')
+
+New-Item -ItemType Directory -Force -Path $Logs, $Config | Out-Null
+
+function Log([string]$Message) {
+  $line = '{0}  [{1}] {2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Step, $Message
+  Write-Output $line
+  Add-Content -LiteralPath (Join-Path $Logs 'install.log') -Value $line -Encoding UTF8
+}
+
+function Fail([string]$Message) { throw $Message }
+
+function Random-Text([int]$Bytes) {
+  $buffer = New-Object byte[] $Bytes
+  [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buffer)
+  # Letters and digits only: safe inside a connection address and a .env line.
+  return ([Convert]::ToBase64String($buffer) -replace '[^A-Za-z0-9]', '')
+}
+
+function Write-Utf8([string]$Path, [string]$Text) {
+  [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding($false)))
+}
+
+# hhesms.ini: what this install was set up with (the setup wizard reads it back on updates, and
+# HHESMS Manager reads it). Plain key=value lines.
+function Read-Ini {
+  $values = @{}
+  if (Test-Path -LiteralPath $Ini) {
+    foreach ($line in Get-Content -LiteralPath $Ini -Encoding UTF8) {
+      if ($line -match '^\s*([^=#;\[]+?)\s*=\s*(.*)$') { $values[$Matches[1]] = $Matches[2] }
+    }
+  }
+  return $values
+}
+
+function Get-Setting([string]$Name, $Default = '') {
+  $value = $S.$Name
+  if ($null -eq $value) { return $Default }
+  return $value
+}
+
+function Wait-Until([scriptblock]$Condition, [int]$Seconds, [string]$What) {
+  $deadline = (Get-Date).AddSeconds($Seconds)
+  while ((Get-Date) -lt $deadline) {
+    if (& $Condition) { return }
+    Start-Sleep -Milliseconds 500
+  }
+  Fail "Timed out waiting for $What."
+}
+
+function Mongod-Path {
+  $service = Get-CimInstance Win32_Service -Filter "Name='MongoDB'" -ErrorAction SilentlyContinue
+  if (-not $service) { return $null }
+  if ($service.PathName -match '^"([^"]+)"' -or $service.PathName -match '^(\S+)') { return $Matches[1] }
+  return $null
+}
+
+function Mongod-Version([string]$Exe) {
+  $text = Version-Text $Exe
+  if ($text -match 'db version v(\d+)\.(\d+)\.(\d+)') { return [version]('{0}.{1}.{2}' -f $Matches[1], $Matches[2], $Matches[3]) }
+  return $null
+}
+
+function Mongodump-Path {
+  $found = Get-ChildItem -Path "$env:ProgramFiles\MongoDB\Tools\*\bin\mongodump.exe" -ErrorAction SilentlyContinue |
+    Sort-Object { $_.VersionInfo.FileVersion } -Descending | Select-Object -First 1
+  if ($found) { return $found.FullName }
+  $onPath = Get-Command mongodump.exe -ErrorAction SilentlyContinue
+  if ($onPath) { return $onPath.Source }
+  return $null
+}
+
+# A MongoDB installer: the copy next to HHESMS-Setup.exe if there is one, otherwise downloaded.
+# Either way it must match the checksum in versions.psd1 and carry MongoDB's valid signature.
+function Get-Installer($Item) {
+  $local = Join-Path (Get-Setting 'SourceDir') $Item.File
+  if (Test-Path -LiteralPath $local) {
+    Log "Using $($Item.File) from beside the setup."
+    $path = $local
+  } else {
+    New-Item -ItemType Directory -Force -Path $Downloads | Out-Null
+    $path = Join-Path $Downloads $Item.File
+    $ok = (Test-Path -LiteralPath $path) -and ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -eq $Item.Sha256)
+    if (-not $ok) {
+      Log "Downloading $($Item.Url) ..."
+      try {
+        Invoke-WebRequest -Uri $Item.Url -OutFile "$path.partial" -UseBasicParsing
+      } catch {
+        Fail ("Couldn't download $($Item.File): $($_.Exception.Message). If this PC can't reach the internet, " +
+          "copy $($Item.File) into the folder HHESMS-Setup.exe is in, and run the setup again.")
+      }
+      Move-Item -LiteralPath "$path.partial" -Destination $path -Force
+    }
+  }
+  $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+  if ($hash -ne $Item.Sha256) {
+    Fail "$($Item.File) isn't the expected file (its checksum doesn't match versions.psd1). Delete it and run the setup again."
+  }
+  $signature = Get-AuthenticodeSignature -LiteralPath $path
+  if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'MongoDB') {
+    Fail "$($Item.File) doesn't carry MongoDB's valid digital signature ($($signature.Status))."
+  }
+  return $path
+}
+
+function Install-Msi([string]$Path, [string]$Arguments, [string]$LogName) {
+  $msiLog = Join-Path $Logs $LogName
+  $process = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/i `"$Path`" /qn /norestart $Arguments /l*v `"$msiLog`""
+  if ($process.ExitCode -ne 0 -and $process.ExitCode -ne 3010) {
+    Fail "The installer $([IO.Path]::GetFileName($Path)) failed (exit code $($process.ExitCode)); see $msiLog."
+  }
+}
+
+# Runs a program and logs what it prints. Windows PowerShell treats a program's error output as a
+# failure when errors stop the script, so here it's only collected; the exit code decides.
+function Run-Logged([string]$Exe, [string[]]$Arguments) {
+  $saved = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $output = @(& $Exe @Arguments 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $saved
+  }
+  $output | ForEach-Object { Log $_ }
+  return [pscustomobject]@{ Code = $code; Output = $output }
+}
+
+# What a program prints for --version, with its error output ignored.
+function Version-Text([string]$Exe) {
+  $saved = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { return ((& $Exe --version 2>$null) -join ' ') } finally { $ErrorActionPreference = $saved }
+}
+
+function Health-Ok {
+  try {
+    $response = Invoke-WebRequest -Uri 'http://127.0.0.1:5000/api/health' -UseBasicParsing -TimeoutSec 3
+    return $response.StatusCode -eq 200
+  } catch { return $false }
+}
+
+function Addresses {
+  $list = @()
+  foreach ($a in @((Get-Setting 'Address'), (Get-Setting 'TailscaleAddress'))) {
+    if ($a -and $a.Trim()) { $list += $a.Trim() }
+  }
+  return $list
+}
+
+try {
+  switch ($Step) {
+
+    'check' {
+      $os = [Environment]::OSVersion.Version
+      if ($os.Major -lt 10) { Fail 'HHESMS needs Windows 10 or 11, or Windows Server 2016 or later.' }
+      Add-Type -Namespace Hhesms -Name Cpu -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool IsProcessorFeaturePresent(uint feature);'
+      if (-not [Hhesms.Cpu]::IsProcessorFeaturePresent(39)) {
+        Fail "This PC's processor lacks AVX, which MongoDB 5.0 and later need. Use a newer PC as the server."
+      }
+      $drive = Get-PSDrive -Name $Root.Substring(0, 1)
+      if ($drive.Free -lt 3GB) { Fail ("Only {0:N1} GB free on drive {1}; at least 3 GB is needed." -f ($drive.Free / 1GB), $drive.Name) }
+      foreach ($port in 443, 5000) {
+        $listener = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($listener) {
+          $process = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+          $path = if ($process) { $process.Path } else { '' }
+          if (-not $path -or -not $path.StartsWith($Root, [StringComparison]::OrdinalIgnoreCase)) {
+            $name = if ($process) { $process.ProcessName } else { "process $($listener.OwningProcess)" }
+            Fail "Port $port is already used by $name. Stop it (or uninstall it) and run the setup again."
+          }
+        }
+      }
+      Log 'This PC can run HHESMS.'
+    }
+
+    'mongodb' {
+      $want = [version]$Versions.MongoDB.Version
+      $exe = Mongod-Path
+      if ($exe -and (Test-Path -LiteralPath $exe)) {
+        $have = Mongod-Version $exe
+        Log "MongoDB $have is already installed."
+        if (-not $have) { Fail "Couldn't tell which MongoDB version $exe is." }
+        if ($have -lt [version]'4.4') { Fail "MongoDB $have is too old for HHESMS (4.4 or later). Upgrade it first (PRODUCTION.md 1.7)." }
+        if ($have.Major -eq $want.Major -and $have.Minor -eq $want.Minor -and $have -lt $want) {
+          Log "Updating it to $want (same major version: bug and security fixes only)."
+          Install-Msi (Get-Installer $Versions.MongoDB) 'ADDLOCAL="ServerService" SHOULD_INSTALL_COMPASS="0"' 'mongodb-install.log'
+        } elseif ($have.Major -ne $want.Major -or $have.Minor -ne $want.Minor) {
+          Log "Left as it is: moving between major versions is a separate, step-by-step upgrade (PRODUCTION.md 1.7)."
+        }
+      } else {
+        Log "Installing MongoDB $want ..."
+        Install-Msi (Get-Installer $Versions.MongoDB) 'ADDLOCAL="ServerService" SHOULD_INSTALL_COMPASS="0"' 'mongodb-install.log'
+      }
+      Set-Service -Name MongoDB -StartupType Automatic
+      if ((Get-Service MongoDB).Status -ne 'Running') { Start-Service MongoDB }
+      Wait-Until { (Get-Service MongoDB).Status -eq 'Running' } 60 'the MongoDB service to start'
+      Log 'MongoDB is running.'
+    }
+
+    'tools' {
+      $have = Mongodump-Path
+      $want = [version]$Versions.MongoTools.Version
+      $haveVersion = $null
+      if ($have -and (Version-Text $have) -match 'version:?\s*(\d+\.\d+(\.\d+)?)') { $haveVersion = [version]$Matches[1] }
+      if ($have -and $haveVersion -and $haveVersion -ge $want) {
+        Log "MongoDB Database Tools $haveVersion are already installed."
+      } else {
+        Log "Installing MongoDB Database Tools $want ..."
+        Install-Msi (Get-Installer $Versions.MongoTools) '' 'mongodb-tools-install.log'
+        if (-not (Mongodump-Path)) { Fail "mongodump wasn't found after installing the Database Tools." }
+      }
+    }
+
+    'database' {
+      $addresses = Addresses
+      if (-not $addresses) { Fail 'No server address was given.' }
+      $clientUrl = ($addresses | ForEach-Object { "https://$_" }) -join ','
+
+      if (Test-Path -LiteralPath $EnvFile) {
+        if ($S.Upgrade) {
+          Log 'Keeping backend\.env as it is.'
+        } else {
+          # Set up again over an existing install: keep its passwords and secret, take the new addresses.
+          $lines = Get-Content -LiteralPath $EnvFile -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*CLIENT_URL\s*=' }
+          Write-Utf8 $EnvFile (((@($lines) + "CLIENT_URL=$clientUrl") -join "`n") + "`n")
+          Log "Kept backend\.env; addresses set to $clientUrl."
+        }
+        break
+      }
+
+      # A new install: the two MongoDB accounts (PRODUCTION.md 1.4), then password checks on.
+      $adminPassword = Random-Text 24
+      $appPassword = Random-Text 24
+      $env:DB_ADMIN_PASSWORD = $adminPassword
+      $env:DB_APP_PASSWORD = $appPassword
+      Push-Location $Backend
+      try {
+        $code = (Run-Logged $Node @('scripts\setupDatabase.js', 'mongodb://127.0.0.1:27017')).Code
+      } finally {
+        Pop-Location
+        Remove-Item Env:DB_ADMIN_PASSWORD, Env:DB_APP_PASSWORD -ErrorAction SilentlyContinue
+      }
+      if ($code -eq 3) {
+        Fail ("MongoDB on this PC was set up before and asks for a password, but backend\.env is missing. " +
+          "Put back the backend\.env from that install (or from where you keep it safe) and run the setup again.")
+      }
+      if ($code -ne 0) { Fail "Setting up the database accounts failed (exit code $code)." }
+
+      $service = Get-CimInstance Win32_Service -Filter "Name='MongoDB'"
+      if ($service.PathName -notmatch '--config\s+"?([^"]+\.cfg)"?') { Fail "Can't find MongoDB's settings file (mongod.cfg)." }
+      $cfg = $Matches[1]
+      $text = Get-Content -LiteralPath $cfg -Raw
+      if ($text -notmatch 'authorization\s*:\s*enabled') {
+        if ($text -match '(?m)^security\s*:') { Fail "$cfg already has a security: section; add 'authorization: enabled' under it by hand." }
+        Add-Content -LiteralPath $cfg -Value "`r`nsecurity:`r`n  authorization: enabled`r`n"
+        Log 'Password checks switched on in mongod.cfg.'
+      }
+      Restart-Service MongoDB
+      Wait-Until { (Get-Service MongoDB).Status -eq 'Running' } 60 'MongoDB to restart'
+
+      $secret = Random-Text 48
+      $envText = @(
+        '# Written by the HHESMS setup. Keep a private copy of this file: it is needed to restore or reinstall.',
+        'NODE_ENV=production',
+        'PORT=5000',
+        "MONGODB_URI=mongodb://hhesms:$appPassword@127.0.0.1:27017/hhesms?authSource=hhesms",
+        "CLIENT_URL=$clientUrl",
+        "SESSION_SECRET=$secret",
+        'TRUST_PROXY=1',
+        ''
+      ) -join "`n"
+      Write-Utf8 $EnvFile $envText
+      Write-Utf8 (Join-Path $Config 'database-admin.txt') (@(
+        'MongoDB administrator account (PRODUCTION.md 1.4), made by the HHESMS setup.',
+        'Keep this somewhere safe and private, then you may delete this file.',
+        '',
+        'User:     dbadmin',
+        "Password: $adminPassword",
+        'Address:  mongodb://dbadmin:<password>@127.0.0.1:27017/?authSource=admin'
+      ) -join "`r`n")
+      Log 'Wrote backend\.env and config\database-admin.txt.'
+    }
+
+    'services' {
+      $apiService = @(
+        'Name=HHESMS-API',
+        "Exe=$Node",
+        'Args=src\server.js',
+        "WorkDir=$Backend",
+        "Log=$Logs\api.log",
+        'Env.STOP_ON_STDIN_CLOSE=1'
+      ) -join "`r`n"
+      $webService = @(
+        'Name=HHESMS-Web',
+        "Exe=$Caddy",
+        "Args=run --config `"$Config\Caddyfile`" --adapter caddyfile",
+        "WorkDir=$Config",
+        "Log=$Logs\web.log",
+        "Env.XDG_DATA_HOME=$CaddyData",
+        "Env.XDG_CONFIG_HOME=$CaddyData"
+      ) -join "`r`n"
+      Write-Utf8 (Join-Path $Config 'api.service') $apiService
+      Write-Utf8 (Join-Path $Config 'web.service') $webService
+
+      # The Caddyfile of PRODUCTION.md 3.4 / 5.3, for this install's folders and addresses.
+      $headers = @'
+        header {
+            Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            X-Content-Type-Options nosniff
+            X-Frame-Options DENY
+            Referrer-Policy same-origin
+            Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+            -Server
+        }
+'@
+      $snippet = @"
+(hhesms) {
+    request_body {
+        max_size 600MB
+    }
+
+    handle /api/* {
+        reverse_proxy 127.0.0.1:5000 {
+            flush_interval -1
+        }
+    }
+
+    handle {
+        root * "$Root\frontend\dist"
+        encode gzip
+$headers
+        try_files {path} /index.html
+        file_server
+    }
+}
+"@
+      # Addresses Caddy makes its own certificate for (IPs and plain names), and *.ts.net names,
+      # which get a real certificate from the Tailscale running on this PC.
+      $internal = @(Addresses | Where-Object { $_ -notmatch '\.ts\.net$' })
+      $tailnet = @(Addresses | Where-Object { $_ -match '\.ts\.net$' })
+      $sites = @()
+      if ($internal.Count -gt 0) {
+        $sites += "$(($internal | ForEach-Object { "https://$_" }) -join ', ') {`r`n    tls internal`r`n    import hhesms`r`n}"
+      }
+      foreach ($name in $tailnet) { $sites += "https://$name {`r`n    import hhesms`r`n}" }
+      $global = "{`r`n    admin off`r`n}"
+      Write-Utf8 (Join-Path $Config 'Caddyfile') (($global, $snippet) + $sites -join "`r`n`r`n")
+      Log 'Wrote config\Caddyfile and the two .service files.'
+
+      $definitions = @(
+        @{ Name = 'HHESMS-API'; Display = 'HHESMS API'; File = 'api.service'; DependsOn = 'MongoDB'
+           Description = 'HHESMS app server (node.exe), behind HHESMS Web.' },
+        @{ Name = 'HHESMS-Web'; Display = 'HHESMS Web (Caddy)'; File = 'web.service'; DependsOn = 'HHESMS-API'
+           Description = 'HHESMS web server (Caddy): https, the screens, and the app server behind them.' }
+      )
+      foreach ($d in $definitions) {
+        $binPath = "`"$ServiceHost`" `"$Config\$($d.File)`""
+        if (Get-Service -Name $d.Name -ErrorAction SilentlyContinue) {
+          # Through WMI rather than sc.exe, which can't be handed a path with quotes in it reliably.
+          $existing = Get-CimInstance Win32_Service -Filter "Name='$($d.Name)'"
+          $change = Invoke-CimMethod -InputObject $existing -MethodName Change -Arguments @{
+            PathName = $binPath; DisplayName = $d.Display; StartMode = 'Automatic'; ServiceDependencies = [string[]]@($d.DependsOn)
+          }
+          if ($change.ReturnValue -ne 0) { Fail "Couldn't update the $($d.Name) service (code $($change.ReturnValue))." }
+        } else {
+          New-Service -Name $d.Name -BinaryPathName $binPath -DisplayName $d.Display -StartupType Automatic -DependsOn $d.DependsOn | Out-Null
+        }
+        Run-Logged 'sc.exe' @('description', $d.Name, $d.Description) | Out-Null
+        # If the service host itself ever stops unexpectedly, Windows starts it again.
+        Run-Logged 'sc.exe' @('failure', $d.Name, 'reset=', '86400', 'actions=', 'restart/5000/restart/10000/restart/30000') | Out-Null
+      }
+
+      Restart-Service HHESMS-API -Force -ErrorAction SilentlyContinue
+      if ((Get-Service HHESMS-API).Status -ne 'Running') { Start-Service HHESMS-API }
+      Wait-Until { Health-Ok } 90 "the app server to answer (see $Logs\api.log)"
+      Log 'The app server is running.'
+
+      Restart-Service HHESMS-Web -Force -ErrorAction SilentlyContinue
+      if ((Get-Service HHESMS-Web).Status -ne 'Running') { Start-Service HHESMS-Web }
+      $rootCert = Join-Path $CaddyData 'caddy\pki\authorities\local\root.crt'
+      if ($internal.Count -gt 0) {
+        Wait-Until { Test-Path -LiteralPath $rootCert } 60 "the web server's certificate (see $Logs\web.log)"
+        # This PC trusts it (PRODUCTION.md 3.5); a copy for the other devices goes in certificate\.
+        Import-Certificate -FilePath $rootCert -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+        $certDir = Join-Path $Root 'certificate'
+        New-Item -ItemType Directory -Force -Path $certDir | Out-Null
+        Copy-Item -LiteralPath $rootCert -Destination (Join-Path $certDir 'HHESMS-certificate.crt') -Force
+        Log 'The web server is running; its certificate is trusted here and copied to certificate\HHESMS-certificate.crt.'
+      } else {
+        Log 'The web server is running.'
+      }
+    }
+
+    'admin' {
+      $username = Get-Setting 'AdminUsername'
+      if ($S.Upgrade -or -not $username) { Log 'No new Admin account requested.'; break }
+      $env:ADMIN_PASSWORD = Get-Setting 'AdminPassword'
+      Push-Location $Backend
+      try {
+        $result = Run-Logged $Node @('scripts\createAdmin.js', "--username=$username", "--name=$(Get-Setting 'AdminName' $username)")
+      } finally {
+        Pop-Location
+        Remove-Item Env:ADMIN_PASSWORD -ErrorAction SilentlyContinue
+      }
+      if ($result.Code -ne 0) {
+        if (($result.Output -join ' ') -match 'already taken') { Log "An account named $username already exists; left as it is."; break }
+        Fail "Creating the Admin account failed (exit code $($result.Code))."
+      }
+    }
+
+    'firewall' {
+      Get-NetFirewallRule -DisplayName 'HHESMS *' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+      New-NetFirewallRule -DisplayName 'HHESMS web (443)' -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -Profile Domain, Private | Out-Null
+      $devices = @((Get-Setting 'DeviceAddresses') -split '[,;\s]+' | Where-Object { $_ })
+      if ($devices.Count -gt 0) {
+        New-NetFirewallRule -DisplayName 'HHESMS devices (5000)' -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Domain, Private -RemoteAddress $devices | Out-Null
+        Log "Port 443 open; port 5000 open to the devices $($devices -join ', ') only."
+      } else {
+        New-NetFirewallRule -DisplayName 'HHESMS devices (5000)' -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Domain, Private | Out-Null
+        Log 'Ports 443 and 5000 open on the hospital network.'
+      }
+      if (Get-Setting 'TailscaleAddress') {
+        if (Get-NetAdapter -Name 'Tailscale' -ErrorAction SilentlyContinue) {
+          New-NetFirewallRule -DisplayName 'HHESMS web (Tailscale)' -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -InterfaceAlias Tailscale | Out-Null
+          Log 'Port 443 open on Tailscale.'
+        } else {
+          Log 'No Tailscale network adapter yet: install Tailscale and run the setup again (PRODUCTION.md Part 5).'
+        }
+      }
+      $profiles = Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' }
+      foreach ($p in $profiles) { Log "Note: the network '$($p.Name)' is set to Public, where these rules don't apply. Set it to Private." }
+    }
+
+    'backup' {
+      $task = 'HHESMS weekly backup'
+      Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
+      if (-not $S.WeeklyBackup) { Log 'No weekly backup (not chosen).'; break }
+      $backupDir = Get-Setting 'BackupDir' 'C:\HHESMS-backups'
+      $copyDir = Get-Setting 'CopyDir'
+      $mongodump = Mongodump-Path
+      $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Backend\scripts\backup-database.ps1`" -BackupDir `"$backupDir`" -MongoDump `"$mongodump`""
+      if ($copyDir) { $arguments += " -CopyDir `"$copyDir`"" }
+      $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments
+      $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At '2:00AM'
+      $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+      $options = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 4)
+      Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Principal $principal -Settings $options `
+        -Description 'Full HHESMS database backup, keeping the newest 4 (PRODUCTION.md 1.6).' | Out-Null
+      New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+      Log "Weekly backup every Sunday at 2:00 AM into $backupDir$(if ($copyDir) { ", copied to $copyDir" })."
+      if ($copyDir -like '\\*') { Log 'Note: a backup copy on another PC needs the task to run as a Windows account that can write there (PRODUCTION.md 1.6).' }
+    }
+
+    'finish' {
+      $old = Read-Ini
+      $version = (Get-Content -LiteralPath (Join-Path $Backend 'package.json') -Raw | ConvertFrom-Json).version
+      $values = [ordered]@{
+        Version          = $version
+        InstallDir       = $Root
+        Address          = Get-Setting 'Address' $old['Address']
+        TailscaleAddress = Get-Setting 'TailscaleAddress' $old['TailscaleAddress']
+        DeviceAddresses  = Get-Setting 'DeviceAddresses' $old['DeviceAddresses']
+        BackupDir        = Get-Setting 'BackupDir' $old['BackupDir']
+        CopyDir          = Get-Setting 'CopyDir' $old['CopyDir']
+        WeeklyBackup     = [string][bool]$S.WeeklyBackup
+        MongoDump        = Mongodump-Path
+        Updated          = (Get-Date -Format 'yyyy-MM-dd HH:mm')
+      }
+      $text = @('[HHESMS]') + ($values.Keys | ForEach-Object { "$_=$($values[$_])" })
+      Write-Utf8 $Ini ($text -join "`r`n")
+
+      # The Server Manager in the tray whenever an administrator signs in (elevated, without a prompt).
+      $managerTask = 'HHESMS Server Manager'
+      Unregister-ScheduledTask -TaskName $managerTask -Confirm:$false -ErrorAction SilentlyContinue
+      if ($S.StartManager) {
+        $action = New-ScheduledTaskAction -Execute (Join-Path $Root 'manager\HHESMS Manager.exe') -Argument '--tray'
+        $trigger = New-ScheduledTaskTrigger -AtLogOn
+        $principal = New-ScheduledTaskPrincipal -GroupId 'S-1-5-32-544' -RunLevel Highest
+        $options = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+        Register-ScheduledTask -TaskName $managerTask -Action $action -Trigger $trigger -Principal $principal -Settings $options `
+          -Description 'HHESMS Server Manager in the tray, for administrators.' | Out-Null
+        Log 'The Server Manager starts in the tray when an administrator signs in.'
+      }
+
+      # Only Administrators and Windows itself (the services) may read the install: backend\.env holds
+      # the database password and the session secret.
+      $acl = Run-Logged 'icacls.exe' @($Root, '/inheritance:r', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', '/Q')
+      if ($acl.Code -ne 0) { Log 'Note: could not limit who may read the install folder (icacls).' }
+      Log "HHESMS $version is set up."
+    }
+  }
+  exit 0
+} catch {
+  Log "FAILED: $($_.Exception.Message)"
+  exit 1
+}

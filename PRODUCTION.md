@@ -34,6 +34,102 @@ To also reach it from outside the hospital, privately, add [Part 5](#part-5-reac
 
 ---
 
+## Part 0: The setup program (the easy way)
+
+**`HHESMS-Setup-<version>.exe`** does Parts 1–4 by itself: it installs MongoDB and sets its
+passwords, copies the app with its own Node.js and Caddy, writes `backend\.env` and the Caddyfile,
+makes the three services, opens the firewall, schedules the weekly backup and creates the first
+Admin account. The rest of this guide is what it does, step by step — for understanding it, fixing
+something by hand, or setting up without it.
+
+### 0.1 Making the setup (on the development PC)
+
+Once: install **Inno Setup 6** (free, jrsoftware.org/isinfo.php). Then, in the project folder:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+It builds the screens, gathers the backend with its production packages, downloads Node.js and
+Caddy (checked against the checksums in `installer\versions.psd1`), compiles the service host and
+the Server Manager, and writes `installer\out\HHESMS-Setup-<version>.exe` (about 100 MB). The
+version is `backend\package.json`'s `"version"` — raise it for every release.
+
+MongoDB itself (about 780 MB) is downloaded **during setup** on the server. For a server without
+internet, build with `-Offline`: `installer\out\HHESMS-<version>-offline\` then holds the setup and
+both MongoDB installers — copy the whole folder over and run the setup from it. Either way, the
+setup only accepts MongoDB installers that match the checksums in `versions.psd1` and carry
+MongoDB's valid signature.
+
+### 0.2 Installing (on the server PC)
+
+The server PC needs Windows 10/11 (or Server 2016+), a processor with AVX (most from 2011 on —
+the setup checks), and a fixed address in the router (3.7). Run the setup as an administrator. As
+it isn't signed with a paid certificate, Windows may say *"Windows protected your PC"*: *More info →
+Run anyway*.
+
+The wizard asks for:
+
+1. **The server's address** (filled in for you), optionally a **Tailscale** address or name (Part 5),
+   and optionally the **biometric devices' addresses** — then only they may send punches (3.6).
+2. **The first Admin account**: username, name, password.
+3. **Where backups go**, an optional second copy (another drive or PC), and whether to back up
+   every Sunday at 2:00 AM (1.6).
+
+It then works through its steps with a progress bar. If one fails, it says which and why (also in
+`C:\HHESMS\logs\install.log`); fix that and run the setup again — every step is safe to repeat.
+
+When it's done:
+
+* HHESMS is running at `https://<address>`; sign in with the Admin account.
+* Install `C:\HHESMS\certificate\HHESMS-certificate.crt` on the other devices once (3.5). The server
+  PC already trusts it.
+* **Keep private copies** of `C:\HHESMS\backend\.env` and `C:\HHESMS\config\database-admin.txt`
+  (the database passwords), then delete `database-admin.txt`. Only Administrators can open
+  `C:\HHESMS`.
+
+What goes where:
+
+| Folder in `C:\HHESMS` | |
+| --- | --- |
+| `backend`, `frontend\dist` | the app (`backend\.env`: its settings) |
+| `runtime` | Node.js, Caddy and `HHESMS.ServiceHost.exe` (runs them as services, like NSSM in Part 4) |
+| `config` | the Caddyfile and the two services' settings |
+| `logs` | `api.log`, `web.log`, `install.log` |
+| `certificate` | the certificate for other devices |
+| `manager` | **HHESMS Server Manager** |
+
+### 0.3 HHESMS Server Manager
+
+In the Start menu (and on the desktop): a window for the server, without the command line.
+
+* **Overview** — whether MongoDB, the app server and the web server are running and the app
+  answers; *Start*, *Stop*, *Restart* each, or *Restart everything*; *Open HHESMS*; the
+  certificate file for devices; the version, addresses, free disk space and the last backup.
+* **Logs** — the app server's, web server's, setup's and backups' logs, following new lines.
+* **Backups** — the backups with their sizes, the last backup's result, and *Back up now*.
+
+Closing the window keeps it in the tray (by the clock), where it warns if a service stops;
+right-click → *Exit* to quit. With the setup's *Start the Server Manager when an administrator
+signs in* ticked, it's there after every sign-in.
+
+### 0.4 Updating
+
+Build the new version's setup (0.1) and run it on the server. It **backs up the database first**
+(and stops if that fails, changing nothing), stops the services, replaces the app, Node.js and
+Caddy, and starts everything again — keeping `backend\.env`, the settings it was set up with and the
+data. MongoDB gets bug-fix updates within 8.0 (8.0.x) the same way; moving to a new major version
+is a separate step (1.7).
+
+### 0.5 Uninstalling
+
+*Settings → Apps → HHESMS → Uninstall* removes the services, firewall rules, scheduled tasks and
+the program files. **MongoDB with all the data, the backups, `backend\.env` and `config\` are kept**
+(the setup can be run again over them). Uninstall MongoDB separately only if the data is no longer
+wanted.
+
+---
+
 ## Part 1: MongoDB (the database)
 
 ### 1.1 Stop the development database
@@ -184,6 +280,32 @@ mongorestore --uri="mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/?authSource=h
 ```
 
 and start it again (`C:\nssm\nssm.exe start HHESMS-API`). Practising this once, before it's needed, is worth it.
+
+(Installed with the setup program: the HHESMS Server Manager's *Backups* tab makes one on demand, and
+the services are stopped and started from its *Overview* — the app server is *HHESMS-API* either way.)
+
+### 1.7 Moving to a new major version of MongoDB
+
+Bug-fix updates within a version (8.0.x → 8.0.y) are routine: the setup program applies them (0.4),
+or install the newer 8.0 `.msi` over the old one. A **major** version (8.0 → 9.0) changes how the
+data is stored, so it's done deliberately, one major version at a time (never skipping one), when
+the current one's support is ending (MongoDB's lifecycle page lists the dates):
+
+1. Back up (1.6) and keep that backup until the new version has run well for a while.
+2. Stop the app server (*HHESMS-API*), install the next major version's `.msi` (MongoDB's release
+   notes for it list anything to do first), and start everything again.
+3. Check HHESMS works. Then, in `mongosh` as `dbadmin`, finish the upgrade — after this, going back
+   needs the backup:
+
+   ```js
+   db.adminCommand({ setFeatureCompatibilityVersion: "9.0", confirm: true })
+   ```
+
+4. Update `installer\versions.psd1` to that version, so the next setup build doesn't try to
+   install the old one.
+
+HHESMS works with MongoDB 4.4 to 9.0 (its database driver's range); test the app on a spare PC
+before upgrading the real server.
 
 ---
 

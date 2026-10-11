@@ -195,6 +195,9 @@ data) as look-only. Experiment in `hhesms_sim` instead.
 > **Setting it up on one Windows PC in the hospital's own network (no cloud)?** Follow
 > [PRODUCTION.md](PRODUCTION.md): MongoDB, the API, the Caddy web server with HTTPS, and making them all
 > start by themselves, step by step. This section is the general overview.
+>
+> **Quickest:** `installer\build.ps1` makes `HHESMS-Setup-<version>.exe`, which does all of that on the
+> server in one go and adds the HHESMS Server Manager (PRODUCTION.md Part 0).
 
 Development mode (`npm run dev`) is for working on the app, not for real users. For production:
 

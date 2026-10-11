@@ -21,3 +21,7 @@ Thumbs.db
 
 # Claude Code machine-local settings
 .claude/settings.local.json
+
+# Installer build output and the downloads it caches (installer/build.ps1)
+installer/out/
+installer/downloads/

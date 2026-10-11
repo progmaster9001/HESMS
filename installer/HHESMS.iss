@@ -1,0 +1,444 @@
+; HHESMS-Setup.exe: sets up a Windows 10/11 (or Server 2016+) PC as the HHESMS server - what
+; PRODUCTION.md Parts 1-4 describe by hand. Built by installer\build.ps1 (with Inno Setup 6), which
+; fills in the defines below; it isn't meant to be compiled on its own.
+;
+; The wizard asks for the server's address, the first Admin account and where backups go; copies
+; the app, Node.js, Caddy and the service host; then runs installer\setup\Install-HHESMS.ps1 once per
+; step (MongoDB is installed from the .msi next to this setup, or downloaded - see versions.psd1).
+; Run again with a newer version, it updates in place: a backup first, then the new files, keeping
+; backend\.env and the data.
+
+#ifndef AppVersion
+  #define AppVersion "0.0.0"
+#endif
+#ifndef Staging
+  #define Staging "out\staging"
+#endif
+#ifndef OutputDir
+  #define OutputDir "out"
+#endif
+
+[Setup]
+AppId={{112E3EC1-0A18-4EFD-82AF-D3F78219BE28}
+AppName=HHESMS
+AppVersion={#AppVersion}
+AppVerName=HHESMS {#AppVersion}
+AppPublisher=HHESMS
+DefaultDirName=C:\HHESMS
+DisableDirPage=auto
+UsePreviousAppDir=yes
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+OutputDir={#OutputDir}
+OutputBaseFilename=HHESMS-Setup-{#AppVersion}
+SetupIconFile={#Staging}\hhesms.ico
+UninstallDisplayIcon={app}\manager\HHESMS Manager.exe
+UninstallDisplayName=HHESMS
+WizardStyle=modern
+Compression=lzma2/max
+SolidCompression=yes
+CloseApplications=yes
+RestartApplications=no
+SetupLogging=yes
+
+[Tasks]
+Name: "desktopicon"; Description: "A Server Manager shortcut on the desktop"
+Name: "startmanager"; Description: "Start the Server Manager (in the tray, by the clock) when an administrator signs in"
+
+[Files]
+Source: "{#Staging}\backend\*"; DestDir: "{app}\backend"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Staging}\frontend\dist\*"; DestDir: "{app}\frontend\dist"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Staging}\runtime\*"; DestDir: "{app}\runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Staging}\installer\*"; DestDir: "{app}\installer"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Staging}\manager\*"; DestDir: "{app}\manager"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+; An update replaces these whole, so files dropped from a new version don't linger.
+Type: filesandordirs; Name: "{app}\backend\src"
+Type: filesandordirs; Name: "{app}\backend\scripts"
+Type: filesandordirs; Name: "{app}\backend\node_modules"
+Type: filesandordirs; Name: "{app}\frontend\dist"
+Type: filesandordirs; Name: "{app}\runtime"
+
+[INI]
+Filename: "{app}\HHESMS.url"; Section: "InternetShortcut"; Key: "URL"; String: "https://{code:AppAddress}/"
+
+[Icons]
+Name: "{autoprograms}\HHESMS Server Manager"; Filename: "{app}\manager\HHESMS Manager.exe"
+Name: "{autoprograms}\HHESMS (open in the browser)"; Filename: "{app}\HHESMS.url"; IconFilename: "{app}\manager\HHESMS Manager.exe"
+Name: "{autodesktop}\HHESMS Server Manager"; Filename: "{app}\manager\HHESMS Manager.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\manager\HHESMS Manager.exe"; Description: "Open the HHESMS Server Manager"; Flags: postinstall nowait skipifsilent; Check: SetupSucceeded
+Filename: "{app}\HHESMS.url"; Description: "Open HHESMS in the browser"; Flags: postinstall shellexec nowait skipifsilent unchecked; Check: SetupSucceeded
+
+[UninstallRun]
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\Uninstall-HHESMS.ps1"" -InstallDir ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveServices"
+
+[Code]
+const
+  PF_AVX_INSTRUCTIONS_AVAILABLE = 39;
+  UNINSTALL_KEY = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{112E3EC1-0A18-4EFD-82AF-D3F78219BE28}_is1';
+
+function IsProcessorFeaturePresent(Feature: DWORD): BOOL;
+  external 'IsProcessorFeaturePresent@kernel32.dll stdcall';
+
+var
+  AddressPage: TInputQueryWizardPage;
+  AdminPage: TInputQueryWizardPage;
+  BackupPage: TInputDirWizardPage;
+  WeeklyBox: TNewCheckBox;
+  Upgrading: Boolean;
+  PreviousDir: String;
+  SetupFailed: Boolean;
+  FailedStep: String;
+
+{ ---------- small helpers ---------- }
+
+function PreviousIni(Key, Default: String): String;
+begin
+  Result := GetIniString('HHESMS', Key, Default, PreviousDir + '\hhesms.ini');
+end;
+
+{ A JSON string: backslashes and quotes escaped (the values never hold control characters). }
+function JsonStr(S: String): String;
+begin
+  StringChangeEx(S, '\', '\\', True);
+  StringChangeEx(S, '"', '\"', True);
+  Result := '"' + S + '"';
+end;
+
+function JsonBool(B: Boolean): String;
+begin
+  if B then Result := 'true' else Result := 'false';
+end;
+
+function HasLetter(S: String): Boolean;
+var I: Integer;
+begin
+  Result := False;
+  for I := 1 to Length(S) do
+    if ((S[I] >= 'a') and (S[I] <= 'z')) or ((S[I] >= 'A') and (S[I] <= 'Z')) then begin Result := True; exit; end;
+end;
+
+function HasDigit(S: String): Boolean;
+var I: Integer;
+begin
+  Result := False;
+  for I := 1 to Length(S) do
+    if (S[I] >= '0') and (S[I] <= '9') then begin Result := True; exit; end;
+end;
+
+{ Letters, numbers, dots, dashes or underscores - the app's own rule for usernames. }
+function IsValidUsername(S: String): Boolean;
+var I: Integer; C: Char;
+begin
+  Result := (Length(S) > 0) and (Length(S) <= 60);
+  for I := 1 to Length(S) do begin
+    C := S[I];
+    if not (((C >= 'a') and (C <= 'z')) or ((C >= 'A') and (C <= 'Z')) or ((C >= '0') and (C <= '9')) or (C = '.') or (C = '-') or (C = '_')) then
+      Result := False;
+  end;
+end;
+
+{ The address without a typed-in https:// or trailing slash. }
+function CleanAddress(S: String): String;
+begin
+  S := Trim(S);
+  if Pos('https://', Lowercase(S)) = 1 then S := Copy(S, 9, Length(S));
+  if Pos('http://', Lowercase(S)) = 1 then S := Copy(S, 8, Length(S));
+  while (Length(S) > 0) and (S[Length(S)] = '/') do S := Copy(S, 1, Length(S) - 1);
+  Result := S;
+end;
+
+{ This PC's IPv4 address on the network with the default gateway (the hospital network). }
+function DetectAddress: String;
+var
+  OutFile: String;
+  Code: Integer;
+  Text: AnsiString;
+begin
+  Result := '';
+  OutFile := ExpandConstant('{tmp}\address.txt');
+  if Exec('powershell.exe',
+    '-NoProfile -Command "$c = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1; ' +
+    'if ($c) { $c.IPv4Address[0].IPAddress | Out-File -Encoding ascii ''' + OutFile + ''' }"',
+    '', SW_HIDE, ewWaitUntilTerminated, Code) and LoadStringFromFile(OutFile, Text) then
+    Result := Trim(String(Text));
+end;
+
+function AppAddress(Param: String): String;
+begin
+  if Upgrading then Result := PreviousIni('Address', 'localhost')
+  else Result := CleanAddress(AddressPage.Values[0]);
+end;
+
+function SetupSucceeded: Boolean;
+begin
+  Result := not SetupFailed;
+end;
+
+{ ---------- wizard ---------- }
+
+function InitializeSetup: Boolean;
+begin
+  Result := True;
+  if not IsProcessorFeaturePresent(PF_AVX_INSTRUCTIONS_AVAILABLE) then begin
+    MsgBox('This PC''s processor lacks AVX, which MongoDB (the database) needs.' + #13#10#13#10 +
+      'Use a newer PC as the HHESMS server - most from 2011 on have it.', mbCriticalError, MB_OK);
+    Result := False;
+    exit;
+  end;
+  Upgrading := RegQueryStringValue(HKLM64, UNINSTALL_KEY, 'InstallLocation', PreviousDir) and
+    FileExists(AddBackslash(PreviousDir) + 'hhesms.ini');
+  if Upgrading then PreviousDir := RemoveBackslashUnlessRoot(PreviousDir);
+end;
+
+procedure InitializeWizard;
+var
+  DefaultBackups: String;
+begin
+  AddressPage := CreateInputQueryPage(wpSelectTasks,
+    'Server address', 'How the other PCs, phones and devices reach this server',
+    'People will open https://<this address> in their browsers. Give this PC a fixed address in the ' +
+    'router first (a DHCP reservation, PRODUCTION.md 3.7) - if it changes, every bookmark and device breaks.');
+  AddressPage.Add('This PC''s address on the hospital network:', False);
+  AddressPage.Add('Tailscale address or name (optional - for use from outside the hospital):', False);
+  AddressPage.Add('Biometric devices'' addresses (optional, comma-separated - then only they may send punches):', False);
+  AddressPage.Values[0] := DetectAddress;
+
+  AdminPage := CreateInputQueryPage(AddressPage.ID,
+    'First Admin account', 'The account to sign in with first',
+    'It can set up everything else from the app: departments, positions, shift codes and other users. ' +
+    'Password: at least 8 characters, with a letter and a number, not containing the username.');
+  AdminPage.Add('Username:', False);
+  AdminPage.Add('Full name:', False);
+  AdminPage.Add('Password:', True);
+  AdminPage.Add('Password again:', True);
+
+  BackupPage := CreateInputDirPage(AdminPage.ID,
+    'Backups', 'Where the weekly backups go',
+    'Each backup is the whole database - every record, document and picture - and the newest 4 are kept. ' +
+    'A folder on a different disk is safer, and a second copy on another PC or drive safer still.',
+    False, '');
+  BackupPage.Add('Backups folder:');
+  BackupPage.Add('Second copy (optional - another drive, or a shared folder like \\OTHER-PC\HHESMS-backups):');
+  if DirExists('D:\') then DefaultBackups := 'D:\HHESMS-backups' else DefaultBackups := 'C:\HHESMS-backups';
+  BackupPage.Values[0] := DefaultBackups;
+  BackupPage.Values[1] := '';
+  WeeklyBox := TNewCheckBox.Create(BackupPage);
+  WeeklyBox.Parent := BackupPage.Surface;
+  WeeklyBox.Top := BackupPage.Edits[1].Top + BackupPage.Edits[1].Height + ScaleY(18);
+  WeeklyBox.Width := BackupPage.SurfaceWidth;
+  WeeklyBox.Caption := 'Back up automatically every Sunday at 2:00 AM';
+  WeeklyBox.Checked := True;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  { An update keeps what the install was set up with (hhesms.ini). }
+  Result := Upgrading and ((PageID = AddressPage.ID) or (PageID = AdminPage.ID) or (PageID = BackupPage.ID));
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Username, Password: String;
+begin
+  Result := True;
+  if CurPageID = AddressPage.ID then begin
+    AddressPage.Values[0] := CleanAddress(AddressPage.Values[0]);
+    AddressPage.Values[1] := CleanAddress(AddressPage.Values[1]);
+    if (AddressPage.Values[0] = '') or (Pos(' ', AddressPage.Values[0]) > 0) then begin
+      MsgBox('Enter this PC''s address, e.g. 192.168.1.200.', mbError, MB_OK);
+      Result := False;
+    end;
+  end else if CurPageID = AdminPage.ID then begin
+    Username := Trim(AdminPage.Values[0]);
+    Password := AdminPage.Values[2];
+    if not IsValidUsername(Username) then begin
+      MsgBox('Enter a username of letters, numbers, dots, dashes or underscores.', mbError, MB_OK);
+      Result := False;
+    end else if Trim(AdminPage.Values[1]) = '' then begin
+      MsgBox('Enter the Admin''s full name.', mbError, MB_OK);
+      Result := False;
+    end else if (Length(Password) < 8) or (Length(Password) > 200) or not HasLetter(Password) or not HasDigit(Password) then begin
+      MsgBox('The password needs at least 8 characters, with at least one letter and one number.', mbError, MB_OK);
+      Result := False;
+    end else if Pos(Lowercase(Username), Lowercase(Password)) > 0 then begin
+      MsgBox('The password can''t contain the username.', mbError, MB_OK);
+      Result := False;
+    end else if Password <> AdminPage.Values[3] then begin
+      MsgBox('The two passwords don''t match.', mbError, MB_OK);
+      Result := False;
+    end;
+  end else if CurPageID = BackupPage.ID then begin
+    if WeeklyBox.Checked and (Trim(BackupPage.Values[0]) = '') then begin
+      MsgBox('Choose a folder for the backups (or untick the weekly backup).', mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+{ ---------- before the files are copied (updates) ---------- }
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Script, BackupDir, MongoDump, Params: String;
+  Code: Integer;
+begin
+  Result := '';
+  if not Upgrading then exit;
+
+  { A backup before anything changes; if it fails, nothing is changed. }
+  Script := PreviousDir + '\backend\scripts\backup-database.ps1';
+  if FileExists(Script) then begin
+    BackupDir := PreviousIni('BackupDir', 'C:\HHESMS-backups');
+    MongoDump := PreviousIni('MongoDump', '');
+    Params := '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" -BackupDir "' + BackupDir + '"';
+    if MongoDump <> '' then Params := Params + ' -MongoDump "' + MongoDump + '"';
+    WizardForm.PreparingLabel.Caption := 'Backing up the database before updating...';
+    WizardForm.PreparingLabel.Visible := True;
+    if not Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then begin
+      Result := 'The backup before updating failed, so nothing was changed.' + #13#10 +
+        'See backup.log in ' + BackupDir + ', fix the problem and run the setup again.';
+      exit;
+    end;
+  end;
+
+  { The services hold their files open: stopped here, started again by the setup steps. }
+  Exec('powershell.exe', '-NoProfile -Command "Stop-Service HHESMS-Web, HHESMS-API -Force -ErrorAction SilentlyContinue"',
+    '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+{ ---------- after the files are copied: the setup steps ---------- }
+
+function SettingsJson: String;
+var
+  Weekly: Boolean;
+begin
+  if Upgrading then begin
+    Weekly := CompareText(PreviousIni('WeeklyBackup', 'True'), 'True') = 0;
+    Result := '{' +
+      '"InstallDir":' + JsonStr(ExpandConstant('{app}')) + ',' +
+      '"SourceDir":' + JsonStr(ExpandConstant('{src}')) + ',' +
+      '"Upgrade":true,' +
+      '"Address":' + JsonStr(PreviousIni('Address', '')) + ',' +
+      '"TailscaleAddress":' + JsonStr(PreviousIni('TailscaleAddress', '')) + ',' +
+      '"DeviceAddresses":' + JsonStr(PreviousIni('DeviceAddresses', '')) + ',' +
+      '"AdminUsername":"","AdminName":"","AdminPassword":"",' +
+      '"BackupDir":' + JsonStr(PreviousIni('BackupDir', '')) + ',' +
+      '"CopyDir":' + JsonStr(PreviousIni('CopyDir', '')) + ',' +
+      '"WeeklyBackup":' + JsonBool(Weekly) + ',' +
+      '"StartManager":' + JsonBool(WizardIsTaskSelected('startmanager')) + '}';
+  end else begin
+    Result := '{' +
+      '"InstallDir":' + JsonStr(ExpandConstant('{app}')) + ',' +
+      '"SourceDir":' + JsonStr(ExpandConstant('{src}')) + ',' +
+      '"Upgrade":false,' +
+      '"Address":' + JsonStr(AddressPage.Values[0]) + ',' +
+      '"TailscaleAddress":' + JsonStr(AddressPage.Values[1]) + ',' +
+      '"DeviceAddresses":' + JsonStr(Trim(AddressPage.Values[2])) + ',' +
+      '"AdminUsername":' + JsonStr(Trim(AdminPage.Values[0])) + ',' +
+      '"AdminName":' + JsonStr(Trim(AdminPage.Values[1])) + ',' +
+      '"AdminPassword":' + JsonStr(AdminPage.Values[2]) + ',' +
+      '"BackupDir":' + JsonStr(Trim(BackupPage.Values[0])) + ',' +
+      '"CopyDir":' + JsonStr(Trim(BackupPage.Values[1])) + ',' +
+      '"WeeklyBackup":' + JsonBool(WeeklyBox.Checked) + ',' +
+      '"StartManager":' + JsonBool(WizardIsTaskSelected('startmanager')) + '}';
+  end;
+end;
+
+{ The last few lines of install.log, to show with an error. }
+function LogTail: String;
+var
+  Lines: TArrayOfString;
+  I, First: Integer;
+begin
+  Result := '';
+  if LoadStringsFromFile(ExpandConstant('{app}\logs\install.log'), Lines) then begin
+    First := GetArrayLength(Lines) - 4;
+    if First < 0 then First := 0;
+    for I := First to GetArrayLength(Lines) - 1 do Result := Result + Lines[I] + #13#10;
+  end;
+end;
+
+procedure RunSetupSteps;
+var
+  Steps, Labels: TArrayOfString;
+  I, Code: Integer;
+  SettingsFile, Params: String;
+begin
+  SetArrayLength(Steps, 9);
+  SetArrayLength(Labels, 9);
+  Steps[0] := 'check';    Labels[0] := 'Checking this PC...';
+  Steps[1] := 'mongodb';  Labels[1] := 'Installing MongoDB (the database) - this can take a few minutes...';
+  Steps[2] := 'tools';    Labels[2] := 'Installing MongoDB''s backup tools...';
+  Steps[3] := 'database'; Labels[3] := 'Setting up the database and its passwords...';
+  Steps[4] := 'services'; Labels[4] := 'Starting the app server and the web server...';
+  Steps[5] := 'admin';    Labels[5] := 'Creating the first Admin account...';
+  Steps[6] := 'firewall'; Labels[6] := 'Opening the firewall for HHESMS...';
+  Steps[7] := 'backup';   Labels[7] := 'Scheduling the weekly backup...';
+  Steps[8] := 'finish';   Labels[8] := 'Finishing...';
+
+  { Holds the Admin password: in Setup's own temporary folder, deleted right after. }
+  SettingsFile := ExpandConstant('{tmp}\settings.json');
+  SaveStringToFile(SettingsFile, SettingsJson, False);
+  WizardForm.ProgressGauge.Style := npbstMarquee;
+  for I := 0 to GetArrayLength(Steps) - 1 do begin
+    WizardForm.StatusLabel.Caption := Labels[I];
+    WizardForm.FilenameLabel.Caption := '';
+    Params := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\installer\Install-HHESMS.ps1') +
+      '" -Settings "' + SettingsFile + '" -Step ' + Steps[I];
+    if not Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then begin
+      SetupFailed := True;
+      FailedStep := Labels[I];
+      MsgBox('Setup couldn''t finish this step:' + #13#10 + Labels[I] + #13#10#13#10 + LogTail + #13#10 +
+        'The full log: ' + ExpandConstant('{app}\logs\install.log') + #13#10 +
+        'Once it''s fixed, run this setup again - it picks up where it stopped.', mbError, MB_OK);
+      break;
+    end;
+  end;
+  DeleteFile(SettingsFile);
+  WizardForm.ProgressGauge.Style := npbstNormal;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then RunSetupSteps;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+var
+  Text: String;
+begin
+  if CurPageID <> wpFinished then exit;
+  if SetupFailed then begin
+    WizardForm.FinishedHeadingLabel.Caption := 'HHESMS isn''t ready yet';
+    WizardForm.FinishedLabel.Caption := 'Setup stopped at: ' + FailedStep + #13#10#13#10 +
+      'The log ' + ExpandConstant('{app}\logs\install.log') + ' says why. Fix it, then run this setup again.';
+    exit;
+  end;
+  Text := 'HHESMS is running at https://' + AppAddress('') + #13#10#13#10;
+  if not Upgrading then
+    Text := Text + 'Sign in as ' + Trim(AdminPage.Values[0]) + '.' + #13#10#13#10 +
+      'Other PCs and phones need the certificate in ' + ExpandConstant('{app}\certificate') +
+      ' installed once (PRODUCTION.md 3.5), or they show a warning.' + #13#10#13#10 +
+      'Keep these somewhere safe and private: ' + ExpandConstant('{app}\backend\.env') +
+      ' and ' + ExpandConstant('{app}\config\database-admin.txt') + ' (the database passwords).'
+  else
+    Text := Text + 'Updated to version {#AppVersion}. A backup was made before the update.';
+  WizardForm.FinishedLabel.Caption := Text;
+  WizardForm.FinishedLabel.AdjustHeight;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
+    MsgBox('HHESMS was removed.' + #13#10#13#10 +
+      'Kept on purpose: MongoDB with all the data, the backups, and in ' + ExpandConstant('{app}') +
+      ' the settings with the database passwords (backend\.env, config\). Remove MongoDB separately ' +
+      '(Settings > Apps) only if the data is no longer needed.', mbInformation, MB_OK);
+end;
