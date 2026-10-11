@@ -17,6 +17,9 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using System.ServiceProcess;
 using System.Text;
 using System.Threading;
@@ -173,6 +176,10 @@ namespace Hhesms.Manager
         Label backupLast;
         Button backupNow;
         TextBox backupOutput;
+        Label tsStatus, tsCurrent;
+        TextBox tsAddress, tsOutput;
+        Button tsApply, tsOff, tsUseIp, tsUseName;
+        string detectedIp, detectedName;
         string shownLogPath;
         long shownLogLength = -1;
 
@@ -252,10 +259,12 @@ namespace Hhesms.Manager
             tabs.TabPages.Add(BuildOverview());
             tabs.TabPages.Add(BuildLogs());
             tabs.TabPages.Add(BuildBackups());
+            tabs.TabPages.Add(BuildRemoteAccess());
             tabs.SelectedIndexChanged += delegate
             {
                 if (tabs.SelectedIndex == 1) ShowLog();
                 if (tabs.SelectedIndex == 2) RefreshBackups();
+                if (tabs.SelectedIndex == 3) ShowRemoteAccess();
             };
             return tabs;
         }
@@ -777,6 +786,292 @@ namespace Hhesms.Manager
             if (bytes >= 1L << 30) return string.Format("{0:N2} GB", bytes / 1073741824.0);
             if (bytes >= 1L << 20) return string.Format("{0:N1} MB", bytes / 1048576.0);
             return string.Format("{0:N0} KB", bytes / 1024.0);
+        }
+
+        /* ---------- remote access (Tailscale) ---------- */
+
+        TabPage BuildRemoteAccess()
+        {
+            var page = new TabPage("Remote access") { Padding = new Padding(14), BackColor = Color.White };
+            var stack = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1 };
+            stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+            var intro = new Label
+            {
+                AutoSize = true,
+                MaximumSize = new Size(780, 0),
+                Margin = new Padding(2, 0, 2, 10),
+                Text = "Optional. Lets people use HHESMS from outside the hospital through Tailscale, a private network: " +
+                       "only devices signed in to your Tailscale network can reach it, and nothing is opened to the internet. " +
+                       "Install Tailscale on this PC and sign in first (PRODUCTION.md 5.1). The biometric devices and the " +
+                       "hospital address work the same either way.",
+            };
+            tsStatus = new Label { AutoSize = true, Margin = new Padding(2, 2, 2, 2), Text = "Tailscale on this PC: checking..." };
+            tsCurrent = new Label { AutoSize = true, Margin = new Padding(2, 2, 2, 12), Font = new Font(Font, FontStyle.Bold) };
+
+            var field = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, WrapContents = false };
+            field.Controls.Add(new Label { Text = "Tailscale address or name:", AutoSize = true, Margin = new Padding(2, 8, 6, 3) });
+            tsAddress = new TextBox { Width = 320, Margin = new Padding(0, 4, 8, 3) };
+            field.Controls.Add(tsAddress);
+            tsUseIp = MakeButton("Use its IP", delegate { if (detectedIp != null) tsAddress.Text = detectedIp; }, false);
+            tsUseName = MakeButton("Use its name", delegate { if (detectedName != null) tsAddress.Text = detectedName; }, false);
+            field.Controls.Add(tsUseIp);
+            field.Controls.Add(tsUseName);
+
+            var hint = new Label
+            {
+                AutoSize = true,
+                MaximumSize = new Size(780, 0),
+                ForeColor = Palette.Muted,
+                Margin = new Padding(2, 4, 2, 10),
+                Text = "The IP (100.x.y.z) is simplest; devices then need the certificate installed, as at the hospital. " +
+                       "The name (....ts.net) needs no certificate, once MagicDNS and HTTPS Certificates are on in Tailscale's " +
+                       "admin console (PRODUCTION.md 5.2). Applying restarts the app and web servers (about half a minute).",
+            };
+
+            var bar = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top };
+            tsApply = MakeButton("Apply", delegate { ApplyTailscale(tsAddress.Text.Trim()); }, true);
+            tsOff = MakeButton("Turn off", delegate
+            {
+                if (Confirm("Turn off remote access? People outside the hospital won't reach HHESMS any more.")) ApplyTailscale("");
+            }, false);
+            bar.Controls.Add(tsApply);
+            bar.Controls.Add(tsOff);
+
+            stack.Controls.Add(intro);
+            stack.Controls.Add(tsStatus);
+            stack.Controls.Add(tsCurrent);
+            stack.Controls.Add(field);
+            stack.Controls.Add(hint);
+            stack.Controls.Add(bar);
+
+            tsOutput = new TextBox
+            {
+                Dock = DockStyle.Fill,
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Vertical,
+                Font = new Font("Consolas", 9F),
+                BackColor = Color.FromArgb(248, 249, 250),
+                Visible = false,
+            };
+            page.Controls.Add(tsOutput);
+            page.Controls.Add(stack);
+            return page;
+        }
+
+        void ShowRemoteAccess()
+        {
+            install.Reload();
+            var current = install.Get("TailscaleAddress");
+            tsCurrent.Text = current.Length > 0 ? "On:  https://" + current : "Off: HHESMS is only reachable on the hospital network.";
+            tsCurrent.ForeColor = current.Length > 0 ? Palette.Good : Palette.Muted;
+            if (tsAddress.Text.Length == 0) tsAddress.Text = current;
+            tsOff.Enabled = !busy && current.Length > 0;
+            tsApply.Enabled = !busy;
+            DetectTailscale();
+        }
+
+        /// <summary>Whether Tailscale runs on this PC, and its address and name (off the window's thread).</summary>
+        void DetectTailscale()
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string ip = null, name = null, text;
+                try
+                {
+                    foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+                    {
+                        if (nic.OperationalStatus != OperationalStatus.Up) continue;
+                        if (nic.Name.IndexOf("Tailscale", StringComparison.OrdinalIgnoreCase) < 0 &&
+                            nic.Description.IndexOf("Tailscale", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        foreach (var address in nic.GetIPProperties().UnicastAddresses)
+                            if (address.Address.AddressFamily == AddressFamily.InterNetwork) ip = address.Address.ToString();
+                    }
+                }
+                catch (Exception) { }
+
+                var exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tailscale", "tailscale.exe");
+                var installed = File.Exists(exe);
+                if (installed)
+                {
+                    try
+                    {
+                        var info = new ProcessStartInfo(exe, "status --json") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+                        using (var process = Process.Start(info))
+                        {
+                            var json = process.StandardOutput.ReadToEnd();
+                            process.WaitForExit(5000);
+                            var match = Regex.Match(json, "\"Self\"\\s*:\\s*\\{[^}]*?\"DNSName\"\\s*:\\s*\"([^\"]+)\"");
+                            if (match.Success) name = match.Groups[1].Value.TrimEnd('.');
+                            if (name != null && name.Length == 0) name = null;
+                        }
+                    }
+                    catch (Exception) { }
+                }
+
+                if (ip != null) text = "Tailscale on this PC: connected - " + ip + (name != null ? "   (" + name + ")" : "");
+                else if (installed) text = "Tailscale on this PC: installed, but not connected - open it and sign in.";
+                else text = "Tailscale on this PC: not installed (tailscale.com/download, then PRODUCTION.md 5.1).";
+                try
+                {
+                    BeginInvoke((Action)delegate
+                    {
+                        detectedIp = ip;
+                        detectedName = name;
+                        tsStatus.Text = text;
+                        tsStatus.ForeColor = ip != null ? Palette.Good : Palette.Bad;
+                        tsUseIp.Enabled = ip != null;
+                        tsUseName.Enabled = name != null;
+                    });
+                }
+                catch (InvalidOperationException) { }
+            });
+        }
+
+        static readonly Regex HostName = new Regex(@"^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$");
+
+        /// <summary>A plain IPv4 address or a host name (with any https:// or trailing / taken off), or null.</summary>
+        static string CleanAddress(string text)
+        {
+            var value = text.Trim();
+            if (value.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) value = value.Substring(8);
+            else if (value.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) value = value.Substring(7);
+            value = value.TrimEnd('/');
+            IPAddress ip;
+            if (Regex.IsMatch(value, @"^[\d.]+$"))
+                return IPAddress.TryParse(value, out ip) && value.Split('.').Length == 4 ? ip.ToString() : null; // digits only: must be a real IPv4
+            if (IPAddress.TryParse(value, out ip)) return null; // IPv6 and the like: not used here
+            return HostName.IsMatch(value) ? value.ToLowerInvariant() : null;
+        }
+
+        /// <summary>
+        /// Sets (or, with "", removes) the Tailscale address: runs the installed setup script's database
+        /// (CLIENT_URL in backend\.env), services (the Caddyfile, then a restart) and firewall steps with
+        /// it, and only then records it in hhesms.ini. If a step fails, the previous address is put back.
+        /// </summary>
+        void ApplyTailscale(string typed)
+        {
+            if (busy) return;
+            var address = typed.Length == 0 ? "" : CleanAddress(typed);
+            if (address == null)
+            {
+                MessageBox.Show(this, "\"" + typed + "\" isn't an address: enter Tailscale's 100.x.y.z IP, or a name like hhesms-server.your-tailnet.ts.net.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            install.Reload();
+            if (address.Length > 0 && string.Equals(address, install.Get("Address"), StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(this, "That's the hospital address already. Enter this PC's Tailscale address.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (address.Length > 0 && detectedIp == null &&
+                !Confirm("Tailscale doesn't seem to be connected on this PC, so the firewall can't be opened for it yet. Apply anyway?"))
+                return;
+
+            var script = Path.Combine(install.Root, "installer", "Install-HHESMS.ps1");
+            if (!File.Exists(script)) { MessageBox.Show(this, "The setup script isn't there: " + script, Text); return; }
+            var previous = install.Get("TailscaleAddress");
+
+            busy = true;
+            RefreshAll();
+            tsApply.Enabled = tsOff.Enabled = false;
+            tsAddress.Text = address;
+            tsOutput.Visible = true;
+            tsOutput.Text = "";
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                var ok = RunSteps(script, address);
+                var restored = false;
+                if (!ok)
+                {
+                    Post("\r\nPutting the previous setting back...");
+                    restored = RunSteps(script, previous);
+                }
+                if (ok) WriteIni("TailscaleAddress", address);
+                try
+                {
+                    BeginInvoke((Action)delegate
+                    {
+                        busy = false;
+                        lastHealthy = null;
+                        RefreshAll();
+                        RefreshInfo();
+                        ShowRemoteAccess();
+                        if (ok)
+                            MessageBox.Show(this, address.Length > 0
+                                ? "Remote access is on: devices signed in to your Tailscale network can open https://" + address
+                                : "Remote access is off.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        else
+                            MessageBox.Show(this, "That didn't work" + (restored ? ", so the previous setting was put back" : "") +
+                                ". The lines below (and the Logs tab, Setup) say why.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    });
+                }
+                catch (InvalidOperationException) { }
+            });
+        }
+
+        void Post(string line)
+        {
+            try { BeginInvoke((Action)delegate { tsOutput.AppendText(line + "\r\n"); }); } catch (InvalidOperationException) { }
+        }
+
+        /// <summary>The installed setup script's steps that depend on the addresses, with this Tailscale address.</summary>
+        bool RunSteps(string script, string tailscale)
+        {
+            var settings = Path.Combine(Path.GetTempPath(), "hhesms-remote-access-" + Guid.NewGuid().ToString("N") + ".json");
+            var json = "{" +
+                Json("InstallDir", install.Root) + "," + Json("SourceDir", install.Root) + ",\"Upgrade\":true," +
+                Json("Address", install.Get("Address")) + "," + Json("TailscaleAddress", tailscale) + "," +
+                Json("DeviceAddresses", install.Get("DeviceAddresses")) + "," + Json("BackupDir", install.Get("BackupDir")) + "," +
+                Json("CopyDir", install.Get("CopyDir")) + ",\"WeeklyBackup\":" +
+                (string.Equals(install.Get("WeeklyBackup"), "False", StringComparison.OrdinalIgnoreCase) ? "false" : "true") + "}";
+            File.WriteAllText(settings, json, new UTF8Encoding(false));
+            try
+            {
+                foreach (var step in new[] { "database", "services", "firewall" })
+                {
+                    var info = new ProcessStartInfo("powershell.exe",
+                        "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Settings \"" + settings + "\" -Step " + step)
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                    };
+                    using (var process = new Process { StartInfo = info })
+                    {
+                        process.OutputDataReceived += (s, e) => { if (e.Data != null) Post(e.Data); };
+                        process.ErrorDataReceived += (s, e) => { if (e.Data != null) Post(e.Data); };
+                        process.Start();
+                        process.BeginOutputReadLine();
+                        process.BeginErrorReadLine();
+                        process.WaitForExit();
+                        if (process.ExitCode != 0) return false;
+                    }
+                }
+                return true;
+            }
+            finally
+            {
+                try { File.Delete(settings); } catch (IOException) { }
+            }
+        }
+
+        static string Json(string key, string value)
+        {
+            return "\"" + key + "\":\"" + (value ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        }
+
+        /// <summary>Sets one key=value line of hhesms.ini, keeping the others.</summary>
+        void WriteIni(string key, string value)
+        {
+            var path = Path.Combine(install.Root, "hhesms.ini");
+            var lines = File.Exists(path) ? new List<string>(File.ReadAllLines(path, Encoding.UTF8)) : new List<string> { "[HHESMS]" };
+            var index = lines.FindIndex(l => l.StartsWith(key + "=", StringComparison.OrdinalIgnoreCase));
+            if (index >= 0) lines[index] = key + "=" + value;
+            else lines.Add(key + "=" + value);
+            File.WriteAllText(path, string.Join("\r\n", lines.ToArray()), new UTF8Encoding(false));
         }
 
         /* ---------- controlling services ---------- */

@@ -114,6 +114,8 @@ In the Start menu (and on the desktop): a window for the server, without the com
   certificate file for devices; the version, addresses, free disk space and the last backup.
 * **Logs** — the app server's, web server's, setup's and backups' logs, following new lines.
 * **Backups** — the backups with their sizes, the last backup's result, and *Back up now*.
+* **Remote access** — Tailscale (optional, Part 5): whether it's connected on this PC, and turning
+  HHESMS's remote access on, changing its address, or off — any time, no setup needed.
 
 Closing the window keeps it in the tray (by the clock), where it warns if a service stops;
 right-click → *Exit* to quit. With the setup's *Start the Server Manager when an administrator
@@ -739,17 +741,20 @@ tailnet's name becomes publicly visible — the app itself stays private.)
 
 ### With the setup program (Part 0): 5.3–5.6 are done for you
 
-Do 5.1 and 5.2 first — Tailscale installed and connected on the server, so the setup finds its
-network adapter. Then give the setup the address you chose (A: the `100.x.y.z` IP, B: the
-`….ts.net` name):
+Remote access is optional, and can be turned on (or off) whenever it's wanted. Do 5.1 and 5.2
+first — Tailscale installed and connected on the server, so its network adapter exists. Then:
 
-* **Installing now:** enter it on the wizard's *Server address* page, under *Tailscale address or
-  name*.
-* **Already installed:** open `C:\HHESMS\hhesms.ini` in Notepad (as Administrator), set
-  `TailscaleAddress=` to it, save, and **run the installed version's setup again** — it backs up,
-  then adds the address to the Caddyfile, to `CLIENT_URL` in `backend\.env` and to the firewall
-  (port 443 on the Tailscale adapter only), and restarts the services. The same way removes it
-  (leave `TailscaleAddress=` empty) or changes it.
+* **Any time, on an installed server:** HHESMS Server Manager → **Remote access**. It shows whether
+  Tailscale is connected on this PC; *Use its IP* or *Use its name* fills in the address you chose
+  (A: the `100.x.y.z` IP, B: the `….ts.net` name), then **Apply**. It adds the address to the
+  Caddyfile, to `CLIENT_URL` in `backend\.env` and to the firewall (port 443 on the Tailscale adapter
+  only) and restarts the app and web servers — about half a minute, no setup file needed. If
+  something fails, it puts the previous setting back. *Turn off* removes it the same way.
+* **Or while installing:** enter it on the setup wizard's *Server address* page, under *Tailscale
+  address or name*.
+
+(Without the Server Manager: set `TailscaleAddress=` in `C:\HHESMS\hhesms.ini` and run the installed
+version's setup again — the same result, with a backup and every step redone.)
 
 Then check from a phone with Wi-Fi off (5.6). With B, if the `.ts.net` name gives a certificate error
 (`C:\HHESMS\logs\web.log` says Caddy couldn't get one from Tailscale), use A instead. The rest of
