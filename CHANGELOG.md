@@ -14,7 +14,7 @@ stops if the version has none. One line per change, as the people using it would
 - Doctors Directory: no sample doctors any more — it starts empty.
 - Employees: ID numbers are whole numbers from 1 (the same as the biometric devices' User IDs). A new
   employee's ID is filled in with the next number; leading zeros are dropped (007 becomes 7).
-- Server Manager: its own icon (a server), told apart from the app's; "Open HHESMS" always opens the
+- Server Manager: its own icon (a server), told apart from the app's; shorter messages; "Open HHESMS" always opens the
   server's address.
 - Logs: MongoDB starts a new log each time it starts, and its logs older than 30 days are removed.
 - Setup: shows what's new when updating; "Start HHESMS now" and "Open HHESMS in the browser" on its

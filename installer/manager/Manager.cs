@@ -38,7 +38,7 @@ namespace Hhesms.Manager
             {
                 if (!first)
                 {
-                    MessageBox.Show("HHESMS Server Manager is already open (look for its icon by the clock).", "HHESMS Server Manager",
+                    MessageBox.Show("HHESMS Server Manager is already open.", "HHESMS Server Manager",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
@@ -306,7 +306,7 @@ namespace Hhesms.Manager
                 r.Start.Click += delegate { RunControl("Starting " + r.Title, () => StartService(r.Name)); };
                 r.Stop.Click += delegate
                 {
-                    if (Confirm("Stop " + r.Title + "? HHESMS won't be available until it's started again.")) RunControl("Stopping " + r.Title, () => StopService(r.Name));
+                    if (Confirm("Stop " + r.Title + "? HHESMS is unavailable until it's started.")) RunControl("Stopping " + r.Title, () => StopService(r.Name));
                 };
                 r.Restart.Click += delegate { RunControl("Restarting " + r.Title, () => { StopService(r.Name); StartAll(); }); };
                 grid.Controls.Add(r.Dot);
@@ -324,14 +324,14 @@ namespace Hhesms.Manager
             actions.Controls.Add(MakeButton("Open HHESMS", delegate { OpenApp(); }, true));
             actions.Controls.Add(MakeButton("Restart everything", delegate
             {
-                if (Confirm("Restart the database, app server and web server? HHESMS is unavailable for a minute.")) RunControl("Restarting everything", RestartAll);
+                if (Confirm("Restart all services? HHESMS is briefly unavailable.")) RunControl("Restarting everything", RestartAll);
             }, false));
             actions.Controls.Add(MakeButton("Install folder", delegate { OpenPath(install.Root); }, false));
             actions.Controls.Add(MakeButton("Certificate for devices", delegate
             {
                 var cert = Path.Combine(install.Root, "certificate", "HHESMS-certificate.crt");
                 if (File.Exists(cert)) Process.Start("explorer.exe", "/select,\"" + cert + "\"");
-                else MessageBox.Show(this, "No certificate file yet (" + cert + ").", Text);
+                else MessageBox.Show(this, "No certificate file (" + cert + ").", Text);
             }, false));
 
             var info = new GroupBox { Text = "This server", Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(12, 8, 12, 10) };
@@ -402,8 +402,7 @@ namespace Hhesms.Manager
                 MaximumSize = new Size(800, 0),
                 ForeColor = Palette.Muted,
                 Margin = new Padding(2, 6, 2, 6),
-                Text = "Full backups (every record, plus every uploaded document and picture). The newest 4 are kept. " +
-                       "Restoring one replaces everything in the database: see PRODUCTION.md 1.6.",
+                Text = "Full database backups (records and uploaded files); the newest 4 are kept. Restoring: PRODUCTION.md 1.6.",
             };
             top.Controls.Add(backupLast);
             top.Controls.Add(bar);
@@ -464,7 +463,7 @@ namespace Hhesms.Manager
             menu.Items.Add("Restart everything", null, delegate
             {
                 ShowFromTray();
-                if (Confirm("Restart the database, app server and web server? HHESMS is unavailable for a minute.")) RunControl("Restarting everything", RestartAll);
+                if (Confirm("Restart all services? HHESMS is briefly unavailable.")) RunControl("Restarting everything", RestartAll);
             });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit", null, delegate { exiting = true; Close(); });
@@ -494,7 +493,7 @@ namespace Hhesms.Manager
             if (!toldAboutTray)
             {
                 toldAboutTray = true;
-                tray.ShowBalloonTip(4000, "Still watching HHESMS", "The Server Manager keeps running here and warns you if something stops. Right-click for Exit.", ToolTipIcon.Info);
+                tray.ShowBalloonTip(3000, "HHESMS Server Manager", "Running in the background.", ToolTipIcon.Info);
             }
         }
 
@@ -534,7 +533,7 @@ namespace Hhesms.Manager
                     if (status != ServiceControllerStatus.Running) problems.Add(row.Title + " is " + Describe(status.Value).ToLowerInvariant());
                     // Warn from the tray when a running service stops, unless this window is the one stopping it.
                     if (!busy && row.Last == ServiceControllerStatus.Running && status == ServiceControllerStatus.Stopped)
-                        tray.ShowBalloonTip(8000, "HHESMS: " + row.Title + " stopped", "Open the Server Manager to start it again or look at its log.", ToolTipIcon.Warning);
+                        tray.ShowBalloonTip(8000, "HHESMS: " + row.Title + " stopped", "See its log in the Server Manager.", ToolTipIcon.Warning);
                 }
                 row.Last = status;
                 row.Start.Enabled = !busy && row.Installed && status == ServiceControllerStatus.Stopped;
@@ -789,7 +788,7 @@ namespace Hhesms.Manager
                         backupNow.Enabled = true;
                         backupNow.Text = "Back up now";
                         RefreshBackups();
-                        if (code != 0) MessageBox.Show(this, "The backup failed - see the lines below the list, and backup.log.", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        if (code != 0) MessageBox.Show(this, "Backup failed. See the output below and backup.log.", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     });
                 }
                 catch (InvalidOperationException) { }
@@ -819,12 +818,11 @@ namespace Hhesms.Manager
                 AutoSize = true,
                 MaximumSize = new Size(780, 0),
                 Margin = new Padding(2, 0, 2, 10),
-                Text = "Optional. Lets people use the system from outside the local network through Tailscale, a private network: " +
-                       "only devices signed in to your Tailscale network can reach it, and nothing is opened to the internet. " +
-                       "Install Tailscale on this PC and sign in first (PRODUCTION.md 5.1). The biometric devices and the " +
-                       "local network address work the same either way.",
+                Text = "Optional access from outside the local network over Tailscale - private to your tailnet, nothing exposed to the " +
+                       "internet. Needs Tailscale installed and signed in on this PC (PRODUCTION.md 5.1). Local access and the " +
+                       "biometric devices are unaffected.",
             };
-            tsStatus = new Label { AutoSize = true, Margin = new Padding(2, 2, 2, 2), Text = "Tailscale on this PC: checking..." };
+            tsStatus = new Label { AutoSize = true, Margin = new Padding(2, 2, 2, 2), Text = "Tailscale: checking..." };
             tsCurrent = new Label { AutoSize = true, Margin = new Padding(2, 2, 2, 12), Font = new Font(Font, FontStyle.Bold) };
 
             var field = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, WrapContents = false };
@@ -842,16 +840,16 @@ namespace Hhesms.Manager
                 MaximumSize = new Size(780, 0),
                 ForeColor = Palette.Muted,
                 Margin = new Padding(2, 4, 2, 10),
-                Text = "The IP (100.x.y.z) is simplest; devices then need the certificate installed, as on the local network. " +
-                       "The name (....ts.net) needs no certificate, once MagicDNS and HTTPS Certificates are on in Tailscale's " +
-                       "admin console (PRODUCTION.md 5.2). Applying restarts the app and web servers (about half a minute).",
+                Text = "IP (100.x.y.z): clients need the HHESMS certificate. MagicDNS name (*.ts.net): publicly trusted certificate, " +
+                       "needs MagicDNS and HTTPS Certificates enabled in the Tailscale admin console. Applying restarts the app and " +
+                       "web servers.",
             };
 
             var bar = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top };
             tsApply = MakeButton("Apply", delegate { ApplyTailscale(tsAddress.Text.Trim()); }, true);
             tsOff = MakeButton("Turn off", delegate
             {
-                if (Confirm("Turn off remote access? People outside the local network won't reach the system any more.")) ApplyTailscale("");
+                if (Confirm("Turn off remote access?")) ApplyTailscale("");
             }, false);
             bar.Controls.Add(tsApply);
             bar.Controls.Add(tsOff);
@@ -882,7 +880,7 @@ namespace Hhesms.Manager
         {
             install.Reload();
             var current = install.Get("TailscaleAddress");
-            tsCurrent.Text = current.Length > 0 ? "On:  https://" + current : "Off: the system is only reachable on the local network.";
+            tsCurrent.Text = current.Length > 0 ? "On:  https://" + current : "Off (local network only).";
             tsCurrent.ForeColor = current.Length > 0 ? Palette.Good : Palette.Muted;
             if (tsAddress.Text.Length == 0) tsAddress.Text = current;
             tsOff.Enabled = !busy && current.Length > 0;
@@ -928,9 +926,9 @@ namespace Hhesms.Manager
                     catch (Exception) { }
                 }
 
-                if (ip != null) text = "Tailscale on this PC: connected - " + ip + (name != null ? "   (" + name + ")" : "");
-                else if (installed) text = "Tailscale on this PC: installed, but not connected - open it and sign in.";
-                else text = "Tailscale on this PC: not installed (tailscale.com/download, then PRODUCTION.md 5.1).";
+                if (ip != null) text = "Tailscale: connected - " + ip + (name != null ? "   (" + name + ")" : "");
+                else if (installed) text = "Tailscale: installed, not connected.";
+                else text = "Tailscale: not installed.";
                 try
                 {
                     BeginInvoke((Action)delegate
@@ -974,17 +972,17 @@ namespace Hhesms.Manager
             var address = typed.Length == 0 ? "" : CleanAddress(typed);
             if (address == null)
             {
-                MessageBox.Show(this, "\"" + typed + "\" isn't an address: enter Tailscale's 100.x.y.z IP, or a name like hhesms-server.your-tailnet.ts.net.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "\"" + typed + "\" isn't a valid IPv4 address or host name.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             install.Reload();
             if (address.Length > 0 && string.Equals(address, install.Get("Address"), StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show(this, "That's this server's local network address already. Enter its Tailscale address.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "That's the server's local address. Enter its Tailscale address.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (address.Length > 0 && detectedIp == null &&
-                !Confirm("Tailscale doesn't seem to be connected on this PC, so the firewall can't be opened for it yet. Apply anyway?"))
+                !Confirm("Tailscale isn't connected on this PC, so its firewall rule can't be added yet. Apply anyway?"))
                 return;
 
             var script = Path.Combine(install.Root, "installer", "Install-HHESMS.ps1");
@@ -1018,11 +1016,11 @@ namespace Hhesms.Manager
                         ShowRemoteAccess();
                         if (ok)
                             MessageBox.Show(this, address.Length > 0
-                                ? "Remote access is on: devices signed in to your Tailscale network can open https://" + address
-                                : "Remote access is off.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                                ? "Remote access on: https://" + address
+                                : "Remote access off.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                         else
-                            MessageBox.Show(this, "That didn't work" + (restored ? ", so the previous setting was put back" : "") +
-                                ". The lines below (and the Logs tab, Setup) say why.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            MessageBox.Show(this, "Failed" + (restored ? "; the previous setting was restored" : "") +
+                                ". See the output below, or Logs > Setup.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     });
                 }
                 catch (InvalidOperationException) { }
@@ -1116,7 +1114,7 @@ namespace Hhesms.Manager
                         busy = false;
                         lastHealthy = null;
                         RefreshAll();
-                        if (error != null) MessageBox.Show(this, what + " didn't finish: " + error + "\r\n\r\nThe Logs tab may say why.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        if (error != null) MessageBox.Show(this, what + " failed: " + error + "\r\n\r\nSee the Logs tab.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     });
                 }
                 catch (InvalidOperationException) { }
