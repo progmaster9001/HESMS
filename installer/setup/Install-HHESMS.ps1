@@ -469,7 +469,7 @@ $headers
         Log "Port 443 open; port 5000 open to the devices $($devices -join ', ') only."
       } else {
         New-NetFirewallRule -DisplayName 'HHESMS devices (5000)' -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Domain, Private | Out-Null
-        Log 'Ports 443 and 5000 open on the hospital network.'
+        Log 'Ports 443 and 5000 open on the local network.'
       }
       if (Get-Setting 'TailscaleAddress') {
         if (Get-NetAdapter -Name 'Tailscale' -ErrorAction SilentlyContinue) {

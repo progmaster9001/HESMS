@@ -184,7 +184,7 @@ begin
   Result := S;
 end;
 
-{ This PC's IPv4 address on the network with the default gateway (the hospital network). }
+{ This PC's IPv4 address on the network with the default gateway (the local network). }
 function DetectAddress: String;
 var
   OutFile: String;
@@ -251,8 +251,8 @@ begin
     'Server address', 'How the other PCs, phones and devices reach this server',
     'People will open https://<this address> in their browsers. Give this PC a fixed address in the ' +
     'router first (a DHCP reservation, PRODUCTION.md 3.7) - if it changes, every bookmark and device breaks.');
-  AddressPage.Add('This PC''s address on the hospital network:', False);
-  AddressPage.Add('Tailscale address or name (optional - for use from outside the hospital):', False);
+  AddressPage.Add('This PC''s address on the local network:', False);
+  AddressPage.Add('Tailscale address or name (optional - for use from outside the local network):', False);
   AddressPage.Add('Biometric devices'' addresses (optional, comma-separated - then only they may send punches):', False);
   AddressPage.Values[0] := DetectAddress;
 

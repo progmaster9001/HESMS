@@ -819,10 +819,10 @@ namespace Hhesms.Manager
                 AutoSize = true,
                 MaximumSize = new Size(780, 0),
                 Margin = new Padding(2, 0, 2, 10),
-                Text = "Optional. Lets people use HHESMS from outside the hospital through Tailscale, a private network: " +
+                Text = "Optional. Lets people use the system from outside the local network through Tailscale, a private network: " +
                        "only devices signed in to your Tailscale network can reach it, and nothing is opened to the internet. " +
                        "Install Tailscale on this PC and sign in first (PRODUCTION.md 5.1). The biometric devices and the " +
-                       "hospital address work the same either way.",
+                       "local network address work the same either way.",
             };
             tsStatus = new Label { AutoSize = true, Margin = new Padding(2, 2, 2, 2), Text = "Tailscale on this PC: checking..." };
             tsCurrent = new Label { AutoSize = true, Margin = new Padding(2, 2, 2, 12), Font = new Font(Font, FontStyle.Bold) };
@@ -842,7 +842,7 @@ namespace Hhesms.Manager
                 MaximumSize = new Size(780, 0),
                 ForeColor = Palette.Muted,
                 Margin = new Padding(2, 4, 2, 10),
-                Text = "The IP (100.x.y.z) is simplest; devices then need the certificate installed, as at the hospital. " +
+                Text = "The IP (100.x.y.z) is simplest; devices then need the certificate installed, as on the local network. " +
                        "The name (....ts.net) needs no certificate, once MagicDNS and HTTPS Certificates are on in Tailscale's " +
                        "admin console (PRODUCTION.md 5.2). Applying restarts the app and web servers (about half a minute).",
             };
@@ -851,7 +851,7 @@ namespace Hhesms.Manager
             tsApply = MakeButton("Apply", delegate { ApplyTailscale(tsAddress.Text.Trim()); }, true);
             tsOff = MakeButton("Turn off", delegate
             {
-                if (Confirm("Turn off remote access? People outside the hospital won't reach HHESMS any more.")) ApplyTailscale("");
+                if (Confirm("Turn off remote access? People outside the local network won't reach the system any more.")) ApplyTailscale("");
             }, false);
             bar.Controls.Add(tsApply);
             bar.Controls.Add(tsOff);
@@ -882,7 +882,7 @@ namespace Hhesms.Manager
         {
             install.Reload();
             var current = install.Get("TailscaleAddress");
-            tsCurrent.Text = current.Length > 0 ? "On:  https://" + current : "Off: HHESMS is only reachable on the hospital network.";
+            tsCurrent.Text = current.Length > 0 ? "On:  https://" + current : "Off: the system is only reachable on the local network.";
             tsCurrent.ForeColor = current.Length > 0 ? Palette.Good : Palette.Muted;
             if (tsAddress.Text.Length == 0) tsAddress.Text = current;
             tsOff.Enabled = !busy && current.Length > 0;
@@ -980,7 +980,7 @@ namespace Hhesms.Manager
             install.Reload();
             if (address.Length > 0 && string.Equals(address, install.Get("Address"), StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show(this, "That's the hospital address already. Enter this PC's Tailscale address.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "That's this server's local network address already. Enter its Tailscale address.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (address.Length > 0 && detectedIp == null &&
