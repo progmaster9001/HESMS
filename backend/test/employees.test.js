@@ -280,5 +280,20 @@ describe('department scope', () => {
     await scoped.get(`/api/employees/${nurse.id}`).expect(403);
     await scoped.post('/api/employees').send(newEmployee({ departmentId: nursing.id, position: '' })).expect(403);
     await scoped.post('/api/employees').send(newEmployee()).expect(201);
+
+    // Attachments too: another department's file isn't served even by its id; one of their own is,
+    // and so is a file they've just uploaded that isn't on anyone yet.
+    const pdf = (name) => admin.post('/api/files').attach('file', Buffer.from('%PDF-1.4'), { filename: name, contentType: 'application/pdf' });
+    const nurseFile = (await pdf('nurse.pdf').expect(201)).body.data;
+    await admin.put(`/api/employees/${nurse.id}`).send({ ...nurse, complianceDocs: { diploma: nurseFile } }).expect(200);
+    const ownFile = (await pdf('own.pdf').expect(201)).body.data;
+    await admin.post('/api/employees').send(newEmployee({ idNo: 'E-901', complianceDocs: { diploma: ownFile } })).expect(201);
+    await scoped.get(`/api/files/${nurseFile.fileId}`).expect(404);
+    await scoped.get(`/api/files/${ownFile.fileId}`).expect(200);
+    const draft = (await scoped.post('/api/files').attach('file', Buffer.from('%PDF-1.4'), { filename: 'draft.pdf', contentType: 'application/pdf' }).expect(201)).body.data;
+    await scoped.get(`/api/files/${draft.fileId}`).expect(200);
+    const someoneElses = (await pdf('loose.pdf').expect(201)).body.data;
+    await scoped.get(`/api/files/${someoneElses.fileId}`).expect(404);
+    await admin.get(`/api/files/${nurseFile.fileId}`).expect(200);
   });
 });

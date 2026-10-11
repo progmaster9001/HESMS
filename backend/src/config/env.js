@@ -41,6 +41,13 @@ export const config = {
   cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : isProduction,
   /** Number of reverse proxies in front of the API (for secure cookies / client IPs). 0 = none. */
   trustProxy: Number(env.TRUST_PROXY || 0),
+  /**
+   * Answer /api only to requests from this PC (the reverse proxy), not straight from the network —
+   * where the API's port is open for the attendance devices (/iclock). Defaults to on behind a proxy:
+   * there, a direct request could also claim any client address (X-Forwarded-For) and slip past the
+   * sign-in limits, and would send passwords unencrypted.
+   */
+  apiLocalOnly: env.API_LOCAL_ONLY ? env.API_LOCAL_ONLY === 'true' : Number(env.TRUST_PROXY || 0) > 0,
 };
 
 export function assertConfig() {

@@ -301,6 +301,14 @@ https://192.168.1.200 {
     handle {
         root * C:\HHESMS\frontend\dist
         encode gzip
+        header {
+            Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            X-Content-Type-Options nosniff
+            X-Frame-Options DENY
+            Referrer-Policy same-origin
+            Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+            -Server
+        }
         try_files {path} /index.html
         file_server
     }
@@ -312,6 +320,10 @@ https://192.168.1.200 {
 * `flush_interval -1` — live updates (clock-in snackbars, changes from other devices) stream through
   instead of being held back;
 * `try_files … /index.html` — job 3 in 3.1.
+* `header` — security rules for the browser: the pages may only run HHESMS's own scripts (so text
+  typed into a record can never run as code), can't be shown inside another site (no click
+  tricks), and don't pass their addresses to other sites. Only on the pages: the API sets its own,
+  which is why they're inside this `handle`.
 
 Try it **(Administrator)**, with the API running (`npm start` in `backend`, or its service):
 
@@ -352,8 +364,20 @@ New-NetFirewallRule -DisplayName "HHESMS devices (5000)" -Direction Inbound -Pro
 ```
 
 Port 5000 is for the biometric devices, which keep sending straight to `http://192.168.1.200:5000`
-(Settings › Biometric devices shows what to enter on a device). In Windows' network settings, the
-network should be set to **Private**.
+(Settings › Biometric devices shows what to enter on a device). From the network, the API only
+answers the devices there: the app itself (`/api`) is only reached through Caddy, over https. In
+Windows' network settings, the network should be set to **Private**.
+
+**Tighter (recommended):** let only the devices' addresses reach port 5000, so nobody else on the
+network can pretend to be one. Give each device a fixed address in the router (as in 3.7), then
+replace the second rule with one listing them:
+
+```powershell
+Remove-NetFirewallRule -DisplayName "HHESMS devices (5000)"
+New-NetFirewallRule -DisplayName "HHESMS devices (5000)" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Private -RemoteAddress 192.168.1.50,192.168.1.51
+```
+
+(A device added later needs its address added: run both lines again with the longer list.)
 
 ### 3.7 A fixed address
 
@@ -565,6 +589,14 @@ both sites import — the whole `C:\caddy\Caddyfile` becomes:
     handle {
         root * C:\HHESMS\frontend\dist
         encode gzip
+        header {
+            Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            X-Content-Type-Options nosniff
+            X-Frame-Options DENY
+            Referrer-Policy same-origin
+            Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+            -Server
+        }
         try_files {path} /index.html
         file_server
     }

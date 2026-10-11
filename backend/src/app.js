@@ -10,6 +10,7 @@ import { createApiRouter } from './routes/index.js';
 
 export const SESSION_COOKIE = 'hhesms.sid';
 const SESSION_HOURS = 8;
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 /**
  * The Express application (without listening — server.js does that, tests use it directly).
@@ -61,6 +62,14 @@ export function createApp({ sessionStore } = {}) {
     })
   );
 
+  // Behind a reverse proxy, /api is only for requests the proxy passes on (see config.apiLocalOnly).
+  // The socket's own address is checked — not req.ip, which trusts X-Forwarded-For.
+  if (config.apiLocalOnly) {
+    app.use('/api', (req, res, next) => {
+      if (LOOPBACK.has(req.socket.remoteAddress)) return next();
+      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Open HHESMS at its https:// address.' } });
+    });
+  }
   app.use('/api', createApiRouter());
   app.use('/api', notFoundHandler);
   app.use(notFoundHandler);

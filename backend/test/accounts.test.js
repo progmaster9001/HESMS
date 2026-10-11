@@ -107,6 +107,46 @@ describe('users', () => {
     const demote = await admin.put(`/api/users/${me.id}`).send({ ...me, password: '', role: 'User' }).expect(422);
     assert.ok(demote.body.error.fields.role);
   });
+
+  it("keeps Admin accounts, and a manager's own role and limits, in Admins' hands", async () => {
+    // The User role may now manage users — everything short of Admin. (Signs in as "user": the
+    // rate-limit tests above leave "hr" blocked for a while.)
+    const matrix = (await admin.get('/api/access-matrix')).body.data;
+    matrix.User = { ...matrix.User, users: { view: true, add: true, edit: true, delete: true } };
+    await admin.put('/api/access-matrix').send({ matrix }).expect(200);
+    const manager = await ctx.signIn('user');
+    const users = (await manager.get('/api/users')).body.data;
+    const self = users.find((u) => u.username === 'user');
+    const theAdmin = users.find((u) => u.username === 'admin');
+    const regular = users.find((u) => u.username === 'hr');
+
+    await manager.post('/api/users').send({ name: 'X', username: 'sneaky', password: 'Long-enough-987', role: 'Admin' }).expect(403);
+    await manager.put(`/api/users/${self.id}`).send({ ...self, password: '', role: 'Admin' }).expect(403);
+    await manager.put(`/api/users/${theAdmin.id}`).send({ ...theAdmin, password: 'Taken-over-123' }).expect(403);
+    await manager.delete(`/api/users/${theAdmin.id}`).expect(403);
+    await manager.put(`/api/users/${self.id}`).send({ ...self, password: '', canFixAttendance: !self.canFixAttendance }).expect(403);
+    await ctx.signIn('admin', 'admin123'); // untouched
+
+    // Everyone else is still theirs to manage, and their own name and password too.
+    await manager.put(`/api/users/${regular.id}`).send({ ...regular, password: '', name: 'Renamed' }).expect(200);
+    await manager.post('/api/users').send({ name: 'Y', username: 'clerk', password: 'Long-enough-987', role: 'User' }).expect(201);
+    await manager.put(`/api/users/${self.id}`).send({ ...self, password: '', name: 'Manager' }).expect(200);
+  });
+
+  it('signs an account out everywhere else when its password is changed', async () => {
+    const mongoose = (await import('mongoose')).default;
+    const sessions = mongoose.connection.collection('sessions');
+    const regular = (await admin.get('/api/users')).body.data.find((u) => u.username === 'user');
+    await sessions.insertMany([
+      { _id: 'old-1', session: JSON.stringify({ cookie: {}, userId: regular.id }) },
+      { _id: 'other', session: JSON.stringify({ cookie: {}, userId: 'someone-else' }) },
+    ]);
+    await admin.put(`/api/users/${regular.id}`).send({ ...regular, name: 'Same', password: '' }).expect(200);
+    assert.equal(await sessions.countDocuments(), 2); // no new password: nobody signed out
+    await admin.put(`/api/users/${regular.id}`).send({ ...regular, password: 'Brand-new-123' }).expect(200);
+    assert.deepEqual((await sessions.find().toArray()).map((s) => s._id), ['other']);
+    await sessions.deleteMany({});
+  });
 });
 
 describe('production setup (npm run create-admin)', () => {

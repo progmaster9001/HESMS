@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { ADMIN_ROLE, USERNAME_PATTERN } from '../lib/domain.js';
-import { conflict, notFound, validationError } from '../lib/httpErrors.js';
+import { conflict, forbidden, notFound, validationError } from '../lib/httpErrors.js';
 import { passwordProblem } from '../lib/passwords.js';
 import { CASE_INSENSITIVE } from '../lib/serialize.js';
 import { Checker } from '../lib/validation.js';
@@ -134,27 +134,63 @@ export async function setPassword(username, password, { allowWeak = false } = {}
  * Signs a user out on every device: deletes their sessions (stored by connect-mongo in `sessions`,
  * as JSON text holding their userId). Returns how many there were.
  */
-async function endSessions(userId) {
+async function endSessions(userId, { except = null } = {}) {
   const id = String(userId);
-  const { deletedCount } = await mongoose.connection.collection('sessions').deleteMany({
-    $or: [{ session: { $regex: `"userId":"${id}"` } }, { 'session.userId': id }],
-  });
+  const filter = { $or: [{ session: { $regex: `"userId":"${id}"` } }, { 'session.userId': id }] };
+  if (except) filter._id = { $ne: except };
+  const { deletedCount } = await mongoose.connection.collection('sessions').deleteMany(filter);
   return deletedCount;
 }
 
-export async function createUser(body) {
-  return User.create(await validate(body, null));
+/*
+ * Managing users is a privilege other roles can be given (Users › Access matrix), but Admin
+ * accounts stay in Admins' hands: only an Admin can make someone an Admin, or change, reset the
+ * password of or delete an Admin account. And nobody but an Admin changes their own role,
+ * departments or special permissions — otherwise "can edit users" would be a way to become one.
+ */
+const isAdmin = (user) => user?.role === ADMIN_ROLE;
+
+function assertMayManage(currentUser, target, fields) {
+  if (!currentUser || isAdmin(currentUser)) return;
+  if (isAdmin(target) || fields?.role === ADMIN_ROLE) throw forbidden('Only an Admin can create, change or delete Admin accounts.');
+  if (target && fields && String(target._id) === String(currentUser._id)) {
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const scopeOf = (u) => ({ limited: Boolean(u.scope?.limited), departmentIds: (u.scope?.departmentIds ?? []).map(String).sort() });
+    if (
+      fields.role !== target.role ||
+      !same(scopeOf(fields), scopeOf(target)) ||
+      fields.canUnlockPastSchedules !== Boolean(target.canUnlockPastSchedules) ||
+      fields.canFixAttendance !== Boolean(target.canFixAttendance)
+    ) {
+      throw forbidden("Only an Admin can change your own role, departments or special permissions.");
+    }
+  }
 }
 
-export async function updateUser(id, body, currentUser = null) {
+export async function createUser(body, currentUser = null) {
+  const fields = await validate(body, null);
+  assertMayManage(currentUser, null, fields);
+  return User.create(fields);
+}
+
+/**
+ * A new password signs the account out everywhere else (whoever had the old one included); the
+ * session making the change, `keepSessionId`, stays signed in.
+ */
+export async function updateUser(id, body, currentUser = null, { keepSessionId = null } = {}) {
   const user = await findByIdOr404(User, id, 'User');
-  user.set(await validate(body, user, currentUser));
-  return user.save();
+  const fields = await validate(body, user, currentUser);
+  assertMayManage(currentUser, user, fields);
+  user.set(fields);
+  await user.save();
+  if (fields.passwordHash) await endSessions(user._id, { except: keepSessionId });
+  return user;
 }
 
 export async function deleteUser(id, currentUser) {
   const user = await findByIdOr404(User, id, 'User');
   if (String(user._id) === String(currentUser._id)) throw conflict("You can't delete the account you're signed in with.");
+  assertMayManage(currentUser, user, null);
   if (user.role === ADMIN_ROLE && user.active !== false && (await adminCount()) <= 1) throw conflict("You can't delete the only Admin.");
   await user.deleteOne();
 }
