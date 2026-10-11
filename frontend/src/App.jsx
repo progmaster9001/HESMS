@@ -6,7 +6,7 @@ import '@mantine/core/styles.css';
 import '@mantine/charts/styles.css';
 import './motion/motion.css';
 import './theme/tokens.css';
-import { defaultTransition, menuTransitionProps, modalTransitionProps } from './motion/motion';
+import { defaultTransition, drawerTransitionProps, menuTransitionProps, modalTransitionProps } from './motion/motion';
 import { useAnimationsDisabled } from './motion/animationPreference';
 import AttendanceSnackbar from './components/AttendanceSnackbar';
 import DataState from './components/DataState';
@@ -51,7 +51,7 @@ const buildTheme = (still) =>
     },
     components: {
       Modal: { defaultProps: { transitionProps: still ? NO_TRANSITION : modalTransitionProps } },
-      Drawer: { defaultProps: { transitionProps: still ? NO_TRANSITION : modalTransitionProps } },
+      Drawer: { defaultProps: { transitionProps: still ? NO_TRANSITION : drawerTransitionProps } },
       Menu: { defaultProps: { transitionProps: still ? NO_TRANSITION : menuTransitionProps } },
     },
   });

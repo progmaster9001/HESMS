@@ -28,6 +28,16 @@ export const modalTransitionProps = {
   timingFunction: 'ease',
 };
 
+/**
+ * Same shape, for the theme's Drawer default (the phone's sidebar): no `transition`, so a drawer
+ * slides in from its own side (Mantine picks the slide by `position`) instead of popping.
+ */
+export const drawerTransitionProps = {
+  duration: DURATION_MS.slow,
+  exitDuration: DURATION_MS.base,
+  timingFunction: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+};
+
 /** Same shape, for the theme's Menu default (lighter/faster — menus open right where you click). */
 export const menuTransitionProps = {
   transition: 'fade',
