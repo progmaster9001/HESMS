@@ -121,11 +121,57 @@ signs in* ticked, it's there after every sign-in.
 
 ### 0.4 Updating
 
-Build the new version's setup (0.1) and run it on the server. It **backs up the database first**
-(and stops if that fails, changing nothing), stops the services, replaces the app, Node.js and
-Caddy, and starts everything again — keeping `backend\.env`, the settings it was set up with and the
-data. MongoDB gets bug-fix updates within 8.0 (8.0.x) the same way; moving to a new major version
-is a separate step (1.7).
+A new version is delivered as a new setup, run over the installed one. HHESMS is unavailable for a
+minute or two while it updates, so do it outside busy hours.
+
+**1. On the development PC**
+
+* Make and test the changes as usual.
+* Raise the version in `backend\package.json` (e.g. `"version": "1.1.0"`) — it's what the setup,
+  Windows' *Apps* list and the Server Manager show.
+* Commit, then build the setup (0.1). `-Offline` isn't needed for updates: MongoDB is already there.
+* Ideally run it over an older install on a test PC or virtual machine first.
+* **Keep every setup you release** (a `releases` folder, say): it's the way back (below).
+
+**2. Copy `HHESMS-Setup-1.1.0.exe` to the server** — USB, a shared folder, or over Tailscale (e.g.
+Remote Desktop).
+
+**3. Run it on the server.** It recognises the existing install and asks nothing (it reads the
+address and backup settings from `C:\HHESMS\hhesms.ini`), then:
+
+1. **backs up the database** — and stops, changing nothing, if that fails;
+2. stops the app server and the web server;
+3. replaces the app, Node.js and Caddy — keeping `backend\.env`, the certificate, the settings and
+   all the data;
+4. starts everything again. On starting, the app server brings the data up to date with the new
+   version by itself (`backend\src\migrations` — each change runs once and is safe to repeat).
+
+MongoDB gets bug-fix updates within 8.0 (8.0.x) the same way; moving to a new major version is a
+separate step (1.7).
+
+**4. People just reload the page.** They stay signed in (sessions are kept in the database), and
+live updates reconnect by themselves.
+
+**Without anyone clicking through it** (over Remote Desktop, or from a script):
+
+```powershell
+HHESMS-Setup-1.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES
+```
+
+Same backup, same steps, no windows; check the result afterwards in the Server Manager's *Logs* tab
+(*Setup*) or `C:\HHESMS\logs\install.log`.
+
+**If an update goes wrong:** run the previous version's setup. If the new version had already
+changed stored data (a migration), also restore the backup made just before the update — the
+Server Manager's *Backups* tab lists it by date; restoring is in 1.6.
+
+**For whoever changes the code:**
+
+* The update keeps the server's `backend\.env`. A new setting must work without being in it (a
+  default in `backend\src\config\env.js`), or be added by `installer\setup\Install-HHESMS.ps1` —
+  otherwise the app server may not start after the update.
+* Anything that reshapes stored data goes into `backend\src\migrations`, so the server's existing
+  data is converted when the new version starts.
 
 ### 0.5 Uninstalling
 
@@ -614,6 +660,8 @@ certificate the devices trust), and it starts after the API.
 | remove a service | `C:\nssm\nssm.exe remove HHESMS-API confirm` |
 
 ### 4.7 Updating HHESMS
+
+(Installed with the setup program? Update with the new version's setup instead — 0.4.)
 
 1. Back up the database (1.6).
 2. Bring in the new code (`git pull`, or copy the files over).
