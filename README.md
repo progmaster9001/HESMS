@@ -296,6 +296,9 @@ web server's address on the device.
 
 ### 4.5 Updating a running installation
 
+Changing the name, logo, icons or colours: **[BRANDING.md](BRANDING.md)**.
+
+
 The full guide, with a checklist: **[UPDATING.md](UPDATING.md)**.
 
 **Installed with the setup program** (PRODUCTION.md Part 0) — the usual way:

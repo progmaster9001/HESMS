@@ -151,8 +151,16 @@ Remove-Item -LiteralPath $unpack -Recurse -Force
 Step 'Icon, service host and Server Manager'
 $icon = Join-Path $Staging 'hhesms.ico'
 $managerIcon = Join-Path $Out 'manager.ico'
-Run 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Installer 'New-AppIcon.ps1'), '-Path', $icon)
-Run 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Installer 'New-AppIcon.ps1'), '-Path', $managerIcon, '-Style', 'Manager')
+# Your own icons, if you put them in installer\branding\ (BRANDING.md); otherwise drawn here.
+foreach ($pair in @(@($icon, 'hhesms.ico', 'App'), @($managerIcon, 'manager.ico', 'Manager'))) {
+  $custom = Join-Path $Installer "branding\$($pair[1])"
+  if (Test-Path -LiteralPath $custom) {
+    Copy-Item -LiteralPath $custom -Destination $pair[0] -Force
+    Write-Host "   using installer\branding\$($pair[1])"
+  } else {
+    Run 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Installer 'New-AppIcon.ps1'), '-Path', $pair[0], '-Style', $pair[2])
+  }
+}
 Compile 'exe' (Join-Path $Staging 'runtime\HHESMS.ServiceHost.exe') @('-r:System.ServiceProcess.dll', "-win32icon:$icon") (Join-Path $Installer 'servicehost\ServiceHost.cs')
 Compile 'winexe' (Join-Path $Staging 'manager\HHESMS Manager.exe') @(
   '-r:System.ServiceProcess.dll', '-r:System.Windows.Forms.dll', '-r:System.Drawing.dll', '-r:System.Core.dll',
