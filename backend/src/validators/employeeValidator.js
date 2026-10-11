@@ -92,7 +92,13 @@ export async function validateEmployee(body, current) {
   const firstName = check.string(body.firstName, 'firstName', { required: true, max: 80, requiredMessage: 'Enter a first name' });
   const middleName = check.string(body.middleName, 'middleName', { max: 80 });
   const lastName = check.string(body.lastName, 'lastName', { required: true, max: 80, requiredMessage: 'Enter a last name' });
-  const idNo = check.string(body.idNo, 'idNo', { required: true, max: 40, requiredMessage: 'Enter an ID number' });
+  let idNo = check.string(body.idNo, 'idNo', { required: true, max: 40, requiredMessage: 'Enter an ID number' });
+  // ID numbers are whole numbers from 1 ("7", never "007" - the biometric devices' User IDs are the
+  // same numbers). One kept from before, in another style, stays accepted until it's changed.
+  if (idNo && idNo !== current?.idNo) {
+    if (!/^\d{1,9}$/.test(idNo) || Number(idNo) < 1) check.error('idNo', 'Use a whole number from 1, e.g. 15');
+    else idNo = String(Number(idNo));
+  }
   const status = check.string(body.status, 'status', { max: 60 });
   const position = check.string(body.position, 'position', { max: 100 });
   const dateOfBirth = check.date(body.dateOfBirth, 'dateOfBirth', { notFuture: true, futureMessage: "Date of birth can't be in the future" });

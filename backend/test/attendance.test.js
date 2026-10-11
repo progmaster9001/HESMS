@@ -70,7 +70,7 @@ describe('attendance devices (ADMS push)', () => {
 
   it('matches the User ID to the ID number and reads in/out from the scheduled shift', async () => {
     await allowDevice();
-    const employee = await Employee.findOne({ idNo: 'E-001' });
+    const employee = await Employee.findOne({ idNo: '1' });
     const am = await ShiftCode.findOne({ code: 'AM' }).lean(); // 06:00–14:00 and 05:00–13:00
     const night = await ShiftCode.findOne({ code: 'N' }).lean(); // 22:00–06:00
     // They work AM's 06:00–14:00 only.
@@ -87,7 +87,7 @@ describe('attendance devices (ADMS push)', () => {
       attlog([
         ['1', '2026-10-05 06:20:00', 1], // in (the device's Out key is ignored when the schedule says), 20 min late
         ['001', '2026-10-05 13:30:00'], // out, 30 min undertime
-        ['E-001', '2026-10-06 21:50:00'], // night shift in, on time
+        ['1', '2026-10-06 21:50:00'], // night shift in, on time
         ['1', '2026-10-07 06:05:00'], // night shift out, the next morning
         ['1', '2026-10-07 12:00:00', 1], // no shift that day: the device's Out key
         ['9999', '2026-10-05 07:00:00'], // nobody's ID number
@@ -98,7 +98,7 @@ describe('attendance devices (ADMS push)', () => {
     const at = (date, time) => list.find((p) => p.date === date && p.time === time);
     assert.deepEqual(
       [at('2026-10-05', '06:20:00')].map((p) => [p.employee.idNo, p.type, p.source, p.shiftCode, p.rangeStart, p.lateMinutes]),
-      [['E-001', 'in', 'schedule', 'AM', '06:00', 20]]
+      [['1', 'in', 'schedule', 'AM', '06:00', 20]]
     );
     assert.deepEqual([at('2026-10-05', '13:30:00')].map((p) => [p.type, p.undertimeMinutes]), [['out', 30]]);
     assert.deepEqual([at('2026-10-06', '21:50:00')].map((p) => [p.type, p.shiftCode, p.lateMinutes]), [['in', 'N', 0]]);
@@ -124,7 +124,7 @@ describe('attendance devices (ADMS push)', () => {
     const newer = (await admin.get(`/api/attendance?after=${first.id}`).expect(200)).body.data;
     assert.equal(newer.length, 1);
     assert.equal(newer[0].live, true);
-    assert.equal(newer[0].employee.idNo, 'E-002');
+    assert.equal(newer[0].employee.idNo, '2');
 
     await admin.get('/api/attendance?after=nope').expect(400);
     // Tracking began with the first punch received.
@@ -174,7 +174,7 @@ describe('attendance devices (ADMS push)', () => {
         .send({
           firstName: 'Nina',
           lastName: 'Reyes',
-          idNo: 'E-4242',
+          idNo: '4242',
           departmentId: departments.find((d) => d.name === 'Accounting').id,
           position: 'Accountant',
           status: 'Active',
@@ -186,7 +186,7 @@ describe('attendance devices (ADMS push)', () => {
     ).body.data;
     const list = (await admin.get(`/api/attendance?employeeId=${created.id}`).expect(200)).body.data;
     assert.deepEqual(list.map((p) => p.time).sort(), ['06:05:00', '14:02:00']);
-    assert.ok(list.every((p) => p.employee.idNo === 'E-4242'));
+    assert.ok(list.every((p) => p.employee.idNo === '4242'));
     assert.deepEqual((await admin.get('/api/attendance/unmatched').expect(200)).body.data.map((u) => [u.pin, u.count]), [['4242', 1]]);
 
     // With a shift that day, saving again reads them against it (clock-in, then clock-out).
@@ -203,20 +203,20 @@ describe('attendance devices (ADMS push)', () => {
 
   it('an ID number changed by mistake and put back picks up the punches made meanwhile', async () => {
     await allowDevice();
-    const employee = (await admin.get('/api/employees?search=E-001&limit=1')).body.data[0];
+    const employee = (await admin.get('/api/employees?limit=100')).body.data.find((e) => e.idNo === '1');
     const full = (await admin.get(`/api/employees/${employee.id}`).expect(200)).body.data;
-    await admin.put(`/api/employees/${full.id}`).send({ ...full, idNo: 'E-0999' }).expect(200);
+    await admin.put(`/api/employees/${full.id}`).send({ ...full, idNo: '999' }).expect(200);
     await upload(attlog([['1', '2026-10-06 09:00:00']])).expect(200);
     assert.deepEqual((await admin.get('/api/attendance/unmatched').expect(200)).body.data.map((u) => u.pin), ['1']);
 
-    await admin.put(`/api/employees/${full.id}`).send({ ...full, idNo: 'E-001' }).expect(200);
+    await admin.put(`/api/employees/${full.id}`).send({ ...full, idNo: '1' }).expect(200);
     const list = (await admin.get(`/api/attendance?employeeId=${full.id}`).expect(200)).body.data;
     assert.ok(list.some((p) => p.date === '2026-10-06' && p.time === '09:00:00'));
     assert.deepEqual((await admin.get('/api/attendance/unmatched').expect(200)).body.data, []);
 
     // Punches that already belong to someone never move.
     const before = await AttendanceLog.countDocuments({ employeeId: full.id });
-    await admin.put(`/api/employees/${full.id}`).send({ ...full, idNo: 'E-0998' }).expect(200);
+    await admin.put(`/api/employees/${full.id}`).send({ ...full, idNo: '998' }).expect(200);
     assert.equal(await AttendanceLog.countDocuments({ employeeId: full.id }), before);
   });
 
@@ -287,7 +287,7 @@ describe('attendance devices (ADMS push)', () => {
 
   it("deleting an employee deletes their punches; fetched again from the device, they come back unmatched", async () => {
     await allowDevice();
-    const employee = (await admin.get('/api/employees?search=E-002&limit=1')).body.data[0];
+    const employee = (await admin.get('/api/employees?limit=100')).body.data.find((e) => e.idNo === '2');
     await upload(attlog([['2', '2026-10-05 08:00:00'], ['2', '2026-10-05 17:00:00']])).expect(200);
     assert.equal(await AttendanceLog.countDocuments({ employeeId: employee.id }), 2);
 

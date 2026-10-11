@@ -34,7 +34,7 @@ describe('import from the attendance software database', () => {
       { found: 5, added: 5, alreadyHad: 0, unmatched: 3 } // User IDs 35 and 99999: no such employee in the test data
     );
 
-    const two = await Employee.findOne({ idNo: 'E-002' });
+    const two = await Employee.findOne({ idNo: '2' });
     const theirs = await AttendanceLog.find({ employeeId: two._id }).sort({ punchedAt: 1 }).lean();
     assert.deepEqual(
       theirs.map((p) => [p.pin, p.date, p.time, p.verifyMode, p.deviceSerial, p.live]),
@@ -53,7 +53,7 @@ describe('import from the attendance software database', () => {
   });
 
   it('a punch the device already sent is not stored twice', async () => {
-    const two = await Employee.findOne({ idNo: 'E-002' });
+    const two = await Employee.findOne({ idNo: '2' });
     await AttendanceLog.create({
       deviceSerial: 'LIVE-DEVICE', pin: '2', date: '2026-09-01', time: '07:52:10', punchedAt: new Date('2026-09-01T07:52:10'),
       employeeId: two._id, type: 'in', source: 'device',

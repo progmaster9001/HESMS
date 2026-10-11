@@ -228,7 +228,7 @@ const employee = (departmentId, name, position) => {
 
   return {
     id: `emp-${n}`,
-    idNo: `E-${String(n).padStart(3, '0')}`,
+    idNo: String(n), // ID numbers are whole numbers from 1
     departmentId,
     firstName,
     middleName,

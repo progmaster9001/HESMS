@@ -9,7 +9,7 @@ let departments;
 const newEmployee = (overrides = {}) => ({
   firstName: 'Juan',
   lastName: 'Dela Cruz',
-  idNo: 'E-900',
+  idNo: '900',
   departmentId: departments.find((d) => d.name === 'Accounting').id,
   position: 'Accountant',
   status: 'Active',
@@ -55,7 +55,7 @@ describe('GET /api/employees — pagination, search, filter, sort', () => {
 
   it('searches name, ID, position and address case-insensitively, safely escaping regex characters', async () => {
     assert.equal((await admin.get('/api/employees?search=NURSE')).body.pagination.total, 8);
-    assert.equal((await admin.get('/api/employees?search=E-001')).body.data[0].name, 'Ana Reyes');
+    assert.ok((await admin.get('/api/employees?search=1')).body.data.some((e) => e.idNo === '1' && e.name === 'Ana Reyes'));
     assert.equal((await admin.get('/api/employees?search=.*')).body.pagination.total, 0);
   });
 
@@ -91,7 +91,7 @@ describe('GET /api/employees — pagination, search, filter, sort', () => {
 
     // Date hired: the longest-serving first; no hire date yet comes last, either way.
     const nursing = (await admin.get('/api/departments')).body.data.find((d) => d.name === 'Nursing');
-    const unknown = (await admin.post('/api/employees').send(newEmployee({ idNo: 'E-NOHIRE', departmentId: nursing.id, statusDate: '', dateHired: '' })).expect(201)).body.data;
+    const unknown = (await admin.post('/api/employees').send(newEmployee({ idNo: '911', departmentId: nursing.id, statusDate: '', dateHired: '' })).expect(201)).body.data;
     for (const order of ['asc', 'desc']) {
       const hired = (await all(`sortBy=dateHired&sortOrder=${order}`)).map((e) => e.dateHired);
       assert.equal(hired.at(-1), '', order);
@@ -112,11 +112,28 @@ describe('GET /api/employees — pagination, search, filter, sort', () => {
 });
 
 describe('employee CRUD', () => {
+  it('takes ID numbers as whole numbers from 1 (without leading zeros), keeping an older style until it changes', async () => {
+    for (const idNo of ['E-5', '0', '12a', '-3']) {
+      const res = await admin.post('/api/employees').send(newEmployee({ idNo })).expect(422);
+      assert.equal(res.body.error.fields.idNo, 'Use a whole number from 1, e.g. 15', idNo);
+    }
+    const created = (await admin.post('/api/employees').send(newEmployee({ idNo: '0077' })).expect(201)).body.data;
+    assert.equal(created.idNo, '77');
+    await admin.post('/api/employees').send(newEmployee({ idNo: '77', firstName: 'Other' })).expect(422); // taken
+
+    const { Employee } = await import('../src/models/index.js');
+    await Employee.updateOne({ _id: created.id }, { idNo: 'E-077' }); // as saved by an older version
+    const full = (await admin.get(`/api/employees/${created.id}`)).body.data;
+    await admin.put(`/api/employees/${created.id}`).send({ ...full, firstName: 'Renamed' }).expect(200);
+    await admin.put(`/api/employees/${created.id}`).send({ ...full, idNo: 'E-078' }).expect(422);
+    assert.equal((await admin.put(`/api/employees/${created.id}`).send({ ...full, idNo: '78' }).expect(200)).body.data.idNo, '78');
+  });
+
   it('creates, reads, updates and deletes', async () => {
     const created = await admin.post('/api/employees').send(newEmployee({ middleName: 'Santos' })).expect(201);
     const { id } = created.body.data;
     assert.equal(created.body.data.name, 'Juan Santos Dela Cruz'); // rebuilt server-side
-    assert.equal((await admin.get(`/api/employees/${id}`).expect(200)).body.data.idNo, 'E-900');
+    assert.equal((await admin.get(`/api/employees/${id}`).expect(200)).body.data.idNo, '900');
 
     const updated = await admin.put(`/api/employees/${id}`).send(newEmployee({ address: 'Carmen, CDO' })).expect(200);
     assert.equal(updated.body.data.address, 'Carmen, CDO');
@@ -161,24 +178,24 @@ describe('employee CRUD', () => {
   });
 
   it('accepts an Active employee with no effective date or hire date yet', async () => {
-    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-NODATE', statusDate: '', dateHired: '' })).expect(201);
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: '912', statusDate: '', dateHired: '' })).expect(201);
     assert.equal(res.body.data.statusDate, '');
     assert.equal(res.body.data.dateHired, '');
   });
 
   it('accepts a first status taking effect on a hire date still ahead', async () => {
-    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-STARTS', statusDate: '2099-01-04', dateHired: '2099-01-04' })).expect(201);
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: '913', statusDate: '2099-01-04', dateHired: '2099-01-04' })).expect(201);
     assert.equal(res.body.data.statusDate, '2099-01-04');
   });
 
   it('keeps the remarks logged with a transfer', async () => {
     const entry = { id: 'pos-1', date: '2026-10-01', fromPosition: 'Accountant', toPosition: 'Payroll Officer', fromDepartment: 'Accounting', toDepartment: 'Accounting', remarks: 'Covering for a leave', message: 'x' };
-    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-MOVED', positionHistory: [entry] })).expect(201);
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: '914', positionHistory: [entry] })).expect(201);
     assert.equal(res.body.data.positionHistory[0].remarks, 'Covering for a leave');
   });
 
   it('rejects a hire date after the status took effect', async () => {
-    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-LATEHIRE', dateHired: '2024-02-01' })).expect(422);
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: '915', dateHired: '2024-02-01' })).expect(422);
     assert.ok(res.body.error.fields.dateHired);
   });
 
@@ -187,8 +204,8 @@ describe('employee CRUD', () => {
     assert.ok(res.body.error.fields.idNo && res.body.error.fields.firstName);
   });
 
-  it('enforces unique ID numbers case-insensitively', async () => {
-    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'e-001' })).expect(422);
+  it('enforces unique ID numbers (001 is 1)', async () => {
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: '001' })).expect(422);
     assert.equal(res.body.error.fields.idNo, 'ID number already in use');
   });
 
@@ -206,7 +223,7 @@ describe('employee CRUD', () => {
 
   it('allows no department only for statuses that are not assignable (e.g. Trainee)', async () => {
     await admin.post('/api/employees').send(newEmployee({ departmentId: '', position: '', status: 'Trainee' })).expect(201);
-    const res = await admin.post('/api/employees').send(newEmployee({ idNo: 'E-901', departmentId: '' })).expect(422);
+    const res = await admin.post('/api/employees').send(newEmployee({ idNo: '901', departmentId: '' })).expect(422);
     assert.equal(res.body.error.fields.departmentId, 'Choose a department');
   });
 
@@ -287,7 +304,7 @@ describe('department scope', () => {
     const nurseFile = (await pdf('nurse.pdf').expect(201)).body.data;
     await admin.put(`/api/employees/${nurse.id}`).send({ ...nurse, complianceDocs: { diploma: nurseFile } }).expect(200);
     const ownFile = (await pdf('own.pdf').expect(201)).body.data;
-    await admin.post('/api/employees').send(newEmployee({ idNo: 'E-901', complianceDocs: { diploma: ownFile } })).expect(201);
+    await admin.post('/api/employees').send(newEmployee({ idNo: '901', complianceDocs: { diploma: ownFile } })).expect(201);
     await scoped.get(`/api/files/${nurseFile.fileId}`).expect(404);
     await scoped.get(`/api/files/${ownFile.fileId}`).expect(200);
     const draft = (await scoped.post('/api/files').attach('file', Buffer.from('%PDF-1.4'), { filename: 'draft.pdf', contentType: 'application/pdf' }).expect(201)).body.data;

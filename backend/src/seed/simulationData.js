@@ -446,7 +446,7 @@ export function buildSimulationData({ employees: total = 250, months = 6, ahead 
 
     employees.push({
       id,
-      idNo: `E-${String(employeeNo).padStart(4, '0')}`,
+      idNo: String(employeeNo),
       departmentId: trainee ? '' : departmentId,
       previousDepartmentId: life.transfer && life.transfer.on >= windowStart ? life.transfer.fromDepartmentId : '',
       firstName: person.firstName,

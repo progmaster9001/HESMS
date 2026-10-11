@@ -58,6 +58,7 @@ import {
   normalizeMobileNumber,
   positionsForDepartment,
   salaryLabel,
+  normalizeIdNo,
   suggestIdNo,
   suggestRenewalValidUntil,
   validateEmployee,
@@ -538,7 +539,7 @@ export default function EmployeeForm({
       middleName,
       lastName,
       name,
-      idNo: draft.idNo.trim(),
+      idNo: normalizeIdNo(draft.idNo),
       address: draft.address.trim(),
       email: (draft.email ?? '').trim().toLowerCase(),
       mobileNumber: draft.mobileNumber?.trim() ? normalizeMobileNumber(draft.mobileNumber) ?? draft.mobileNumber.trim() : '',
@@ -874,11 +875,13 @@ export default function EmployeeForm({
           <div className={`${classes.flexField} ${classes.idField} ${classes.idWithShifts}`}>
             <TextInput
               label="ID number"
-              placeholder="e.g. E-001"
+              placeholder="e.g. 15"
+              inputMode="numeric"
               variant="filled"
               value={draft.idNo}
               error={errors.idNo}
-              onChange={(e) => set({ idNo: e.currentTarget.value })}
+              // A whole number from 1: only digits are taken.
+              onChange={(e) => set({ idNo: e.currentTarget.value.replace(/\D/g, '') })}
               className={classes.idInput}
             />
             <Button

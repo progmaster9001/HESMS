@@ -33,12 +33,14 @@ import { exportDoctorsExcel, exportDoctorsPdf } from './doctorsExport';
 import {
   AFFILIATIONS,
   affiliationOf,
+  browserDoctors,
   deleteDoctor,
   doctorName,
   getDirectorySummary,
   getDoctorsRevision,
   listDoctors,
   listSpecialties,
+  moveBrowserDoctors,
   setWarningDays,
   subscribeDoctors,
 } from './doctorsService';
@@ -55,7 +57,7 @@ const VALIDITY_OPTIONS = STATUS_ORDER.map((status) => ({ value: status, label: S
  * once — see credentialRules.js); the table searches, filters, sorts and pages; both exports take
  * every doctor matching the current search and filters, across all pages.
  *
- * Data comes from doctorsService.js (kept in this browser for now, the backend's interface later). Privileges:
+ * Data comes from doctorsService.js (the server, GET /doctors). Privileges:
  * Users › Access matrix › Doctors Directory (Add adds doctors, Edit changes them and their credentials,
  * Delete removes a doctor with their credentials).
  */
@@ -86,6 +88,20 @@ export default function DoctorsDirectory() {
   const removing = useAsyncAction();
   const exporting = useAsyncAction();
   const [exportingAs, setExportingAs] = useState('');
+
+  // Doctors this browser kept before the directory moved to the server: offered to move once.
+  const [local, setLocal] = useState(() => browserDoctors());
+  const moving = useAsyncAction();
+  const handleMove = async () => {
+    const failure = await moving.run(async () => {
+      const result = await moveBrowserDoctors();
+      setNotice(
+        `Moved ${result.doctors} doctor${result.doctors === 1 ? '' : 's'} and ${result.credentials} credential${result.credentials === 1 ? '' : 's'} to the server` +
+          (result.skipped ? ` (${result.skipped} incomplete record${result.skipped === 1 ? '' : 's'} left out).` : '.')
+      );
+    });
+    if (!failure) setLocal(null);
+  };
 
   const total = list.data?.pagination.total ?? 0;
   const rows = list.data?.data ?? [];
@@ -240,6 +256,22 @@ export default function DoctorsDirectory() {
             )}
           </Group>
         </div>
+
+        {can.add && local && (
+          <Alert color="yellow" variant="light" radius="md" role="status">
+            <Group justify="space-between" gap="sm" wrap="wrap">
+              <span>
+                {local.doctors.length === 1 ? '1 doctor is' : `${local.doctors.length} doctors are`} saved only in this
+                browser, from before the directory moved to the server. Move them there so everyone can see them and
+                they&apos;re backed up (each gets a new Doctor ID).
+                {moving.error && ` Not moved: ${getErrorMessage(moving.error)}`}
+              </span>
+              <Button size="compact-sm" loading={moving.pending} onClick={handleMove}>
+                Move to the server
+              </Button>
+            </Group>
+          </Alert>
+        )}
 
         {(exporting.error || removing.error || notice) && (
           <Alert

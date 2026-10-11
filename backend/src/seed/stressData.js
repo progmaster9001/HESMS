@@ -57,7 +57,7 @@ export function buildStressData({ departments, positions, perDepartment = 50, to
 
       employees.push({
         id,
-        idNo: `T-${String(k + 1).padStart(4, '0')}`,
+        idNo: String(10000 + k + 1), // clear of the sample data's 1, 2, 3…
         departmentId: department.id,
         firstName,
         middleName: '',

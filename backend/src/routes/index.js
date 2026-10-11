@@ -4,6 +4,7 @@ import { databaseState } from '../config/database.js';
 import * as accounts from '../controllers/accountController.js';
 import * as attendance from '../controllers/attendanceController.js';
 import * as auth from '../controllers/authController.js';
+import * as doctors from '../controllers/doctorController.js';
 import * as employees from '../controllers/employeeController.js';
 import * as files from '../controllers/fileController.js';
 import * as holidays from '../controllers/holidayController.js';
@@ -134,6 +135,17 @@ export function createApiRouter() {
   api.post('/attendance/devices/:id/fetch', allow('settings', 'edit'), announces('attendanceDevices'), attendance.requestFetch);
   // The attendance software's database (att2000.mdb / att.accdb), read for punches the device no longer has.
   api.post('/attendance/import', allow('settings', 'edit'), databaseUpload.single('file'), announces('attendance'), attendance.importDatabase);
+
+  // Doctors Directory: doctors (not employees) and their credentials, sent whole (see doctorService).
+  api.get('/doctors', allow('doctors', 'view'), doctors.getDirectory);
+  api.post('/doctors', allow('doctors', 'add'), announces('doctors'), doctors.createDoctor);
+  api.put('/doctors/settings', allow('doctors', 'edit'), announces('doctors'), doctors.updateSettings);
+  api.post('/doctors/import', allow('doctors', 'add'), announces('doctors'), doctors.importDoctors);
+  api.put('/doctors/:id', allow('doctors', 'edit'), announces('doctors'), doctors.updateDoctor);
+  api.delete('/doctors/:id', allow('doctors', 'delete'), announces('doctors'), doctors.deleteDoctor);
+  api.post('/doctors/:id/credentials', allow('doctors', 'edit'), announces('doctors'), doctors.createCredential);
+  api.put('/doctor-credentials/:id', allow('doctors', 'edit'), announces('doctors'), doctors.updateCredential);
+  api.delete('/doctor-credentials/:id', allow('doctors', 'edit'), announces('doctors'), doctors.deleteCredential);
 
   api.get('/settings/policy', settings.getPolicy);
   api.put('/settings/policy', allow('employeesConfig', 'edit'), announces('policy'), settings.updatePolicy);

@@ -85,15 +85,20 @@ export function fileNamedAfter(file, documentName) {
   return new File([file], `${base}${extension}`, { type: file.type, lastModified: file.lastModified });
 }
 
-/** Next free "E-0xx" number, so the field usually doesn't need to be typed by hand. */
+/**
+ * ID numbers are whole numbers from 1 ("15" — the biometric devices' User IDs are the same numbers).
+ * The next one: one more than the highest so far, so the field usually doesn't need typing.
+ */
 export function suggestIdNo(employees) {
-  const used = new Set(employees.map((e) => e.idNo));
-  for (let n = 1; n <= employees.length + 1; n++) {
-    const candidate = `E-${String(n).padStart(3, '0')}`;
-    if (!used.has(candidate)) return candidate;
-  }
-  return '';
+  const highest = employees.reduce((max, e) => (/^\d+$/.test(e.idNo ?? '') ? Math.max(max, Number(e.idNo)) : max), 0);
+  return String(highest + 1);
 }
+
+/** "007" → "7"; anything that isn't digits is left as typed (the form then says why). */
+export const normalizeIdNo = (value) => {
+  const text = (value ?? '').trim();
+  return /^\d{1,9}$/.test(text) ? String(Number(text)) : text;
+};
 
 const parseDate = (value) => {
   if (!value) return null;
@@ -361,12 +366,15 @@ export function validateEmployee(draft, existingEmployees, positions = [], statu
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email address';
   const mobile = (draft.mobileNumber ?? '').trim();
   if (mobile && !normalizeMobileNumber(mobile)) errors.mobileNumber = 'Enter a mobile number like 0917 123 4567';
-  const idNo = draft.idNo.trim();
+  const idNo = normalizeIdNo(draft.idNo);
+  const savedIdNo = existingEmployees.find((e) => e.id === draft.id)?.idNo;
 
   if (!draft.firstName?.trim()) errors.firstName = 'Enter a first name';
   if (!draft.lastName?.trim()) errors.lastName = 'Enter a last name';
 
   if (!idNo) errors.idNo = 'Enter an ID number';
+  // A whole number from 1 — except one kept from before in another style, until it's changed.
+  else if (idNo !== savedIdNo && !(/^\d+$/.test(idNo) && Number(idNo) >= 1)) errors.idNo = 'Use a whole number from 1, e.g. 15';
   else if (existingEmployees.some((e) => e.id !== draft.id && e.idNo.toLowerCase() === idNo.toLowerCase())) {
     errors.idNo = 'ID number already in use';
   }

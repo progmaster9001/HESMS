@@ -61,11 +61,19 @@ export const PAGE_ACTIONS = {
   salaries: ['view', 'add', 'edit', 'delete'],
   status: ['view', 'add', 'edit', 'delete'],
   employeesConfig: ['view', 'edit'],
-  doctors: ['view', 'add', 'edit', 'delete'], // Doctors Directory (its data is still mock, in the browser)
+  doctors: ['view', 'add', 'edit', 'delete'], // Doctors Directory (Add: doctors; Edit: them, their credentials, the warning days)
   holidays: ['view', 'add', 'edit', 'delete'],
   users: ['view', 'add', 'edit', 'delete'],
   settings: ['view', 'edit'],
 };
+
+/** Doctors Directory (models/Doctor.js, models/DoctorCredential.js; the frontend's credentialRules.js). */
+export const DOCTOR_AFFILIATIONS = ['active', 'pending', 'inactive'];
+export const CREDENTIAL_TYPES = ['qualification', 'philhealth', 'prc', 'bls', 'acls'];
+export const QUALIFICATION_CATEGORIES = ['board', 'fellowship', 'residency', 'other'];
+export const CREDENTIAL_VERIFICATION = ['verified', 'pending'];
+/** Default days ahead a credential counts as expiring soon (the directory's setting). */
+export const DEFAULT_DOCTOR_WARNING_DAYS = 90;
 
 /** Kinds of holiday (Holidays page): regular, special non-working, special working. */
 export const HOLIDAY_TYPES = ['regular', 'specialNonWorking', 'specialWorking'];

@@ -135,7 +135,7 @@ function DeviceList({ data, canEdit, unmatchedCount, aside }) {
             </li>
             <li>It appears under Devices once it makes contact. Connect to it to receive its scans live.</li>
             <li>
-              Each person&apos;s User ID on the device must be their ID number (User ID 2 for E-002). Download data
+              Each person&apos;s User ID on the device must be their ID number (User ID 2 for ID number 2). Download data
               fetches earlier punches.
             </li>
           </ol>

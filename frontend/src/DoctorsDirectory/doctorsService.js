@@ -1,10 +1,9 @@
+import { apiClient } from '../api/client';
 import { ApiError, ERROR_CODES } from '../api/errors';
+import { onLiveChange } from '../hooks/useLiveUpdates';
 import {
-  CREDENTIAL_TYPES,
   DEFAULT_WARNING_DAYS,
-  QUALIFICATION_CATEGORIES,
   STATUS_ORDER,
-  VERIFICATION,
   credentialStatus,
   currentCredential,
   daysUntil,
@@ -12,11 +11,12 @@ import {
 } from './credentialRules';
 
 /**
- * The Doctors Directory's data service — the only module the screens talk to for doctors. For now
- * the records live in this browser only (localStorage, so edits survive a reload; it starts empty),
- * behind the same async, paginated interface a backend would offer, and it rejects bad input with
- * the API's own error shape (api/errors.js) so the forms already handle it. Swap the bodies for API
- * calls when the backend exists; nothing else changes.
+ * The Doctors Directory's data service — the only module the screens talk to for doctors. The
+ * records are on the server (GET /doctors sends the whole directory — doctors, credentials and the
+ * warning days — at most a few hundred doctors); it's kept here once loaded, and statuses, filters,
+ * sorting and pages are worked out from it (credentialRules.js). Changes go to the API, which checks
+ * them (its field messages show in the forms), and the copy here is refreshed — also when someone
+ * changes the directory on another device (live updates).
  *
  * Doctors and credentials are separate records linked by `doctorId`; no employee record is ever
  * created or read.
@@ -27,6 +27,7 @@ import {
  *   createCredential(doctorId, input) · updateCredential(id, input) · deleteCredential(id)
  *   listExpiringCredentials({ withinDays }) · getWarningDays() · setWarningDays(days)
  *   subscribeDoctors(listener) / getDoctorsRevision() — for re-reading after a change
+ *   browserDoctors() / moveBrowserDoctors() — doctors saved in this browser before the server had them
  */
 
 export const AFFILIATIONS = [
@@ -36,55 +37,42 @@ export const AFFILIATIONS = [
 ];
 export const affiliationOf = (value) => AFFILIATIONS.find((a) => a.value === value) ?? AFFILIATIONS[0];
 
-const STORAGE_KEY = 'hhesms.doctorsDirectory.v1';
-const LATENCY_MS = 120; // like a request, so loading states show
+/* ---------- the copy from the server ---------- */
 
-/* ---------- the store ---------- */
-
-// Earlier versions started the directory with five sample doctors (DR-0001 to DR-0005, with their
-// credentials CR-0001 to CR-0005); anything added by hand was numbered from 6 on. A browser that
-// still has them drops them once, keeping everything else (and the numbering, so no id is reused).
-const SAMPLE_IDS = new Set(['0001', '0002', '0003', '0004', '0005']);
-const isSample = (id, prefix) => typeof id === 'string' && id.startsWith(prefix) && SAMPLE_IDS.has(id.slice(prefix.length));
-
-function withoutSamples(saved) {
-  if (saved.samplesRemoved) return saved;
-  return {
-    ...saved,
-    doctors: saved.doctors.filter((d) => !isSample(d.id, 'DR-')),
-    credentials: saved.credentials.filter((c) => !isSample(c.id, 'CR-') && !isSample(c.doctorId, 'DR-')),
-    samplesRemoved: true,
-  };
-}
-
-function loadState() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (saved?.doctors && saved?.credentials) {
-      const cleaned = withoutSamples({ warningDays: DEFAULT_WARNING_DAYS, ...saved });
-      if (cleaned !== saved) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
-      return cleaned;
-    }
-  } catch {
-    // no storage (private window, blocked) or unreadable: start empty
-  }
-  return { doctors: [], credentials: [], warningDays: DEFAULT_WARNING_DAYS, nextDoctor: 1, nextCredential: 1, samplesRemoved: true };
-}
-
-let state = loadState();
+let directory = null; // { doctors, credentials, warningDays } once loaded
+let loading = null;
 let revision = 0;
 const listeners = new Set();
 
-function commit(next) {
-  state = next;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // kept in memory for this visit
+function load() {
+  if (directory) return Promise.resolve(directory);
+  if (!loading) {
+    loading = apiClient.get('/doctors').then(
+      (body) => {
+        directory = body.data;
+        loading = null;
+        return directory;
+      },
+      (error) => {
+        loading = null;
+        throw error;
+      }
+    );
   }
+  return loading;
+}
+
+/** Forget the copy and tell the screens to read again. */
+function changed() {
+  directory = null;
   revision += 1;
   listeners.forEach((listener) => listener());
 }
+
+// Someone changed the directory elsewhere (or the live connection was lost and is back).
+onLiveChange((resources) => {
+  if (!resources || resources.includes('doctors')) changed();
+});
 
 export const subscribeDoctors = (listener) => {
   listeners.add(listener);
@@ -92,9 +80,7 @@ export const subscribeDoctors = (listener) => {
 };
 export const getDoctorsRevision = () => revision;
 
-const respond = (value) => new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), LATENCY_MS));
-const invalid = (message, fields) => new ApiError({ status: 422, code: ERROR_CODES.VALIDATION_ERROR, message, fields });
-const notFound = (what) => new ApiError({ status: 404, code: ERROR_CODES.NOT_FOUND, message: `${what} not found.` });
+const copy = (value) => structuredClone(value);
 
 /* ---------- reading ---------- */
 
@@ -104,10 +90,10 @@ export function doctorName(doctor) {
   return [doctor.lastName, given, doctor.title].filter(Boolean).join(', ');
 }
 
-const options = () => ({ warningDays: state.warningDays });
-const rowOf = (doctor) => {
-  const credentials = state.credentials.filter((c) => c.doctorId === doctor.id);
-  return { doctor, credentials, summary: summarizeCredentials(credentials, options()) };
+const optionsOf = (data) => ({ warningDays: data.warningDays });
+const rowOf = (data, doctor) => {
+  const credentials = data.credentials.filter((c) => c.doctorId === doctor.id);
+  return { doctor, credentials, summary: summarizeCredentials(credentials, optionsOf(data)) };
 };
 
 /** Whether a row matches a credential-type choice (a qualification kind, or a credential type). */
@@ -126,7 +112,7 @@ function typeOf(filter) {
  *                   status of their record of that kind ('notProvided' when they have none; a
  *                   residency never stands in for a board certification)
  */
-export function matchesFilters(row, { search = '', specialty = '', affiliation = '', credentialType = '', validity = '' }) {
+export function matchesFilters(row, { search = '', specialty = '', affiliation = '', credentialType = '', validity = '' }, options = {}) {
   const { doctor, credentials, summary } = row;
   const text = search.trim().toLowerCase();
   if (text) {
@@ -139,7 +125,7 @@ export function matchesFilters(row, { search = '', specialty = '', affiliation =
     const type = typeOf(credentialType);
     const ofKind = credentials.filter((c) => c.type === type && (type !== 'qualification' || c.category === credentialType));
     if (ofKind.length === 0) return validity === 'notProvided';
-    return !validity || credentialStatus(currentCredential(ofKind, type), options()) === validity;
+    return !validity || credentialStatus(currentCredential(ofKind, type), options) === validity;
   }
   return !validity || summary.overall === validity;
 }
@@ -155,12 +141,13 @@ const SORTS = {
  * One page of doctors matching the filters: { data: [{ doctor, credentials, summary }], pagination }.
  * `limit: 'all'` returns every match (the exports), never cut by the page.
  */
-export function listDoctors({ page = 1, limit = 10, sortBy = 'name', sortOrder = 'asc', ...filters } = {}) {
+export async function listDoctors({ page = 1, limit = 10, sortBy = 'name', sortOrder = 'asc', ...filters } = {}) {
+  const data = await load();
   const key = SORTS[sortBy] ? sortBy : 'name';
   const direction = sortOrder === 'desc' ? -1 : 1;
-  const rows = state.doctors
-    .map(rowOf)
-    .filter((row) => matchesFilters(row, filters))
+  const rows = data.doctors
+    .map((doctor) => rowOf(data, doctor))
+    .filter((row) => matchesFilters(row, filters, optionsOf(data)))
     .sort((a, b) => {
       const x = SORTS[key](a);
       const y = SORTS[key](b);
@@ -169,178 +156,111 @@ export function listDoctors({ page = 1, limit = 10, sortBy = 'name', sortOrder =
   const size = limit === 'all' ? Math.max(rows.length, 1) : Math.max(1, Number(limit) || 10);
   const totalPages = Math.max(1, Math.ceil(rows.length / size));
   const current = Math.min(Math.max(1, Number(page) || 1), totalPages);
-  return respond({
+  return copy({
     data: rows.slice((current - 1) * size, current * size),
     pagination: { page: current, limit: size, total: rows.length, totalPages },
   });
 }
 
 /** The summary cards: doctors in the directory, each counted once by their overall credential status. */
-export function getDirectorySummary() {
-  const rows = state.doctors.map(rowOf);
+export async function getDirectorySummary() {
+  const data = await load();
+  const rows = data.doctors.map((doctor) => rowOf(data, doctor));
   const count = (status) => rows.filter((r) => r.summary.overall === status).length;
-  return respond({
+  return {
     total: rows.length,
     valid: count('valid'),
     expiringSoon: count('expiringSoon'),
     expired: count('expired'),
     incomplete: count('incomplete'),
     pending: count('pending'),
-    warningDays: state.warningDays,
-  });
+    warningDays: data.warningDays,
+  };
 }
 
-export const listSpecialties = () => respond([...new Set(state.doctors.map((d) => d.specialty).filter(Boolean))].sort());
+export async function listSpecialties() {
+  const data = await load();
+  return [...new Set(data.doctors.map((d) => d.specialty).filter(Boolean))].sort();
+}
 
-export function getDoctor(id) {
-  const doctor = state.doctors.find((d) => d.id === id);
-  return doctor ? respond(rowOf(doctor)) : Promise.reject(notFound('Doctor'));
+export async function getDoctor(id) {
+  const data = await load();
+  const doctor = data.doctors.find((d) => d.id === id);
+  if (!doctor) throw new ApiError({ status: 404, code: ERROR_CODES.NOT_FOUND, message: 'Doctor not found.' });
+  return copy(rowOf(data, doctor));
 }
 
 /** Credentials expiring within `withinDays` (default: the warning threshold) or already expired, soonest first. */
-export function listExpiringCredentials({ withinDays = state.warningDays } = {}) {
-  const rows = state.credentials
-    .map((credential) => ({ credential, daysLeft: daysUntil(credential.expirationDate) }))
-    .filter(({ daysLeft }) => daysLeft !== null && daysLeft <= withinDays)
-    .map(({ credential, daysLeft }) => ({
-      credential,
-      daysLeft,
-      status: credentialStatus(credential, options()),
-      doctor: state.doctors.find((d) => d.id === credential.doctorId),
-    }))
-    .sort((a, b) => a.daysLeft - b.daysLeft);
-  return respond(rows);
+export async function listExpiringCredentials({ withinDays } = {}) {
+  const data = await load();
+  const days = withinDays ?? data.warningDays;
+  return copy(
+    data.credentials
+      .map((credential) => ({ credential, daysLeft: daysUntil(credential.expirationDate) }))
+      .filter(({ daysLeft }) => daysLeft !== null && daysLeft <= days)
+      .map(({ credential, daysLeft }) => ({
+        credential,
+        daysLeft,
+        status: credentialStatus(credential, optionsOf(data)),
+        doctor: data.doctors.find((d) => d.id === credential.doctorId),
+      }))
+      .sort((a, b) => a.daysLeft - b.daysLeft)
+  );
 }
 
-export const getWarningDays = () => state.warningDays;
-export function setWarningDays(days) {
-  const value = Math.round(Number(days));
-  if (!Number.isFinite(value) || value < 1 || value > 365) return Promise.reject(invalid('Unable to save.', { warningDays: 'Between 1 and 365 days.' }));
-  commit({ ...state, warningDays: value });
-  return respond(value);
+/** The warning days as last loaded (the directory loads before anything shows them). */
+export const getWarningDays = () => directory?.warningDays ?? DEFAULT_WARNING_DAYS;
+
+/* ---------- writing (the API checks everything; its field messages reach the forms) ---------- */
+
+async function write(request) {
+  const body = await request;
+  changed();
+  return body?.data ?? null;
 }
 
-/* ---------- writing ---------- */
+export const setWarningDays = (days) => write(apiClient.put('/doctors/settings', { warningDays: days })).then((d) => d.warningDays);
+export const createDoctor = (input) => write(apiClient.post('/doctors', input));
+export const updateDoctor = (id, input) => write(apiClient.put(`/doctors/${encodeURIComponent(id)}`, input));
+/** Removes a doctor and every credential on their record. */
+export const deleteDoctor = (id) => write(apiClient.delete(`/doctors/${encodeURIComponent(id)}`));
+export const createCredential = (doctorId, input) => write(apiClient.post(`/doctors/${encodeURIComponent(doctorId)}/credentials`, input));
+export const updateCredential = (id, input) => write(apiClient.put(`/doctor-credentials/${encodeURIComponent(id)}`, input));
+export const deleteCredential = (id) => write(apiClient.delete(`/doctor-credentials/${encodeURIComponent(id)}`));
 
-const text = (value, max) => {
-  const t = typeof value === 'string' ? value.trim() : '';
-  return t ? t.slice(0, max) : null;
-};
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const date = (value, field, errors) => {
-  if (value === null || value === undefined || value === '') return null;
-  if (!DATE.test(value) || Number.isNaN(Date.parse(value))) {
-    errors[field] = 'Enter a valid date.';
+/* ---------- doctors saved in this browser (before the directory moved to the server) ---------- */
+
+const LEGACY_KEY = 'hhesms.doctorsDirectory.v1';
+// The sample doctors early versions started with (DR-0001 to DR-0005, credentials CR-0001 to
+// CR-0005) aren't real records; anything added by hand was numbered from 6 on.
+const SAMPLE_NUMBERS = new Set(['0001', '0002', '0003', '0004', '0005']);
+const isSample = (id, prefix) => typeof id === 'string' && id.startsWith(prefix) && SAMPLE_NUMBERS.has(id.slice(prefix.length));
+
+/** { doctors, credentials } this browser still holds (the samples left out), or null when none. */
+export function browserDoctors() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(LEGACY_KEY) ?? 'null');
+    const doctors = (saved?.doctors ?? []).filter((d) => saved.samplesRemoved || !isSample(d.id, 'DR-'));
+    if (doctors.length === 0) {
+      if (saved) window.localStorage.removeItem(LEGACY_KEY); // nothing worth keeping
+      return null;
+    }
+    const ids = new Set(doctors.map((d) => d.id));
+    return { doctors, credentials: (saved.credentials ?? []).filter((c) => ids.has(c.doctorId)) };
+  } catch {
     return null;
   }
-  return value;
-};
-
-function cleanDoctor(input) {
-  const errors = {};
-  const doctor = {
-    lastName: text(input.lastName, 80),
-    firstName: text(input.firstName, 80),
-    middleInitial: text(input.middleInitial, 20),
-    title: text(input.title, 30),
-    specialty: text(input.specialty, 80),
-    subspecialty: text(input.subspecialty, 80),
-    email: text(input.email, 120),
-    phone: text(input.phone, 40),
-    affiliation: AFFILIATIONS.some((a) => a.value === input.affiliation) ? input.affiliation : null,
-    remarks: text(input.remarks, 1000),
-  };
-  if (!doctor.lastName) errors.lastName = 'Enter the last name.';
-  if (!doctor.firstName) errors.firstName = 'Enter the first name.';
-  if (!doctor.specialty) errors.specialty = 'Enter the specialty or department.';
-  if (!doctor.affiliation) errors.affiliation = 'Choose the affiliation status.';
-  if (doctor.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(doctor.email)) errors.email = 'Enter a valid email address.';
-  if (Object.keys(errors).length) throw invalid('Unable to save the doctor.', errors);
-  return doctor;
 }
 
-export function createDoctor(input) {
+/** Sends them to the server (each gets a new Doctor ID there), then forgets them here. */
+export async function moveBrowserDoctors() {
+  const local = browserDoctors();
+  if (!local) return { doctors: 0, credentials: 0, skipped: 0 };
+  const result = await write(apiClient.post('/doctors/import', local));
   try {
-    const doctor = { ...cleanDoctor(input), id: `DR-${String(state.nextDoctor).padStart(4, '0')}` };
-    commit({ ...state, doctors: [...state.doctors, doctor], nextDoctor: state.nextDoctor + 1 });
-    return respond(doctor);
-  } catch (error) {
-    return Promise.reject(error);
+    window.localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    // storage blocked: nothing to forget
   }
-}
-
-export function updateDoctor(id, input) {
-  try {
-    const existing = state.doctors.find((d) => d.id === id);
-    if (!existing) throw notFound('Doctor');
-    const doctor = { ...existing, ...cleanDoctor(input) };
-    commit({ ...state, doctors: state.doctors.map((d) => (d.id === id ? doctor : d)) });
-    return respond(doctor);
-  } catch (error) {
-    return Promise.reject(error);
-  }
-}
-
-/** Removes a doctor and every credential on their record. */
-export function deleteDoctor(id) {
-  if (!state.doctors.some((d) => d.id === id)) return Promise.reject(notFound('Doctor'));
-  commit({
-    ...state,
-    doctors: state.doctors.filter((d) => d.id !== id),
-    credentials: state.credentials.filter((c) => c.doctorId !== id),
-  });
-  return respond(null);
-}
-
-function cleanCredential(input) {
-  const errors = {};
-  const type = CREDENTIAL_TYPES.some((t) => t.value === input.type) ? input.type : null;
-  const credential = {
-    type,
-    category: type === 'qualification' && QUALIFICATION_CATEGORIES.some((c) => c.value === input.category) ? input.category : null,
-    designation: type === 'qualification' ? text(input.designation, 120) : null,
-    issuingOrganization: text(input.issuingOrganization, 160),
-    number: text(input.number, 60),
-    issueDate: date(input.issueDate, 'issueDate', errors),
-    expirationDate: date(input.expirationDate, 'expirationDate', errors),
-    verification: VERIFICATION.some((v) => v.value === input.verification) ? input.verification : 'pending',
-    remarks: text(input.remarks, 500),
-  };
-  if (!type) errors.type = 'Choose the credential type.';
-  if (type === 'qualification' && !credential.category) errors.category = 'Choose the kind of qualification.';
-  if (type === 'qualification' && !credential.designation) errors.designation = 'Enter the designation, e.g. Diplomate (DPBA).';
-  if (credential.issueDate && credential.expirationDate && credential.expirationDate < credential.issueDate) {
-    errors.expirationDate = "Can't be before the issue date.";
-  }
-  if (Object.keys(errors).length) throw invalid('Unable to save the credential.', errors);
-  return credential;
-}
-
-export function createCredential(doctorId, input) {
-  try {
-    if (!state.doctors.some((d) => d.id === doctorId)) throw notFound('Doctor');
-    const credential = { ...cleanCredential(input), id: `CR-${String(state.nextCredential).padStart(4, '0')}`, doctorId };
-    commit({ ...state, credentials: [...state.credentials, credential], nextCredential: state.nextCredential + 1 });
-    return respond(credential);
-  } catch (error) {
-    return Promise.reject(error);
-  }
-}
-
-export function updateCredential(id, input) {
-  try {
-    const existing = state.credentials.find((c) => c.id === id);
-    if (!existing) throw notFound('Credential');
-    const credential = { ...existing, ...cleanCredential({ ...input, type: existing.type }) };
-    commit({ ...state, credentials: state.credentials.map((c) => (c.id === id ? credential : c)) });
-    return respond(credential);
-  } catch (error) {
-    return Promise.reject(error);
-  }
-}
-
-export function deleteCredential(id) {
-  if (!state.credentials.some((c) => c.id === id)) return Promise.reject(notFound('Credential'));
-  commit({ ...state, credentials: state.credentials.filter((c) => c.id !== id) });
-  return respond(null);
+  return result;
 }

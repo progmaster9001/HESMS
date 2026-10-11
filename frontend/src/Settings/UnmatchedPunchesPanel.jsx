@@ -30,7 +30,7 @@ export default function UnmatchedPunchesPanel() {
           </Text>
           <Text size="xs" c="dimmed">
             Punches from User IDs that no employee has. They&apos;re kept, and move to the employee by themselves
-            once someone is added with that ID number or theirs is corrected (User ID 15 matches E-015 or 15).
+            once someone is added with that ID number or theirs is corrected (User ID 15 matches ID number 15).
             Punches from before that employee&apos;s date hired stay here.
           </Text>
         </div>
