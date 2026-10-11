@@ -80,7 +80,10 @@ The wizard asks for:
    and optionally the **biometric devices' addresses** — then only they may send punches (3.6).
 2. **The first Admin account**: username, name, password.
 3. **Where backups go**, an optional second copy (another drive or PC), and whether to back up
-   every Sunday at 2:00 AM (1.6).
+   automatically once a week — on which **day and time** (1.6). Pick a time the server is usually
+   on, such as a weekday lunchtime: if it's off then, the backup runs as soon as it's next started.
+   (To change it later, set `BackupDay=` and `BackupTime=` — e.g. `Friday` and `12:00` — in
+   `C:\HHESMS\hhesms.ini` and run the installed version's setup again.)
 
 It then works through its steps with a progress bar. If one fails, it says which and why (also in
 `C:\HHESMS\logs\install.log`); fix that and run the setup again — every step is safe to repeat.
@@ -312,10 +315,13 @@ No `D:` drive? Give a `-BackupDir` (e.g. `-BackupDir "C:\HHESMS-backups"`). Bett
 `-BackupDir` on a **different disk** from the database, and preferably a `-CopyDir` too: a backup
 on the same disk doesn't survive that disk failing.
 
-**Every week, automatically (Administrator)**: every Sunday at 2:00 AM:
+**Every week, automatically (Administrator)**: every Sunday at 2:00 AM (change `/D SUN /ST 02:00` to
+a day and time the server is usually on; the second line makes a backup the PC was off for run at
+its next start):
 
 ```powershell
 schtasks /Create /TN "HHESMS weekly backup" /SC WEEKLY /D SUN /ST 02:00 /RU SYSTEM /RL HIGHEST /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\HHESMS\backend\scripts\backup-database.ps1"
+$task = Get-ScheduledTask "HHESMS weekly backup"; $task.Settings.StartWhenAvailable = $true; Set-ScheduledTask -InputObject $task
 ```
 
 * Add your options at the end of the `/TR "…"` text, inside its quotes.

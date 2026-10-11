@@ -730,7 +730,12 @@ namespace Hhesms.Manager
                     backupList.Items.Add(item);
                 }
             }
-            backupLast.Text = "Backups folder: " + dir + "\r\nLast run: " + LastBackupLine();
+            var weekly = !string.Equals(install.Get("WeeklyBackup"), "False", StringComparison.OrdinalIgnoreCase);
+            var day = install.Get("BackupDay").Length > 0 ? install.Get("BackupDay") : "Sunday";
+            var time = install.Get("BackupTime").Length > 0 ? install.Get("BackupTime") : "02:00";
+            backupLast.Text = "Backups folder: " + dir + "\r\n" +
+                (weekly ? "Automatic: every " + day + " at " + time + " (if the PC is off then, at its next start)" : "Automatic: off - only Back up now") +
+                "\r\nLast run: " + LastBackupLine();
             if (infoBackup != null) infoBackup.Text = LastBackupLine();
         }
 

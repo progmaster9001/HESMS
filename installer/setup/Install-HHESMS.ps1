@@ -10,7 +10,8 @@
   The settings file (written by the setup wizard, deleted by it afterwards):
     InstallDir, SourceDir (the folder HHESMS-Setup.exe was started from), Upgrade (true/false),
     Address, TailscaleAddress, DeviceAddresses (comma-separated), AdminUsername, AdminName,
-    AdminPassword, BackupDir, CopyDir, WeeklyBackup (true/false)
+    AdminPassword, BackupDir, CopyDir, WeeklyBackup (true/false), BackupDay (Monday..Sunday),
+    BackupTime (HH:mm, 24-hour), StartManager (true/false)
 
   Everything is logged to <InstallDir>\logs\install.log. Exit code 0 = done, anything else = the
   step failed (the log's last lines say why).
@@ -484,13 +485,18 @@ $headers
       $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Backend\scripts\backup-database.ps1`" -BackupDir `"$backupDir`" -MongoDump `"$mongodump`""
       if ($copyDir) { $arguments += " -CopyDir `"$copyDir`"" }
       $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments
-      $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At '2:00AM'
+      # The day and time chosen in the setup; if the PC is off then, it runs at its next start (below).
+      $day = Get-Setting 'BackupDay' 'Sunday'
+      $time = Get-Setting 'BackupTime' '02:00'
+      if ([Enum]::GetNames([DayOfWeek]) -notcontains $day) { Fail "'$day' isn't a day of the week." }
+      if ($time -notmatch '^([01]\d|2[0-3]):[0-5]\d$') { Fail "'$time' isn't a time (HH:mm, 24-hour)." }
+      $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek $day -At ([datetime]::ParseExact($time, 'HH:mm', $null))
       $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
       $options = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 4)
       Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Principal $principal -Settings $options `
         -Description 'Full HHESMS database backup, keeping the newest 4 (PRODUCTION.md 1.6).' | Out-Null
       New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
-      Log "Weekly backup every Sunday at 2:00 AM into $backupDir$(if ($copyDir) { ", copied to $copyDir" })."
+      Log "Weekly backup every $day at $time into $backupDir$(if ($copyDir) { ", copied to $copyDir" })."
       if ($copyDir -like '\\*') { Log 'Note: a backup copy on another PC needs the task to run as a Windows account that can write there (PRODUCTION.md 1.6).' }
     }
 
@@ -506,6 +512,8 @@ $headers
         BackupDir        = Get-Setting 'BackupDir' $old['BackupDir']
         CopyDir          = Get-Setting 'CopyDir' $old['CopyDir']
         WeeklyBackup     = [string][bool]$S.WeeklyBackup
+        BackupDay        = Get-Setting 'BackupDay' $old['BackupDay']
+        BackupTime       = Get-Setting 'BackupTime' $old['BackupTime']
         MongoDump        = Mongodump-Path
         Updated          = (Get-Date -Format 'yyyy-MM-dd HH:mm')
       }

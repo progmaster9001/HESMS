@@ -91,6 +91,8 @@ var
   AdminPage: TInputQueryWizardPage;
   BackupPage: TInputDirWizardPage;
   WeeklyBox: TNewCheckBox;
+  DayBox, TimeBox: TNewComboBox;
+  AtLabel, WhenHint: TNewStaticText;
   CopyLabel: TNewStaticText;
   CopyEdit: TNewEdit;
   CopyBrowse: TNewButton;
@@ -208,9 +210,17 @@ begin
   if BrowseForFolder('Choose the folder for the second copy of each backup:', Dir, True) then CopyEdit.Text := Dir;
 end;
 
+procedure WeeklyBoxClick(Sender: TObject);
+begin
+  DayBox.Enabled := WeeklyBox.Checked;
+  TimeBox.Enabled := WeeklyBox.Checked;
+  AtLabel.Enabled := WeeklyBox.Checked;
+end;
+
 procedure InitializeWizard;
 var
   DefaultBackups: String;
+  Hour: Integer;
 begin
   AddressPage := CreateInputQueryPage(wpSelectTasks,
     'Server address', 'How the other PCs, phones and devices reach this server',
@@ -267,8 +277,44 @@ begin
   WeeklyBox.Parent := BackupPage.Surface;
   WeeklyBox.Top := CopyEdit.Top + CopyEdit.Height + ScaleY(18);
   WeeklyBox.Width := BackupPage.SurfaceWidth;
-  WeeklyBox.Caption := 'Back up automatically every Sunday at 2:00 AM';
+  WeeklyBox.Caption := 'Back up automatically once a week, on:';
   WeeklyBox.Checked := True;
+  WeeklyBox.OnClick := @WeeklyBoxClick;
+
+  { Which day and time: one the server is usually on (a backup it was off for runs at the next start). }
+  DayBox := TNewComboBox.Create(BackupPage);
+  DayBox.Parent := BackupPage.Surface;
+  DayBox.Style := csDropDownList;
+  DayBox.Left := ScaleX(18);
+  DayBox.Top := WeeklyBox.Top + WeeklyBox.Height + ScaleY(6);
+  DayBox.Width := ScaleX(130);
+  DayBox.Items.Add('Monday'); DayBox.Items.Add('Tuesday'); DayBox.Items.Add('Wednesday'); DayBox.Items.Add('Thursday');
+  DayBox.Items.Add('Friday'); DayBox.Items.Add('Saturday'); DayBox.Items.Add('Sunday');
+  DayBox.ItemIndex := 4;
+  AtLabel := TNewStaticText.Create(BackupPage);
+  AtLabel.Parent := BackupPage.Surface;
+  AtLabel.Caption := 'at';
+  AtLabel.Left := DayBox.Left + DayBox.Width + ScaleX(10);
+  AtLabel.Top := DayBox.Top + ScaleY(4);
+  TimeBox := TNewComboBox.Create(BackupPage);
+  TimeBox.Parent := BackupPage.Surface;
+  TimeBox.Style := csDropDownList;
+  TimeBox.Left := AtLabel.Left + AtLabel.Width + ScaleX(10);
+  TimeBox.Top := DayBox.Top;
+  TimeBox.Width := ScaleX(90);
+  for Hour := 0 to 23 do begin
+    TimeBox.Items.Add(Format('%.2d:00', [Hour]));
+    TimeBox.Items.Add(Format('%.2d:30', [Hour]));
+  end;
+  TimeBox.ItemIndex := 24; { 12:00 }
+  WhenHint := TNewStaticText.Create(BackupPage);
+  WhenHint.Parent := BackupPage.Surface;
+  WhenHint.Left := DayBox.Left;
+  WhenHint.Top := DayBox.Top + DayBox.Height + ScaleY(6);
+  WhenHint.Width := BackupPage.SurfaceWidth - DayBox.Left;
+  WhenHint.WordWrap := True;
+  WhenHint.AutoSize := True;
+  WhenHint.Caption := 'Pick a time the server is usually on. If it''s off then, the backup runs as soon as it''s next started.';
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -370,6 +416,8 @@ begin
       '"BackupDir":' + JsonStr(PreviousIni('BackupDir', '')) + ',' +
       '"CopyDir":' + JsonStr(PreviousIni('CopyDir', '')) + ',' +
       '"WeeklyBackup":' + JsonBool(Weekly) + ',' +
+      '"BackupDay":' + JsonStr(PreviousIni('BackupDay', 'Sunday')) + ',' +
+      '"BackupTime":' + JsonStr(PreviousIni('BackupTime', '02:00')) + ',' +
       '"StartManager":' + JsonBool(WizardIsTaskSelected('startmanager')) + '}';
   end else begin
     Result := '{' +
@@ -385,6 +433,8 @@ begin
       '"BackupDir":' + JsonStr(Trim(BackupPage.Values[0])) + ',' +
       '"CopyDir":' + JsonStr(Trim(CopyEdit.Text)) + ',' +
       '"WeeklyBackup":' + JsonBool(WeeklyBox.Checked) + ',' +
+      '"BackupDay":' + JsonStr(DayBox.Text) + ',' +
+      '"BackupTime":' + JsonStr(TimeBox.Text) + ',' +
       '"StartManager":' + JsonBool(WizardIsTaskSelected('startmanager')) + '}';
   end;
 end;
