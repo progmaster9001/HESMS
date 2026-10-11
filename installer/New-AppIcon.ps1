@@ -8,15 +8,22 @@
   (frontend/public/brand/logo.svg) - for the setup and the service host.
   Manager: the same green square with a white server rack, so the Server Manager is told apart.
 
+  With -Source, a picture is scaled into the icon instead (centred, its proportions kept, the rest
+  see-through) - build.ps1 passes the web app's logo, frontend\public\logo.png, when there is one:
+
+    powershell -NoProfile -File installer\New-AppIcon.ps1 -Path out\hhesms.ico -Source frontend\public\logo.png
+
   Plain ASCII only in this file: Windows PowerShell 5.1 reads scripts in the PC's own code page.
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Path,
-  [ValidateSet('App', 'Manager')][string]$Style = 'App'
+  [ValidateSet('App', 'Manager')][string]$Style = 'App',
+  [string]$Source
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
+$picture = if ($Source) { [Drawing.Image]::FromFile((Resolve-Path -LiteralPath $Source).Path) } else { $null }
 
 function Rounded([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
   $p = New-Object Drawing.Drawing2D.GraphicsPath
@@ -35,6 +42,18 @@ function Draw([int]$Size) {
   $g = [Drawing.Graphics]::FromImage($bitmap)
   $g.SmoothingMode = 'AntiAlias'
   $g.PixelOffsetMode = 'HighQuality'
+  if ($picture) {
+    $g.InterpolationMode = 'HighQualityBicubic'
+    $g.CompositingQuality = 'HighQuality'
+    $scale = [math]::Min($Size / $picture.Width, $Size / $picture.Height)
+    $pw = $picture.Width * $scale; $ph = $picture.Height * $scale
+    $g.DrawImage($picture, [float](($Size - $pw) / 2), [float](($Size - $ph) / 2), [float]$pw, [float]$ph)
+    $g.Dispose()
+    $stream = New-Object IO.MemoryStream
+    $bitmap.Save($stream, [Drawing.Imaging.ImageFormat]::Png)
+    $bitmap.Dispose()
+    return , $stream.ToArray()
+  }
   $s = $Size / 64.0
   $g.ScaleTransform($s, $s)
   $green = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(12, 166, 120))
@@ -70,6 +89,7 @@ function Draw([int]$Size) {
 
 $sizes = 16, 20, 24, 32, 40, 48, 64, 256
 $images = foreach ($size in $sizes) { , (Draw $size) }
+if ($picture) { $picture.Dispose() }
 
 # ICO: a header, one 16-byte entry per image, then the images (PNG data, which Windows accepts).
 $out = New-Object IO.MemoryStream

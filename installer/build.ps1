@@ -151,12 +151,18 @@ Remove-Item -LiteralPath $unpack -Recurse -Force
 Step 'Icon, service host and Server Manager'
 $icon = Join-Path $Staging 'hhesms.ico'
 $managerIcon = Join-Path $Out 'manager.ico'
-# Your own icons, if you put them in installer\branding\ (BRANDING.md); otherwise drawn here.
+# Your own icons, if you put them in installer\branding\ (BRANDING.md); otherwise made from the web
+# app's logo (frontend\public\logo.png), so the setup, the app server and the Server Manager wear the
+# same picture as the browser tab; without either, drawn here.
+$logo = Join-Path $Repo 'frontend\public\logo.png'
 foreach ($pair in @(@($icon, 'hhesms.ico', 'App'), @($managerIcon, 'manager.ico', 'Manager'))) {
   $custom = Join-Path $Installer "branding\$($pair[1])"
   if (Test-Path -LiteralPath $custom) {
     Copy-Item -LiteralPath $custom -Destination $pair[0] -Force
     Write-Host "   using installer\branding\$($pair[1])"
+  } elseif (Test-Path -LiteralPath $logo) {
+    Run 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Installer 'New-AppIcon.ps1'), '-Path', $pair[0], '-Source', $logo)
+    Write-Host "   $($pair[1]) from frontend\public\logo.png"
   } else {
     Run 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Installer 'New-AppIcon.ps1'), '-Path', $pair[0], '-Style', $pair[2])
   }

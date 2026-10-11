@@ -73,17 +73,22 @@ which lacks some newer CSS (the build adds fallbacks only for `color-mix()`).
 
 ### 3.1 Icons
 
-The build draws two icons unless you supply your own:
+Two icons:
 
 | Icon | Used for | Your own file (`.ico`) |
 | --- | --- | --- |
-| The app's (calendar) | the setup file, Windows' *Apps* list, the "open in the browser" shortcut | `installer\branding\hhesms.ico` |
-| The Server Manager's (server rack) | the Server Manager's window, tray, Start menu and desktop shortcuts | `installer\branding\manager.ico` |
+| The app's | the setup file, the app server's program, Windows' *Apps* list, the "open in the browser" shortcut | `installer\branding\hhesms.ico` |
+| The Server Manager's | the Server Manager's window, tray, Start menu and desktop shortcuts | `installer\branding\manager.ico` |
 
-Put either file there (create the `branding` folder) and the build uses it; delete it to go back to
-the drawn one. An `.ico` should hold several sizes — at least 16, 32, 48 and 256 pixels (most icon
-tools and online converters make them from a PNG). To change the drawn ones instead (their colours
-or shapes), edit `installer\New-AppIcon.ps1`.
+For each, the build takes the first of:
+
+1. **Your own `.ico`** in `installer\branding\` (create the folder). An `.ico` should hold several
+   sizes — at least 16, 32, 48 and 256 pixels.
+2. **The web app's logo, `frontend\public\logo.png`** — made into an icon at every size (centred,
+   proportions kept, the rest see-through), so the server's icons match the browser tab's. Replace
+   that file and the next build's icons follow. A square PNG of 256 pixels or more looks best.
+3. **Drawn ones** (a calendar for the app, a server rack for the Server Manager), when neither is
+   there — their colours and shapes are in `installer\New-AppIcon.ps1`.
 
 Windows caches icons: after an update, a shortcut may show the old one until Windows refreshes it.
 

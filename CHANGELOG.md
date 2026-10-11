@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- The setup, the app server and the Server Manager use the web app's logo as their icon.
+
 ## 1.2.2 — 2026-10-11
 
 - On a phone, the menu slides in from the left instead of popping up.
