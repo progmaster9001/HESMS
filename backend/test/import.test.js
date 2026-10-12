@@ -103,12 +103,44 @@ describe('employee import from Excel', () => {
     assert.match(res.headers['content-type'], /spreadsheetml/);
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(res.body);
-    assert.deepEqual(book.worksheets[0].getRow(1).values.slice(1), EMPLOYEE_HEADINGS);
+    assert.deepEqual(book.worksheets[0].getRow(1).values.slice(1), [...EMPLOYEE_HEADINGS, 'Position', 'License No.', 'License Valid Until']);
     assert.equal(book.worksheets[1].name, 'How to fill in');
 
     const user = await ctx.signIn('user');
     await user.get('/api/employees/import-sheet/template').expect(403);
     await send(user, '/api/employees/import-sheet/check', await workbook(EMPLOYEE_HEADINGS, [])).expect(403);
+  });
+
+  it('takes a position of the department (or its main one), with the license a licensed one needs', async () => {
+    const departments = (await admin.get('/api/departments').expect(200)).body.data;
+    const positions = (await admin.get('/api/positions').expect(200)).body.data;
+    const licensed = positions.find((p) => p.requiresLicense);
+    const unlicensed = positions.find((p) => !p.requiresLicense && p.departmentId === licensed.departmentId);
+    const elsewhere = positions.find((p) => p.departmentId !== licensed.departmentId);
+    const home = departments.find((d) => d.id === licensed.departmentId).name;
+    const owner = departments.find((d) => d.id === elsewhere.departmentId).name;
+
+    const file = await workbook(
+      ['ID No.', 'First Name', 'Last Name', 'Department', 'Position', 'License No.', 'License Valid Until'],
+      [
+        [911, 'Rosa', 'Lim', home, licensed.name.toUpperCase(), 'PRC 0123456', '10/27/2027'], // 2: ready, capitals ignored
+        [912, 'Ben', 'Ong', home, licensed.name, null, null], // 3: licensed, no license
+        [913, 'Kim', 'Sy', home, elsewhere.name, null, null], // 4: another department's position
+        [914, 'Lea', 'Go', home, 'Astronaut', null, null], // 5: no such position
+        [915, 'Ivy', 'Co', home, unlicensed?.name ?? null, null, null], // 6: ready (or no position)
+      ]
+    );
+    const rows = byRow((await send(admin, '/api/employees/import-sheet/check', file).expect(200)).body);
+    assert.equal(rows[2].status, 'ready');
+    assert.match(rows[3].messages.join(), new RegExp(`License No\.: ${licensed.name} needs the PRC license number`));
+    assert.match(rows[3].messages.join(), /License Valid Until: .* needs the license's validity date/);
+    assert.match(rows[4].messages.join(), new RegExp(`Position: ${elsewhere.name} belongs to ${owner}, not ${home}`));
+    assert.match(rows[5].messages.join(), /Position: no position is named "Astronaut"/);
+    assert.equal(rows[6].status, 'ready');
+
+    await send(admin, '/api/employees/import-sheet', file).expect(200);
+    const rosa = (await admin.get('/api/employees?search=Rosa').expect(200)).body.data.find((e) => e.idNo === '911');
+    assert.deepEqual([rosa.position, rosa.licenseNumber, rosa.licenseValidUntil], [licensed.name, 'PRC 0123456', '2027-10-27']);
   });
 });
 

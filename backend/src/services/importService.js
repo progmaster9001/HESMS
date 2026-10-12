@@ -1,6 +1,6 @@
 import { HttpError, badRequest } from '../lib/httpErrors.js';
 import { cellOf, dateOf, keyOf, readSheet, templateOf, textOf } from '../lib/spreadsheet.js';
-import { Department, Doctor, Employee } from '../models/index.js';
+import { Department, Doctor, Employee, Position } from '../models/index.js';
 import { validateEmployee } from '../validators/employeeValidator.js';
 import { createDoctor, doctorErrors } from './doctorService.js';
 import { createEmployee } from './employeeService.js';
@@ -12,9 +12,10 @@ import { createEmployee } from './employeeService.js';
  * one by one through the same rules as the forms (validateEmployee / the directory's own checks).
  *
  *   - Employees: ID No., First Name, Middle Name, Last Name, Sex, Date of Birth, Date Hired,
- *     Department.
+ *     Department, Position, License No., License Valid Until (the last two for licensed positions).
  *     A row whose ID No. is already someone's is skipped and listed, never changed. Its department
- *     must exist (matched by name, ignoring capitals) and be one the user may add employees to.
+ *     must exist (matched by name, ignoring capitals) and be one the user may add employees to; a
+ *     position must exist and belong to that department (or its main one), as on the form.
  *   - Doctors: Last Name, First Name, Specialty required; Middle Initial, Title, Subspecialty,
  *     Email, Phone, Affiliation (blank = Active), Remarks optional. A doctor already in the
  *     directory under the same first and last name is skipped and listed. IDs are given as usual.
@@ -39,6 +40,12 @@ export const EMPLOYEE_COLUMNS = [
     note: 'Optional. When they were employed: month/day/year, e.g. 06/01/2015 (or a date cell).' },
   { field: 'department', heading: 'Department', also: ['dept'], width: 24, required: true,
     note: "Required. The name as on the Departments page (capitals don't matter); a sub-department by its own name, e.g. ICU." },
+  { field: 'position', heading: 'Position', also: ['designation', 'jobtitle'], width: 22,
+    note: "Optional. The name as on the Positions page (capitals don't matter), and one of the department's own (or its main department's)." },
+  { field: 'licenseNumber', heading: 'License No.', also: ['licensenumber', 'prclicense', 'prclicenseno', 'prcno', 'prcnumber', 'license'], width: 14, text: true,
+    note: 'Needed only for a position that requires a license (e.g. a nurse): the PRC license number.' },
+  { field: 'licenseValidUntil', heading: 'License Valid Until', also: ['licensevalidity', 'licenseexpiry', 'licenseexpiration', 'validuntil'], width: 18, date: true,
+    note: "Needed only with a license: until when it's valid, month/day/year, e.g. 10/27/2027." },
 ];
 
 export const DOCTOR_COLUMNS = [
@@ -102,6 +109,9 @@ const EMPLOYEE_LABELS = {
   dateOfBirth: 'Date of Birth',
   dateHired: 'Date Hired',
   departmentId: 'Department',
+  position: 'Position',
+  licenseNumber: 'License No.',
+  licenseValidUntil: 'License Valid Until',
 };
 
 /**
@@ -110,12 +120,17 @@ const EMPLOYEE_LABELS = {
  */
 export async function importEmployees(file, scope, { commit }) {
   const sheet = await sheetRows(file, EMPLOYEE_COLUMNS);
-  const departments = await Department.find({}, { name: 1 }).lean();
+  const departments = await Department.find({}, { name: 1, parentId: 1 }).lean();
   const departmentsNamed = new Map();
   for (const d of departments) {
     const key = d.name.trim().toLowerCase();
     departmentsNamed.set(key, [...(departmentsNamed.get(key) ?? []), d]);
   }
+  const departmentById = new Map(departments.map((d) => [String(d._id), d]));
+  // Position names are unique, capitals aside.
+  const positionsNamed = new Map(
+    (await Position.find({}, { name: 1, departmentId: 1, requiresLicense: 1 }).lean()).map((p) => [p.name.trim().toLowerCase(), p])
+  );
   const taken = new Map(
     (await Employee.find({}, { idNo: 1, name: 1 }).lean()).map((e) => [String(e.idNo), e.name])
   );
@@ -134,6 +149,9 @@ export async function importEmployees(file, scope, { commit }) {
       dateOfBirth: '',
       dateHired: '',
       departmentId: null,
+      position: '',
+      licenseNumber: textOf(value('licenseNumber')),
+      licenseValidUntil: '',
     };
     const name = [body.firstName, body.middleName, body.lastName].filter(Boolean).join(' ');
     const departmentName = textOf(value('department'));
@@ -162,6 +180,31 @@ export async function importEmployees(file, scope, { commit }) {
       messages.push('Department: Choose a department');
     }
 
+    // The position: an existing one, belonging to the employee's department or its main
+    // department (the form offers only those), with the license it may need.
+    const positionName = textOf(value('position'));
+    const validUntil = dateOf(value('licenseValidUntil'));
+    if (validUntil.error) messages.push(`License Valid Until: ${validUntil.error}`);
+    else body.licenseValidUntil = validUntil.value;
+    if (positionName) {
+      const position = positionsNamed.get(positionName.toLowerCase());
+      if (!position) {
+        messages.push(`Position: no position is named "${positionName}"`);
+      } else {
+        body.position = position.name;
+        const department = departmentById.get(body.departmentId ?? '');
+        const allowed = department ? [String(department._id), String(department.parentId ?? '')] : [];
+        if (department && !allowed.includes(String(position.departmentId))) {
+          const owner = departmentById.get(String(position.departmentId))?.name ?? 'another department';
+          messages.push(`Position: ${position.name} belongs to ${owner}, not ${department.name}`);
+        }
+        if (position.requiresLicense) {
+          if (!body.licenseNumber) messages.push(`License No.: ${position.name} needs the PRC license number`);
+          if (!body.licenseValidUntil && !validUntil.error) messages.push(`License Valid Until: ${position.name} needs the license's validity date`);
+        }
+      }
+    }
+
     // The ID No. as it will be saved (15 for "015"), to compare with the ones already used.
     const savedId = /^\d{1,9}$/.test(idNo) ? String(Number(idNo)) : idNo;
     if (savedId && taken.has(savedId)) {
@@ -175,9 +218,11 @@ export async function importEmployees(file, scope, { commit }) {
     try {
       await validateEmployee({ ...body, departmentId: body.departmentId ?? undefined }, null);
     } catch (error) {
+      // A column already checked above, in plain words, isn't repeated in the validator's (which
+      // stops before its database checks - department, position, license - on other errors).
+      const said = new Set(messages.map((m) => m.split(':')[0]));
       for (const message of messagesOf(error, EMPLOYEE_LABELS)) {
-        // The department was checked above, in plain words (the validator stops before it on other errors).
-        if (!message.startsWith('Department:')) messages.push(message);
+        if (!said.has(message.split(':')[0]) && !message.startsWith('Department:')) messages.push(message);
       }
     }
     if (messages.length > 0) result.status = 'error';

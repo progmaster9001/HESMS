@@ -11,6 +11,9 @@ export const EMPLOYEE_IMPORT_COLUMNS = [
   { heading: 'Date of Birth' },
   { heading: 'Date Hired' },
   { heading: 'Department', required: true },
+  { heading: 'Position' },
+  { heading: 'License No.' },
+  { heading: 'License Valid Until' },
 ];
 
 export const DOCTOR_IMPORT_COLUMNS = [
