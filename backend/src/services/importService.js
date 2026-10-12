@@ -11,7 +11,8 @@ import { createEmployee } from './employeeService.js';
  * ready, already there, or with what's wrong), then to import it, when the ready rows are saved
  * one by one through the same rules as the forms (validateEmployee / the directory's own checks).
  *
- *   - Employees: ID No., First Name, Middle Name, Last Name, Sex, Date of Birth, Department.
+ *   - Employees: ID No., First Name, Middle Name, Last Name, Sex, Date of Birth, Date Hired,
+ *     Department.
  *     A row whose ID No. is already someone's is skipped and listed, never changed. Its department
  *     must exist (matched by name, ignoring capitals) and be one the user may add employees to.
  *   - Doctors: Last Name, First Name, Specialty required; Middle Initial, Title, Subspecialty,
@@ -34,6 +35,8 @@ export const EMPLOYEE_COLUMNS = [
   { field: 'sex', heading: 'Sex', also: ['gender'], width: 9, note: 'Optional. Male or Female (M or F).' },
   { field: 'dateOfBirth', heading: 'Date of Birth', also: ['birthdate', 'birthday', 'dob'], width: 14, date: true,
     note: 'Optional. A date cell (any display format), or typed as 1990-03-14.' },
+  { field: 'dateHired', heading: 'Date Hired', also: ['dateemployed', 'employmentdate', 'hiredate', 'dateofhire', 'hired'], width: 14, date: true,
+    note: 'Optional. When they were employed: a date cell, or typed as 2015-06-01.' },
   { field: 'department', heading: 'Department', also: ['dept'], width: 24, required: true,
     note: "Required. The name as on the Departments page (capitals don't matter); a sub-department by its own name, e.g. ICU." },
 ];
@@ -97,6 +100,7 @@ const EMPLOYEE_LABELS = {
   lastName: 'Last Name',
   sex: 'Sex',
   dateOfBirth: 'Date of Birth',
+  dateHired: 'Date Hired',
   departmentId: 'Department',
 };
 
@@ -128,6 +132,7 @@ export async function importEmployees(file, scope, { commit }) {
       lastName: textOf(value('lastName')),
       sex: '',
       dateOfBirth: '',
+      dateHired: '',
       departmentId: null,
     };
     const name = [body.firstName, body.middleName, body.lastName].filter(Boolean).join(' ');
@@ -143,6 +148,9 @@ export async function importEmployees(file, scope, { commit }) {
     const birth = dateOf(value('dateOfBirth'));
     if (birth.error) messages.push(`Date of Birth: ${birth.error}`);
     else body.dateOfBirth = birth.value;
+    const hired = dateOf(value('dateHired'));
+    if (hired.error) messages.push(`Date Hired: ${hired.error}`);
+    else body.dateHired = hired.value;
 
     if (departmentName) {
       const matches = departmentsNamed.get(departmentName.toLowerCase()) ?? [];

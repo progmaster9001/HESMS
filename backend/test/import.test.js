@@ -25,7 +25,7 @@ async function workbook(headings, rows) {
 }
 
 const send = (agent, path, buffer) => agent.post(path).attach('file', buffer, 'people.xlsx');
-const EMPLOYEE_HEADINGS = ['ID No.', 'First Name', 'Middle Name', 'Last Name', 'Sex', 'Date of Birth', 'Department'];
+const EMPLOYEE_HEADINGS = ['ID No.', 'First Name', 'Middle Name', 'Last Name', 'Sex', 'Date of Birth', 'Date Hired', 'Department'];
 const byRow = (body) => Object.fromEntries(body.data.rows.map((r) => [r.row, r]));
 
 describe('employee import from Excel', () => {
@@ -37,13 +37,14 @@ describe('employee import from Excel', () => {
     const before = await total();
 
     const file = await workbook(EMPLOYEE_HEADINGS, [
-      [901, 'Lara', 'Cruz', 'Mendoza', 'F', new Date(Date.UTC(1990, 2, 14)), 'nursing'], // 2: ready (capitals ignored)
-      ['902', 'Paolo', null, 'Garcia', 'Male', '1988-11-02', 'Nursing'], // 3: ready, date typed as text
-      [1, 'Ana', null, 'Reyes', 'F', null, 'Nursing'], // 4: ID already Ana Reyes's
-      [903, 'Mia', null, 'Lopez', null, null, 'Nursng'], // 5: no such department
-      [904, 'Jon', null, 'Tan', 'X', '03/04/1990', 'Nursing'], // 6: bad sex, ambiguous date
-      [901, 'Copy', null, 'Again', null, null, 'Nursing'], // 7: same ID as row 2
-      ['E-905', null, null, 'Lim', null, null, null], // 8: bad ID, no first name, no department
+      [901, 'Lara', 'Cruz', 'Mendoza', 'F', new Date(Date.UTC(1990, 2, 14)), new Date(Date.UTC(2015, 5, 1)), 'nursing'], // 2: ready (capitals ignored)
+      ['902', 'Paolo', null, 'Garcia', 'Male', '1988-11-02', '2010-01-15', 'Nursing'], // 3: ready, dates typed as text
+      [1, 'Ana', null, 'Reyes', 'F', null, null, 'Nursing'], // 4: ID already Ana Reyes's
+      [903, 'Mia', null, 'Lopez', null, null, null, 'Nursng'], // 5: no such department
+      [904, 'Jon', null, 'Tan', 'X', '03/04/1990', null, 'Nursing'], // 6: bad sex, ambiguous date
+      [901, 'Copy', null, 'Again', null, null, null, 'Nursing'], // 7: same ID as row 2
+      ['E-905', null, null, 'Lim', null, null, null, null], // 8: bad ID, no first name, no department
+      [907, 'Ella', null, 'Ong', 'F', '1995-05-05', '1990-01-01', 'Nursing'], // 9: hired before being born
     ]);
 
     const check = await send(admin, '/api/employees/import-sheet/check', file).expect(200);
@@ -62,17 +63,19 @@ describe('employee import from Excel', () => {
     assert.match(rows[8].messages.join(), /ID No\.: Use a whole number/);
     assert.match(rows[8].messages.join(), /First Name: Enter a first name/);
     assert.match(rows[8].messages.join(), /Department: Choose a department/);
-    assert.deepEqual(check.body.data.counts, { ready: 2, imported: 0, exists: 1, error: 4, total: 7 });
+    assert.match(rows[9].messages.join(), /Date Hired: Can't be hired before they were born/);
+    assert.deepEqual(check.body.data.counts, { ready: 2, imported: 0, exists: 1, error: 5, total: 8 });
     assert.equal(await total(), before, 'the check saves nothing');
 
     const done = await send(admin, '/api/employees/import-sheet', file).expect(200);
-    assert.deepEqual(done.body.data.counts, { ready: 0, imported: 2, exists: 1, error: 4, total: 7 });
+    assert.deepEqual(done.body.data.counts, { ready: 0, imported: 2, exists: 1, error: 5, total: 8 });
     const list = (await admin.get('/api/employees?limit=500').expect(200)).body.data;
     assert.equal(await total(), before + 2);
     const lara = list.find((e) => e.idNo === '901');
     assert.equal(lara.name, 'Lara Cruz Mendoza');
     assert.equal(lara.sex, 'Female');
     assert.equal(lara.dateOfBirth, '1990-03-14');
+    assert.equal(lara.dateHired, '2015-06-01');
     assert.equal(lara.departmentId, nursing.id);
     assert.equal(list.find((e) => e.idNo === '1').name, 'Ana Reyes', 'an existing employee is never changed');
 

@@ -9,6 +9,7 @@ export const EMPLOYEE_IMPORT_COLUMNS = [
   { heading: 'Last Name', required: true },
   { heading: 'Sex' },
   { heading: 'Date of Birth' },
+  { heading: 'Date Hired' },
   { heading: 'Department', required: true },
 ];
 
