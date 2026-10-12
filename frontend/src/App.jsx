@@ -8,6 +8,7 @@ import './motion/motion.css';
 import './theme/tokens.css';
 import { defaultTransition, drawerTransitionProps, menuTransitionProps, modalTransitionProps } from './motion/motion';
 import { useAnimationsDisabled } from './motion/animationPreference';
+import { AutoColorScheme } from './theme/colorSchemeAuto';
 import AttendanceSnackbar from './components/AttendanceSnackbar';
 import DataState from './components/DataState';
 import { combineResources } from './hooks/resourceStore';
@@ -64,6 +65,7 @@ function App() {
   const animationsDisabled = useAnimationsDisabled();
   return (
     <MantineProvider theme={animationsDisabled ? stillTheme : theme} defaultColorScheme="light">
+      <AutoColorScheme />
       <MotionConfig reducedMotion={animationsDisabled ? 'always' : 'user'} transition={defaultTransition}>
         <BrowserRouter>
           <SessionGate />

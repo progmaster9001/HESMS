@@ -24,6 +24,17 @@ export const ACTION_LABELS = { view: 'View', add: 'Add', edit: 'Edit', delete: '
  */
 const ALWAYS_OPEN_PAGES = new Set(['home']);
 
+/**
+ * Pages everyone signed in can open that still have a row in the Access matrix, for what's shared
+ * on them. Settings: anyone can set this device's own preferences (animations, automatic dark
+ * mode); the app-wide settings on it (sidebar branding, weather location, biometric devices) take
+ * the Settings privileges - View to see them, Edit to change them.
+ */
+const ALWAYS_REACHABLE_PAGES = new Set(['settings']);
+
+/** How a page reads in the Access matrix, where that differs from its sidebar label. */
+const MATRIX_LABELS = { settings: 'Settings: shared (branding, weather, biometric devices)' };
+
 /** Home's cards, in the order they appear — each shown only to roles with it ticked. */
 export const HOME_SECTIONS = [
   { key: 'homeWeather', label: 'Weather' },
@@ -58,7 +69,7 @@ export const PRIVILEGE_GROUPS = [
   key: section.key,
   label: section.label,
   pages: (section.items ?? [section]).flatMap((page) => [
-    { key: page.key, path: page.path, label: page.label, actions: actionsFor(page.key) },
+    { key: page.key, path: page.path, label: MATRIX_LABELS[page.key] ?? page.label, actions: actionsFor(page.key) },
     ...(EXTRA_PRIVILEGES[page.key] ?? []),
   ]),
   })),
@@ -111,17 +122,20 @@ export function privilegesFor(matrix, role, pageKey) {
   return Object.fromEntries(ACTIONS.map((action) => [action, can(matrix, role, pageKey, action)]));
 }
 
+/** Whether `role` may open the page `pageKey` at all: viewable, or open to everyone (ALWAYS_REACHABLE_PAGES). */
+const canOpen = (matrix, role, pageKey) => ALWAYS_REACHABLE_PAGES.has(pageKey) || can(matrix, role, pageKey, 'view');
+
 /** Whether `role` may open `pathname` — the page it belongs to (e.g. /employees/emp-3 → Employees) must be viewable. */
 export function canAccessPath(matrix, role, pathname) {
   const { leaf } = findNavMeta(pathname);
-  return Boolean(leaf) && can(matrix, role, leaf.key, 'view');
+  return Boolean(leaf) && canOpen(matrix, role, leaf.key);
 }
 
-/** The sidebar for `role`: only viewable pages, and no group left empty. */
+/** The sidebar for `role`: only pages it may open, and no group left empty. */
 export function navSectionsFor(matrix, role) {
   return NAV_SECTIONS.map((section) =>
-    section.items ? { ...section, items: section.items.filter((item) => can(matrix, role, item.key, 'view')) } : section
-  ).filter((section) => (section.items ? section.items.length > 0 : can(matrix, role, section.key, 'view')));
+    section.items ? { ...section, items: section.items.filter((item) => canOpen(matrix, role, item.key)) } : section
+  ).filter((section) => (section.items ? section.items.length > 0 : canOpen(matrix, role, section.key)));
 }
 
 /** Where to send someone who can't open the page they asked for; null if they can't open any. */

@@ -10,6 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Clock-in / clock-out notices appear at the top of the screen, newest first.
+- Settings › General › This device: "Automatic dark mode" - dark from 6 PM to 6 AM, light otherwise.
+- Settings is open to everyone for this device's preferences; the shared settings (sidebar branding,
+  weather, biometric devices) need "Settings: shared" in the access matrix - View to see, Edit to change.
+
 ## 1.2.3 — 2026-10-12
 
 - The setup, the app server and the Server Manager use the web app's logo as their icon.

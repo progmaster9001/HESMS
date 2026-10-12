@@ -1,11 +1,12 @@
-/* Bottom-right on desktop, across the bottom on phones; above dialogs. */
+/* Top-right on desktop, across the top on phones; above dialogs. The newest on top (the list is
+   oldest-first, hence column-reverse). */
 .stack {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  top: 20px;
   z-index: 1000;
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: flex-end;
   gap: 8px;
   pointer-events: none; /* only the snackbars themselves take clicks */
@@ -77,7 +78,7 @@
   .stack {
     right: 16px;
     left: 16px;
-    bottom: 16px;
+    top: 12px;
     align-items: stretch;
   }
 

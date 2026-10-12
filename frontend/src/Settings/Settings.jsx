@@ -9,6 +9,7 @@ import { onLiveChange } from '../hooks/useLiveUpdates';
 import { saveBrandingSettings, useBrandingSettings } from '../hooks/useSettings';
 import { CalendarIcon } from '../Layout/Icons';
 import { setAnimationsDisabled, useAnimationsDisabled } from '../motion/animationPreference';
+import { DARK_FROM, DARK_UNTIL, setColorSchemeAuto, useColorSchemeAuto } from '../theme/colorSchemeAuto';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { MAX_IMAGE_BYTES, fileToDataUrl } from '../ScheduleTable/printUtilsProperties';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
@@ -43,15 +44,19 @@ const TABS = [
  * Settings, in two folder tabs: General — this browser's own preferences, the sidebar logo and its label — and Biometric
  * devices — the fingerprint / face devices that send clock-ins and clock-outs, importing from the
  * attendance software's database, and punches no employee matches. The open tab is in the address
- * (?tab=devices). Settings privileges (Users › Access matrix) cover both; without Edit the app-wide controls
- * are locked.
+ * (?tab=devices).
+ *
+ * Everyone signed in can open Settings for this device's own preferences. The app-wide settings -
+ * the sidebar's branding, the weather location and the Biometric devices tab - take the Settings
+ * privileges (Users › Access matrix, "Settings: shared"): View to see them, Edit to change them.
  *
  *   <Settings />
  */
 export default function Settings() {
   const can = usePermissions('settings');
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get('tab') === 'devices' ? 'devices' : 'general';
+  const tabs = can.view ? TABS : TABS.filter((t) => t.key === 'general');
+  const tab = can.view && searchParams.get('tab') === 'devices' ? 'devices' : 'general';
   const openTab = (key) =>
     setSearchParams(
       (params) => {
@@ -72,33 +77,40 @@ export default function Settings() {
               Settings
             </Title>
             <Text size="sm" c="dimmed" mt={2}>
-              This device's and the app's preferences, and the biometric devices that send clock-ins and clock-outs.
+              {can.view
+                ? "This device's and the app's preferences, and the biometric devices that send clock-ins and clock-outs."
+                : "This device's preferences."}
             </Text>
           </div>
         </div>
-        <FolderTabs id="settings" label="Settings" tabs={TABS} value={tab} onChange={openTab} />
+        <FolderTabs id="settings" label="Settings" tabs={tabs} value={tab} onChange={openTab} />
       </div>
 
       <div role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`} className={classes.body}>
-        {tab === 'general' ? <GeneralSettings canEdit={can.edit} /> : <BiometricSettings canEdit={can.edit} />}
+        {tab === 'general' ? <GeneralSettings canView={can.view} canEdit={can.edit} /> : <BiometricSettings canEdit={can.edit} />}
       </div>
     </Paper>
   );
 }
 
 /**
- * General: this browser's own preferences (saved as soon as they're changed, and open to anyone who
- * can see Settings), then the sidebar logo and label — a local draft until Save (PUT /settings/branding).
+ * General: this browser's own preferences (saved as soon as they're changed, open to everyone), then
+ * - with the Settings View privilege - the sidebar logo and label (a local draft until Save, PUT
+ * /settings/branding) and the weather location.
  */
-function GeneralSettings({ canEdit }) {
+function GeneralSettings({ canView, canEdit }) {
   const branding = useBrandingSettings();
   return (
     <div className={layout.page}>
       <DevicePreferences />
-      <DataState state={branding} loadingLabel="Loading settings…" errorTitle="Unable to load settings.">
-        {() => <BrandingForm saved={branding.settings} canEdit={canEdit} />}
-      </DataState>
-      <WeatherSettings canEdit={canEdit} />
+      {canView && (
+        <>
+          <DataState state={branding} loadingLabel="Loading settings…" errorTitle="Unable to load settings.">
+            {() => <BrandingForm saved={branding.settings} canEdit={canEdit} />}
+          </DataState>
+          <WeatherSettings canEdit={canEdit} />
+        </>
+      )}
     </div>
   );
 }
@@ -225,9 +237,16 @@ function WeatherSettings({ canEdit }) {
   );
 }
 
-/** Kept in this browser only (see motion/animationPreference.js), not shared with other devices or users. */
+/** An hour of the day as on a clock: 18 → "6 PM". */
+const clock = (hour) => `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
+
+/**
+ * Kept in this browser only (see motion/animationPreference.js, theme/colorSchemeAuto.js), not
+ * shared with other devices or users.
+ */
 function DevicePreferences() {
   const animationsDisabled = useAnimationsDisabled();
+  const colorSchemeAuto = useColorSchemeAuto();
   return (
     <>
       <div className={layout.sectionHead}>
@@ -242,6 +261,12 @@ function DevicePreferences() {
           description="Dialogs, menus, page changes and other movement happen instantly instead of sliding or fading."
           checked={animationsDisabled}
           onChange={(e) => setAnimationsDisabled(e.currentTarget.checked)}
+        />
+        <Switch
+          label="Automatic dark mode"
+          description={`Dark from ${clock(DARK_FROM)} to ${clock(DARK_UNTIL)}, light otherwise. Picking light or dark in the sidebar turns it off.`}
+          checked={colorSchemeAuto}
+          onChange={(e) => setColorSchemeAuto(e.currentTarget.checked)}
         />
       </div>
     </>
