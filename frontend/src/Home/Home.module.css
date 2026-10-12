@@ -709,8 +709,7 @@
 }
 
 /* Whether they've clocked in for that shift (Users › Access matrix: "Duties today: clocked-in
-   status"): a dot on the avatar's corner - green (breathing) once
-   they have, grey not yet. */
+   status"): a dot on the avatar's corner - green (breathing) once they have, grey not yet. */
 .avatarWrap {
   position: relative;
   display: inline-flex;

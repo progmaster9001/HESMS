@@ -50,7 +50,7 @@ const ROW_MOTION = {
  * { name, position }.
  *
  * Each person shows their shift's time and - for roles allowed to see it (`clockOf`) - a dot on
- * their avatar for whether they've clocked in for it (green) or not yet (grey); then the latest clock-in is
+ * their avatar: green once they've clocked in for it, grey not yet; then the latest clock-in is
  * first, and someone clocking in slides to the top. Without it, department order, then name.
  *
  * The card lists the first 5 on duty now; "View all … on duty now" opens them all, and
