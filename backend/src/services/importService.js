@@ -34,9 +34,9 @@ export const EMPLOYEE_COLUMNS = [
   { field: 'lastName', heading: 'Last Name', also: ['surname', 'familyname'], width: 18, required: true, note: 'Required.' },
   { field: 'sex', heading: 'Sex', also: ['gender'], width: 9, note: 'Optional. Male or Female (M or F).' },
   { field: 'dateOfBirth', heading: 'Date of Birth', also: ['birthdate', 'birthday', 'dob'], width: 14, date: true,
-    note: 'Optional. A date cell (any display format), or typed as 1990-03-14.' },
+    note: 'Optional. Month/day/year, e.g. 10/27/1979 (or a date cell).' },
   { field: 'dateHired', heading: 'Date Hired', also: ['dateemployed', 'employmentdate', 'hiredate', 'dateofhire', 'hired'], width: 14, date: true,
-    note: 'Optional. When they were employed: a date cell, or typed as 2015-06-01.' },
+    note: 'Optional. When they were employed: month/day/year, e.g. 06/01/2015 (or a date cell).' },
   { field: 'department', heading: 'Department', also: ['dept'], width: 24, required: true,
     note: "Required. The name as on the Departments page (capitals don't matter); a sub-department by its own name, e.g. ICU." },
 ];

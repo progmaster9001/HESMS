@@ -38,10 +38,10 @@ describe('employee import from Excel', () => {
 
     const file = await workbook(EMPLOYEE_HEADINGS, [
       [901, 'Lara', 'Cruz', 'Mendoza', 'F', new Date(Date.UTC(1990, 2, 14)), new Date(Date.UTC(2015, 5, 1)), 'nursing'], // 2: ready (capitals ignored)
-      ['902', 'Paolo', null, 'Garcia', 'Male', '1988-11-02', '2010-01-15', 'Nursing'], // 3: ready, dates typed as text
+      ['902', 'Paolo', null, 'Garcia', 'Male', '11/2/1988', '01/15/2010', 'Nursing'], // 3: ready, dates typed month first
       [1, 'Ana', null, 'Reyes', 'F', null, null, 'Nursing'], // 4: ID already Ana Reyes's
       [903, 'Mia', null, 'Lopez', null, null, null, 'Nursng'], // 5: no such department
-      [904, 'Jon', null, 'Tan', 'X', '03/04/1990', null, 'Nursing'], // 6: bad sex, ambiguous date
+      [904, 'Jon', null, 'Tan', 'X', '27/10/1979', null, 'Nursing'], // 6: bad sex, date written day first
       [901, 'Copy', null, 'Again', null, null, null, 'Nursing'], // 7: same ID as row 2
       ['E-905', null, null, 'Lim', null, null, null, null], // 8: bad ID, no first name, no department
       [907, 'Ella', null, 'Ong', 'F', '1995-05-05', '1990-01-01', 'Nursing'], // 9: hired before being born
@@ -58,7 +58,7 @@ describe('employee import from Excel', () => {
     assert.match(rows[5].messages.join(), /no department is named "Nursng"/);
     assert.equal(rows[6].status, 'error');
     assert.match(rows[6].messages.join(), /Sex: write Male or Female/);
-    assert.match(rows[6].messages.join(), /Date of Birth: use a date cell/);
+    assert.match(rows[6].messages.join(), /Date of Birth: has no month 27/);
     assert.match(rows[7].messages.join(), /the same as row 2/);
     assert.match(rows[8].messages.join(), /ID No\.: Use a whole number/);
     assert.match(rows[8].messages.join(), /First Name: Enter a first name/);
@@ -76,6 +76,8 @@ describe('employee import from Excel', () => {
     assert.equal(lara.sex, 'Female');
     assert.equal(lara.dateOfBirth, '1990-03-14');
     assert.equal(lara.dateHired, '2015-06-01');
+    const paolo = list.find((e) => e.idNo === '902');
+    assert.deepEqual([paolo.dateOfBirth, paolo.dateHired], ['1988-11-02', '2010-01-15']);
     assert.equal(lara.departmentId, nursing.id);
     assert.equal(list.find((e) => e.idNo === '1').name, 'Ana Reyes', 'an existing employee is never changed');
 

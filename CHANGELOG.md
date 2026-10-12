@@ -16,7 +16,8 @@ stops if the version has none. One line per change, as the people using it would
   weather, biometric devices) need "Settings: shared" in the access matrix - View to see, Edit to change.
 - Employees and Doctors Directory: Import from Excel. Download the template, fill it in, choose the file:
   every row is checked first (nothing saved), then the ready ones are imported. Rows whose ID No. (or,
-  for doctors, name) is already there are skipped; rows with problems are listed with why.
+  for doctors, name) is already there are skipped; rows with problems are listed with why. Dates are
+  month/day/year, e.g. 10/27/1979.
 
 ## 1.2.3 — 2026-10-12
 

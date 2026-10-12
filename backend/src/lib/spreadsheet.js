@@ -86,9 +86,9 @@ export const textOf = (value) => {
 };
 
 /**
- * A date cell as 'YYYY-MM-DD': `{ value }`, or `{ error }` for one that can't be read for sure.
- * A real date cell is taken whatever it's displayed as (Excel keeps the date itself, at midnight
- * UTC); text only as 2026-03-14, since 03/04/1990 could be either day first or month first.
+ * A date cell as 'YYYY-MM-DD': `{ value }`, or `{ error }` for one that can't be read. A real date
+ * cell is taken whatever it's displayed as (Excel keeps the date itself, at midnight UTC). Text is
+ * read month first, as written in the Philippines: 10/27/1979 (or 1/5/1990); 1979-10-27 works too.
  */
 export function dateOf(value) {
   if (value === null || value === undefined || value === '') return { value: '' };
@@ -97,9 +97,13 @@ export function dateOf(value) {
     return { value: `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}` };
   }
   const text = String(value).trim();
-  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
-  if (!match) return { error: 'use a date cell, or write it as 1990-03-14' };
-  const [, y, m, d] = match.map(Number);
+  const monthFirst = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+  const yearFirst = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+  if (!monthFirst && !yearFirst) return { error: 'write it as month/day/year, e.g. 10/27/1979' };
+  const [y, m, d] = monthFirst
+    ? [monthFirst[3], monthFirst[1], monthFirst[2]].map(Number)
+    : [yearFirst[1], yearFirst[2], yearFirst[3]].map(Number);
+  if (m < 1 || m > 12) return { error: `has no month ${m} - write it as month/day/year, e.g. 10/27/1979` };
   const check = new Date(Date.UTC(y, m - 1, d));
   if (check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) return { error: 'is not a real date' };
   return { value: `${y}-${pad(m)}-${pad(d)}` };
@@ -117,7 +121,7 @@ export async function templateOf(sheetName, columns) {
   sheet.columns = columns.map((column) => ({
     header: column.heading,
     width: column.width,
-    style: column.date ? { numFmt: 'yyyy-mm-dd' } : column.text ? { numFmt: '@' } : {},
+    style: column.date ? { numFmt: 'mm/dd/yyyy' } : column.text ? { numFmt: '@' } : {},
   }));
   sheet.getRow(1).font = { bold: true };
 
