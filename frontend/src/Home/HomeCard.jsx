@@ -35,11 +35,14 @@ export default function HomeCard({ title, subtitle, badge, icon, children }) {
   );
 }
 
+const PRESENCE_LABELS = { in: 'Clocked in', late: 'Clocked in late', out: 'Not clocked in yet' };
+
 /**
  * One person in a list: avatar, name (with their position's suffix), a subtitle line and an
- * optional right-hand slot (a shift chip, a status badge...). With `to`, the name is a link.
+ * optional right-hand slot (a shift chip, a status badge...). With `to`, the name is a link. With
+ * `presence` ('in' | 'late' | 'out'), a dot on the avatar says whether they've clocked in.
  */
-export function PersonRow({ employee, name, subtitle, right, to }) {
+export function PersonRow({ employee, name, subtitle, right, to, presence }) {
   const label = to ? (
     <Link to={to} className={classes.personLink}>
       {name}
@@ -49,7 +52,14 @@ export function PersonRow({ employee, name, subtitle, right, to }) {
   );
   return (
     <div className={classes.person}>
-      <EmployeeAvatar employee={employee} size={30} />
+      {presence ? (
+        <span className={classes.avatarWrap} title={PRESENCE_LABELS[presence]}>
+          <EmployeeAvatar employee={employee} size={30} />
+          <span className={classes.presence} data-state={presence} role="img" aria-label={PRESENCE_LABELS[presence]} />
+        </span>
+      ) : (
+        <EmployeeAvatar employee={employee} size={30} />
+      )}
       <div className={classes.personText}>
         <span className={classes.personName}>{label}</span>
         {subtitle && <span className={classes.personSub}>{subtitle}</span>}

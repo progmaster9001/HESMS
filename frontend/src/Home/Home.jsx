@@ -137,7 +137,7 @@ function HomeView({
     attention: usePermissions('homeAttention').view,
     leaveCredits: usePermissions('homeLeaveCredits').view,
   };
-  // Duties today's clock-in / clock-out times: their own privilege (Users › Access matrix › Home).
+  // Whether each person on Duties today has clocked in: its own privilege (Users › Access matrix › Home).
   const canSeeClockTimes = usePermissions('homeClockTimes').view;
   // Re-rendered every minute, so "on duty now" follows the clock.
   const [, setMinute] = useState(0);
@@ -239,10 +239,10 @@ function HomeView({
       shown: show.today,
       order: 1,
       column: 0, // the top of the left column
-      // sky + tabs + shift tiles, then up to 5 people on duty now (a "View all"
-      // button past that) and the "everyone with duty today" button
+      // sky + shift tiles, then up to 5 people on duty now (a "View all"
+      // button past that), the "everyone with duty today" and "Not on duty" buttons
       height:
-        330 +
+        334 +
         Math.min(workingNow.length, HOME_LIST_LIMIT) * 42 +
         (workingNow.length > HOME_LIST_LIMIT ? 44 : 0) +
         (workingNow.length === 0 ? 40 : 0) +

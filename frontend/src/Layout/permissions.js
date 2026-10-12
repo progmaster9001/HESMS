@@ -39,8 +39,8 @@ const MATRIX_LABELS = { settings: 'Settings: shared (branding, weather, biometri
 export const HOME_SECTIONS = [
   { key: 'homeWeather', label: 'Weather' },
   { key: 'homeToday', label: 'Duties today' },
-  // Not a card: adds each person's clock-in and clock-out times to Duties today.
-  { key: 'homeClockTimes', label: 'Duties today: clock-in / clock-out times' },
+  // Not a card: shows on Duties today whether each person has clocked in (a dot on their avatar).
+  { key: 'homeClockTimes', label: 'Duties today: clocked-in status' },
   { key: 'homeHolidays', label: 'Holidays' },
   { key: 'homeBirthdays', label: 'Birthdays' },
   { key: 'homePeriod', label: 'Period stats' },

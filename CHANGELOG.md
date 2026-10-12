@@ -11,6 +11,9 @@ stops if the version has none. One line per change, as the people using it would
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
 - Clock-in / clock-out notices appear at the top of the screen, newest first.
+- Home › Duties today: each person shows their shift's time and a dot for whether they've clocked in
+  (green, orange if late, grey not yet); the latest clock-in is first. "Not on duty" is now a button
+  below the list, opening those on leave / off and those with no shift yet side by side.
 - Settings › General › This device: "Automatic dark mode" - dark from 6 PM to 6 AM, light otherwise.
 - Settings is open to everyone for this device's preferences; the shared settings (sidebar branding,
   weather, biometric devices) need "Settings: shared" in the access matrix - View to see, Edit to change.
