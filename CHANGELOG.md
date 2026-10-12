@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.3.0 — 2026-10-12
+
 - Clock-in / clock-out notices appear at the top of the screen, newest first.
 - Home › Duties today: each person shows their shift's time and a dot for whether they've clocked in
   (green) or not yet (grey); the latest clock-in is first, then by shift start. "View all with duty
