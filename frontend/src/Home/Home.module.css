@@ -166,6 +166,37 @@
   color: var(--sky-dim);
 }
 
+/* "With duty today": the search beside the In order / By department switch. */
+.dialogTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.dialogSearch {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* A switch over a sky (the dialogs Duties today opens). */
+.skyInk :global(.mantine-SegmentedControl-root) {
+  border: 1px solid var(--sky-line);
+  background-color: var(--sky-glass);
+}
+.skyInk :global(.mantine-SegmentedControl-indicator) {
+  background-color: var(--sky-glass-strong);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+}
+.skyInk :global(.mantine-SegmentedControl-label),
+.skyInk :global(.mantine-SegmentedControl-label):hover {
+  color: var(--sky-dim);
+}
+.skyInk :global(.mantine-SegmentedControl-label)[data-active] {
+  color: var(--sky-ink);
+}
+
 .skyInk .tile {
   border: 1px solid var(--sky-line);
   background-color: var(--sky-glass);
@@ -284,7 +315,6 @@
   flex-direction: column;
   gap: 2px;
 }
-
 
 .groupHead {
   display: flex;
@@ -709,7 +739,7 @@
 }
 
 /* Whether they've clocked in for that shift (Users › Access matrix: "Duties today: clocked-in
-   status"): a dot on the avatar's corner - green (breathing) once they have, grey not yet. */
+   status"): a dot on the avatar's corner - green once they have, grey not yet. */
 .avatarWrap {
   position: relative;
   display: inline-flex;
@@ -730,33 +760,8 @@
 .presence[data-state='in'] {
   --presence: #12b886;
 }
-.presence[data-state='in']::after {
-  position: absolute;
-  inset: -2px;
-  content: '';
-  border-radius: 50%;
-  background-color: var(--presence);
-  animation: presencePulse 2.2s ease-out infinite;
-}
 .skyInk .presence {
   border-color: rgba(255, 255, 255, 0.92);
-}
-
-@keyframes presencePulse {
-  from {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .presence::after {
-    animation: none;
-  }
 }
 
 /* What the dots mean, under the list. */

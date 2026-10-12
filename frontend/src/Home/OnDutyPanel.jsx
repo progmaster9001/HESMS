@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Button, Text, TextInput } from '@mantine/core';
-import { AnimatePresence, motion } from 'framer-motion';
+import { Button, SegmentedControl, Text, TextInput } from '@mantine/core';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import Modal from '../components/Modal';
 import { useMediaQuery } from '@mantine/hooks';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
@@ -33,12 +33,13 @@ const OffIcon = () => (
 );
 
 /** How a row moves: new ones drop in from above, and a reorder (someone just clocked in) slides. */
+const SLIDE = { type: 'spring', stiffness: 380, damping: 34 };
 const ROW_MOTION = {
   layout: 'position',
   initial: { opacity: 0, y: -10 },
   animate: { opacity: 1, y: 0 },
   exit: { opacity: 0, transition: { duration: 0.12 } },
-  transition: { type: 'spring', stiffness: 380, damping: 34 },
+  transition: SLIDE,
 };
 
 /**
@@ -50,16 +51,18 @@ const ROW_MOTION = {
  * { name, position }.
  *
  * Each person shows their shift's time and - for roles allowed to see it (`clockOf`) - a dot on
- * their avatar: green once they've clocked in for it, grey not yet; then the latest clock-in is
- * first, and someone clocking in slides to the top. Without it, department order, then name.
+ * their avatar: green once they've clocked in for it, grey not yet. Order: whoever clocked in most
+ * recently first, then the rest by when their shift starts, then name; someone clocking in slides
+ * to the top.
  *
- * The card lists the first 5 on duty now; "View all … on duty now" opens them all, and
- * "Everyone with duty today" the whole day's list — both grouped by department and searchable.
- * "Not on duty" opens who is on leave or off and who has no shift yet (NotOnDutyDialog).
+ * The card lists the first 5 on duty now. "View all with duty today" opens the whole day's list,
+ * searchable, in that order or grouped by department. "Not on duty" opens who is on leave or off
+ * and who has no shift yet (NotOnDutyDialog).
  */
 export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, departments, labelOf, clockOf, offRows, unassigned }) {
-  const [open, setOpen] = useState(null); // null | 'now' | 'day' | 'off'
+  const [open, setOpen] = useState(null); // null | 'day' | 'off'
   const [query, setQuery] = useState('');
+  const [view, setView] = useState('order'); // the dialog: 'order' | 'department'
   const fullScreen = useMediaQuery('(max-width: 48em)');
   // Opened from Duties today: the dialog wears its sky.
   const skyDialog = useSkyDialogProps();
@@ -78,13 +81,14 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
     if (!clockOf) return undefined;
     return clockOf(row)?.clockIn ? 'in' : 'out';
   };
-  // The latest clock-in first (when shown), then department order, then name.
+  // When their shift starts ('HH:mm'): the range covering now, or their first.
+  const startOf = (row) => (row.range ?? rangesOf(row)[0])?.start ?? '99:99';
+  // The latest clock-in first (nobody clocked in sorts after everyone who has), then the shift's
+  // start, then name.
   const sort = (list) =>
     [...list].sort(
       (a, b) =>
-        clockedInAt(b).localeCompare(clockedInAt(a)) ||
-        order(a.employee.departmentId) - order(b.employee.departmentId) ||
-        a.employee.name.localeCompare(b.employee.name)
+        clockedInAt(b).localeCompare(clockedInAt(a)) || startOf(a).localeCompare(startOf(b)) || a.employee.name.localeCompare(b.employee.name)
     );
   const sortedNow = sort(nowRows);
   const sortedDay = sort(rows);
@@ -92,13 +96,12 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
   const timeNow = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const notOnDuty = offRows.length + unassigned.length;
 
-  const dialogRows = open === 'now' ? sortedNow : sortedDay;
   const needle = query.trim().toLowerCase();
   const matches = needle
-    ? dialogRows.filter(({ employee }) =>
+    ? sortedDay.filter(({ employee }) =>
         [employee.name, employee.position, departmentName(employee.departmentId)].join(' ').toLowerCase().includes(needle)
       )
-    : dialogRows;
+    : sortedDay;
   const close = () => {
     setOpen(null);
     setQuery('');
@@ -120,7 +123,15 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
     );
   };
 
-  // The dialog groups people under their department, in department order.
+  // A row in the dialog: the same person keeps their place in the animation (layoutId) when the
+  // order changes or the view switches between one list and departments.
+  const dialogRow = (row) => (
+    <motion.div key={row.employee.id} layoutId={`with-duty-${row.employee.id}`} layout="position" transition={SLIDE}>
+      {renderRow(row)}
+    </motion.div>
+  );
+
+  // Grouped under their department, in department order; each group in the same order as above.
   const renderGroups = (list) => {
     const groups = new Map();
     for (const row of list) {
@@ -130,15 +141,13 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
     return [...groups.entries()]
       .sort(([a], [b]) => order(a) - order(b))
       .map(([id, groupRows]) => (
-        <div key={id}>
+        <motion.div key={id} layout="position" transition={SLIDE}>
           <div className={classes.groupHead}>
             <span>{departmentName(id)}</span>
             <span>{groupRows.length}</span>
           </div>
-          {groupRows.map((row) => (
-            <div key={row.employee.id}>{renderRow(row)}</div>
-          ))}
-        </div>
+          {groupRows.map(dialogRow)}
+        </motion.div>
       ));
   };
 
@@ -181,13 +190,8 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
               </span>
             </div>
           )}
-          {nowRows.length > HOME_LIST_LIMIT && (
-            <Button variant="light" size="compact-md" fullWidth onClick={() => setOpen('now')}>
-              View all {nowRows.length} on duty now
-            </Button>
-          )}
           <Button variant="default" size="compact-md" fullWidth leftSection={<CalendarIcon />} onClick={() => setOpen('day')}>
-            Everyone with duty today · {rows.length}
+            View all with duty today · {rows.length}
           </Button>
         </>
       )}
@@ -204,15 +208,13 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
 
       <Modal
         {...skyDialog}
-        opened={open === 'now' || open === 'day'}
+        opened={open === 'day'}
         onClose={close}
         title={
           <div>
-            <Text fw={700}>
-              {open === 'now' ? `On duty now · ${nowRows.length}` : `With duty today · ${rows.length}`}
-            </Text>
+            <Text fw={700}>With duty today · {rows.length}</Text>
             <Text size="xs" c="dimmed">
-              {open === 'now' ? `${dateLabel}, ${timeNow}` : dateLabel}
+              {dateLabel}
             </Text>
           </div>
         }
@@ -222,17 +224,33 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
         fullScreen={fullScreen}
         overlayProps={{ backgroundOpacity: 0.35, blur: 3 }}
       >
-        <TextInput
-          aria-label="Search people on duty"
-          placeholder="Search name, position or department"
-          variant="filled"
-          value={query}
-          onChange={(e) => setQuery(e.currentTarget.value)}
-          mb="sm"
-        />
-        <div className={classes.dialogList}>
-          {matches.length === 0 ? <EmptyNote>No one matches that search.</EmptyNote> : renderGroups(matches)}
+        <div className={classes.dialogTools}>
+          <TextInput
+            aria-label="Search people with duty today"
+            placeholder="Search name, position or department"
+            variant="filled"
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            className={classes.dialogSearch}
+          />
+          <SegmentedControl
+            size="xs"
+            value={view}
+            onChange={setView}
+            aria-label="How to list them"
+            data={[
+              { value: 'order', label: 'In order' },
+              { value: 'department', label: 'By department' },
+            ]}
+          />
         </div>
+        <motion.div className={classes.dialogList} layoutScroll>
+          {matches.length === 0 ? (
+            <EmptyNote>No one matches that search.</EmptyNote>
+          ) : (
+            <LayoutGroup id="with-duty-today">{view === 'department' ? renderGroups(matches) : matches.map(dialogRow)}</LayoutGroup>
+          )}
+        </motion.div>
       </Modal>
 
       <NotOnDutyDialog

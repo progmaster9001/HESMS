@@ -239,12 +239,11 @@ function HomeView({
       shown: show.today,
       order: 1,
       column: 0, // the top of the left column
-      // sky + shift tiles, then up to 5 people on duty now (a "View all"
-      // button past that), the "everyone with duty today" and "Not on duty" buttons
+      // sky + shift tiles, then up to 5 people on duty now, the dot key, and the "View all with
+      // duty today" and "Not on duty" buttons
       height:
         334 +
         Math.min(workingNow.length, HOME_LIST_LIMIT) * 42 +
-        (workingNow.length > HOME_LIST_LIMIT ? 44 : 0) +
         (workingNow.length === 0 ? 40 : 0) +
         (working.length > 0 ? 44 : 0),
       node: (
