@@ -8,7 +8,7 @@ import { DEFAULT_PAGE_SIZE } from '../api/pagination';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { useDepartments } from '../hooks/useDepartments';
-import { createEmployee, useEmployeeDirectory, useEmployees } from '../hooks/useEmployees';
+import { createEmployee, refreshEmployees, useEmployeeDirectory, useEmployees } from '../hooks/useEmployees';
 import { usePositions } from '../hooks/usePositions';
 import { useSalaryClassifications } from '../hooks/useSalaryClassifications';
 import { useShiftCodes } from '../hooks/useShiftCodes';
@@ -16,8 +16,10 @@ import { usePolicySettings } from '../hooks/useSettings';
 import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope } from '../Layout/PermissionsContext';
 import { listContainerVariants, listItemVariants } from '../motion/motion';
-import { DownloadIcon, PlusIcon, SearchIcon } from '../ShiftCodeManager/Icons';
+import { DownloadIcon, PlusIcon, SearchIcon, UploadIcon } from '../ShiftCodeManager/Icons';
 import EmployeeExportDialog from './EmployeeExportDialog';
+import ImportDialog from '../components/ImportDialog';
+import { EMPLOYEE_IMPORT_COLUMNS } from '../constants/imports';
 import { getErrorMessage } from '../utils/apiErrors';
 import EmployeeForm from './EmployeeForm';
 import {
@@ -167,6 +169,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
 
   const [adding, setAdding] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   // A user limited to certain departments (Users page) only sees — and can only add to — those
   // departments' employees. The list is narrowed by the API (the backend must enforce it too).
@@ -270,6 +273,12 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             <Button size="compact-sm" variant="default" leftSection={<DownloadIcon width={14} height={14} />} onClick={() => setExporting(true)}>
               Export
             </Button>
+            {/* New employees from an Excel file (ImportDialog): needs Employees Add, like Add employee. */}
+            {can.add && (
+              <Button size="compact-sm" variant="default" leftSection={<UploadIcon width={14} height={14} />} onClick={() => setImporting(true)}>
+                Import
+              </Button>
+            )}
           </Group>
           <Text size="sm" c="dimmed" mt={4}>
             Everyone who can appear in a department&apos;s schedule.
@@ -401,6 +410,17 @@ function EmployeeListView({ can, departments, positions, statuses }) {
         positions={positions}
         initial={{ departmentId: departmentFilter, status: statusFilter, search }}
         canPickNoDepartment={!scope.limited}
+      />
+
+      <ImportDialog
+        opened={importing}
+        onClose={() => setImporting(false)}
+        onImported={refreshEmployees}
+        kind="employees"
+        noun={['employee', 'employees']}
+        columns={EMPLOYEE_IMPORT_COLUMNS}
+        detailLabel="Department"
+        showId
       />
 
       <Modal

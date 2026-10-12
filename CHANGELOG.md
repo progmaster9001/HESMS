@@ -14,6 +14,9 @@ stops if the version has none. One line per change, as the people using it would
 - Settings › General › This device: "Automatic dark mode" - dark from 6 PM to 6 AM, light otherwise.
 - Settings is open to everyone for this device's preferences; the shared settings (sidebar branding,
   weather, biometric devices) need "Settings: shared" in the access matrix - View to see, Edit to change.
+- Employees and Doctors Directory: Import from Excel. Download the template, fill it in, choose the file:
+  every row is checked first (nothing saved), then the ready ones are imported. Rows whose ID No. (or,
+  for doctors, name) is already there are skipped; rows with problems are listed with why.
 
 ## 1.2.3 — 2026-10-12
 

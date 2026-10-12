@@ -22,7 +22,9 @@ import useQuery from '../hooks/useQuery';
 import { useBrandingSettings } from '../hooks/useSettings';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { StatStrip } from '../EmployeeManagement/ManagerParts';
-import { DownloadIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from '../ShiftCodeManager/Icons';
+import { DownloadIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../ShiftCodeManager/Icons';
+import ImportDialog from '../components/ImportDialog';
+import { DOCTOR_IMPORT_COLUMNS } from '../constants/imports';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { BadgeIcon } from '../Layout/Icons';
 import { getErrorMessage } from '../utils/apiErrors';
@@ -41,6 +43,7 @@ import {
   listDoctors,
   listSpecialties,
   moveBrowserDoctors,
+  refreshDoctors,
   setWarningDays,
   subscribeDoctors,
 } from './doctorsService';
@@ -81,6 +84,7 @@ export default function DoctorsDirectory() {
   const specialties = useQuery(listSpecialties, null, { revision });
 
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [editingDoctor, setEditingDoctor] = useState(null);
   const [profile, setProfile] = useState(null); // { id, tab }
   const [notice, setNotice] = useState('');
@@ -250,6 +254,11 @@ export default function DoctorsDirectory() {
               Export to Excel
             </Button>
             {can.add && (
+              <Button variant="default" leftSection={<UploadIcon width={14} height={14} />} onClick={() => setImporting(true)}>
+                Import
+              </Button>
+            )}
+            {can.add && (
               <Button leftSection={<PlusIcon />} onClick={() => setAdding(true)}>
                 Add Doctor
               </Button>
@@ -376,6 +385,16 @@ export default function DoctorsDirectory() {
           )}
         </Group>
       </div>
+
+      <ImportDialog
+        opened={importing}
+        onClose={() => setImporting(false)}
+        onImported={refreshDoctors}
+        kind="doctors"
+        noun={['doctor', 'doctors']}
+        columns={DOCTOR_IMPORT_COLUMNS}
+        detailLabel="Specialty"
+      />
 
       <DoctorFormModal
         opened={adding || editingDoctor !== null}

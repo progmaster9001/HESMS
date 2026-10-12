@@ -74,6 +74,9 @@ onLiveChange((resources) => {
   if (!resources || resources.includes('doctors')) changed();
 });
 
+/** Read the directory again after a change made here outside this file (the Excel import). */
+export const refreshDoctors = () => changed();
+
 export const subscribeDoctors = (listener) => {
   listeners.add(listener);
   return () => listeners.delete(listener);

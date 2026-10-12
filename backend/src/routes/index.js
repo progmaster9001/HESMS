@@ -8,6 +8,7 @@ import * as doctors from '../controllers/doctorController.js';
 import * as employees from '../controllers/employeeController.js';
 import * as files from '../controllers/fileController.js';
 import * as holidays from '../controllers/holidayController.js';
+import * as imports from '../controllers/importController.js';
 import * as org from '../controllers/organizationController.js';
 import * as schedules from '../controllers/scheduleController.js';
 import * as settings from '../controllers/settingsController.js';
@@ -54,6 +55,10 @@ export function createApiRouter() {
   api.get('/events', streamChanges);
 
   api.get('/employees', employees.listEmployees); // open: dashboard + schedules need the roster (limited fields without Employees view)
+  // Excel import (importService): the template, a check that saves nothing, then the import itself.
+  api.get('/employees/import-sheet/template', allow('employees', 'add'), imports.employeeTemplate);
+  api.post('/employees/import-sheet/check', allow('employees', 'add'), upload.single('file'), imports.checkEmployees);
+  api.post('/employees/import-sheet', allow('employees', 'add'), upload.single('file'), announces('employees', 'attendance'), imports.importEmployees);
   api.get('/employees/:id', allow('employees', 'view'), employees.getEmployee);
   api.get('/employees/:id/photo', employees.getEmployeePhoto); // avatars: visible wherever the name is (scope still applies)
   // Saving an employee can attach biometric punches that were waiting for their User ID.
@@ -144,6 +149,9 @@ export function createApiRouter() {
   api.post('/doctors', allow('doctors', 'add'), announces('doctors'), doctors.createDoctor);
   api.put('/doctors/settings', allow('doctors', 'edit'), announces('doctors'), doctors.updateSettings);
   api.post('/doctors/import', allow('doctors', 'add'), announces('doctors'), doctors.importDoctors);
+  api.get('/doctors/import-sheet/template', allow('doctors', 'add'), imports.doctorTemplate);
+  api.post('/doctors/import-sheet/check', allow('doctors', 'add'), upload.single('file'), imports.checkDoctors);
+  api.post('/doctors/import-sheet', allow('doctors', 'add'), upload.single('file'), announces('doctors'), imports.importDoctors);
   api.put('/doctors/:id', allow('doctors', 'edit'), announces('doctors'), doctors.updateDoctor);
   api.delete('/doctors/:id', allow('doctors', 'delete'), announces('doctors'), doctors.deleteDoctor);
   api.post('/doctors/:id/credentials', allow('doctors', 'edit'), announces('doctors'), doctors.createCredential);

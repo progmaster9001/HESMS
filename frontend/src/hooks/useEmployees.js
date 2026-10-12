@@ -84,6 +84,9 @@ async function uploadPendingFiles(employee) {
   };
 }
 
+/** Read the roster again after employees were added outside the form (the Excel import). */
+export const refreshEmployees = () => invalidate(employeeDirectoryStore, unmatchedPunchesStore);
+
 export async function createEmployee(employee) {
   const { id: _clientId, ...data } = employee; // eslint-disable-line no-unused-vars -- the server assigns ids
   const created = await api.createEmployee(await uploadPendingFiles(data));

@@ -31,6 +31,14 @@ export const PrinterIcon = (props) => (
   </svg>
 );
 
+export const UploadIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M12 15V4" />
+    <path d="m7 9 5-5 5 5" />
+    <path d="M5 20h14" />
+  </svg>
+);
+
 export const DownloadIcon = (props) => (
   <svg {...base} {...props}>
     <path d="M12 4v11" />

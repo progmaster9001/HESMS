@@ -120,6 +120,9 @@ export async function getDirectory() {
 
 /* ---------- writing ---------- */
 
+/** What's wrong with a doctor's details, as { field: message } - empty when they'd save (the import's preview). */
+export const doctorErrors = (body) => cleanDoctor(body).errors;
+
 export async function createDoctor(body) {
   const { doctor, errors } = cleanDoctor(body);
   assertValid(errors, 'Unable to save the doctor.');
