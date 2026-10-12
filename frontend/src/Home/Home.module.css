@@ -709,7 +709,8 @@
 }
 
 /* Whether they've clocked in for that shift (Users › Access matrix: "Duties today: clocked-in
-   status"): a dot on the avatar's corner - green in, orange in late (both breathing), grey not yet. */
+   status"): a dot on the avatar's corner - green (breathing) once
+   they have, grey not yet. */
 .avatarWrap {
   position: relative;
   display: inline-flex;
@@ -730,11 +731,7 @@
 .presence[data-state='in'] {
   --presence: #12b886;
 }
-.presence[data-state='late'] {
-  --presence: #fd7e14;
-}
-.presence[data-state='in']::after,
-.presence[data-state='late']::after {
+.presence[data-state='in']::after {
   position: absolute;
   inset: -2px;
   content: '';
@@ -784,7 +781,4 @@
 }
 .presenceKey i[data-state='in'] {
   background-color: #12b886;
-}
-.presenceKey i[data-state='late'] {
-  background-color: #fd7e14;
 }

@@ -50,7 +50,7 @@ const ROW_MOTION = {
  * { name, position }.
  *
  * Each person shows their shift's time and - for roles allowed to see it (`clockOf`) - a dot on
- * their avatar for whether they've clocked in for it (late in orange); then the latest clock-in is
+ * their avatar for whether they've clocked in for it (green) or not yet (grey); then the latest clock-in is
  * first, and someone clocking in slides to the top. Without it, department order, then name.
  *
  * The card lists the first 5 on duty now; "View all … on duty now" opens them all, and
@@ -76,9 +76,7 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
   };
   const presenceOf = (row) => {
     if (!clockOf) return undefined;
-    const clockIn = clockOf(row)?.clockIn;
-    if (!clockIn) return 'out';
-    return clockIn.lateMinutes > 0 ? 'late' : 'in';
+    return clockOf(row)?.clockIn ? 'in' : 'out';
   };
   // The latest clock-in first (when shown), then department order, then name.
   const sort = (list) =>
@@ -177,9 +175,6 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
             <div className={classes.presenceKey} aria-hidden>
               <span>
                 <i data-state="in" /> Clocked in
-              </span>
-              <span>
-                <i data-state="late" /> Late
               </span>
               <span>
                 <i /> Not yet
