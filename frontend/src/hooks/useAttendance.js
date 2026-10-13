@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../api/attendance';
 import { useResource } from './resourceStore';
 import { onLiveChange } from './useLiveUpdates';
-import { attendanceDevicesStore, invalidate, unmatchedPunchesStore } from './stores';
+import { attendanceDevicesStore, invalidate, recentPunchesStore, unmatchedPunchesStore } from './stores';
 
 const NO_DEVICES = { devices: [], server: { addresses: [], port: null } };
 
@@ -14,6 +14,11 @@ export function useAttendanceDevices() {
 /** User IDs whose punches matched no employee: [{ pin, count, firstAt, lastAt, devices }]. */
 export function useUnmatchedPunches() {
   return useResource(unmatchedPunchesStore, []);
+}
+
+/** The 20 latest punches, newest first: [{ id, pin, employee: { idNo, name } | null, deviceSerial, date, time, type, source, verifyMode }]. */
+export function useRecentPunches() {
+  return useResource(recentPunchesStore, []);
 }
 
 /** Connect to a device (receive its scans live from now on) or disconnect from it. */

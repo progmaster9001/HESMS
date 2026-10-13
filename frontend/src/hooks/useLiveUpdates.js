@@ -5,6 +5,7 @@ import {
   accessMatrixStore,
   attendanceDevicesStore,
   unmatchedPunchesStore,
+  recentPunchesStore,
   brandingSettingsStore,
   departmentsStore,
   employeeDirectoryStore,
@@ -47,7 +48,7 @@ const STORES_BY_RESOURCE = {
   branding: [brandingSettingsStore],
   print: [printSettingsStore],
   attendanceDevices: [attendanceDevicesStore],
-  attendance: [unmatchedPunchesStore],
+  attendance: [unmatchedPunchesStore, recentPunchesStore],
 };
 
 const ALL_STORES = [...new Set(Object.values(STORES_BY_RESOURCE).flat())];

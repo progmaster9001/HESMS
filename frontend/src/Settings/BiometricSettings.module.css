@@ -89,3 +89,29 @@
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
 }
+
+/* The log: the 20 latest punches, scrolling sideways on a narrow screen. */
+.logScroll {
+  overflow-x: auto;
+}
+
+.logTable {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.logTable th {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+
+.logWhen {
+  font-variant-numeric: tabular-nums;
+}
+
+.logDevice {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}

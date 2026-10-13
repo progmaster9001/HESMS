@@ -50,3 +50,5 @@ export const getAttendanceTracking = () => apiClient.get('/attendance/tracking')
 
 /** User IDs that punched without matching an employee: [{ pin, count, firstAt, lastAt, devices }], most recent first. */
 export const getUnmatchedPunches = () => apiClient.get('/attendance/unmatched').then(unwrap);
+/** The 20 latest punches, matched or not, newest first (Settings › Biometric devices' log). */
+export const getRecentPunches = () => apiClient.get('/attendance/recent').then(unwrap);

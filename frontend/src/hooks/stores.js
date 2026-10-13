@@ -1,5 +1,5 @@
 import { getAccessMatrix, getRoles } from '../api/accessControl';
-import { getAttendanceDevices, getUnmatchedPunches } from '../api/attendance';
+import { getAttendanceDevices, getRecentPunches, getUnmatchedPunches } from '../api/attendance';
 import { getCurrentUser } from '../api/auth';
 import { getDepartments } from '../api/departments';
 import { ERROR_CODES } from '../api/errors';
@@ -56,6 +56,8 @@ export const policySettingsStore = createResourceStore(getPolicySettings);
 export const attendanceDevicesStore = createResourceStore(getAttendanceDevices);
 /** User IDs whose punches matched no employee (Configuration). */
 export const unmatchedPunchesStore = createResourceStore(getUnmatchedPunches);
+/** The latest punches from the devices (Settings › Biometric devices' log). */
+export const recentPunchesStore = createResourceStore(getRecentPunches);
 export const brandingSettingsStore = createResourceStore(getBrandingSettings);
 export const printSettingsStore = createResourceStore(getPrintSettings);
 

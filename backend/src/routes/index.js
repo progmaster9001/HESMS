@@ -137,6 +137,7 @@ export function createApiRouter() {
   api.post('/attendance/fixes', allow('attendance', 'view'), announces('attendance'), attendance.fixPunch);
   api.delete('/attendance/fixes/:punchId', allow('attendance', 'view'), announces('attendance'), attendance.undoFix);
   api.get('/attendance/unmatched', allow('settings', 'view'), attendance.listUnmatched);
+  api.get('/attendance/recent', allow('settings', 'view'), attendance.listRecentPunches); // Biometric devices' log: the 20 latest
   api.get('/attendance/devices', allow('settings', 'view'), attendance.listDevices);
   api.put('/attendance/devices/:id', allow('settings', 'edit'), announces('attendanceDevices'), attendance.updateDevice);
   api.delete('/attendance/devices/:id', allow('settings', 'edit'), announces('attendanceDevices'), attendance.deleteDevice);

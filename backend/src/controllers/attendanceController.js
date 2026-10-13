@@ -18,6 +18,8 @@ export const undoFix = async (req, res) => {
   res.status(204).end();
 };
 export const listUnmatched = async (_req, res) => res.json({ data: await attendance.listUnmatched() });
+export const listRecentPunches = async (req, res) =>
+  res.json({ data: await attendance.listRecentPunches(await departmentScope(req.user)) });
 
 export const listDevices = async (_req, res) => res.json({ data: await attendance.listDevices(config.port) });
 export const updateDevice = async (req, res) => res.json({ data: await attendance.updateDevice(req.params.id, req.body) });

@@ -3,7 +3,7 @@ import { ApiError } from '../api/errors';
 import { uploadFile } from '../api/files';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGE } from '../api/pagination';
 import { useResource, useRevision } from './resourceStore';
-import { employeeDirectoryStore, invalidate, presetsStore, schedulesStore, shiftsStore, unmatchedPunchesStore } from './stores';
+import { employeeDirectoryStore, invalidate, presetsStore, recentPunchesStore, schedulesStore, shiftsStore, unmatchedPunchesStore } from './stores';
 import useQuery from './useQuery';
 
 const EMPTY = [];
@@ -85,19 +85,19 @@ async function uploadPendingFiles(employee) {
 }
 
 /** Read the roster again after employees were added outside the form (the Excel import). */
-export const refreshEmployees = () => invalidate(employeeDirectoryStore, unmatchedPunchesStore);
+export const refreshEmployees = () => invalidate(employeeDirectoryStore, unmatchedPunchesStore, recentPunchesStore);
 
 export async function createEmployee(employee) {
   const { id: _clientId, ...data } = employee; // eslint-disable-line no-unused-vars -- the server assigns ids
   const created = await api.createEmployee(await uploadPendingFiles(data));
   // Saving can attach biometric punches that were waiting for their User ID.
-  await invalidate(employeeDirectoryStore, unmatchedPunchesStore);
+  await invalidate(employeeDirectoryStore, unmatchedPunchesStore, recentPunchesStore);
   return created;
 }
 
 export async function updateEmployee(id, employee) {
   const updated = await api.updateEmployee(id, await uploadPendingFiles(employee));
-  await invalidate(employeeDirectoryStore, unmatchedPunchesStore);
+  await invalidate(employeeDirectoryStore, unmatchedPunchesStore, recentPunchesStore);
   return updated;
 }
 

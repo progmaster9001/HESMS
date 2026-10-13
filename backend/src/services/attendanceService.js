@@ -456,6 +456,46 @@ export async function listUnmatched() {
   return groups.map(({ _id, ...g }) => ({ pin: _id, ...g }));
 }
 
+/**
+ * GET /attendance/recent - the latest punches received from the devices, newest first (Settings ›
+ * Biometric devices' log): matched to an employee or not. `scope` keeps a user limited to some
+ * departments to their employees' punches (and the unmatched ones, which belong to no one yet).
+ *
+ *   [{ id, pin, employee: { idNo, name } | null, deviceSerial, date, time, punchedAt, receivedAt, type, source, verifyMode }]
+ */
+export async function listRecentPunches(scope, limit = 20) {
+  const filter = {};
+  if (scope) {
+    const inScope = await Employee.find({ departmentId: { $in: [...scope].map(toObjectId) } }, { _id: 1 }).lean();
+    filter.$or = [{ employeeId: null }, { employeeId: { $in: inScope.map((e) => e._id) } }];
+  }
+  const logs = await AttendanceLog.find(filter, { pin: 1, employeeId: 1, deviceSerial: 1, date: 1, time: 1, punchedAt: 1, createdAt: 1, type: 1, source: 1, verifyMode: 1 })
+    .sort({ punchedAt: -1, _id: -1 })
+    .limit(limit)
+    .lean();
+  const people = await Employee.find(
+    { _id: { $in: [...new Set(logs.filter((l) => l.employeeId).map((l) => String(l.employeeId)))].map(toObjectId) } },
+    { idNo: 1, name: 1 }
+  ).lean();
+  const personOf = new Map(people.map((p) => [String(p._id), p]));
+  return logs.map((log) => {
+    const person = log.employeeId ? personOf.get(String(log.employeeId)) : null;
+    return {
+      id: String(log._id),
+      pin: log.pin,
+      employee: person ? { idNo: person.idNo, name: person.name } : null,
+      deviceSerial: log.deviceSerial,
+      date: log.date,
+      time: log.time,
+      punchedAt: log.punchedAt,
+      receivedAt: log.createdAt,
+      type: log.type,
+      source: log.source,
+      verifyMode: log.verifyMode ?? 0,
+    };
+  });
+}
+
 /* ---------- reading ---------- */
 
 const MAX_LIST = 1000;

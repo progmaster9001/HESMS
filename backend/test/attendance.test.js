@@ -249,6 +249,25 @@ describe('attendance devices (ADMS push)', () => {
     await user.get('/api/attendance/unmatched').expect(403);
   });
 
+  it('the log lists the 20 latest punches, matched or not, newest first (for Configuration)', async () => {
+    await allowDevice();
+    // 25 punches a minute apart: User ID 1 (an employee) and 4242 (nobody) taking turns.
+    const punches = Array.from({ length: 25 }, (_, i) => [i % 2 ? '4242' : '1', `2026-10-05 07:${String(10 + i).padStart(2, '0')}:00`]);
+    await upload(attlog(punches)).expect(200);
+
+    const log = (await admin.get('/api/attendance/recent').expect(200)).body.data;
+    assert.equal(log.length, 20);
+    assert.deepEqual(log.slice(0, 2).map((p) => [p.time, p.pin]), [['07:34:00', '1'], ['07:33:00', '4242']]);
+    assert.equal(log[0].employee.idNo, '1');
+    assert.ok(log[0].employee.name);
+    assert.equal(log[1].employee, null, 'an unmatched punch is listed too');
+    assert.equal(log[0].deviceSerial, SN);
+    assert.ok(['in', 'out'].includes(log[0].type));
+
+    const user = await ctx.signIn('user');
+    await user.get('/api/attendance/recent').expect(403);
+  });
+
   it('Download data: the request goes out when the device checks in, and its reply is recorded', async () => {
     await allowDevice();
     const [device] = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices;
