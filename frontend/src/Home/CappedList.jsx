@@ -4,14 +4,12 @@ import Modal from '../components/Modal';
 import { useMediaQuery } from '@mantine/hooks';
 import { EmptyNote } from './HomeCard';
 import { HOME_LIST_LIMIT } from './homeConfig';
-import { useSkyDialogProps } from './weather/skyContext';
 import classes from './Home.module.css';
 
 /**
  * A list (of people, usually) that never takes over the page: it shows the first `limit` (10 unless given)
  * and, when there are more,
- * a "View all" button that opens a dialog with the whole list (searchable; in Duties today, wearing its
- * sky - weather/skyContext.js). Items come in already
+ * a "View all" button that opens a dialog with the whole list (searchable). Items come in already
  * limited to the departments the signed-in user may see.
  *
  *   items       the full list
@@ -34,8 +32,6 @@ export default function CappedList({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const fullScreen = useMediaQuery('(max-width: 48em)');
-  // Opened from Duties today: the dialog wears its sky.
-  const skyDialog = useSkyDialogProps();
 
   const needle = query.trim().toLowerCase();
   const matches = needle ? items.filter((item) => searchOf(item).toLowerCase().includes(needle)) : items;
@@ -55,7 +51,6 @@ export default function CappedList({
       )}
 
       <Modal
-        {...skyDialog}
         opened={open}
         onClose={close}
         title={

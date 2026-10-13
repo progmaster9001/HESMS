@@ -2,21 +2,15 @@
    One sky per time of day (sky.js), a band across the card's top; cloud and rain over it from the
    weather.
 
-   .skyPaint is the sky itself - its colours, greyed when overcast or raining, and the ink and the
-   see-through panels for what sits on it (--sky-ink, --sky-dim, --sky-glass, --sky-glass-strong,
-   --sky-line; Home.module.css' .skyInk maps a dialog's parts onto them): dark ink on the bright
-   daytime skies, white on the rest and whenever it's overcast. The band wears it, and so do the
-   dialogs opened from the card (skyContext.js), by data-phase and data-weather.
+   .skyPaint is the sky itself, by data-phase and data-weather: its colours, greyed when overcast
+   or raining, and its text colour (--sky-ink) - dark on the bright daytime skies, white on the
+   rest and whenever it's overcast.
 
    Plain gradients and rgba() only - the screens must work in Windows 7's Chrome 109. Its animations
    (twinkling, drifting, rain) stop with "Disable animations" and with the system's reduced motion. */
 
 .skyPaint {
   --sky-ink: #fff;
-  --sky-dim: rgba(255, 255, 255, 0.78);
-  --sky-glass: rgba(255, 255, 255, 0.13);
-  --sky-glass-strong: rgba(255, 255, 255, 0.24);
-  --sky-line: rgba(255, 255, 255, 0.24);
   --sky-veil: linear-gradient(transparent, transparent);
   --sky-colours: linear-gradient(180deg, #060b22, #1c2a5e);
 
@@ -40,21 +34,14 @@
   --sky-colours: linear-gradient(180deg, #262c69 0%, #6a3474 35%, #c75a62 75%, #e9935c 100%);
 }
 .skyPaint[data-phase='night'] {
-  --sky-glass: rgba(255, 255, 255, 0.08);
-  --sky-glass-strong: rgba(255, 255, 255, 0.17);
-  --sky-line: rgba(255, 255, 255, 0.16);
   --sky-colours: linear-gradient(180deg, #060b22 0%, #0f1a42 50%, #1c2a5e 100%);
 }
 
-/* Bright daytime skies: dark ink, milky panels. */
+/* Bright daytime skies: dark text. */
 .skyPaint[data-phase='morning']:not([data-weather]),
 .skyPaint[data-phase='noon']:not([data-weather]),
 .skyPaint[data-phase='afternoon']:not([data-weather]) {
   --sky-ink: #0d2640;
-  --sky-dim: rgba(13, 38, 64, 0.72);
-  --sky-glass: rgba(255, 255, 255, 0.46);
-  --sky-glass-strong: rgba(255, 255, 255, 0.72);
-  --sky-line: rgba(255, 255, 255, 0.7);
 }
 
 /* Overcast or raining: the same sky, greyed. */
@@ -79,23 +66,6 @@
   position: relative;
   height: 138px;
   overflow: hidden;
-}
-
-/* A dialog opened from the card (skyContext.js): the same sky, its header see-through. */
-.skyDialog {
-  box-shadow: 0 24px 48px -20px rgba(2, 6, 23, 0.6);
-}
-
-.skyDialogHeader {
-  color: var(--sky-ink);
-  background: transparent;
-}
-
-.skyDialogClose {
-  color: var(--sky-ink);
-}
-.skyDialogClose:hover {
-  background-color: var(--sky-glass-strong);
 }
 
 .scene {

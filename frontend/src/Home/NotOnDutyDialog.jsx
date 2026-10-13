@@ -3,7 +3,6 @@ import { useMediaQuery } from '@mantine/hooks';
 import Modal from '../components/Modal';
 import ShiftBadge from '../ShiftCodeManager/ShiftBadge';
 import { PersonRow } from './HomeCard';
-import { useSkyDialogProps } from './weather/skyContext';
 import classes from './Home.module.css';
 
 /**
@@ -11,11 +10,10 @@ import classes from './Home.module.css';
  * day off / leave code (shown with that code); at the right, people rostered on a schedule this
  * period who have no shift for today yet. Each list is a fixed height and scrolls on its own; one
  * above the other on a phone. Both are already limited to the departments the signed-in user may
- * see. Wears the card's sky.
+ * see.
  */
 export default function NotOnDutyDialog({ opened, onClose, offRows, unassigned, labelOf, dateLabel }) {
   const fullScreen = useMediaQuery('(max-width: 48em)');
-  const skyDialog = useSkyDialogProps();
 
   const column = (title, count, tone, emptyText, children) => (
     <section className={classes.offDutyColumn} aria-label={title}>
@@ -23,7 +21,7 @@ export default function NotOnDutyDialog({ opened, onClose, offRows, unassigned, 
         <Text fw={700} size="sm">
           {title}
         </Text>
-        <Badge variant="light" color="gray" radius="sm" tt="none" data-tone={tone}>
+        <Badge variant="light" color={tone === 'warn' ? 'orange' : 'gray'} radius="sm" tt="none">
           {count}
         </Badge>
       </div>
@@ -41,7 +39,6 @@ export default function NotOnDutyDialog({ opened, onClose, offRows, unassigned, 
 
   return (
     <Modal
-      {...skyDialog}
       opened={opened}
       onClose={onClose}
       title={

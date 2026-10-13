@@ -7,7 +7,6 @@ import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { EmptyNote, PersonRow } from './HomeCard';
 import { HOME_LIST_LIMIT } from './homeConfig';
 import NotOnDutyDialog from './NotOnDutyDialog';
-import { useSkyDialogProps } from './weather/skyContext';
 import { rangesOf } from './homeUtils';
 import classes from './Home.module.css';
 
@@ -32,6 +31,8 @@ const OffIcon = () => (
   </svg>
 );
 
+const CLOCK_LABELS = { in: 'Clocked in', out: 'Clocked out', none: 'Not clocked in' };
+
 /** How a row moves: new ones drop in from above, and a reorder (someone just clocked in) slides. */
 const SLIDE = { type: 'spring', stiffness: 380, damping: 34 };
 const ROW_MOTION = {
@@ -51,8 +52,9 @@ const ROW_MOTION = {
  * { name, position }.
  *
  * Each person shows their shift's time and - for roles allowed to see it (`clockOf`) - under it
- * "Clocked in" or "Clocked out" once they have (no time). Order: whoever clocked in most recently
- * first, then the rest by when their shift starts, then name; someone clocking in slides to the top.
+ * "Clocked in" (green), "Clocked out" (red) or "Not clocked in" (grey), no times. Order: whoever
+ * clocked in most recently first, then the rest by when their shift starts, then name; someone
+ * clocking in slides to the top.
  *
  * The card lists the first 5 on duty now. "View all with duty today" opens the whole day's list,
  * searchable, in that order or grouped by department. "Not on duty" opens who is on leave or off
@@ -63,8 +65,6 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
   const [query, setQuery] = useState('');
   const [view, setView] = useState('order'); // the dialog: 'order' | 'department'
   const fullScreen = useMediaQuery('(max-width: 48em)');
-  // Opened from Duties today: the dialog wears its sky.
-  const skyDialog = useSkyDialogProps();
 
   const departmentName = (id) => departments.find((d) => d.id === id)?.name ?? 'No department';
   const order = (id) => {
@@ -76,10 +76,12 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
     const clockIn = clockOf?.(row)?.clockIn;
     return clockIn ? `${clockIn.date}T${clockIn.time}` : '';
   };
-  // 'out' once they've clocked out for this shift, 'in' once they've clocked in, else null.
+  // 'out' once they've clocked out for this shift, 'in' once they've clocked in, 'none' not yet -
+  // or null when this role doesn't see clock-ins.
   const clockStateOf = (row) => {
-    const clock = clockOf?.(row);
-    return clock?.clockOut ? 'out' : clock?.clockIn ? 'in' : null;
+    if (!clockOf) return null;
+    const clock = clockOf(row);
+    return clock?.clockOut ? 'out' : clock?.clockIn ? 'in' : 'none';
   };
   // When their shift starts ('HH:mm'): the range covering now, or their first.
   const startOf = (row) => (row.range ?? rangesOf(row)[0])?.start ?? '99:99';
@@ -125,7 +127,7 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
               {time && <span className={classes.shiftTime}>{time}</span>}
               {state && (
                 <span className={classes.clockState} data-state={state}>
-                  {state === 'out' ? 'Clocked out' : 'Clocked in'}
+                  {CLOCK_LABELS[state]}
                 </span>
               )}
             </span>
@@ -209,7 +211,6 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
       </Button>
 
       <Modal
-        {...skyDialog}
         opened={open === 'day'}
         onClose={close}
         title={

@@ -1,6 +1,5 @@
 import { CLOUDY_KINDS, RAINY_KINDS, describeWeather } from './weatherCodes';
 import { arcPosition, skyOf } from './sky';
-import { SkyContext } from './skyContext';
 import classes from './Weather.module.css';
 
 // Fixed spots (in %) for the stars, so they don't jump around on every render.
@@ -23,8 +22,7 @@ function CloudShape({ className, style }) {
  * The Duties today card: across its top, the sky for the time of day (dawn, morning, noon,
  * afternoon, dusk, night - see sky.js) with the sun or the moon along its arc, stars at night, and
  * cloud and rain when the weather says so; over it, the time of day and how many are on duty now.
- * `children` (the card's body) sit below, on the card's usual background. The dialogs they open
- * wear the sky (skyContext.js).
+ * `children` (the card's body) sit below, on the card's usual background.
  *
  *   <SkyCard now={now} weather={weather} count={nowRows.length} total={rows.length} dateLabel={…}>…</SkyCard>
  */
@@ -90,7 +88,7 @@ export default function SkyCard({ now, weather, count, total, dateLabel, childre
       </div>
 
       <div className={classes.skyContent}>
-        <SkyContext.Provider value={{ phase: sky.phase, weather: look }}>{children}</SkyContext.Provider>
+        {children}
       </div>
     </section>
   );
