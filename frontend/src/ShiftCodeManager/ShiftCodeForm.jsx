@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Alert, Button, Checkbox, ColorInput, Group, NumberInput, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Button, Checkbox, ColorInput, Group, MultiSelect, NumberInput, Select, Stack, Text, TextInput } from '@mantine/core';
+import { departmentSelectData } from '../EmployeeManagement/employeeUtils';
 import { SHIFT_PERIODS } from '../ScheduleTable/scheduleConfig';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import ShiftBadge from './ShiftBadge';
@@ -55,12 +56,13 @@ function Section({ title, description, children }) {
  * `readOnly` (no edit privilege) shows the shift's details without Save. Deleting is in the
  * dialog's header (see ShiftCodeManager), not this form.
  */
-export default function ShiftCodeForm({ shift, groups, existingShifts, readOnly = false, onSave, onCancel }) {
+export default function ShiftCodeForm({ shift, groups, departments = [], existingShifts, readOnly = false, onSave, onCancel }) {
   const [draft, setDraft] = useState(() =>
     shift
       ? {
           ...shift,
           value: shift.value ?? DEFAULT_SHIFT_VALUE,
+          departmentIds: shift.departmentIds ?? [],
           ranges: shift.ranges.map((r) => ({ ...r })),
         }
       : newShiftDraft()
@@ -211,11 +213,20 @@ export default function ShiftCodeForm({ shift, groups, existingShifts, readOnly 
             onChange={(e) => set({ consumesLeaveCredit: e.currentTarget.checked })}
           />
 
-          <Checkbox
-            label="All employees"
-            description="Every employee can be given this code in a schedule, without picking it on their Shifts list."
-            checked={Boolean(draft.allEmployees)}
-            onChange={(e) => set({ allEmployees: e.currentTarget.checked })}
+          <MultiSelect
+            label="Departments"
+            description="Everyone in these departments (and their sub-departments) can be given this code."
+            placeholder={draft.departmentIds.length ? '' : 'None - only employees given it on their Shifts list'}
+            variant="filled"
+            data={departmentSelectData(departments)}
+            value={draft.departmentIds}
+            onChange={(ids) => set({ departmentIds: ids })}
+            error={errors.departmentIds}
+            searchable
+            clearable
+            hidePickedOptions
+            nothingFoundMessage="No department matches"
+            comboboxProps={{ withinPortal: true }}
           />
 
           {groups.length > 0 && (

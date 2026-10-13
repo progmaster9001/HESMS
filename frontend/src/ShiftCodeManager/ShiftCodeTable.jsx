@@ -7,7 +7,7 @@ import classes from './ShiftCodeManager.module.css';
 
 const periodLabels = Object.fromEntries(SHIFT_PERIODS.map((p) => [p.value, p.label]));
 
-export default function ShiftCodeTable({ shifts, groups, onOpen }) {
+export default function ShiftCodeTable({ shifts, groups, departments = [], onOpen }) {
   const groupLabels = Object.fromEntries(groups.map((g) => [g.value, g.label]));
 
   return (
@@ -52,6 +52,7 @@ export default function ShiftCodeTable({ shifts, groups, onOpen }) {
               shift={shift}
               groupLabel={groupLabels[shift.group]}
               periodLabel={periodLabels[shift.period]}
+              departments={departments}
               onOpen={onOpen}
             />
           ))}

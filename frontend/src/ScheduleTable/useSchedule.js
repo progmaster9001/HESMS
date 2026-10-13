@@ -169,11 +169,11 @@ export default function useSchedule({
     // The added start with their position's weekend shifts, as on a new schedule (nothing else).
     const startOf = (id) => {
       const employee = allEmployees.find((e) => e.id === id);
-      return employee ? weekendShiftsFor(employee, positions, shiftCodes, days) : {};
+      return employee ? weekendShiftsFor(employee, positions, shiftCodes, days, departments) : {};
     };
     if (added.length > 0) setDraft((prev) => ({ ...prev, ...Object.fromEntries(added.map((id) => [id, startOf(id)])) }));
     setIsSaved(false);
-  }, [isLocked, schedule, allEmployees, positions, shiftCodes, days]);
+  }, [isLocked, schedule, allEmployees, positions, shiftCodes, days, departments]);
 
   /** Throws away every unsaved edit: the draft goes back to the saved shifts and roster, exactly as
       when this schedule was opened (or last saved). Nothing is sent to the server. */

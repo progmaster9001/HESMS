@@ -213,15 +213,15 @@ export function assignedElsewhereIds(schedules, year, month, period) {
 /**
  * The weekend shifts an employee starts with on a schedule (`days`, buildDays): their position's
  * weekend shift (Employee Management › Positions) on its weekend days — when it's one of their own
- * shift codes or one for all employees — as { 'YYYY-MM-DD': code }. Matches what the API fills in
+ * shift codes or one for their department — as { 'YYYY-MM-DD': code }. Matches what the API fills in
  * when a schedule is made.
  */
-export function weekendShiftsFor(employee, positions = [], shiftCodes = [], days = []) {
+export function weekendShiftsFor(employee, positions = [], shiftCodes = [], days = [], departments = []) {
   const position = positions.find((p) => p.name === employee.position);
   const codeId = position?.weekendShiftCodeId;
   if (!codeId || !(position.weekendDays?.length > 0)) return {};
   const shift = shiftCodes.find((s) => s.id === codeId);
-  if (!shift || !employeeHasShiftCode(employee, shift)) return {};
+  if (!shift || !employeeHasShiftCode(employee, shift, departments)) return {};
   const { code } = shift;
   const wanted = new Set(position.weekendDays.map((d) => (d === 'sat' ? 6 : 0)));
   return Object.fromEntries(
@@ -389,10 +389,10 @@ export function buildScheduleView({ schedule, departments, employees: allEmploye
   const { year, month, period } = schedule;
   const shiftByCode = indexByCode(shiftCodes);
   // Each employee is offered only the shift codes assigned to them (the Shifts button on their
-  // employee form) and the ones for all employees. The Total column headers list the codes anyone
+  // employee form) and the ones for their department. The Total column headers list the codes anyone
   // on this roster can have.
   const shiftCodesByEmployee = Object.fromEntries(
-    employees.map((e) => [e.id, shiftCodes.filter((s) => employeeHasShiftCode(e, s))])
+    employees.map((e) => [e.id, shiftCodes.filter((s) => employeeHasShiftCode(e, s, departments))])
   );
   const rosterCodeIds = new Set(Object.values(shiftCodesByEmployee).flatMap((codes) => codes.map((s) => s.id)));
   const rosterShiftCodes = shiftCodes.filter((s) => rosterCodeIds.has(s.id));

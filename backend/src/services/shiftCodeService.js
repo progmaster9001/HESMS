@@ -1,6 +1,6 @@
 import { SHIFT_GROUPS, SHIFT_PERIODS } from '../lib/domain.js';
 import { Checker } from '../lib/validation.js';
-import { Employee, ShiftCode } from '../models/index.js';
+import { Department, Employee, ShiftCode } from '../models/index.js';
 import { findByIdOr404, isTaken } from './common.js';
 
 export const listShiftCodes = () => ShiftCode.find().sort({ createdAt: 1, _id: 1 });
@@ -24,13 +24,25 @@ async function validate(body, current) {
     period: check.oneOf(body.period, 'period', SHIFT_PERIODS, { fallback: '' }),
     isHoliday: check.boolean(body.isHoliday, 'isHoliday'),
     consumesLeaveCredit: check.boolean(body.consumesLeaveCredit, 'consumesLeaveCredit'),
-    allEmployees: check.boolean(body.allEmployees, 'allEmployees'),
+    // The departments whose employees all get this code (none: only those given it one by one).
+    departmentIds: [
+      ...new Set(
+        check
+          .array(body.departmentIds, 'departmentIds', { max: 500 })
+          .map((id, i) => check.id(id, `departmentIds.${i}`))
+          .filter(Boolean)
+          .map(String)
+      ),
+    ],
     value: check.number(body.value, 'value', { min: 0, max: 10, fallback: 1, message: 'Enter a value from 0 to 10.' }),
     ranges,
   };
   check.done('Unable to save shift code.');
 
   if (await isTaken(ShiftCode, 'code', fields.code, { excludeId: current?._id })) check.error('code', 'Code already in use');
+  if (fields.departmentIds.length > 0 && (await Department.countDocuments({ _id: { $in: fields.departmentIds } })) !== fields.departmentIds.length) {
+    check.error('departmentIds', 'A department picked no longer exists.');
+  }
   check.done('Unable to save shift code.');
   return fields;
 }

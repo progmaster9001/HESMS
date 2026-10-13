@@ -20,6 +20,23 @@ export async function runMigrations() {
   await scheduleEmployeeLines();
   await homeSectionPrivileges();
   await homeWeatherPrivilege();
+  await shiftCodesForDepartments();
+}
+
+/**
+ * A shift code was once marked "All employees"; now it names the departments whose employees all
+ * get it (`departmentIds`; a main department covers its sub-departments). Codes that were for all
+ * employees become for every main department, so nobody loses one; then the old flag goes. Done
+ * once: while any shift code still has `allEmployees`.
+ */
+async function shiftCodesForDepartments() {
+  const old = await ShiftCode.collection.find({ allEmployees: { $exists: true } }, { projection: { allEmployees: 1 } }).toArray();
+  if (old.length === 0) return;
+  const mainIds = (await Department.find({ parentId: null }, { _id: 1 }).lean()).map((d) => d._id);
+  const forAll = old.filter((c) => c.allEmployees === true).map((c) => c._id);
+  if (forAll.length > 0) await ShiftCode.collection.updateMany({ _id: { $in: forAll } }, { $set: { departmentIds: mainIds } });
+  await ShiftCode.collection.updateMany({ allEmployees: { $exists: true } }, { $unset: { allEmployees: '' } });
+  if (forAll.length > 0) logger.info(`Migration: ${forAll.length} shift code(s) for all employees are now for every department.`);
 }
 
 /**

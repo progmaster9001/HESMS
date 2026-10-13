@@ -254,17 +254,25 @@ export async function createSchedule(body, scope, user) {
 
 /**
  * A new schedule's weekend shifts: for each employee whose position sets weekend days and a shift
- * (Employee Management › Positions) — and who has that shift code, or it's for all employees — that
- * shift on those days of the period. Only days with nothing on them yet are filled.
+ * (Employee Management › Positions) — and who has that shift code, or it's for their department
+ * (or its main department) — that shift on those days of the period. Only days with nothing on
+ * them yet are filled.
  */
 async function fillWeekendShifts(period, employeeIds) {
   if (employeeIds.length === 0) return;
   const positions = await Position.find({ weekendShiftCodeId: { $ne: null }, 'weekendDays.0': { $exists: true } }).lean();
   if (positions.length === 0) return;
   const [employees, codes] = await Promise.all([
-    Employee.find({ _id: { $in: employeeIds }, position: { $in: positions.map((p) => p.name) } }, { position: 1, shiftCodeIds: 1 }).lean(),
-    ShiftCode.find({ _id: { $in: positions.map((p) => p.weekendShiftCodeId) } }, { code: 1, allEmployees: 1 }).lean(),
+    Employee.find({ _id: { $in: employeeIds }, position: { $in: positions.map((p) => p.name) } }, { position: 1, shiftCodeIds: 1, departmentId: 1 }).lean(),
+    ShiftCode.find({ _id: { $in: positions.map((p) => p.weekendShiftCodeId) } }, { code: 1, departmentIds: 1 }).lean(),
   ]);
+  const parentOf = new Map((await Department.find({}, { parentId: 1 }).lean()).map((d) => [String(d._id), String(d.parentId ?? '')]));
+  // Whether a code is for the employee's department, or the main department it's under.
+  const forDepartment = (shiftCode, employee) => {
+    const ids = (shiftCode.departmentIds ?? []).map(String);
+    const own = String(employee.departmentId ?? '');
+    return Boolean(own) && (ids.includes(own) || ids.includes(parentOf.get(own) ?? ''));
+  };
   const codeById = new Map(codes.map((c) => [String(c._id), c]));
   const positionOf = new Map(positions.map((p) => [p.name, p]));
   const { from, to } = periodRange(period);
@@ -278,7 +286,7 @@ async function fillWeekendShifts(period, employeeIds) {
     const codeId = String(position.weekendShiftCodeId);
     const shiftCode = codeById.get(codeId);
     const code = shiftCode?.code;
-    if (!code || !(shiftCode.allEmployees || (employee.shiftCodeIds ?? []).some((id) => String(id) === codeId))) return [];
+    if (!code || !(forDepartment(shiftCode, employee) || (employee.shiftCodeIds ?? []).some((id) => String(id) === codeId))) return [];
     return dates
       .filter(({ day }) => position.weekendDays.includes(day))
       .map(({ date }) => ({

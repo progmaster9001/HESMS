@@ -34,14 +34,29 @@ export const newShiftDraft = () => ({
   period: '', // time of day this shift represents: 'am' | 'day' | 'pm' | 'night' | '' (none)
   isHoliday: false, // whether this code represents a holiday (duty on one, or the holiday off)
   consumesLeaveCredit: false, // whether being assigned this code deducts one of the employee's leave credits
-  allEmployees: false, // every employee can be given it, without picking it on their Shifts list
+  departmentIds: [], // everyone in these departments (and their sub-departments) can be given it, without picking it on their Shifts list
   value: DEFAULT_SHIFT_VALUE, // workload weight: 0.5, 1, 1.5, 2, ...
   ranges: [],
 });
 
-/** Whether `employee` can be given `shift` in a schedule: it's one of their Shifts, or it's for all employees. */
-export const employeeHasShiftCode = (employee, shift) =>
-  Boolean(shift?.allEmployees) || (employee?.shiftCodeIds ?? []).includes(shift?.id);
+/**
+ * The department `shift` is for that covers `departmentId` — that department itself, or the main
+ * department it's under (Shift Codes' "Departments") — or null.
+ */
+export function shiftCodeDepartment(shift, departmentId, departments = []) {
+  const ids = shift?.departmentIds ?? [];
+  if (!departmentId || ids.length === 0) return null;
+  const own = departments.find((d) => d.id === departmentId);
+  if (ids.includes(departmentId)) return own ?? { id: departmentId, name: '' };
+  return own?.parentId && ids.includes(own.parentId) ? departments.find((d) => d.id === own.parentId) ?? null : null;
+}
+
+/**
+ * Whether `employee` can be given `shift` in a schedule: it's one of their Shifts, or it's for their
+ * department (or its main department). `departments` (all of them) says which is under which.
+ */
+export const employeeHasShiftCode = (employee, shift, departments = []) =>
+  Boolean(shiftCodeDepartment(shift, employee?.departmentId, departments)) || (employee?.shiftCodeIds ?? []).includes(shift?.id);
 
 /* ---------- time formatting ---------- */
 

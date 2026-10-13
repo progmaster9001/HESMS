@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Checkbox, Group, ScrollArea, Stack, Text, TextInput } from '@mantine/core';
 import Modal from '../components/Modal';
 import ShiftBadge from '../ShiftCodeManager/ShiftBadge';
-import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
+import { formatRange, shiftCodeDepartment } from '../ShiftCodeManager/shiftCodeUtils';
 import classes from './EmployeeForm.module.css';
 
 /**
@@ -10,19 +10,22 @@ import classes from './EmployeeForm.module.css';
  * and, for codes with several time ranges, which of those times they work (one or more; attendance
  * is checked against them). A checklist of every shift code (searchable, with Select all / Clear);
  * "Done" hands both lists back to the employee form (`onApply`), which saves them with the employee.
- * Codes for all employees (Shift Codes' "All employees") are ticked and locked: everyone has them,
+ * Codes for their department (Shift Codes' "Departments"; `departmentId` is the one on the form
+ * now, a main department covering its sub-departments) are ticked and locked: everyone there has them,
  * with all their times. Whatever this employee had stored for one is kept as it was, so it comes
- * back if the code stops being for everyone.
+ * back if the code stops being for their department.
  *
- *   <EmployeeShiftsDialog opened={…} shiftCodes={allCodes}
+ *   <EmployeeShiftsDialog opened={…} shiftCodes={allCodes} departmentId={draft.departmentId} departments={departments}
  *     value={{ shiftCodeIds: draft.shiftCodeIds, shiftRanges: draft.shiftRanges }}
  *     onApply={({ shiftCodeIds, shiftRanges }) => …} onClose={…} />
  */
-export default function EmployeeShiftsDialog({ opened, shiftCodes, value, onApply, onClose }) {
+export default function EmployeeShiftsDialog({ opened, shiftCodes, departmentId, departments = [], value, onApply, onClose }) {
   return (
     <Modal opened={opened} onClose={onClose} title={<Text fw={600}>Shifts</Text>} centered radius="lg" size="lg">
       {/* Mounted only while open, so each opening starts from the form's current lists. */}
-      {opened && <ShiftsChecklist shiftCodes={shiftCodes} value={value} onApply={onApply} onClose={onClose} />}
+      {opened && (
+        <ShiftsChecklist shiftCodes={shiftCodes} departmentId={departmentId} departments={departments} value={value} onApply={onApply} onClose={onClose} />
+      )}
     </Modal>
   );
 }
@@ -30,7 +33,9 @@ export default function EmployeeShiftsDialog({ opened, shiftCodes, value, onAppl
 const rangeKey = (shiftCodeId, rangeId) => `${shiftCodeId}|${rangeId}`;
 const allRangeKeys = (shift) => shift.ranges.map((r) => rangeKey(shift.id, r.id));
 
-function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
+function ShiftsChecklist({ shiftCodes, departmentId, departments, value, onApply, onClose }) {
+  // The department a code is for that covers this employee, if any: such a code is theirs already.
+  const forDepartment = (shift) => shiftCodeDepartment(shift, departmentId, departments);
   const [picked, setPicked] = useState(() => new Set(value?.shiftCodeIds ?? []));
   // Ticked times, as "codeId|rangeId". A ticked code with times always has at least one ticked
   // (a code it was given before it had times, or the times it had were all removed: all of them).
@@ -49,9 +54,9 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
     : shiftCodes;
 
   // Codes and their times move together: a code goes on with all its times, off with none. Codes
-  // for all employees aren't picked here.
+  // for their department aren't picked here.
   const setCodes = (all, on) => {
-    const shifts = all.filter((s) => !s.allEmployees);
+    const shifts = all.filter((s) => !forDepartment(s));
     setPicked((current) => {
       const next = new Set(current);
       shifts.forEach((s) => (on ? next.add(s.id) : next.delete(s.id)));
@@ -122,7 +127,8 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
         ) : (
           <div className={classes.shiftChecklist}>
             {shown.map((shift) => {
-              const forAll = Boolean(shift.allEmployees);
+              const department = forDepartment(shift);
+              const forAll = Boolean(department);
               const severalTimes = !forAll && shift.ranges.length > 1;
               const times = severalTimes ? '' : shift.ranges.map(formatRange).join(' / ');
               return (
@@ -138,7 +144,7 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
                     <span className={classes.shiftOptionText}>
                       <span className={classes.shiftOptionName}>{shift.name}</span>
                       {(times || forAll) && (
-                        <span className={classes.shiftOptionTime}>{[times, forAll && 'All employees'].filter(Boolean).join(' · ')}</span>
+                        <span className={classes.shiftOptionTime}>{[times, forAll && `For ${department.name || 'their department'}`].filter(Boolean).join(' · ')}</span>
                       )}
                     </span>
                   </label>
@@ -165,7 +171,7 @@ function ShiftsChecklist({ shiftCodes, value, onApply, onClose }) {
 
       <Group justify="space-between" gap="xs">
         <Text size="xs" c="dimmed">
-          {shiftCodes.filter((s) => s.allEmployees || picked.has(s.id)).length} of {shiftCodes.length} selected
+          {shiftCodes.filter((s) => forDepartment(s) || picked.has(s.id)).length} of {shiftCodes.length} selected
         </Text>
         <Group gap="xs">
           <Button variant="default" onClick={onClose}>

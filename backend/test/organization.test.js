@@ -101,6 +101,24 @@ describe('shift codes', () => {
     assert.ok(bad.body.error.fields.group && bad.body.error.fields['ranges.0.start']);
   });
 
+  it('can be for whole departments: checked on save, and dropped when a department is deleted', async () => {
+    const shift = { name: 'Float shift', code: 'FL', group: 'present', value: 1, ranges: [] };
+    const departments = (await admin.get('/api/departments')).body.data;
+    const nursing = departments.find((d) => d.name === 'Nursing');
+    const created = (await admin.post('/api/shift-codes').send({ ...shift, departmentIds: [nursing.id, nursing.id] }).expect(201)).body.data;
+    assert.deepEqual(created.departmentIds, [nursing.id], 'each department once');
+    assert.ok(!('allEmployees' in created));
+    const unknown = await admin.post('/api/shift-codes').send({ ...shift, code: 'FL2', departmentIds: ['0123456789abcdef01234567'] }).expect(422);
+    assert.ok(unknown.body.error.fields.departmentIds);
+    assert.ok((await admin.post('/api/shift-codes').send({ ...shift, code: 'FL3', departmentIds: ['nope'] }).expect(422)).body.error.fields['departmentIds.0']);
+
+    const spare = (await admin.post('/api/departments').send({ name: 'Annex', parentId: '' }).expect(201)).body.data;
+    await admin.put(`/api/shift-codes/${created.id}`).send({ ...created, departmentIds: [nursing.id, spare.id] }).expect(200);
+    await admin.delete(`/api/departments/${spare.id}`).expect(204);
+    const after = (await admin.get('/api/shift-codes')).body.data.find((c) => c.id === created.id);
+    assert.deepEqual(after.departmentIds, [nursing.id]);
+  });
+
   it('are assigned per employee: seeded from their department, editable, removed when the code is deleted', async () => {
     const codes = (await admin.get('/api/shift-codes')).body.data;
     const byCode = (code) => codes.find((c) => c.code === code);

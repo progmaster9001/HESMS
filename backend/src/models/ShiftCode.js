@@ -17,9 +17,10 @@ const rangeSchema = new Schema(
 /**
  * A code that can be put in a schedule cell (AM, PM, OFF, SL…). `group` is the Total column it
  * counts toward, `period` the time of day, `value` its workload weight (0 = no work, 1 = a day,
- * 1.5, 2 …). Which employees can be given it is set per employee (Employee.shiftCodeIds), or —
- * `allEmployees` — every employee can (with all its times, unless they picked some). Shifts
- * store the `code` string, not this document's id.
+ * 1.5, 2 …). Which employees can be given it is set per employee (Employee.shiftCodeIds), and —
+ * `departmentIds` — everyone in those departments can (a main department covers its
+ * sub-departments; with all its times, unless they picked some). Shifts store the `code` string,
+ * not this document's id.
  */
 const shiftCodeSchema = new Schema(
   {
@@ -31,7 +32,7 @@ const shiftCodeSchema = new Schema(
     period: { type: String, enum: SHIFT_PERIODS, default: '' },
     isHoliday: { type: Boolean, default: false },
     consumesLeaveCredit: { type: Boolean, default: false },
-    allEmployees: { type: Boolean, default: false },
+    departmentIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Department' }], default: [] },
     value: { type: Number, min: 0, max: 10, default: 1 },
     ranges: { type: [rangeSchema], default: [] },
   },

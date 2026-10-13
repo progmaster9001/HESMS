@@ -890,7 +890,7 @@ export default function EmployeeForm({
               title="The shift codes this employee can be given in a schedule"
               onClick={() => setEditingShifts(true)}
             >
-              Shifts · {shiftCodes.filter((s) => employeeHasShiftCode(draft, s)).length}
+              Shifts · {shiftCodes.filter((s) => employeeHasShiftCode(draft, s, departments)).length}
             </Button>
           </div>
           <Select
@@ -2022,6 +2022,8 @@ export default function EmployeeForm({
               <EmployeeShiftsDialog
                 opened={editingShifts}
                 shiftCodes={shiftCodes}
+                departmentId={draft.departmentId}
+                departments={departments}
                 value={{ shiftCodeIds: draft.shiftCodeIds, shiftRanges: draft.shiftRanges }}
                 onApply={({ shiftCodeIds, shiftRanges }) => set({ shiftCodeIds, shiftRanges })}
                 onClose={() => setEditingShifts(false)}

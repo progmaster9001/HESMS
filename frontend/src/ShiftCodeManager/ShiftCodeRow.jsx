@@ -8,7 +8,10 @@ import classes from './ShiftCodeManager.module.css';
  * One shift. Selecting the row (a click, or Enter/Space) opens its dialog, where it's edited and
  * deleted. Which employees can be given it is set on each employee's form (their Shifts button).
  */
-export default function ShiftCodeRow({ shift, groupLabel, periodLabel, onOpen }) {
+export default function ShiftCodeRow({ shift, groupLabel, periodLabel, departments = [], onOpen }) {
+  // The departments it's for (everyone there can be given it): named when one or two, else counted.
+  const forDepartments = (shift.departmentIds ?? []).map((id) => departments.find((d) => d.id === id)?.name).filter(Boolean);
+
   const times = shift.ranges.map(formatRange).join(' / ');
 
   return (
@@ -56,9 +59,9 @@ export default function ShiftCodeRow({ shift, groupLabel, periodLabel, onOpen })
               Leave credit
             </Badge>
           )}
-          {shift.allEmployees && (
-            <Badge size="xs" variant="light" color="teal" radius="sm" tt="none" title="Every employee can be given this code">
-              All employees
+          {forDepartments.length > 0 && (
+            <Badge size="xs" variant="light" color="teal" radius="sm" tt="none" title={`For everyone in ${forDepartments.join(', ')}`}>
+              {forDepartments.length <= 2 ? forDepartments.join(', ') : `${forDepartments.length} departments`}
             </Badge>
           )}
         </div>

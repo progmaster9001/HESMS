@@ -3,6 +3,8 @@ import { Alert, Button, Group, Paper, Text } from '@mantine/core';
 import Modal from '../components/Modal';
 import DataState from '../components/DataState';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
+import { combineResources } from '../hooks/resourceStore';
+import { useDepartments } from '../hooks/useDepartments';
 import { createShiftCode, deleteShiftCode, updateShiftCode, useShiftCodes } from '../hooks/useShiftCodes';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { getErrorMessage } from '../utils/apiErrors';
@@ -26,6 +28,8 @@ import classes from './ShiftCodeManager.module.css';
  */
 export default function ShiftCodeManager({ groups = [] }) {
   const shiftCodes = useShiftCodes();
+  // For each code's Departments (who all get it), in the form and the list.
+  const departments = useDepartments();
   // Shift Codes privileges (Users > Access matrix): each control only exists if it's allowed.
   const can = usePermissions('shiftCodes');
 
@@ -76,7 +80,7 @@ export default function ShiftCodeManager({ groups = [] }) {
 
   return (
     <DataState
-      state={shiftCodes}
+      state={combineResources(shiftCodes, departments)}
       loadingLabel="Loading shift codes…"
       errorTitle="Unable to load shift codes."
       card
@@ -95,6 +99,7 @@ export default function ShiftCodeManager({ groups = [] }) {
             <ShiftCodeTable
               shifts={visibleShifts}
               groups={groups}
+              departments={departments.data}
               onOpen={setEditing}
             />
           </Paper>
@@ -132,6 +137,7 @@ export default function ShiftCodeManager({ groups = [] }) {
                 key={editing}
                 shift={editingShift}
                 groups={groups}
+                departments={departments.data}
                 existingShifts={shifts}
                 readOnly={editing !== 'new' && !can.edit}
                 onSave={handleSave}

@@ -302,5 +302,14 @@ describe('weekend shifts from positions', () => {
       [['2026-12-05', 'OFF'], ['2026-12-06', 'OFF'], ['2026-12-12', 'OFF'], ['2026-12-13', 'OFF']]
     );
     assert.equal(shifts.filter((s) => s.employeeId === b.id).length, 0);
+
+    // OFF made for b's department: b gets it too, without having it on their own list.
+    await ShiftCode.updateOne({ _id: off._id }, { $set: { departmentIds: [b.departmentId] } });
+    await admin.post('/api/schedules').send(schedule({ month: 11, period: 2, employeeIds: [b.id] })).expect(201);
+    const later = (await admin.get('/api/shifts?from=2026-12-16&to=2026-12-31')).body.data;
+    assert.deepEqual(
+      later.filter((s) => s.employeeId === b.id).map((s) => s.date),
+      ['2026-12-19', '2026-12-20', '2026-12-26', '2026-12-27']
+    );
   });
 });

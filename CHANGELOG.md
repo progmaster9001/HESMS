@@ -13,6 +13,9 @@ stops if the version has none. One line per change, as the people using it would
 - Employees with a licensed position (e.g. nurses) can be added, edited and imported without their
   license number and validity date; fill them in later. Positions: "Licensed position" (was "Requires
   a PRC license number").
+- Shift Codes: "All employees" is replaced by "Departments" - pick the departments whose employees
+  (sub-departments included) can all be given the code. Codes that were for all employees are now
+  for every department.
 
 ## 1.3.0 — 2026-10-12
 

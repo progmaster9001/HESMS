@@ -152,6 +152,23 @@ describe('migration: schedules keep their signature lines and rows', () => {
   });
 });
 
+describe('migration: shift codes for all employees became for every department', () => {
+  it('turns "All employees" into every main department, drops the flag, once', async () => {
+    const [forAll, notForAll] = await ShiftCode.find().sort({ _id: 1 }).limit(2).lean();
+    await ShiftCode.collection.updateOne({ _id: forAll._id }, { $set: { allEmployees: true }, $unset: { departmentIds: '' } });
+    await ShiftCode.collection.updateOne({ _id: notForAll._id }, { $set: { allEmployees: false, departmentIds: [] } });
+
+    await runMigrations();
+    const mains = (await Department.find({ parentId: null }).lean()).map((d) => String(d._id)).sort();
+    const migrated = await ShiftCode.collection.findOne({ _id: forAll._id });
+    assert.deepEqual(migrated.departmentIds.map(String).sort(), mains);
+    assert.ok(!('allEmployees' in migrated));
+    const untouched = await ShiftCode.collection.findOne({ _id: notForAll._id });
+    assert.deepEqual(untouched.departmentIds, []);
+    assert.ok(!('allEmployees' in untouched));
+  });
+});
+
 describe('migration: Home cards became privileges', () => {
   it('existing roles keep every Home card, once', async () => {
     const { Role } = await import('../src/models/index.js');
