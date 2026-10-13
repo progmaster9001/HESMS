@@ -109,6 +109,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const scope = useDepartmentScope();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  // "Clear shown shifts" asks first; what it clears is still only the draft (Discard changes undoes it).
+  const [confirmingClear, setConfirmingClear] = useState(false);
   const [printRequestId, setPrintRequestId] = useState(0);
   // Signatories and notes are changed in their own dialogs and saved straight away, separately from
   // the shifts (unsaved shift edits are kept).
@@ -334,7 +336,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         locked={schedule.isLocked}
         canEdit={can.edit}
         canDelete={can.delete}
-        onClearShifts={schedule.clearShifts}
+        onClearShifts={() => setConfirmingClear(true)}
         onDiscard={() => setConfirmingDiscard(true)}
         onSave={handleSave}
         onDelete={() => setConfirmingDelete(true)}
@@ -416,6 +418,18 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         confirmLabel="Leave"
         onCancel={() => setLeavingFor(null)}
         onConfirm={() => navigate(`/employees/${leavingFor.id}?tab=attendance&${attendanceQuery}`)}
+      />
+
+      <ConfirmDeleteModal
+        opened={confirmingClear}
+        title="Clear shown shifts?"
+        description={null}
+        confirmLabel="Clear"
+        onCancel={() => setConfirmingClear(false)}
+        onConfirm={() => {
+          schedule.clearShifts();
+          setConfirmingClear(false);
+        }}
       />
 
       <ConfirmDeleteModal
