@@ -41,7 +41,7 @@
   width: max-content;
   min-width: min(calc(56 * var(--mm)), calc((100% - 40 * var(--mm)) / 5));
   max-width: 100%;
-  font-size: calc(3 * var(--mm));
+  font-size: calc(3.4 * var(--mm));
   line-height: 1.25;
 }
 
@@ -68,7 +68,7 @@
   padding-top: calc(1 * var(--mm));
   min-height: calc(3.5 * var(--mm));
   text-align: center;
-  font-size: calc(2.65 * var(--mm));
+  font-size: calc(3 * var(--mm));
   color: #333;
 }
 
