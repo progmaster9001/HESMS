@@ -1,6 +1,6 @@
 import { HttpError, badRequest } from '../lib/httpErrors.js';
 import { cellOf, dateOf, keyOf, readSheet, templateOf, textOf } from '../lib/spreadsheet.js';
-import { Department, Doctor, Employee, Position } from '../models/index.js';
+import { Department, Doctor, Employee, Position, Status } from '../models/index.js';
 import { validateEmployee } from '../validators/employeeValidator.js';
 import { createDoctor, doctorErrors } from './doctorService.js';
 import { createEmployee } from './employeeService.js';
@@ -11,7 +11,7 @@ import { createEmployee } from './employeeService.js';
  * ready, already there, or with what's wrong), then to import it, when the ready rows are saved
  * one by one through the same rules as the forms (validateEmployee / the directory's own checks).
  *
- *   - Employees: ID No., First Name, Middle Name, Last Name, Sex, Date of Birth, Date Hired,
+ *   - Employees: ID No., First Name, Middle Name, Last Name, Sex, Date of Birth, Date Hired, Status,
  *     Department, Position, License No., License Valid Until (the last two optional).
  *     A row whose ID No. is already someone's is skipped and listed, never changed. Its department
  *     must exist (matched by name, ignoring capitals) and be one the user may add employees to; a
@@ -38,8 +38,10 @@ export const EMPLOYEE_COLUMNS = [
     note: 'Optional. Month/day/year, e.g. 10/27/1979 (or a date cell).' },
   { field: 'dateHired', heading: 'Date Hired', also: ['dateemployed', 'employmentdate', 'hiredate', 'dateofhire', 'hired'], width: 14, date: true,
     note: 'Optional. When they were employed: month/day/year, e.g. 06/01/2015 (or a date cell).' },
+  { field: 'status', heading: 'Status', also: ['employmentstatus', 'employeestatus'], width: 16, required: true,
+    note: "Required. The name as on the Status page (capitals don't matter), e.g. Active. It takes effect on the Date Hired." },
   { field: 'department', heading: 'Department', also: ['dept'], width: 24, required: true,
-    note: "Required. The name as on the Departments page (capitals don't matter); a sub-department by its own name, e.g. ICU." },
+    note: "Required (except for a status like Trainee that isn't placed in a department). The name as on the Departments page (capitals don't matter); a sub-department by its own name, e.g. ICU." },
   { field: 'position', heading: 'Position', also: ['designation', 'jobtitle'], width: 22,
     note: "Optional. The name as on the Positions page (capitals don't matter), and one of the department's own (or its main department's)." },
   { field: 'licenseNumber', heading: 'License No.', also: ['licensenumber', 'prclicense', 'prclicenseno', 'prcno', 'prcnumber', 'license'], width: 14, text: true,
@@ -108,6 +110,8 @@ const EMPLOYEE_LABELS = {
   sex: 'Sex',
   dateOfBirth: 'Date of Birth',
   dateHired: 'Date Hired',
+  status: 'Status',
+  statusDate: 'Date Hired',
   departmentId: 'Department',
   position: 'Position',
   licenseNumber: 'License No.',
@@ -131,6 +135,10 @@ export async function importEmployees(file, scope, { commit }) {
   const positionsNamed = new Map(
     (await Position.find({}, { name: 1, departmentId: 1, requiresLicense: 1 }).lean()).map((p) => [p.name.trim().toLowerCase(), p])
   );
+  // Status names, capitals aside; each says whether its holders need a department and position.
+  const statusesNamed = new Map(
+    (await Status.find({}, { name: 1, assignablePositionDepartment: 1 }).lean()).map((s) => [s.name.trim().toLowerCase(), s])
+  );
   const taken = new Map(
     (await Employee.find({}, { idNo: 1, name: 1 }).lean()).map((e) => [String(e.idNo), e.name])
   );
@@ -148,6 +156,8 @@ export async function importEmployees(file, scope, { commit }) {
       sex: '',
       dateOfBirth: '',
       dateHired: '',
+      status: '',
+      statusDate: '',
       departmentId: null,
       position: '',
       licenseNumber: textOf(value('licenseNumber')),
@@ -170,13 +180,25 @@ export async function importEmployees(file, scope, { commit }) {
     if (hired.error) messages.push(`Date Hired: ${hired.error}`);
     else body.dateHired = hired.value;
 
+    // The status, effective on the hire date - as the form does for someone new.
+    const statusName = textOf(value('status'));
+    const status = statusName ? statusesNamed.get(statusName.toLowerCase()) : null;
+    if (!statusName) messages.push('Status: Choose a status');
+    else if (!status) messages.push(`Status: no status is named "${statusName}"`);
+    else {
+      body.status = status.name;
+      body.statusDate = body.dateHired;
+    }
+    // A status like Trainee isn't placed anywhere yet: no department needed.
+    const needsDepartment = status ? status.assignablePositionDepartment !== false : true;
+
     if (departmentName) {
       const matches = departmentsNamed.get(departmentName.toLowerCase()) ?? [];
       if (matches.length === 0) messages.push(`Department: no department is named "${departmentName}"`);
       else if (matches.length > 1) messages.push(`Department: more than one department is named "${departmentName}"`);
       else if (scope && !scope.has(String(matches[0]._id))) messages.push(`Department: ${departmentName} isn't one of your departments`);
       else body.departmentId = String(matches[0]._id);
-    } else {
+    } else if (needsDepartment) {
       messages.push('Department: Choose a department');
     }
 
