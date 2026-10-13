@@ -161,7 +161,7 @@ export default function EmployeeScheduleSummary({ employee, shifts, shiftCodes, 
             </Text>
           </Group>
           <Text size="xs" c="dimmed">
-            {formatWeight(monthSummary.totalWorkingDays)} working days in {MONTH_SHORT[month]} {year}, by schedule period
+            {formatWeight(monthSummary.totalWorkingDays)} working days in {MONTH_SHORT[month]} {year}, by half
           </Text>
         </div>
 
@@ -185,8 +185,8 @@ export default function EmployeeScheduleSummary({ employee, shifts, shiftCodes, 
 
             <Text size="xs" fw={700} c={over.length ? 'orange' : 'teal'}>
               {over.length
-                ? `Overtime in ${over.map((h) => h.caption).join(' and ')} — over the ${formatWeight(workingDayThresholdPerPeriod)}-working-day limit per period.`
-                : `Within the ${formatWeight(workingDayThresholdPerPeriod)}-working-day limit in both periods.`}
+                ? `Overtime in ${over.map((h) => h.caption).join(' and ')} — over the ${formatWeight(workingDayThresholdPerPeriod)}-working-day limit per half.`
+                : `Within the ${formatWeight(workingDayThresholdPerPeriod)}-working-day limit in both halves.`}
             </Text>
 
             <ShiftSplit

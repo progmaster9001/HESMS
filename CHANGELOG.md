@@ -16,6 +16,7 @@ stops if the version has none. One line per change, as the people using it would
 - Home › Duties today: the sky is back to a band across the top of the card, and its dialogs are
   plain. Under each person's shift time: "Clocked in" (green), "Clocked out" (red) or "Not clocked
   in" (grey), no times, instead of a dot.
+- "Period" is now "Half" everywhere: 1st Half (1–15) and 2nd Half (16–end of the month).
 - Printed schedule: the signatories' text is a little larger.
 - Schedule: "Clear shown shifts" asks first. What it clears stays unsaved until Save, so Discard
   changes brings it back.

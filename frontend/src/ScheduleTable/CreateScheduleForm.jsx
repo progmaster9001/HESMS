@@ -84,8 +84,8 @@ export default function CreateScheduleForm({
   const department = departments.find((d) => d.id === departmentId);
   const daysInMonth = getDaysInMonth(year, month);
   const periodOptions = [
-    { value: '1', label: '1–15' },
-    { value: '2', label: `16–${daysInMonth}` },
+    { value: '1', label: '1st Half · 1–15' },
+    { value: '2', label: `2nd Half · 16–${daysInMonth}` },
   ];
 
   const departmentName = (id) => departments.find((d) => d.id === id)?.name;
@@ -161,7 +161,7 @@ export default function CreateScheduleForm({
       (s) => (s.name ?? '').trim().toLowerCase() === effectiveName.toLowerCase()
     );
   const nameError = nameTaken
-    ? `A schedule named "${effectiveName}" already exists in this period — enter a different name.`
+    ? `A schedule named "${effectiveName}" already exists in this half — enter a different name.`
     : undefined;
 
   // Nothing to create if there's no department, the name is taken, or nobody actually-available is
@@ -227,7 +227,7 @@ export default function CreateScheduleForm({
             <div className={classes.periodBox}>
               <div>
                 <Text size="xs" fw={700} tt="uppercase" c="teal.8" className={classes.periodLabel}>
-                  Period
+                  Half
                 </Text>
                 <Text fw={700} size="md">
                   {MONTHS[month]} {year}
@@ -237,7 +237,7 @@ export default function CreateScheduleForm({
                 size="sm"
                 radius="md"
                 color="teal"
-                aria-label="Period"
+                aria-label="Half"
                 data={periodOptions}
                 value={String(period)}
                 onChange={(value) => setPeriod(Number(value))}

@@ -228,11 +228,11 @@ export async function createSchedule(body, scope, user) {
   const takenElsewhere = new Set(othersThisPeriod.flatMap((s) => s.employeeIds.map(String)));
 
   if (await isTaken(Schedule, 'name', name, { extra: { year, month, period } })) {
-    check.error('name', `A schedule named "${name}" already exists in this period — enter a different name.`);
+    check.error('name', `A schedule named "${name}" already exists in this half — enter a different name.`);
   }
   if (employeeIds.length === 0) check.error('employeeIds', 'Choose at least one employee.');
   else if (employeeIds.some((id) => !members.has(id))) check.error('employeeIds', "Only this department's schedulable employees can be on its schedule.");
-  else if (employeeIds.some((id) => takenElsewhere.has(id))) check.error('employeeIds', 'Some of these employees are already in another schedule for this period.');
+  else if (employeeIds.some((id) => takenElsewhere.has(id))) check.error('employeeIds', 'Some of these employees are already in another schedule for this half.');
   await checkSignatories(check, signatoryIds, members);
   check.done('Unable to create schedule.');
 
@@ -399,7 +399,7 @@ export async function updateSchedule(id, body, scope, user) {
     const takenElsewhere = new Set(others.flatMap((s) => s.employeeIds.map(String)));
     if (employeeIds.length === 0) check.error('employeeIds', 'Keep at least one employee on the schedule.');
     else if (employeeIds.some((e) => !current.has(e) && !members.has(e))) check.error('employeeIds', "Only this department's schedulable employees can be on its schedule.");
-    else if (employeeIds.some((e) => takenElsewhere.has(e))) check.error('employeeIds', 'Some of these employees are already in another schedule for this period.');
+    else if (employeeIds.some((e) => takenElsewhere.has(e))) check.error('employeeIds', 'Some of these employees are already in another schedule for this half.');
     removed = [...current].filter((e) => !employeeIds.includes(e));
     added = employeeIds.filter((e) => !current.has(e));
   }

@@ -44,7 +44,7 @@ describe('schedules', () => {
   it('keeps names unique within a period, reusable in other periods', async () => {
     await admin.post('/api/schedules').send(schedule()).expect(201);
     const dup = await admin.post('/api/schedules').send(schedule({ name: ' day crew ', employeeIds: [members[2].id] })).expect(422);
-    assert.match(dup.body.error.fields.name, /already exists in this period/);
+    assert.match(dup.body.error.fields.name, /already exists in this half/);
     await admin.post('/api/schedules').send(schedule({ period: 2 })).expect(201);
     await admin.post('/api/schedules').send(schedule({ month: 1 })).expect(201);
   });

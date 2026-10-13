@@ -226,7 +226,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
             <div className={classes.periodHead}>
               <div>
                 <Text fw={700} size="sm">
-                  Period {period}
+                  {period === 1 ? '1st' : '2nd'} Half
                 </Text>
                 <Text size="xs" c="dimmed">
                   Days {label}
@@ -239,7 +239,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
 
             {rows.length === 0 ? (
               <Text size="sm" c="dimmed" className={classes.periodEmpty}>
-                No schedules yet for this period.
+                No schedules yet for this half.
               </Text>
             ) : (
               <>

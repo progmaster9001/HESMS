@@ -11,7 +11,7 @@ import { COUNT_AXIS } from './chartConfig';
 export default function LeavePanel({ leave }) {
   const rows = leave.bins.map((bin) => ({ credits: bin.label, Employees: bin.count }));
   const total = rows.reduce((sum, r) => sum + r.Employees, 0);
-  const summary = `Employees by leave credits left: ${rows.map((r) => `${r.credits} credits ${r.Employees}`).join(', ')}. ${leave.takenThisPeriod} leave days taken this period.`;
+  const summary = `Employees by leave credits left: ${rows.map((r) => `${r.credits} credits ${r.Employees}`).join(', ')}. ${leave.takenThisPeriod} leave days taken this half.`;
 
   return (
     <>
@@ -20,7 +20,7 @@ export default function LeavePanel({ leave }) {
       ) : (
         <>
           <Text size="sm">
-            <b>{leave.takenThisPeriod}</b> leave {leave.takenThisPeriod === 1 ? 'day' : 'days'} taken this period
+            <b>{leave.takenThisPeriod}</b> leave {leave.takenThisPeriod === 1 ? 'day' : 'days'} taken this half
           </Text>
           <ChartBox label={summary}>
             <BarChart

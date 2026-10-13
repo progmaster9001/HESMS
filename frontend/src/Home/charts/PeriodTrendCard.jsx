@@ -39,13 +39,13 @@ export default function PeriodTrendCard({ days, counts, todayKey }) {
 
   const peak = counts.reduce((best, c, i) => (c.onDuty > best.onDuty ? { onDuty: c.onDuty, day: days[i].day } : best), { onDuty: 0, day: 0 });
   const summary = hasData
-    ? `On duty per day this period. Peak ${peak.onDuty} on day ${peak.day}${today ? `; today ${counts[days.indexOf(today)].onDuty}` : ''}.`
-    : 'No shifts saved this period yet.';
+    ? `On duty per day this half. Peak ${peak.onDuty} on day ${peak.day}${today ? `; today ${counts[days.indexOf(today)].onDuty}` : ''}.`
+    : 'No shifts saved this half yet.';
 
   return (
-    <HomeCard title="This period" subtitle="People on duty each day of the current schedule period">
+    <HomeCard title="This half" subtitle="People on duty each day of the current half">
       {!hasData ? (
-        <ChartEmpty>No shifts saved for this period yet. Save a schedule to see the daily trend.</ChartEmpty>
+        <ChartEmpty>No shifts saved for this half yet. Save a schedule to see the daily trend.</ChartEmpty>
       ) : (
         <>
           <div className={classes.chartTools}>

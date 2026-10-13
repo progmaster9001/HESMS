@@ -43,7 +43,7 @@ export const HOME_SECTIONS = [
   { key: 'homeClockTimes', label: 'Duties today: clocked-in status' },
   { key: 'homeHolidays', label: 'Holidays' },
   { key: 'homeBirthdays', label: 'Birthdays' },
-  { key: 'homePeriod', label: 'Period stats' },
+  { key: 'homePeriod', label: 'This half' },
   { key: 'homeTeam', label: 'Team stats' },
   { key: 'homeAttention', label: 'Matters of urgency' },
   { key: 'homeLeaveCredits', label: 'Leave credits exceeded' },

@@ -67,13 +67,13 @@ export default function AttentionCard({
         <div className={classes.section}>
           <div className={classes.sectionHead}>
             <Text size="xs" fw={700} c="dimmed" tt="uppercase">
-              Over {threshold} working days this period
+              Over {threshold} working days this half
             </Text>
           </div>
           <CappedList
             items={overtime}
             title={`Over ${threshold} working days`}
-            subtitle="This schedule period so far"
+            subtitle="This half so far"
             searchOf={({ employee }) => `${employee.name} ${employee.position}`}
             renderItem={({ employee, days }) => {
               const { name, position } = labelOf(employee);
@@ -106,7 +106,7 @@ export default function AttentionCard({
           <CappedList
             items={emptySchedules}
             title="Schedules with no saved shifts"
-            subtitle="This schedule period"
+            subtitle="This half"
             searchPlaceholder="Search schedule or department"
             searchOf={(schedule) => `${schedule.name} ${departmentName(schedule.departmentId)}`}
             renderItem={(schedule) => (

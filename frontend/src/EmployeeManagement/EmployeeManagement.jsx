@@ -279,13 +279,13 @@ function PolicyForm({ saved, canEdit }) {
             Working day threshold
           </Text>
           <Text size="xs" c="dimmed">
-            Max working days allowed in one schedule period before an employee&apos;s shift summary panel (on their
+            Max working days allowed in one half (1st Half 1–15, 2nd Half 16–end) before an employee&apos;s shift summary panel (on their
             edit page) flags them as overtime — weighted the same way a shift&apos;s value counts toward its
-            total (a half-day is 0.5, a 16-hour duty is 2, etc.). Only evaluated for &quot;This period&quot; there,
+            total (a half-day is 0.5, a 16-hour duty is 2, etc.). Only evaluated for &quot;This half&quot; there,
             not the trailing-30-day or custom-range views.
           </Text>
           <NumberInput
-            aria-label="Working day threshold, per period"
+            aria-label="Working day threshold, per half"
             variant="filled"
             min={0.5}
             step={0.5}

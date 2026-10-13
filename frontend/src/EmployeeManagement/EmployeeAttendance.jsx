@@ -130,8 +130,8 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
           onChange={setPeriod}
           aria-label="Days shown"
           data={[
-            { value: '1', label: '1st period · 1–15' },
-            { value: '2', label: `2nd period · 16–${15 + periodLength}` },
+            { value: '1', label: '1st Half · 1–15' },
+            { value: '2', label: `2nd Half · 16–${15 + periodLength}` },
             { value: 'month', label: 'Whole month' },
           ]}
         />
@@ -198,7 +198,7 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period,
   // The days shown: the period picked (or the whole month). The trend stays whole months.
   const keys = periodKeys(shown, period);
   const days = daysOf(shown, keys);
-  const span = period === 'month' ? 'this month' : 'this period';
+  const span = period === 'month' ? 'this month' : 'this half';
   const summary = summarizeAttendance(days);
   const trend = Array.from({ length: TREND_MONTHS }, (_, i) => {
     const m = addMonths(shown, i - (TREND_MONTHS - 1));

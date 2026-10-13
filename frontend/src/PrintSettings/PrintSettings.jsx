@@ -639,7 +639,7 @@ function PrintSettingsForm({ saved }) {
                 description={`Prints in landscape. In the print dialog, set Paper size to ${paper.dialog}.`}
               />
               <Switch
-                label="Show schedule name and period above the table"
+                label="Show schedule name and half above the table"
                 checked={settings.showTitle}
                 onChange={(e) => update({ showTitle: e.currentTarget.checked })}
               />
@@ -651,7 +651,7 @@ function PrintSettingsForm({ saved }) {
               />
               <Checkbox
                 label="Show holidays"
-                description="The period's holidays, listed in the box at the top right (above the notes), their day headings tinted by kind."
+                description="The half's holidays, listed in the box at the top right (above the notes), their day headings tinted by kind."
                 checked={settings.showHolidays !== false}
                 onChange={(e) => update({ showHolidays: e.currentTarget.checked })}
               />
