@@ -20,8 +20,7 @@ stops if the version has none. One line per change, as the people using it would
   changes brings it back.
 - Shift Codes: "All employees" is replaced by "Departments" - pick the departments whose employees
   (sub-departments included) can all be given the code, or "Assign to all departments". Codes that
-  were for all employees are now
-  for every department.
+  were for all employees are now for every department.
 
 ## 1.3.0 — 2026-10-12
 
