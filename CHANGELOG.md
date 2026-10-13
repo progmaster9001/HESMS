@@ -10,6 +10,12 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.6.0 — 2026-10-13
+
+- Settings › Biometric devices: a log of the 20 latest punches, below Unmatched punches - when, who (or
+  the User ID when no employee has it), in or out, how, and from which device. It updates as punches
+  arrive.
+
 ## 1.5.0 — 2026-10-13
 
 - Employees: the License No. column sorts - missing license numbers first, then by number.
