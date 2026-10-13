@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.5.0 — 2026-10-13
+
 - Employees: the License No. column sorts - missing license numbers first, then by number.
 - Employee import: a required Status column (as on the Status page; it takes effect on the Date
   Hired). A status like Trainee needs no Department.
