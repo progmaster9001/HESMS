@@ -73,6 +73,8 @@ export default function ShiftCodeForm({ shift, groups, departments = [], existin
   const [saving, setSaving] = useState(false);
 
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
+  // "Assign to all departments": the main departments (sub-departments come with them).
+  const mainDepartmentIds = departments.filter((d) => !d.parentId).map((d) => d.id);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -228,6 +230,17 @@ export default function ShiftCodeForm({ shift, groups, departments = [], existin
             nothingFoundMessage="No department matches"
             comboboxProps={{ withinPortal: true }}
           />
+          {/* Every main department - each covers its sub-departments, so that's everyone. */}
+          <Group justify="flex-end" mt={-8}>
+            <Button
+              variant="subtle"
+              size="compact-xs"
+              onClick={() => set({ departmentIds: mainDepartmentIds })}
+              disabled={mainDepartmentIds.length === 0 || mainDepartmentIds.every((id) => draft.departmentIds.includes(id))}
+            >
+              Assign to all departments
+            </Button>
+          </Group>
 
           {groups.length > 0 && (
             <Section title="Schedule totals" description="Which total column in the schedule counts this code.">
