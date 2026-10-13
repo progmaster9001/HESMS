@@ -126,12 +126,12 @@
   background-size: 100% 3px;
 }
 
-/* Duties today's body, over its sky (weather/SkyCard.jsx). */
+/* Duties today's body, under its sky band (weather/SkyCard.jsx). */
 .skyBody {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 4px 20px 22px;
+  padding: 14px 20px 18px;
 }
 
 /* Over a sky - Duties today's body and the dialogs it opens (weather/skyContext.js): everything in
@@ -239,15 +239,12 @@
   --badge-bg: rgba(253, 126, 20, 0.32) !important;
 }
 
-/* "Not on duty": under "Everyone with duty today", set apart - see-through, dashed. */
-.skyInk .offDutyButton.offDutyButton {
+/* "Not on duty": under "View all with duty today", set apart - see-through, dashed, quieter. */
+.offDutyButton.offDutyButton {
   --button-bg: transparent !important;
-  --button-hover: var(--sky-glass) !important;
-  --button-bd: 1px dashed var(--sky-line) !important;
-  --button-color: var(--sky-dim) !important;
-}
-.offDutyButton {
-  border-style: dashed;
+  --button-hover: var(--mantine-color-default-hover) !important;
+  --button-bd: 1px dashed var(--mantine-color-default-border) !important;
+  --button-color: var(--mantine-color-dimmed) !important;
 }
 
 /* The Not on duty dialog: on leave / off at the left, no shift yet at the right, each a fixed-height
@@ -738,51 +735,26 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Whether they've clocked in for that shift (Users › Access matrix: "Duties today: clocked-in
-   status"): a dot on the avatar's corner - green once they have, grey not yet. */
-.avatarWrap {
-  position: relative;
+/* Today › On duty: the shift's time, and under it "Clocked in" / "Clocked out" once they have. */
+.dutyRight {
   display: inline-flex;
   flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
 }
 
-.presence {
-  --presence: var(--mantine-color-gray-5);
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 11px;
-  height: 11px;
-  border: 2px solid var(--mantine-color-body);
-  border-radius: 50%;
-  background-color: var(--presence);
-}
-.presence[data-state='in'] {
-  --presence: #12b886;
-}
-.skyInk .presence {
-  border-color: rgba(255, 255, 255, 0.92);
-}
-
-/* What the dots mean, under the list. */
-.presenceKey {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
+.clockState {
   font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.clockState[data-state='in'] {
+  color: light-dark(var(--mantine-color-teal-7), var(--mantine-color-teal-4));
+}
+.clockState[data-state='out'] {
   color: var(--mantine-color-dimmed);
 }
-.presenceKey span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.presenceKey i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--mantine-color-gray-5);
-}
-.presenceKey i[data-state='in'] {
-  background-color: #12b886;
+.skyInk .clockState[data-state='in'] {
+  color: var(--sky-ink);
 }

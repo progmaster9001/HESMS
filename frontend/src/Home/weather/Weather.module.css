@@ -1,11 +1,12 @@
-/* ---------- the Duties today card, drawn as the sky (SkyCard.jsx) ----------
-   One sky per time of day (sky.js); cloud and rain over it from the weather.
+/* ---------- the Duties today card's sky (SkyCard.jsx) ----------
+   One sky per time of day (sky.js), a band across the card's top; cloud and rain over it from the
+   weather.
 
    .skyPaint is the sky itself - its colours, greyed when overcast or raining, and the ink and the
    see-through panels for what sits on it (--sky-ink, --sky-dim, --sky-glass, --sky-glass-strong,
-   --sky-line; Home.module.css' .skyInk maps the card's parts onto them): dark ink on the bright
-   daytime skies, white on the rest and whenever it's overcast. The card wears it, and so do the
-   dialogs opened from it (skyContext.js), by data-phase and data-weather.
+   --sky-line; Home.module.css' .skyInk maps a dialog's parts onto them): dark ink on the bright
+   daytime skies, white on the rest and whenever it's overcast. The band wears it, and so do the
+   dialogs opened from the card (skyContext.js), by data-phase and data-weather.
 
    Plain gradients and rgba() only - the screens must work in Windows 7's Chrome 109. Its animations
    (twinkling, drifting, rain) stop with "Disable animations" and with the system's reduced motion. */
@@ -64,12 +65,20 @@
   --sky-veil: linear-gradient(180deg, rgba(30, 41, 59, 0.66), rgba(51, 65, 85, 0.52));
 }
 
-.sky {
-  position: relative;
+/* The card: a bordered card like the rest of Home, the sky a band across its top. */
+.skyCard {
   min-width: 0;
   overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-lg);
-  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55);
+  background-color: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+.sky {
+  position: relative;
+  height: 138px;
+  overflow: hidden;
 }
 
 /* A dialog opened from the card (skyContext.js): the same sky, its header see-through. */
@@ -95,7 +104,7 @@
   z-index: 0;
   pointer-events: none;
 }
-
+/* Where the sun or moon travels and the clouds float: the whole band, behind its heading. */
 /* Where the sun or moon travels and the clouds float: the card's top, behind its heading. */
 .sceneTop {
   position: absolute;
@@ -165,7 +174,7 @@
   fill: rgba(148, 163, 184, 0.55);
 }
 
-/* Rain falls down the whole card, faintly. */
+/* Rain falling down the band. */
 .raindrop {
   position: absolute;
   top: -20px;
@@ -183,7 +192,7 @@
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 46px;
+  height: 34px;
 }
 .hills path {
   fill: rgba(255, 255, 255, 0.18);
@@ -202,8 +211,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  min-height: 116px;
-  padding: 16px 20px 8px;
+  height: 100%;
+  padding: 16px 20px;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 .sky[data-phase='morning']:not([data-weather]) .skyText,

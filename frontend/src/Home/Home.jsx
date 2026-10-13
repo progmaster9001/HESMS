@@ -239,10 +239,10 @@ function HomeView({
       shown: show.today,
       order: 1,
       column: 0, // the top of the left column
-      // sky + shift tiles, then up to 5 people on duty now, the dot key, and the "View all with
+      // sky band + shift tiles, then up to 5 people on duty now, and the "View all with
       // duty today" and "Not on duty" buttons
       height:
-        334 +
+        320 +
         Math.min(workingNow.length, HOME_LIST_LIMIT) * 42 +
         (workingNow.length === 0 ? 40 : 0) +
         (working.length > 0 ? 44 : 0),

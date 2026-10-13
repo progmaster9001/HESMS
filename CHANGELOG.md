@@ -13,6 +13,8 @@ stops if the version has none. One line per change, as the people using it would
 - Employees with a licensed position (e.g. nurses) can be added, edited and imported without their
   license number and validity date; fill them in later. Positions: "Licensed position" (was "Requires
   a PRC license number").
+- Home › Duties today: the sky is back to a band across the top of the card. Each person on duty shows
+  "Clocked in" or "Clocked out" under their shift's time once they have (no time), instead of a dot.
 - Shift Codes: "All employees" is replaced by "Departments" - pick the departments whose employees
   (sub-departments included) can all be given the code. Codes that were for all employees are now
   for every department.

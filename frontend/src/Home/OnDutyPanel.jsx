@@ -50,10 +50,9 @@ const ROW_MOTION = {
  * already limited to the departments the signed-in user may see. labelOf(employee) gives
  * { name, position }.
  *
- * Each person shows their shift's time and - for roles allowed to see it (`clockOf`) - a dot on
- * their avatar: green once they've clocked in for it, grey not yet. Order: whoever clocked in most
- * recently first, then the rest by when their shift starts, then name; someone clocking in slides
- * to the top.
+ * Each person shows their shift's time and - for roles allowed to see it (`clockOf`) - under it
+ * "Clocked in" or "Clocked out" once they have (no time). Order: whoever clocked in most recently
+ * first, then the rest by when their shift starts, then name; someone clocking in slides to the top.
  *
  * The card lists the first 5 on duty now. "View all with duty today" opens the whole day's list,
  * searchable, in that order or grouped by department. "Not on duty" opens who is on leave or off
@@ -77,9 +76,10 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
     const clockIn = clockOf?.(row)?.clockIn;
     return clockIn ? `${clockIn.date}T${clockIn.time}` : '';
   };
-  const presenceOf = (row) => {
-    if (!clockOf) return undefined;
-    return clockOf(row)?.clockIn ? 'in' : 'out';
+  // 'out' once they've clocked out for this shift, 'in' once they've clocked in, else null.
+  const clockStateOf = (row) => {
+    const clock = clockOf?.(row);
+    return clock?.clockOut ? 'out' : clock?.clockIn ? 'in' : null;
   };
   // When their shift starts ('HH:mm'): the range covering now, or their first.
   const startOf = (row) => (row.range ?? rangesOf(row)[0])?.start ?? '99:99';
@@ -107,18 +107,30 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
     setQuery('');
   };
 
-  // A person: the time of their shift (the range covering now, or all of theirs), and the dot.
+  // A person: the time of their shift (the range covering now, or all of theirs), and under it
+  // whether they've clocked in or out.
   const renderRow = (row) => {
     const { employee } = row;
     const { name, position } = labelOf(employee);
     const time = row.range ? formatRange(row.range) : rangesOf(row).map(formatRange).join(' / ');
+    const state = clockStateOf(row);
     return (
       <PersonRow
         employee={employee}
         name={name}
         subtitle={position}
-        presence={presenceOf(row)}
-        right={time ? <span className={classes.shiftTime}>{time}</span> : null}
+        right={
+          time || state ? (
+            <span className={classes.dutyRight}>
+              {time && <span className={classes.shiftTime}>{time}</span>}
+              {state && (
+                <span className={classes.clockState} data-state={state}>
+                  {state === 'out' ? 'Clocked out' : 'Clocked in'}
+                </span>
+              )}
+            </span>
+          ) : null
+        }
       />
     );
   };
@@ -178,16 +190,6 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
                   </motion.div>
                 ))}
               </AnimatePresence>
-            </div>
-          )}
-          {clockOf && nowRows.length > 0 && (
-            <div className={classes.presenceKey} aria-hidden>
-              <span>
-                <i data-state="in" /> Clocked in
-              </span>
-              <span>
-                <i /> Not yet
-              </span>
             </div>
           )}
           <Button variant="default" size="compact-md" fullWidth leftSection={<CalendarIcon />} onClick={() => setOpen('day')}>
