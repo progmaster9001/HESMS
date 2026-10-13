@@ -71,7 +71,7 @@ export default function EmployeeList({ can }) {
 
 /** The columns the list can be sorted by (GET /employees ?sortBy=). */
 const DEFAULT_SORT = 'dateHired';
-const SORT_KEYS = ['name', 'idNo', 'sex', 'dateOfBirth', 'age', 'position', 'department', 'dateHired', 'employment', 'status'];
+const SORT_KEYS = ['name', 'idNo', 'sex', 'dateOfBirth', 'age', 'position', 'license', 'department', 'dateHired', 'employment', 'status'];
 
 /** A column header that sorts the list by its column: an arrow shows the column and direction in use. */
 function SortableTh({ label, className, active, order, onSort }) {
@@ -349,7 +349,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
                 ['dateOfBirth', 'Date of birth'],
                 ['age', 'Age'],
                 ['position', 'Position'],
-                [null, 'License No.'],
+                ['license', 'License No.'],
                 ['department', 'Department'],
                 ['dateHired', 'Date hired'],
                 ['employment', 'Employment'],

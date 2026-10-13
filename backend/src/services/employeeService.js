@@ -2,7 +2,7 @@ import { badRequest, notFound } from '../lib/httpErrors.js';
 import { logger } from '../lib/logger.js';
 import { buildPagination, parsePagination } from '../lib/pagination.js';
 import { escapeRegex, isObjectId } from '../lib/validation.js';
-import { AttendanceLog, Department, Employee, Preset, Schedule, Shift } from '../models/index.js';
+import { AttendanceLog, Department, Employee, Position, Preset, Schedule, Shift } from '../models/index.js';
 import { validateEmployee } from '../validators/employeeValidator.js';
 import { attachUnmatchedPunches } from './attendanceService.js';
 import { assertInScope, findByIdOr404 } from './common.js';
@@ -12,7 +12,8 @@ import { deleteFiles, employeeFileIds, openFile } from './fileService.js';
  * What a client may sort by (?sortBy=) → [the stored field, whether its order runs opposite]. Anything
  * else is a 400 — no arbitrary field names reach MongoDB. Age is the date of birth backwards (youngest
  * first); employment is the date hired backwards (Probationary — hired within six months — before
- * Regular, then by how recently). Department sorts by the department's name (sortByDepartment).
+ * Regular, then by how recently). Department sorts by the department's name (sortByDepartment); license
+ * puts missing license numbers first (sortByLicense).
  */
 const SORTABLE = {
   name: ['name'],
@@ -26,6 +27,7 @@ const SORTABLE = {
   age: ['dateOfBirth', true],
   employment: ['dateHired', true],
   department: ['departmentId'],
+  license: ['licenseNumber'],
   createdAt: ['createdAt'],
 };
 /** Text compared as people read it: "E-2" before "E-10", letters regardless of case. */
@@ -150,6 +152,34 @@ async function sortByHireDate(filter, { direction, skip, limit, select }) {
 }
 
 /**
+ * One page of employees by license, `direction` 1 or -1. Ascending: those whose position needs a
+ * license but who have no number yet first, then those with one (by number), then those whose
+ * position needs none; descending, the other way round. Then by name.
+ */
+async function sortByLicense(filter, { direction, skip, limit, select }) {
+  const [licensed, matching] = await Promise.all([
+    Position.find({ requiresLicense: true }, { name: 1 }).lean(),
+    Employee.find(filter, { position: 1, licenseNumber: 1, name: 1 }).lean(),
+  ]);
+  const needsLicense = new Set(licensed.map((p) => p.name));
+  const rank = (e) => (!needsLicense.has(e.position) ? 2 : e.licenseNumber ? 1 : 0);
+  const compare = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }).compare;
+  const ordered = matching.sort(
+    (a, b) =>
+      direction * (rank(a) - rank(b)) ||
+      direction * compare(a.licenseNumber ?? '', b.licenseNumber ?? '') ||
+      compare(a.name ?? '', b.name ?? '') ||
+      direction * String(a._id).localeCompare(String(b._id))
+  );
+  const ids = ordered.slice(skip, skip + limit).map((e) => e._id);
+  const find = Employee.find({ _id: { $in: ids } });
+  if (select) find.select(select);
+  const page = await find;
+  const byId = new Map(page.map((e) => [String(e._id), e]));
+  return { data: ids.map((id) => byId.get(String(id))).filter(Boolean), total: matching.length };
+}
+
+/**
  * GET /employees — paginated, searched, filtered and sorted entirely in MongoDB. `fullRecords`
  * is false for roles without Employees "view": they get DIRECTORY_FIELDS only.
  */
@@ -158,8 +188,10 @@ export async function listEmployees(query, scope, { fullRecords = true } = {}) {
   const { sortBy, direction, sort } = parseSort(query);
   const filter = await buildFilter(query, scope);
 
-  if (sortBy === 'department' || sort.dateHired) {
-    const sorter = sortBy === 'department' ? sortByDepartment : sortByHireDate;
+  // License numbers are only for roles that may view employees - their order would give them away.
+  if (sortBy === 'license' && !fullRecords) throw badRequest('Sorting by license needs the Employees view privilege.');
+  if (sortBy === 'department' || sortBy === 'license' || sort.dateHired) {
+    const sorter = sortBy === 'department' ? sortByDepartment : sortBy === 'license' ? sortByLicense : sortByHireDate;
     const { data, total } = await sorter(filter, { direction, skip, limit, select: fullRecords ? null : DIRECTORY_FIELDS });
     return { data, pagination: buildPagination({ page, limit, total }) };
   }

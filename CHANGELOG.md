@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Employees: the License No. column sorts - missing license numbers first, then by number.
+
 ## 1.4.0 — 2026-10-13
 
 - Employees with a licensed position (e.g. nurses) can be added, edited and imported without their

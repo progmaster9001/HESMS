@@ -78,6 +78,24 @@ describe('GET /api/employees — pagination, search, filter, sort', () => {
     assert.deepEqual(desc, [...asc].reverse());
   });
 
+  it('sorts by license: missing numbers on licensed positions first, then numbers, then no license needed', async () => {
+    const nursing = (await admin.get('/api/departments')).body.data.find((d) => d.name === 'Nursing');
+    const licensed = (await admin.get('/api/positions')).body.data.filter((p) => p.requiresLicense).map((p) => p.name);
+    // A nurse without a license number (allowed: it can be filled in later).
+    await admin.post('/api/employees').send(newEmployee({ idNo: '931', departmentId: nursing.id, position: 'Staff Nurse', licenseNumber: '', licenseValidUntil: '' })).expect(201);
+
+    const rankOf = (e) => (!licensed.includes(e.position) ? 2 : e.licenseNumber ? 1 : 0);
+    const asc = (await admin.get('/api/employees?sortBy=license&limit=100').expect(200)).body.data.map(rankOf);
+    assert.equal(asc[0], 0, 'a missing license number comes first');
+    assert.deepEqual(asc, [...asc].sort((a, b) => a - b));
+    const desc = (await admin.get('/api/employees?sortBy=license&sortOrder=desc&limit=100').expect(200)).body.data.map(rankOf);
+    assert.deepEqual(desc, [...desc].sort((a, b) => b - a));
+
+    // Roles that don't see license numbers can't learn them from the order either.
+    const user = await ctx.signIn('user');
+    await user.get('/api/employees?sortBy=license').expect(400);
+  });
+
   it('sorts by age, employment and department name too, page after page', async () => {
     const all = (path) => admin.get(`/api/employees?${path.includes('limit=') ? '' : 'limit=100&'}${path}`).then((r) => r.body.data);
 
