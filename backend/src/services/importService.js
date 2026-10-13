@@ -12,7 +12,7 @@ import { createEmployee } from './employeeService.js';
  * one by one through the same rules as the forms (validateEmployee / the directory's own checks).
  *
  *   - Employees: ID No., First Name, Middle Name, Last Name, Sex, Date of Birth, Date Hired,
- *     Department, Position, License No., License Valid Until (the last two for licensed positions).
+ *     Department, Position, License No., License Valid Until (the last two optional).
  *     A row whose ID No. is already someone's is skipped and listed, never changed. Its department
  *     must exist (matched by name, ignoring capitals) and be one the user may add employees to; a
  *     position must exist and belong to that department (or its main one), as on the form.
@@ -43,9 +43,9 @@ export const EMPLOYEE_COLUMNS = [
   { field: 'position', heading: 'Position', also: ['designation', 'jobtitle'], width: 22,
     note: "Optional. The name as on the Positions page (capitals don't matter), and one of the department's own (or its main department's)." },
   { field: 'licenseNumber', heading: 'License No.', also: ['licensenumber', 'prclicense', 'prclicenseno', 'prcno', 'prcnumber', 'license'], width: 14, text: true,
-    note: 'Needed only for a position that requires a license (e.g. a nurse): the PRC license number.' },
+    note: 'Optional. For a licensed position (e.g. a nurse): the PRC license number.' },
   { field: 'licenseValidUntil', heading: 'License Valid Until', also: ['licensevalidity', 'licenseexpiry', 'licenseexpiration', 'validuntil'], width: 18, date: true,
-    note: "Needed only with a license: until when it's valid, month/day/year, e.g. 10/27/2027." },
+    note: 'Optional. Until when the license is valid, month/day/year, e.g. 10/27/2027.' },
 ];
 
 export const DOCTOR_COLUMNS = [
@@ -181,7 +181,7 @@ export async function importEmployees(file, scope, { commit }) {
     }
 
     // The position: an existing one, belonging to the employee's department or its main
-    // department (the form offers only those), with the license it may need.
+    // department (the form offers only those). Its license number and validity are optional.
     const positionName = textOf(value('position'));
     const validUntil = dateOf(value('licenseValidUntil'));
     if (validUntil.error) messages.push(`License Valid Until: ${validUntil.error}`);
@@ -197,10 +197,6 @@ export async function importEmployees(file, scope, { commit }) {
         if (department && !allowed.includes(String(position.departmentId))) {
           const owner = departmentById.get(String(position.departmentId))?.name ?? 'another department';
           messages.push(`Position: ${position.name} belongs to ${owner}, not ${department.name}`);
-        }
-        if (position.requiresLicense) {
-          if (!body.licenseNumber) messages.push(`License No.: ${position.name} needs the PRC license number`);
-          if (!body.licenseValidUntil && !validUntil.error) messages.push(`License Valid Until: ${position.name} needs the license's validity date`);
         }
       }
     }

@@ -308,7 +308,7 @@ export default function PositionManager({
               clearable
             />
             <Checkbox
-              label="Requires a PRC license number"
+              label="Licensed position (PRC license number and validity)"
               checked={draft.requiresLicense}
               onChange={(e) => {
                 // Read before the updater runs — currentTarget is null by the time React calls it.

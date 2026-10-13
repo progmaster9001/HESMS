@@ -10,6 +10,10 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Employees with a licensed position (e.g. nurses) can be added, edited and imported without their
+  license number and validity date; fill them in later. Positions: "Licensed position" (was "Requires
+  a PRC license number").
+
 ## 1.3.0 — 2026-10-12
 
 - Clock-in / clock-out notices appear at the top of the screen, newest first.

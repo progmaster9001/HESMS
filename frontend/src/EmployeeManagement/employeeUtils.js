@@ -396,13 +396,10 @@ export function validateEmployee(draft, existingEmployees, positions = [], statu
     else if (hired && statusDate < hired) errors.dateHired = `Can't be after the status took effect (${formatDate(draft.statusDate)})`;
   }
 
+  // A licensed position shows the license fields; both may be left blank (filled in later).
   const selectedPosition = positions.find((p) => p.name === draft.position);
-  if (selectedPosition?.requiresLicense) {
-    if (!draft.licenseNumber.trim()) errors.licenseNumber = 'Enter the PRC license number';
-
-    const validUntil = parseDate(draft.licenseValidUntil);
-    if (!draft.licenseValidUntil) errors.licenseValidUntil = 'Enter the validity date';
-    else if (!validUntil) errors.licenseValidUntil = 'Enter a valid date';
+  if (selectedPosition?.requiresLicense && draft.licenseValidUntil && !parseDate(draft.licenseValidUntil)) {
+    errors.licenseValidUntil = 'Enter a valid date';
   }
 
   return errors;

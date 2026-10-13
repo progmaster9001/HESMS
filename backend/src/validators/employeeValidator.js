@@ -190,10 +190,7 @@ export async function validateEmployee(body, current) {
 
   const positionDoc = position ? await Position.findOne({ name: position }).lean() : null;
   if (position && !positionDoc) check.error('position', 'That position no longer exists.');
-  if (positionDoc?.requiresLicense) {
-    if (!fields.licenseNumber) check.error('licenseNumber', 'Enter the PRC license number');
-    if (!fields.licenseValidUntil) check.error('licenseValidUntil', 'Enter the validity date');
-  }
+  // A licensed position's license number and validity are optional (they can be filled in later).
 
   // The shift codes this employee can be given; not sent = unchanged (none for a new employee).
   if (body.shiftCodeIds === undefined) {

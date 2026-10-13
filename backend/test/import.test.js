@@ -111,7 +111,7 @@ describe('employee import from Excel', () => {
     await send(user, '/api/employees/import-sheet/check', await workbook(EMPLOYEE_HEADINGS, [])).expect(403);
   });
 
-  it('takes a position of the department (or its main one), with the license a licensed one needs', async () => {
+  it('takes a position of the department (or its main one); a license is optional', async () => {
     const departments = (await admin.get('/api/departments').expect(200)).body.data;
     const positions = (await admin.get('/api/positions').expect(200)).body.data;
     const licensed = positions.find((p) => p.requiresLicense);
@@ -124,7 +124,7 @@ describe('employee import from Excel', () => {
       ['ID No.', 'First Name', 'Last Name', 'Department', 'Position', 'License No.', 'License Valid Until'],
       [
         [911, 'Rosa', 'Lim', home, licensed.name.toUpperCase(), 'PRC 0123456', '10/27/2027'], // 2: ready, capitals ignored
-        [912, 'Ben', 'Ong', home, licensed.name, null, null], // 3: licensed, no license
+        [912, 'Ben', 'Ong', home, licensed.name, null, null], // 3: ready - the license may be left out
         [913, 'Kim', 'Sy', home, elsewhere.name, null, null], // 4: another department's position
         [914, 'Lea', 'Go', home, 'Astronaut', null, null], // 5: no such position
         [915, 'Ivy', 'Co', home, unlicensed?.name ?? null, null, null], // 6: ready (or no position)
@@ -132,8 +132,7 @@ describe('employee import from Excel', () => {
     );
     const rows = byRow((await send(admin, '/api/employees/import-sheet/check', file).expect(200)).body);
     assert.equal(rows[2].status, 'ready');
-    assert.match(rows[3].messages.join(), new RegExp(`License No\.: ${licensed.name} needs the PRC license number`));
-    assert.match(rows[3].messages.join(), /License Valid Until: .* needs the license's validity date/);
+    assert.equal(rows[3].status, 'ready', 'a licensed position may come without its license');
     assert.match(rows[4].messages.join(), new RegExp(`Position: ${elsewhere.name} belongs to ${owner}, not ${home}`));
     assert.match(rows[5].messages.join(), /Position: no position is named "Astronaut"/);
     assert.equal(rows[6].status, 'ready');

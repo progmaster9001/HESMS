@@ -209,7 +209,7 @@ describe('employee CRUD', () => {
     assert.equal(res.body.error.fields.idNo, 'ID number already in use');
   });
 
-  it('applies domain rules: dates, references, licenses', async () => {
+  it('applies domain rules: dates, references; a license is optional', async () => {
     const future = await admin.post('/api/employees').send(newEmployee({ dateOfBirth: '2999-01-01' })).expect(422);
     assert.ok(future.body.error.fields.dateOfBirth);
     const hiredBeforeBirth = await admin.post('/api/employees').send(newEmployee({ dateOfBirth: '2000-01-01', dateHired: '1999-01-01' })).expect(422);
@@ -217,8 +217,13 @@ describe('employee CRUD', () => {
     const unknown = await admin.post('/api/employees').send(newEmployee({ position: 'Astronaut', status: 'Retired' })).expect(422);
     assert.ok(unknown.body.error.fields.position && unknown.body.error.fields.status);
     const nursing = departments.find((d) => d.name === 'Nursing');
-    const unlicensed = await admin.post('/api/employees').send(newEmployee({ departmentId: nursing.id, position: 'Staff Nurse' })).expect(422);
-    assert.ok(unlicensed.body.error.fields.licenseNumber && unlicensed.body.error.fields.licenseValidUntil);
+    // A licensed position may be saved without its license number and validity (filled in later).
+    await admin.post('/api/employees').send(newEmployee({ departmentId: nursing.id, position: 'Staff Nurse' })).expect(201);
+    const badDate = await admin
+      .post('/api/employees')
+      .send(newEmployee({ idNo: '902', departmentId: nursing.id, position: 'Staff Nurse', licenseValidUntil: '2027-13-40' }))
+      .expect(422);
+    assert.ok(badDate.body.error.fields.licenseValidUntil, 'a validity date given must still be a real date');
   });
 
   it('allows no department only for statuses that are not assignable (e.g. Trainee)', async () => {
