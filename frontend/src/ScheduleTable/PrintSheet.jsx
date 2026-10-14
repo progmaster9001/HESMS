@@ -1,6 +1,9 @@
 import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
 import { PAGE_MARGIN_MM, SHEET_SAFETY_MM, getSheetSize } from './printUtilsProperties';
-import { TOTAL_COLUMNS } from './scheduleConfig';
+
+/** Room kept under a one-page printout's signatories for the confidentiality note (mm). */
+const NOTE_ROOM_MM = 6;
+import { MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { TONE_HEX, estimateSpareHeight, signatoryBottom } from './printUtils';
@@ -21,8 +24,10 @@ import classes from './PrintSheet.module.css';
 export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, holidays = [], forPrint = false }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
-    rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines, timesByCode,
+    rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines, timesByCode, year, month, period,
   } = schedule;
+  // At the bottom left: "*confidential* SCHEDULE OCTOBER 2026_1ST HALF".
+  const confidential = `*confidential* SCHEDULE ${(MONTHS[month] ?? '').toUpperCase()} ${year ?? ''}_${period === 2 ? '2ND' : '1ST'} HALF`;
   // Each row's ID, name and position as kept on the schedule (rosterLineOf).
   const lineOf = rosterLineOf(employeeLines, days[days.length - 1]?.key, positions, settings);
 
@@ -64,13 +69,17 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   // margin (to SHEET_SAFETY_MM above the paper's edge) and they sit Print Settings' signatoryBottom
   // above the edge — never higher than the room the page has left, so they stay under the table.
   const pinned = spare >= 0;
-  const lift = pinned ? Math.min(Math.max(0, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM)) : 0;
+  // With the confidentiality note, they stay above it.
+  const showNote = settings.showConfidentialNote !== false;
+  const lift = pinned
+    ? Math.min(Math.max(showNote ? NOTE_ROOM_MM : 0, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM))
+    : 0;
 
   return (
     <div
       className={classes.sheet}
       data-pinned={pinned || undefined}
-      style={{ '--signatory-lift': lift, '--bottom-margin': `${PAGE_MARGIN_MM}mm` }}
+      style={{ '--signatory-lift': lift, '--bottom-margin': `${PAGE_MARGIN_MM}mm`, '--into-margin': `calc(${PAGE_MARGIN_MM - SHEET_SAFETY_MM} * var(--mm))` }}
     >
       {/* Printing a pinned sheet: no bottom page margin, the sheet takes that room instead. */}
       {pinned && forPrint && <style>{'@page { margin-bottom: 0; }'}</style>}
@@ -148,9 +157,15 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
 
         <thead>
           <tr>
-            <th rowSpan={2}>No.</th>
-            <th rowSpan={2}>ID</th>
-            <th rowSpan={2}>Name</th>
+            <th rowSpan={2} className={classes.identityHead}>
+              No.
+            </th>
+            <th rowSpan={2} className={classes.identityHead}>
+              ID
+            </th>
+            <th rowSpan={2} className={classes.identityHead}>
+              Name
+            </th>
             <th colSpan={days.length} className={classes.monthHead}>
               {monthLabel}
             </th>
@@ -252,6 +267,12 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
 
       <div className={classes.sheetFooter}>
         <PrintSignatories signatories={signatories} showLabels={settings.showSignatoryLabels !== false} />
+        {showNote && (
+          <div className={classes.confidential}>
+            <div>{confidential}</div>
+            <div>Reproduction and Distribution of this form prohibited unless permitted by management.</div>
+          </div>
+        )}
       </div>
     </div>
   );

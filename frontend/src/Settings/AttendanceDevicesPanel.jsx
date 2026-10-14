@@ -6,6 +6,7 @@ import useAsyncAction from '../hooks/useAsyncAction';
 import {
   fetchFromDevice,
   removeAttendanceDevice,
+  renameAttendanceDevice,
   setDeviceAllowed,
   useAttendanceDevices,
   useDevicesPolling,
@@ -38,6 +39,9 @@ const pad = (n) => String(n).padStart(2, '0');
 const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const shortDay = (value) => new Date(value.replace(' ', 'T')).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 'es'}`;
+
+/** What a device is called: its name here, else the one it gives itself, else its serial number (the API's deviceLabel). */
+const labelOf = (device) => device.name || device.reportedName || device.serialNumber;
 
 /** Connected (switched on) and checked in since — the API's isConfirmed. */
 const isConfirmed = (d) => Boolean(d.allowed && d.connectedAt && d.lastSeenAt && new Date(d.lastSeenAt) >= new Date(d.connectedAt));
@@ -161,10 +165,11 @@ function DeviceList({ data, canEdit, unmatchedCount, aside }) {
                 <div key={device.id} className={classes.deviceRow}>
                   <div className={layout.cardHead}>
                     <div className={layout.cardTitle}>
-                      <Text fw={700} ff="monospace" truncate>
-                        {device.serialNumber}
+                      <Text fw={700} truncate>
+                        {labelOf(device)}
                       </Text>
                       <Text size="xs" c="dimmed" truncate>
+                        {labelOf(device) !== device.serialNumber && `${device.serialNumber} · `}
                         Last contact {lastContact(device.lastSeenAt)}
                         {device.lastAddress && ` · ${device.lastAddress}`}
                       </Text>
@@ -198,6 +203,9 @@ function DeviceList({ data, canEdit, unmatchedCount, aside }) {
                       >
                         Download data…
                       </Button>
+                      <Button variant="subtle" size="xs" onClick={() => open('rename', device)}>
+                        Rename
+                      </Button>
                       <Button variant="subtle" color="red" size="xs" onClick={() => open('remove', device)}>
                         Remove
                       </Button>
@@ -215,6 +223,7 @@ function DeviceList({ data, canEdit, unmatchedCount, aside }) {
       {dialog?.kind === 'disconnect' && current && <DisconnectDialog device={current} onClose={close} />}
       {dialog?.kind === 'download' && current && <DownloadDialog device={current} onClose={close} />}
       {dialog?.kind === 'remove' && current && <RemoveDialog device={current} onClose={close} />}
+      {dialog?.kind === 'rename' && current && <RenameDialog device={current} onClose={close} />}
     </div>
   );
 }
@@ -275,7 +284,7 @@ function ConnectDialog({ device, server, onClose }) {
   const slow = step === 'waiting' && !confirmed && now - since > CONNECT_PATIENCE_MS;
 
   return (
-    <DeviceModal title={`Connect to ${device.serialNumber}`} busy={step === 'waiting' && !confirmed} onClose={onClose}>
+    <DeviceModal title={`Connect to ${labelOf(device)}`} busy={step === 'waiting' && !confirmed} onClose={onClose}>
       <Stack gap="sm">
         {step === 'ask' && (
           <>
@@ -300,12 +309,12 @@ function ConnectDialog({ device, server, onClose }) {
         )}
         {step === 'waiting' && confirmed && (
           <Alert color="teal" variant="light" radius="md">
-            Connected. New scans on {device.serialNumber} are received from now on.
+            Connected. New scans on {labelOf(device)} are received from now on.
           </Alert>
         )}
         {step === 'waiting' && !confirmed && (
           <>
-            <Waiting>Waiting for {device.serialNumber} to check in… Devices check in every few seconds.</Waiting>
+            <Waiting>Waiting for {labelOf(device)} to check in… Devices check in every few seconds.</Waiting>
             {slow && (
               <Alert color="orange" variant="light" radius="md">
                 It hasn&apos;t checked in yet. Check that it&apos;s on, on the same network as this computer, and that its Cloud
@@ -346,7 +355,7 @@ function DisconnectDialog({ device, onClose }) {
   }, [done, onClose]);
 
   return (
-    <DeviceModal title={`Disconnect from ${device.serialNumber}?`} busy={disconnect.pending || (started && !done)} onClose={onClose}>
+    <DeviceModal title={`Disconnect from ${labelOf(device)}?`} busy={disconnect.pending || (started && !done)} onClose={onClose}>
       <Stack gap="sm">
         <Text size="sm">
           Its scans stop being received. Scans made while it&apos;s disconnected aren&apos;t taken in when you connect again;
@@ -417,7 +426,7 @@ function DownloadDialog({ device, onClose }) {
   };
 
   return (
-    <DeviceModal title={`Download data from ${device.serialNumber}`} busy={busy} onClose={onClose}>
+    <DeviceModal title={`Download data from ${labelOf(device)}`} busy={busy} onClose={onClose}>
       {!cmdId ? (
         <form onSubmit={submit} noValidate>
           <Stack gap="sm">
@@ -492,7 +501,7 @@ function RemoveDialog({ device, onClose }) {
     <DeviceModal title="Remove device?" busy={remove.pending} onClose={onClose}>
       <Stack gap="sm">
         <Text size="sm">
-          <b>{device.serialNumber}</b> is taken off this list; the punches it already sent are kept. If it contacts the app
+          <b>{labelOf(device)}</b> is taken off this list; the punches it already sent are kept. If it contacts the app
           again it reappears, disconnected.
         </Text>
         {remove.error && (
@@ -515,6 +524,43 @@ function RemoveDialog({ device, onClose }) {
           </Button>
         </Group>
       </Stack>
+    </DeviceModal>
+  );
+}
+
+/** Rename: what the device is called here. Blank goes back to the name it gives itself. */
+function RenameDialog({ device, onClose }) {
+  const [name, setName] = useState(device.name ?? '');
+  const save = useAsyncAction();
+  const submit = async (event) => {
+    event.preventDefault();
+    const failure = await save.run(() => renameAttendanceDevice(device.id, name.trim()));
+    if (!failure) onClose();
+  };
+  return (
+    <DeviceModal title="Rename device" busy={save.pending} onClose={onClose}>
+      <form onSubmit={submit}>
+        <Stack gap="sm">
+          <TextInput
+            label="Name"
+            description={`Serial number ${device.serialNumber}`}
+            placeholder={device.reportedName || device.serialNumber}
+            maxLength={60}
+            data-autofocus
+            value={name}
+            error={save.error ? getFieldErrors(save.error).name ?? getErrorMessage(save.error) : undefined}
+            onChange={(event) => setName(event.currentTarget.value)}
+          />
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={onClose} disabled={save.pending}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={save.pending}>
+              Save
+            </Button>
+          </Group>
+        </Stack>
+      </form>
     </DeviceModal>
   );
 }

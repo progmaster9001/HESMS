@@ -106,6 +106,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   signatoryBottom: 22, // one-page printout: mm from the paper's bottom edge to the bottom of the signatories
   showPositions: true, // each employee's position under their name (a schedule can override it)
   showHolidays: true, // the period's holidays: listed in the box at the top, their day headings tinted
+  showConfidentialNote: true, // "*confidential* SCHEDULE …" at the bottom left
   paper: 'a4',
   // The labels of the lines picked per schedule, in the order they're picked.
   signatoryLabels: ['Prepared by:', 'Reviewed by:', 'Checked by:', 'Noted by:'],

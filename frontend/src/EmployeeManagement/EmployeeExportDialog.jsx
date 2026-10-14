@@ -20,7 +20,7 @@ import { SERVICE_OPTIONS, exportColumns, exportExcel, exportPdf, selectForExport
  * then the filters: status, employment type, sex, years of service and a search.
  *
  *   <EmployeeExportDialog opened={…} onClose={…} departments={scoped} statuses={statuses}
- *                         initial={{ departmentId, status, search }} canPickNoDepartment />
+ *                         initial={{ departmentIds, status, search }} canPickNoDepartment />
  */
 export default function EmployeeExportDialog({ opened, onClose, ...props }) {
   return (
@@ -36,13 +36,14 @@ function ExportForm({ departments, statuses, positions = [], initial, canPickNoD
   const shifts = useShifts();
   const shiftCodes = useShiftCodes();
   // The list's department filter takes its sub-departments along, as the list does.
+  const picked = initial.departmentIds ?? [];
   const startingDepartments = () => {
-    if (!initial.departmentId || initial.departmentId === 'all') return departments.map((d) => d.id);
-    return departments.filter((d) => d.id === initial.departmentId || d.parentId === initial.departmentId).map((d) => d.id);
+    if (picked.length === 0) return departments.map((d) => d.id);
+    return departments.filter((d) => picked.includes(d.id) || picked.includes(d.parentId)).map((d) => d.id);
   };
   const [format, setFormat] = useState('xlsx');
   const [departmentIds, setDepartmentIds] = useState(startingDepartments);
-  const [noDepartment, setNoDepartment] = useState(canPickNoDepartment && (!initial.departmentId || initial.departmentId === 'all'));
+  const [noDepartment, setNoDepartment] = useState(canPickNoDepartment && picked.length === 0);
   const [statusNames, setStatusNames] = useState(initial.status && initial.status !== 'all' ? [initial.status] : []);
   const [employment, setEmployment] = useState('all');
   const [sex, setSex] = useState('all');

@@ -16,7 +16,7 @@ export function useUnmatchedPunches() {
   return useResource(unmatchedPunchesStore, []);
 }
 
-/** The 20 latest punches, newest first: [{ id, pin, employee: { idNo, name } | null, deviceSerial, date, time, type, source, verifyMode }]. */
+/** The 20 latest punches, newest first: [{ id, pin, employee: { idNo, name } | null, deviceSerial, deviceName, date, time, type, source, verifyMode }]. */
 export function useRecentPunches() {
   return useResource(recentPunchesStore, []);
 }
@@ -24,6 +24,12 @@ export function useRecentPunches() {
 /** Connect to a device (receive its scans live from now on) or disconnect from it. */
 export async function setDeviceAllowed(id, allowed) {
   await api.updateAttendanceDevice(id, { allowed });
+  await invalidate(attendanceDevicesStore);
+}
+
+/** Its name here ('' = the one the device gives itself). */
+export async function renameAttendanceDevice(id, name) {
+  await api.updateAttendanceDevice(id, { name });
   await invalidate(attendanceDevicesStore);
 }
 

@@ -310,7 +310,6 @@ export default function PositionManager({
               max={99}
               allowDecimal={false}
               allowNegative={false}
-              w={180}
               value={draft.authorityLevel}
               onChange={(value) => setDraft((d) => ({ ...d, authorityLevel: typeof value === 'number' ? value : '' }))}
             />

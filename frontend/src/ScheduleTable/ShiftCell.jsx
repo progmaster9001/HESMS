@@ -45,7 +45,7 @@ export function FootEdge() {
   );
 }
 
-function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, onChange, locked, edge }) {
+function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, onChange, locked, edge, selected = false, onSelect }) {
   // keep showing a code that isn't in this employee's list (e.g. assigned before it was taken away)
   const isKnown = !value || options.some((option) => option.code === value);
 
@@ -54,6 +54,8 @@ function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, opti
       className={classes.dayCell}
       data-weekend={isWeekend || undefined}
       data-today={isToday || undefined}
+      data-day-cell
+      data-selected={selected || undefined}
     >
       <div className={classes.chipSlot}>
         {shift ? (
@@ -73,6 +75,8 @@ function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, opti
         title={locked ? 'This month is locked' : shift?.name}
         aria-label={`Shift for ${dateKey}`}
         disabled={locked}
+        // Shift / Ctrl+click select cells instead of opening the list (useCellSelection).
+        onMouseDown={onSelect ? (event) => onSelect(event, employeeId, dateKey) : undefined}
         onChange={(event) => onChange(employeeId, dateKey, event.target.value)}
       >
         <option value="">Clear</option>

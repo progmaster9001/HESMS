@@ -172,6 +172,7 @@ export async function updatePrint(body) {
     }),
     showTitle: check.boolean(body.showTitle, 'showTitle', DEFAULT_PRINT_SETTINGS.showTitle),
     showLegend: check.boolean(body.showLegend, 'showLegend', DEFAULT_PRINT_SETTINGS.showLegend),
+    showConfidentialNote: check.boolean(body.showConfidentialNote, 'showConfidentialNote', DEFAULT_PRINT_SETTINGS.showConfidentialNote),
     showSignatoryLabels: check.boolean(body.showSignatoryLabels, 'showSignatoryLabels', DEFAULT_PRINT_SETTINGS.showSignatoryLabels),
     signatoryBottom: check.number(body.signatoryBottom, 'signatoryBottom', {
       min: 0,

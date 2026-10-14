@@ -75,7 +75,9 @@ export default function RecentPunchesPanel() {
                         </Badge>
                       </Table.Td>
                       <Table.Td>{METHODS[punch.verifyMode] ?? '—'}</Table.Td>
-                      <Table.Td className={classes.logDevice}>{punch.deviceSerial}</Table.Td>
+                      <Table.Td className={classes.logDevice} title={punch.deviceSerial}>
+                        {punch.deviceName || punch.deviceSerial}
+                      </Table.Td>
                     </Table.Tr>
                   ))}
                 </Table.Tbody>

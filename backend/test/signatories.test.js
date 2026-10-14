@@ -59,6 +59,8 @@ describe('signatories: up to five lines', () => {
     assert.equal((await savePrint({ employeeNameFormat: 'last' }).expect(200)).body.data.employeeNameFormat, 'last');
     assert.equal((await savePrint({}).expect(200)).body.data.showHolidays, true); // on unless switched off
     assert.equal((await savePrint({ showHolidays: false }).expect(200)).body.data.showHolidays, false);
+    assert.equal((await savePrint({}).expect(200)).body.data.showConfidentialNote, true);
+    assert.equal((await savePrint({ showConfidentialNote: false }).expect(200)).body.data.showConfidentialNote, false);
     assert.ok((await savePrint({ signatoryNameFormat: 'middle' }).expect(422)).body.error.fields.signatoryNameFormat);
 
     const notSigning = await savePrint({ standingSignatories: [{ enabled: true, employeeId: other, label: 'Noted by:' }] }).expect(422);

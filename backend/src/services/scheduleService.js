@@ -406,7 +406,8 @@ export async function updateSchedule(id, body, scope, user) {
   check.done('Unable to save schedule.');
 
   schedule.set({ signatoryIds, notes, showPositions, ...(employeeIds && { employeeIds }) });
-  if (signatoriesChanged || !schedule.signatories) schedule.signatories = await signatoryLinesFor(schedule, signatoryIds);
+  // "Update names & positions" takes the signatories' names and positions again too.
+  if (signatoriesChanged || refreshRows || !schedule.signatories) schedule.signatories = await signatoryLinesFor(schedule, signatoryIds);
   if (refreshRows) schedule.employeeLines = await employeeLinesFor(schedule, schedule.employeeIds.map(String));
   else if (employeeIds || !schedule.employeeLines) schedule.employeeLines = await rosterLines(schedule, schedule.employeeIds.map(String));
   await schedule.save();

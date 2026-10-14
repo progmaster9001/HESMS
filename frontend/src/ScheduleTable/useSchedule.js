@@ -138,6 +138,18 @@ export default function useSchedule({
     setIsDirty(true);
   }, [isLocked]);
 
+  /** Several cells at once ([{ employeeId, dateKey, code }]): pasting, cutting, clearing a selection. */
+  const setShifts = useCallback((changes) => {
+    if (isLocked || changes.length === 0) return;
+    setDraft((prev) => {
+      const next = { ...prev };
+      for (const { employeeId, dateKey, code } of changes) next[employeeId] = { ...next[employeeId], [dateKey]: code };
+      return next;
+    });
+    setIsSaved(false);
+    setIsDirty(true);
+  }, [isLocked]);
+
   /** Clears the days currently on screen (this schedule's draft only — nothing is saved yet). */
   const clearShifts = useCallback(() => {
     if (isLocked) return;
@@ -247,6 +259,6 @@ export default function useSchedule({
     // locking
     isPastMonth, isLocked, unlock,
     // actions
-    setShift, setRoster, clearShifts, discardChanges, save, deleteSchedule, refreshEmployeeRows,
+    setShift, setShifts, setRoster, clearShifts, discardChanges, save, deleteSchedule, refreshEmployeeRows,
   };
 }

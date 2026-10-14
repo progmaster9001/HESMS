@@ -24,6 +24,7 @@ import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { rosterLineOf, scheduleSignatories } from './scheduleUtils';
+import useCellSelection from './useCellSelection';
 import useDayResize from './useDayResize';
 import useSchedule from './useSchedule';
 import classes from './ScheduleTable.module.css';
@@ -269,9 +270,19 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   }, [schedule.isConfigured, days.length]);
 
   const metaColumns = (showMeta ? 1 : 0) + (showName ? 1 : 0);
+  // Day cells picked with Shift / Ctrl+click: copied, cut, pasted or cleared with the keyboard.
+  const selection = useCellSelection({
+    employees: schedule.employees,
+    days,
+    shifts: schedule.shifts,
+    optionsOf: (employeeId) => schedule.shiftCodesByEmployee[employeeId] ?? NO_OPTIONS,
+    setShifts: schedule.setShifts,
+    locked: schedule.isLocked || !can.edit,
+  });
   // Who signs the printout: the employees picked for this schedule (Create Schedule / preset),
   // then the approver set in Print Settings. Names/positions come from the live employee records.
-  const signatories = scheduleSignatories(record, employees, days[days.length - 1]?.key, positions, settings);
+  // While "Update names & positions" waits for Save, as they are now (Save keeps that).
+  const signatories = scheduleSignatories(schedule.rowsRefreshPending ? { ...record, signatories: null } : record, employees, days[days.length - 1]?.key, positions, settings);
   // Each row's ID, name and position as kept on the schedule (anyone just added: as of now).
   const lineOf = rosterLineOf(schedule.employeeLines, days[days.length - 1]?.key, positions, settings);
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
@@ -436,7 +447,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
       <ConfirmDeleteModal
         opened={confirmingRefresh}
         title="Update names and positions?"
-        description="Every employee's ID number, name and position on this schedule is taken again from their record (and Print Settings' name options), replacing the ones it was made with. Nothing changes until you Save; Discard changes undoes it."
+        description="Every employee's ID number, name and position on this schedule, and its signatories', is taken again from their record (and Print Settings' name options), replacing the ones it was made with. Nothing changes until you Save; Discard changes undoes it."
         confirmLabel="Update"
         onCancel={() => setConfirmingRefresh(false)}
         onConfirm={() => {
@@ -544,6 +555,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     options={schedule.shiftCodesByEmployee[employee.id] ?? NO_OPTIONS}
                     onChange={schedule.setShift}
                     locked={schedule.isLocked || !can.edit}
+                    selected={selection.selected}
+                    onSelect={selection.onSelect}
                     onOpenEmployee={canViewEmployees ? openEmployee : undefined}
                     attendanceQuery={attendanceQuery}
                     reorder={canReorder ? reorder : undefined}

@@ -43,7 +43,7 @@ export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, 
   const name = settings.showTitle ? 10 : 0; // the schedule's name, above the table
   const tableHead = 13.5; // two header rows (5mm + 8mm, and the thicker outer border)
   const summaryRows = footerRowCount * 5.3; // the total rows that have something in them (up to five)
-  const rows = Math.max(employeeCount, 1) * 7.2;
+  const rows = Math.max(employeeCount, 1) * 6.4;
   // The legend at the top left: a heading, then the shift codes three to a row (a long name may
   // wrap onto a second line).
   const legend = settings.showLegend && legendCount > 0 ? 4 + Math.ceil(legendCount / 3) * 5 : 0;

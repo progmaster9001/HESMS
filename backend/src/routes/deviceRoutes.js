@@ -4,6 +4,7 @@ import { logger } from '../lib/logger.js';
 import {
   acceptedPunches,
   countDownloaded,
+  noteDeviceName,
   parseAttendanceLines,
   recordCommandResults,
   recordPunches,
@@ -23,6 +24,10 @@ import {
  *   GET  /iclock/getrequest?SN=…       "any commands for me?" (polled every few seconds): the
  *                                      queued ones as "C:<id>:<command>" lines, else OK
  *   POST /iclock/devicecmd?SN=…        results of commands ("ID=1&Return=0&CMD=DATA"): recorded
+ *   POST /iclock/cdata?SN=…&table=options  what it says about itself: its Device Name kept
+ *
+ * A device's name: the one it reports (its options upload, or its answer to the INFO it's asked
+ * once connected), unless it's renamed on Settings › Biometric devices.
  *
  * Connected, a device's live scans are received as they're made; the backlog it sends on
  * connecting isn't taken in (acceptedPunches). Earlier punches come only from Download data — the
@@ -64,6 +69,7 @@ const optionsFor = (device) =>
     'TransFlag=TransData AttLog',
     'Realtime=1',
     'Encrypt=None',
+    'PushOptionsFlag=1', // newer firmware then uploads its options, its Device Name among them
   ].join('\r\n') + '\r\n';
 
 export function createDeviceRouter() {
@@ -85,16 +91,24 @@ export function createDeviceRouter() {
   const commandResults = async (req, res) => {
     const device = await deviceOf(req, res);
     if (!device) return;
-    if (await recordCommandResults(device, typeof req.body === 'string' ? req.body : '')) publishChange(['attendanceDevices']);
+    const body = typeof req.body === 'string' ? req.body : '';
+    const answered = await recordCommandResults(device, body);
+    const named = await noteDeviceName(device, body); // INFO's answer
+    if (answered || named) publishChange(['attendanceDevices']);
     text(res, 200, 'OK');
   };
   const upload = async (req, res) => {
     const device = await deviceOf(req, res);
     if (!device) return;
+    const table = String(req.query.table ?? '').toUpperCase();
+    // What it says about itself: only its Device Name is kept.
+    if (table === 'OPTIONS') {
+      if (await noteDeviceName(device, typeof req.body === 'string' ? req.body : '')) publishChange(['attendanceDevices']);
+      return text(res, 200, 'OK');
+    }
     // Not connected: refused (the device keeps the punches; Download data can get them later).
     if (!device.allowed) return text(res, 403, 'ERROR: device not connected');
 
-    const table = String(req.query.table ?? '').toUpperCase();
     if (table !== 'ATTLOG') return text(res, 200, 'OK');
 
     const sent = parseAttendanceLines(typeof req.body === 'string' ? req.body : '');

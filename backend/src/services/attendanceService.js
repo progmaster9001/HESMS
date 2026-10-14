@@ -88,11 +88,42 @@ export async function listDevices(port) {
  */
 export async function updateDevice(id, body) {
   const device = await findByIdOr404(AttendanceDevice, id, 'Attendance device');
-  if (typeof body?.allowed !== 'boolean') throw badRequest('Send { allowed: true | false }.', { allowed: 'Must be true or false.' });
-  if (body.allowed && !device.allowed) device.connectedAt = new Date();
-  if (!body.allowed) device.connectedAt = null;
-  device.allowed = body.allowed;
+  const renaming = body?.name !== undefined;
+  if (!renaming && typeof body?.allowed !== 'boolean') throw badRequest('Send { allowed: true | false } or { name }.', { allowed: 'Must be true or false.' });
+  if (body.allowed !== undefined && typeof body.allowed !== 'boolean') throw badRequest('Unable to save the device.', { allowed: 'Must be true or false.' });
+  if (renaming) {
+    // Its name here (Rename): '' goes back to the name the device gives itself.
+    const check = new Checker();
+    device.name = check.string(body.name, 'name', { max: 60 });
+    check.done('Unable to rename the device.');
+  }
+  if (typeof body.allowed === 'boolean') {
+    if (body.allowed && !device.allowed) device.connectedAt = new Date();
+    if (!body.allowed) device.connectedAt = null;
+    device.allowed = body.allowed;
+  }
   return device.save();
+}
+
+/** What a device is called: its name here, else the one it gives itself, else its serial number. */
+export const deviceLabel = (device) => device?.name || device?.reportedName || device?.serialNumber || '';
+
+/**
+ * The Device Name in what a device sends about itself — its options upload ("~DeviceName=…,MAC=…")
+ * or its answer to INFO (a line "~DeviceName=…") — or ''.
+ */
+export function readDeviceName(text) {
+  const match = String(text ?? '').match(/(?:^|[\s,&~])~?DeviceName=([^,\r\n&]*)/i);
+  return match ? match[1].trim().slice(0, 60) : '';
+}
+
+/** Keeps the name the device gives itself (when `text` has one). Returns whether it changed. */
+export async function noteDeviceName(device, text) {
+  const name = readDeviceName(text);
+  if (!name || name === device.reportedName) return false;
+  device.reportedName = name;
+  await device.save();
+  return true;
 }
 
 export async function deleteDevice(id) {
@@ -187,6 +218,8 @@ export function countDownloaded(device, punches, inserted, now = new Date()) {
 
 /** GET /iclock/getrequest: the queued commands as "C:<id>:<command>" lines (now marked sent), or null. */
 export async function takeCommands(device, now = new Date()) {
+  // A connected device that hasn't said its name is asked once (INFO; its answer has ~DeviceName).
+  if (device.allowed && !device.reportedName && !device.commands.some((c) => c.kind === 'info')) queueCommand(device, 'info', 'INFO');
   const queued = device.commands.filter((c) => c.status === 'queued');
   if (queued.length === 0) return null;
   for (const c of queued) {
@@ -486,6 +519,8 @@ export async function listRecentPunches(scope, limit = 20) {
     { idNo: 1, name: 1 }
   ).lean();
   const personOf = new Map(people.map((p) => [String(p._id), p]));
+  const devices = await AttendanceDevice.find({ serialNumber: { $in: [...new Set(logs.map((l) => l.deviceSerial))] } }, { serialNumber: 1, name: 1, reportedName: 1 }).lean();
+  const labelOf = new Map(devices.map((d) => [d.serialNumber, deviceLabel(d)]));
   return logs.map((log) => {
     const person = log.employeeId ? personOf.get(String(log.employeeId)) : null;
     return {
@@ -493,6 +528,7 @@ export async function listRecentPunches(scope, limit = 20) {
       pin: log.pin,
       employee: person ? { idNo: person.idNo, name: person.name } : null,
       deviceSerial: log.deviceSerial,
+      deviceName: labelOf.get(log.deviceSerial) ?? log.deviceSerial, // 'manual' for a fix by hand
       date: log.date,
       time: log.time,
       punchedAt: log.punchedAt,

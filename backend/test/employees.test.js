@@ -69,6 +69,11 @@ describe('GET /api/employees — pagination, search, filter, sort', () => {
     assert.equal((await admin.get(`/api/employees?department=${icu.id}`)).body.pagination.total, 1);
     const resigned = await admin.get(`/api/employees?status=Resigned&department=${nursing.id}`);
     assert.ok(resigned.body.data.every((e) => e.status === 'Resigned'));
+    // Several departments, comma-separated: everyone in any of them.
+    const other = departments.find((d) => !d.parentId && d.id !== nursing.id);
+    const otherCount = (await admin.get(`/api/employees?department=${other.id}`)).body.pagination.total;
+    assert.equal((await admin.get(`/api/employees?department=${nursing.id},${other.id}`)).body.pagination.total, 8 + otherCount);
+    await admin.get(`/api/employees?department=${nursing.id},xyz`).expect(400);
   });
 
   it('sorts by whitelisted fields in either direction', async () => {

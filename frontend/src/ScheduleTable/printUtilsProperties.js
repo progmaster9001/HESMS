@@ -47,6 +47,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   signatoryBottom: 22,
   showPositions: true, // each employee's position under their name (a schedule can choose for itself)
   showHolidays: true, // the period's holidays: listed in the box at the top, their day headings tinted
+  showConfidentialNote: true, // "*confidential* SCHEDULE …" at the bottom left of the page
   paper: 'a4', // key of PAPER_SIZES
   signatoryLabels: SIGNATORY_LABELS, // the lines picked per schedule, in the order they're picked
   // Up to two people who sign every schedule while switched on: an employee whose position can sign,

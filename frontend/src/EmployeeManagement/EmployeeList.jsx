@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, MultiSelect, Pagination, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import Modal from '../components/Modal';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { motion } from 'framer-motion';
@@ -69,6 +69,9 @@ export default function EmployeeList({ can }) {
   );
 }
 
+/** Where the list's search, filters, sort and page are kept for this browser tab. */
+const LIST_STATE_KEY = 'hhesms.employeeList';
+
 /** The columns the list can be sorted by (GET /employees ?sortBy=). */
 const DEFAULT_SORT = 'dateHired';
 const SORT_KEYS = ['name', 'idNo', 'sex', 'dateOfBirth', 'age', 'position', 'license', 'department', 'dateHired', 'employment', 'status'];
@@ -96,7 +99,8 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   // entry on every keystroke. Changing any filter returns to page 1.
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get('q') ?? ''; // what's searched: trimmed, 300 ms after the last keystroke
-  const departmentFilter = searchParams.get('department') ?? 'all';
+  // The departments picked (?department=id,id): none = all of them.
+  const departmentFilter = (searchParams.get('department') ?? '').split(',').filter((id) => id && id !== 'all');
   const statusFilter = searchParams.get('status') ?? 'all';
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   // The column the list is sorted by (?sort=age, ?order=desc): its header shows an arrow. Clicking
@@ -136,6 +140,38 @@ function EmployeeListView({ can, departments, positions, statuses }) {
     );
   };
   const setPage = (value) => setParam('page', value > 1 ? value : '', { resetPage: false });
+
+  // The list as it was left — search, filters, sort, page — is kept for this browser tab, so coming
+  // back to it (from an employee, or the menu) finds it the same; Clear goes back to the usual list.
+  const query = searchParams.toString();
+  useEffect(() => {
+    // Only while the list is what's open: as the page animates out, it briefly sees the next
+    // page's address, which isn't the list's.
+    if (window.location.pathname !== '/employees') return;
+    try {
+      sessionStorage.setItem(LIST_STATE_KEY, query);
+    } catch {
+      // Storage blocked: the list just starts afresh next time.
+    }
+  }, [query]);
+  const [restored] = useState(() => {
+    if (query) return null;
+    try {
+      return sessionStorage.getItem(LIST_STATE_KEY);
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    if (restored) setSearchParams(new URLSearchParams(restored), { replace: true });
+    // Once, when the list opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const clearAll = () => {
+    setSearchText('');
+    setWritten('');
+    setSearchParams(new URLSearchParams(), { replace: true });
+  };
 
   // The search box keeps its own text while you type, so keystrokes are never dropped and the
   // cursor never jumps; the URL (and so the request) follows 300 ms after the last keystroke,
@@ -185,7 +221,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
     page,
     limit: DEFAULT_PAGE_SIZE,
     search,
-    department: departmentFilter,
+    department: departmentFilter.length ? departmentFilter.join(',') : 'all',
     status: statusFilter,
     departmentIds: scope.limited ? [...scope.ids] : undefined,
     sortBy,
@@ -194,12 +230,13 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const { pagination } = employees;
   const rows = employees.data;
   const firstLoad = employees.isLoading && employees.pagination.total === 0 && rows.length === 0;
-  const filtered = Boolean(searchText.trim()) || departmentFilter !== 'all' || statusFilter !== 'all';
+  const filtered = Boolean(searchText.trim()) || departmentFilter.length > 0 || statusFilter !== 'all';
+  const changed = filtered || sortBy !== DEFAULT_SORT || sortOrder === 'desc' || page > 1;
 
   const departmentById = useMemo(() => Object.fromEntries(departments.map((d) => [d.id, d])), [departments]);
   const positionByName = useMemo(() => Object.fromEntries(positions.map((p) => [p.name, p])), [positions]);
 
-  const departmentOptions = [{ value: 'all', label: 'All departments' }, ...departmentSelectData(scopedDepartments)];
+  const departmentOptions = departmentSelectData(scopedDepartments);
   const statusOptions = [{ value: 'all', label: 'All statuses' }, ...statuses.map((s) => ({ value: s.name, label: s.name }))];
 
   const rangeStart = pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
@@ -300,13 +337,17 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             }}
             className={classes.searchField}
           />
-          <Select
+          <MultiSelect
             aria-label="Filter by department"
+            placeholder={departmentFilter.length ? '' : 'All departments'}
             variant="filled"
             data={departmentOptions}
             value={departmentFilter}
-            onChange={(value) => value !== null && setParam('department', value)}
-            allowDeselect={false}
+            onChange={(ids) => setParam('department', ids.join(','))}
+            searchable
+            clearable
+            hidePickedOptions
+            nothingFoundMessage="No department matches"
             className={classes.departmentField}
           />
           <Select
@@ -318,6 +359,11 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             allowDeselect={false}
             className={classes.statusField}
           />
+          {changed && (
+            <Button variant="subtle" color="gray" onClick={clearAll} className={classes.clearButton} title="Clear the search, filters and sorting">
+              Clear
+            </Button>
+          )}
           {can.add && (
             <Button
               leftSection={<PlusIcon />}
@@ -408,7 +454,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
         departments={scopedDepartments}
         statuses={statuses}
         positions={positions}
-        initial={{ departmentId: departmentFilter, status: statusFilter, search }}
+        initial={{ departmentIds: departmentFilter, status: statusFilter, search }}
         canPickNoDepartment={!scope.limited}
       />
 

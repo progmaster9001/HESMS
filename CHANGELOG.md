@@ -10,6 +10,22 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Shift Codes: each time range can be for chosen departments (and their sub-departments), or all; a
+  code can count toward several schedule totals.
+- Schedule legend: the code's full name and only the times for the schedule's department and its
+  sub-departments. Printed legend: the times, or the name for a code without times.
+- Positions: an authority level (1 first); a new schedule lists its employees by it.
+- Schedule: Shift+click / Ctrl+click select day cells; Ctrl+C, Ctrl+X, Ctrl+V and Delete copy, cut,
+  paste (also from Excel) and clear them.
+- "Update names & positions" also takes the signatories' names and positions again.
+- Printed schedule: the month heading green and Totals black (white text), No., ID, Name and the days
+  white with blue weekday names, the totals rows white, rows a little lower; "*confidential* SCHEDULE
+  …" at the bottom left (Print Settings › Show confidentiality note).
+- Employees: filter by several departments; the search, filters and sorting are kept when coming back
+  to the list, and Clear resets them.
+- Biometric devices: shown by name — the one the device reports, or one given with Rename — instead
+  of the serial number, also in the log.
+
 ## 1.7.0 — 2026-10-14
 
 - Employee import: a row whose ID No. is already an employee's now updates them with what it says

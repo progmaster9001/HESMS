@@ -79,6 +79,7 @@
      instead of staying fixed. --paper-w is set inline per paper size. */
   --mm: calc(100cqw / var(--paper-w, 297));
 
+  position: relative;
   box-sizing: border-box;
   /* A column, so .previewSpacer can push the signatories to the bottom of the page. */
   display: flex;
@@ -178,4 +179,14 @@
   padding: 10px 12px;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
+}
+
+/* The confidentiality note, in the page's bottom-left corner (PrintSheet's .confidential). */
+.previewConfidential {
+  position: absolute;
+  bottom: calc(2 * var(--mm));
+  left: calc(2 * var(--mm));
+  font-size: calc(2.3 * var(--mm));
+  font-style: italic;
+  color: #777;
 }

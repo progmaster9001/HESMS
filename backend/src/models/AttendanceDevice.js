@@ -12,12 +12,17 @@ const { Schema } = mongoose;
  *   connectedAt  when it was connected: its live scans from then on are received; its backlog from
  *                before isn't (Download data is for that). Connected is confirmed once it checks in
  *                after this (`lastSeenAt` ≥ `connectedAt`).
+ *   name         what it's called here, given on Settings › Biometric devices ('' = none);
+ *   reportedName the name the device gives itself (its Device Name, read when it connects).
+ *                Shown as name, else reportedName, else the serial number (deviceLabel).
  *   attlogStamp  the device's own bookmark of the last punches it delivered, handed back to it so it
  *                doesn't resend everything after a restart.
  */
 const attendanceDeviceSchema = new Schema(
   {
     serialNumber: { type: String, required: true, unique: true, maxlength: 64 },
+    name: { type: String, trim: true, maxlength: 60, default: '' },
+    reportedName: { type: String, trim: true, maxlength: 60, default: '' },
     allowed: { type: Boolean, default: false },
     connectedAt: { type: Date, default: null },
     attlogStamp: { type: String, default: '' },
@@ -25,15 +30,15 @@ const attendanceDeviceSchema = new Schema(
     lastAddress: { type: String, default: '' },
     // Commands for the device, handed over when it next asks (GET /iclock/getrequest): Download
     // data's request for a date range (`kind` 'fetch', with a 'check' for older firmware), with what
-    // has arrived for it (`received`, `added`: new here). 'catchUp' only on older records. The
-    // latest 20 kept.
+    // has arrived for it (`received`, `added`: new here). 'info' asks for its Device Name.
+    // 'catchUp' only on older records. The latest 20 kept.
     commands: {
       type: [
         new Schema(
           {
             cmdId: { type: Number, required: true },
             command: { type: String, required: true },
-            kind: { type: String, enum: ['fetch', 'catchUp', 'check'], required: true },
+            kind: { type: String, enum: ['fetch', 'catchUp', 'check', 'info'], required: true },
             from: { type: String, default: '' }, // 'YYYY-MM-DD HH:mm:ss', the device's local time
             to: { type: String, default: '' },
             status: { type: String, enum: ['queued', 'sent', 'done', 'failed'], default: 'queued' },

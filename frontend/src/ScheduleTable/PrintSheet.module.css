@@ -36,6 +36,29 @@
   padding-top: 8mm;
 }
 
+/* The confidentiality note (Print Settings): light and italic, under the signatories — on a one-page
+   printout, in the page's bottom-left corner, as close to the edges as the bottom of the sheet
+   (SHEET_SAFETY_MM from the paper's edge, into the side margin by as much). */
+.confidential {
+  margin-top: 3mm;
+  font-size: 6.5pt;
+  font-style: italic;
+  line-height: 1.3;
+  color: #777;
+  text-align: left;
+}
+
+.sheet[data-pinned] {
+  position: relative;
+}
+
+.sheet[data-pinned] .confidential {
+  position: absolute;
+  bottom: 0;
+  left: calc(-1 * var(--into-margin, 8mm));
+  margin: 0;
+}
+
 /* The header image + title, centered, with the holidays & notes box at the top right beside them
    (vertically centered on them). The side columns match, so the middle stays centered on the page. */
 .top {
@@ -186,8 +209,21 @@
   font-size: 8pt;
 }
 
-.totalsHead {
-  background-color: #d9d9d9;
+/* The headings in the sheet's colors: the month green and Totals black (white text); No., ID, Name
+   and the days white, the weekdays' names blue (a weekend's red). */
+.grid th.monthHead {
+  color: #fff;
+  background-color: #2f9e44;
+}
+
+.grid th.totalsHead {
+  color: #fff;
+  background-color: #000;
+}
+
+.grid th.identityHead,
+.grid th.dayHead {
+  background-color: #fff;
 }
 
 .dayHead {
@@ -199,7 +235,7 @@
   display: block;
   font-size: 5.5pt;
   font-weight: 500;
-  color: #444;
+  color: #1c7ed6;
 }
 
 .dayHead[data-weekend] {
@@ -223,7 +259,7 @@
 }
 
 .grid td.employeeCell {
-  height: 7mm;
+  height: 6.2mm;
   padding: 0 1.5mm;
   text-align: left;
 }
@@ -253,8 +289,7 @@
   white-space: nowrap;
 }
 
-.codeCell[data-weekend],
-.footerCell[data-weekend] {
+.codeCell[data-weekend] {
   background-color: #f4f4f4;
 }
 
@@ -269,7 +304,7 @@
   font-size: 7pt;
   font-weight: 500;
   text-align: right;
-  background-color: #f7f7f7;
+  background-color: #fff; /* the totals rows are white, weekends too */
 }
 
 .footerStrong .footerLabel {

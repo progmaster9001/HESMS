@@ -40,7 +40,7 @@
 }
 
 .departmentField {
-  width: 190px;
+  width: 220px;
 }
 
 .statusField {
@@ -83,6 +83,11 @@
   .statusField {
     grid-column: span 3;
     order: 4;
+  }
+
+  .clearButton {
+    grid-column: span 6;
+    order: 5;
   }
 
   /* "Add employee" shortens to "Add" so it fits beside the search box. */

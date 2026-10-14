@@ -273,6 +273,21 @@ describe('rows kept on a schedule', () => {
     const refreshed = (await admin.put(`/api/schedules/${created.id}`).send(details).expect(200)).body.data;
     assert.equal(refreshed.employeeLines[0].idNo, 'E-RENUMBERED');
   });
+
+  it('takes the signatories again with the rows', async () => {
+    const { Employee, Position } = await import('../src/models/index.js');
+    const [a, b] = members;
+    await Position.updateOne({ name: a.position }, { $set: { canSign: true } });
+    const created = (await admin.post('/api/schedules').send(schedule({ month: 11, employeeIds: [a.id, b.id], signatoryIds: [a.id] })).expect(201)).body.data;
+    const signs = (lines) => lines.some((line) => /zebedee/i.test(line.name));
+    assert.ok(!signs(created.signatories));
+    await Employee.updateOne({ _id: a.id }, { $set: { firstName: 'Zebedee', name: `Zebedee ${a.lastName ?? ''}`.trim() } });
+    // Saving the notes keeps the lines it was made with; updating names and positions takes them again.
+    const kept = (await admin.put(`/api/schedules/${created.id}`).send({ signatoryIds: [a.id], notes: 'x' }).expect(200)).body.data;
+    assert.ok(!signs(kept.signatories));
+    const refreshed = (await admin.put(`/api/schedules/${created.id}`).send({ signatoryIds: [a.id], notes: 'x', refreshEmployeeLines: true }).expect(200)).body.data;
+    assert.ok(signs(refreshed.signatories));
+  });
 });
 
 describe('weekend shifts from positions', () => {

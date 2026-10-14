@@ -661,6 +661,12 @@ function PrintSettingsForm({ saved }) {
                 checked={settings.showLegend}
                 onChange={(e) => update({ showLegend: e.currentTarget.checked })}
               />
+              <Checkbox
+                label="Show confidentiality note"
+                description="At the bottom left: “*confidential* SCHEDULE MONTH YEAR_HALF” and that it may not be reproduced or distributed."
+                checked={settings.showConfidentialNote !== false}
+                onChange={(e) => update({ showConfidentialNote: e.currentTarget.checked })}
+              />
             </Stack>
           </Section>
         </Stack>
@@ -700,6 +706,9 @@ function PrintSettingsForm({ saved }) {
                 placeholder
               />
               <div style={{ flex: 'none', height: `calc(${signatoryBottom} * var(--mm))` }} />
+              {settings.showConfidentialNote !== false && (
+                <div className={classes.previewConfidential}>*confidential* SCHEDULE MONTH YEAR_1ST HALF</div>
+              )}
             </div>
           </div>
         </div>

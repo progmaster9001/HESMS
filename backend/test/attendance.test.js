@@ -27,12 +27,17 @@ const attlog = (punches) => punches.map(([pin, when, status = 0]) => `${pin}\t${
 const upload = (body, serial = SN) =>
   ctx.request().post(`/iclock/cdata?SN=${serial}&table=ATTLOG&Stamp=42`).set('Content-Type', 'text/plain').send(body);
 
+/** The device saying what it's called (its options upload), so it isn't asked (INFO). */
+const reportName = (name = 'Front gate') =>
+  ctx.request().post(`/iclock/cdata?SN=${SN}&table=options`).set('Content-Type', 'text/plain').send(`~DeviceName=${name},MAC=00:17:61:12:34:56,FirmVer=Ver 8.0`).expect(200, 'OK');
+
 /**
  * The device, connected and checked in. Connected "long ago" (2020), so the dated punches these
  * tests send count as live scans rather than a backlog from before connecting.
  */
 async function allowDevice() {
   await ctx.request().get(`/iclock/cdata?SN=${SN}&options=all`).expect(200);
+  await reportName();
   const { devices } = (await admin.get('/api/attendance/devices').expect(200)).body.data;
   await admin.put(`/api/attendance/devices/${devices[0].id}`).send({ allowed: true }).expect(200);
   await connectedLongAgo();
@@ -63,7 +68,9 @@ describe('attendance devices (ADMS push)', () => {
     // Its bookmark is handed back on the next handshake.
     assert.match((await ctx.request().get(`/iclock/cdata?SN=${SN}`)).text, /ATTLOGStamp=42/);
 
-    // Nothing is asked of it on its own: connecting is for live scans (Download data asks for more).
+    // Nothing is asked of it on its own once it has said its name: connecting is for live scans
+    // (Download data asks for more).
+    await reportName();
     await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200, 'OK');
     await ctx.request().get('/iclock/cdata').expect(400); // no serial number
   });
@@ -268,6 +275,36 @@ describe('attendance devices (ADMS push)', () => {
     await user.get('/api/attendance/recent').expect(403);
   });
 
+  it('a device is called by its name: the one it reports (options, or INFO once connected), or one given here', async () => {
+    await ctx.request().get(`/iclock/cdata?SN=${SN}&options=all`).expect(200);
+    const device = () => admin.get('/api/attendance/devices').expect(200).then((res) => res.body.data.devices[0]);
+    const { id } = await device();
+    assert.deepEqual([(await device()).name, (await device()).reportedName], ['', '']);
+    // Not yet connected: not asked.
+    await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200, 'OK');
+    await admin.put(`/api/attendance/devices/${id}`).send({ allowed: true }).expect(200);
+    // Connected without a name: asked once for its information.
+    assert.equal((await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200)).text, 'C:1:INFO\n');
+    await ctx.request().get(`/iclock/getrequest?SN=${SN}`).expect(200, 'OK');
+    await ctx.request().post(`/iclock/devicecmd?SN=${SN}`).set('Content-Type', 'text/plain')
+      .send('ID=1&Return=0&CMD=INFO\n~DeviceName=SpeedFace-V5L\nMAC=00:17:61:12:34:56\nTransactionCount=12\n').expect(200, 'OK');
+    assert.equal((await device()).reportedName, 'SpeedFace-V5L');
+    // Its options upload says it too (newer firmware).
+    await reportName('Lobby');
+    assert.equal((await device()).reportedName, 'Lobby');
+
+    // Renamed here; blank goes back to the reported name. The log shows the name.
+    const renamed = (await admin.put(`/api/attendance/devices/${id}`).send({ name: '  ER entrance ' }).expect(200)).body.data;
+    assert.deepEqual([renamed.name, renamed.allowed], ['ER entrance', true], 'renaming leaves it connected');
+    assert.ok((await admin.put(`/api/attendance/devices/${id}`).send({ name: 'x'.repeat(61) }).expect(422)).body.error.fields.name);
+    await connectedLongAgo();
+    await upload(attlog([['1', '2026-10-05 06:01:00']])).expect(200, 'OK');
+    const [punch] = (await admin.get('/api/attendance/recent').expect(200)).body.data;
+    assert.deepEqual([punch.deviceName, punch.deviceSerial], ['ER entrance', SN]);
+    await admin.put(`/api/attendance/devices/${id}`).send({ name: '' }).expect(200);
+    assert.equal((await admin.get('/api/attendance/recent').expect(200)).body.data[0].deviceName, 'Lobby');
+  });
+
   it('Download data: the request goes out when the device checks in, and its reply is recorded', async () => {
     await allowDevice();
     const [device] = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices;
@@ -293,6 +330,7 @@ describe('attendance devices (ADMS push)', () => {
 
   it('connecting is for live scans: confirmed by a check-in, the backlog skipped, earlier punches only by Download data', async () => {
     await ctx.request().get(`/iclock/cdata?SN=${SN}&options=all`).expect(200);
+    await reportName();
     const [device] = (await admin.get('/api/attendance/devices').expect(200)).body.data.devices;
     const connected = (await admin.put(`/api/attendance/devices/${device.id}`).send({ allowed: true }).expect(200)).body.data;
     assert.ok(connected.connectedAt);

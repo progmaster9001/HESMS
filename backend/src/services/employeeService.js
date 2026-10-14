@@ -60,11 +60,13 @@ function queryText(query, key, max = 100) {
 async function buildFilter(query, scope) {
   const fields = {};
   const search = queryText(query, 'search');
-  const department = queryText(query, 'department', 24);
+  // One department id, or several, comma-separated (each with its sub-departments).
+  const department = queryText(query, 'department', 24 * 200 + 200);
   const status = queryText(query, 'status', 60);
   const departmentIdsRaw = queryText(query, 'departmentIds', 24 * 200 + 200);
 
-  if (department && department !== 'all' && !isObjectId(department)) fields.department = 'Must be a department id.';
+  const departments = department && department !== 'all' ? department.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  if (!departments.every(isObjectId)) fields.department = 'Must be department ids.';
   const departmentIds = departmentIdsRaw ? departmentIdsRaw.split(',').map((s) => s.trim()).filter(Boolean) : null;
   if (departmentIds && !departmentIds.every(isObjectId)) fields.departmentIds = 'Must be a comma-separated list of department ids.';
   if (Object.keys(fields).length > 0) throw badRequest('Invalid filter parameters.', fields);
@@ -74,10 +76,10 @@ async function buildFilter(query, scope) {
     const pattern = new RegExp(escapeRegex(search), 'i');
     and.push({ $or: SEARCHABLE.map((field) => ({ [field]: pattern })) });
   }
-  if (department && department !== 'all') {
+  if (departments.length > 0) {
     // A main department also matches its sub-departments.
-    const subs = await Department.find({ parentId: department }, { _id: 1 }).lean();
-    and.push({ departmentId: { $in: [department, ...subs.map((d) => d._id)] } });
+    const subs = await Department.find({ parentId: { $in: departments } }, { _id: 1 }).lean();
+    and.push({ departmentId: { $in: [...departments, ...subs.map((d) => d._id)] } });
   }
   if (status && status !== 'all') and.push({ status });
 
