@@ -10,6 +10,8 @@ const { Schema } = mongoose;
  * `requiresLicense` makes a PRC license mandatory for holders; `canSign` lets holders sign printed
  * schedules. `weekendDays` ('sat' / 'sun') and `weekendShiftCodeId`: when a schedule is made, holders
  * get that shift on those days (if it's one of their own shift codes), e.g. OFF every weekend.
+ * `authorityLevel` (1 = highest; null = none) orders a new schedule's employees: 1 first, then 2…,
+ * those without a level last.
  */
 const positionSchema = new Schema(
   {
@@ -17,6 +19,7 @@ const positionSchema = new Schema(
     suffix: { type: String, trim: true, maxlength: 20, default: '' },
     requiresLicense: { type: Boolean, default: false },
     canSign: { type: Boolean, default: false },
+    authorityLevel: { type: Number, min: 1, max: 99, default: null },
     weekendDays: { type: [{ type: String, enum: WEEKEND_DAYS }], default: [] },
     weekendShiftCodeId: { type: Schema.Types.ObjectId, ref: 'ShiftCode', default: null },
     departmentId: { type: Schema.Types.ObjectId, ref: 'Department', required: true },

@@ -84,7 +84,7 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
     return clock?.clockOut ? 'out' : clock?.clockIn ? 'in' : 'none';
   };
   // When their shift starts ('HH:mm'): the range covering now, or their first.
-  const startOf = (row) => (row.range ?? rangesOf(row)[0])?.start ?? '99:99';
+  const startOf = (row) => (row.range ?? rangesOf(row, departments)[0])?.start ?? '99:99';
   // The latest clock-in first (nobody clocked in sorts after everyone who has), then the shift's
   // start, then name.
   const sort = (list) =>
@@ -114,7 +114,7 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
   const renderRow = (row) => {
     const { employee } = row;
     const { name, position } = labelOf(employee);
-    const time = row.range ? formatRange(row.range) : rangesOf(row).map(formatRange).join(' / ');
+    const time = row.range ? formatRange(row.range) : rangesOf(row, departments).map(formatRange).join(' / ');
     const state = clockStateOf(row);
     return (
       <PersonRow

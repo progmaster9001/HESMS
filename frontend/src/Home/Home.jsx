@@ -168,6 +168,7 @@ function HomeView({
     todayRows: working,
     yesterdayRows: splitDay(getDayRows({ employees: scopedEmployees, shifts, shiftCodes, dateKey: yesterdayKey })).working,
     now: today,
+    departments,
   });
 
   const labelOf = (employee) => {

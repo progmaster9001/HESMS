@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, NumberInput, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
@@ -16,6 +16,7 @@ const emptyDraft = (departments) => ({
   salaryClassificationId: '',
   requiresLicense: false,
   canSign: false,
+  authorityLevel: '',
   weekendDays: [],
   weekendShiftCodeId: '',
 });
@@ -88,6 +89,7 @@ export default function PositionManager({
       salaryClassificationId: position.salaryClassificationId ?? '',
       requiresLicense: position.requiresLicense ?? false,
       canSign: position.canSign ?? false,
+      authorityLevel: position.authorityLevel ?? '',
       weekendDays: position.weekendDays ?? [],
       weekendShiftCodeId: position.weekendShiftCodeId ?? '',
     });
@@ -116,7 +118,11 @@ export default function PositionManager({
       setWeekendError('Choose the shift for the weekend days.');
       return;
     }
-    const weekend = { weekendDays: draft.weekendDays, weekendShiftCodeId: draft.weekendDays.length > 0 ? draft.weekendShiftCodeId : '' };
+    const weekend = {
+      weekendDays: draft.weekendDays,
+      weekendShiftCodeId: draft.weekendDays.length > 0 ? draft.weekendShiftCodeId : '',
+      authorityLevel: draft.authorityLevel === '' ? null : draft.authorityLevel,
+    };
 
     const suffix = draft.suffix.trim();
     const failure = await save.run(() =>
@@ -125,7 +131,9 @@ export default function PositionManager({
         : onSave(editing.id, name, suffix, draft.requiresLicense, draft.departmentId, draft.salaryClassificationId, draft.canSign, weekend)
     );
     const weekendFailure = failure && getFieldErrors(failure).weekendShiftCodeId;
+    const levelFailure = failure && getFieldErrors(failure).authorityLevel;
     if (weekendFailure) setWeekendError(weekendFailure);
+    else if (levelFailure) setError(`Authority level: ${levelFailure}`);
     else if (failure) setError(getSingleFieldError(failure, 'name'));
     else setEditing(null);
   };
@@ -158,6 +166,11 @@ export default function PositionManager({
           {position.suffix && (
             <Badge variant="outline" color="gray" size="xs" radius="sm" tt="none">
               {position.suffix}
+            </Badge>
+          )}
+          {position.authorityLevel != null && (
+            <Badge variant="light" color="blue" size="xs" radius="sm" tt="none" title="Authority level: orders a new schedule's employees (1 first)">
+              Level {position.authorityLevel}
             </Badge>
           )}
           {position.canSign && (
@@ -287,6 +300,19 @@ export default function PositionManager({
                 const { value } = e.currentTarget;
                 setDraft((d) => ({ ...d, suffix: value }));
               }}
+            />
+            <NumberInput
+              label="Authority level"
+              description="A new schedule lists its employees by this: 1 first, then 2… Blank: after them."
+              placeholder="None"
+              variant="filled"
+              min={1}
+              max={99}
+              allowDecimal={false}
+              allowNegative={false}
+              w={180}
+              value={draft.authorityLevel}
+              onChange={(value) => setDraft((d) => ({ ...d, authorityLevel: typeof value === 'number' ? value : '' }))}
             />
             <Select
               label="Department"

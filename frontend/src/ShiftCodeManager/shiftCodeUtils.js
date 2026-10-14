@@ -19,8 +19,11 @@ export const cx = (...names) => names.filter(Boolean).join(' ');
 let counter = 0;
 export const createId = () => `id-${Date.now().toString(36)}-${counter++}`;
 
-/** A time range row. Times are 'HH:mm' strings (what <input type="time"> uses). */
-export const makeRange = (start = '', end = '') => ({ id: createId(), start, end });
+/**
+ * A time range row. Times are 'HH:mm' strings (what <input type="time"> uses). `departmentIds`:
+ * the departments it's the time for (a main department covers its sub-departments); [] = all.
+ */
+export const makeRange = (start = '', end = '') => ({ id: createId(), start, end, departmentIds: [] });
 
 export const DEFAULT_SHIFT_VALUE = 1;
 
@@ -30,7 +33,7 @@ export const newShiftDraft = () => ({
   code: '',
   background: DEFAULT_BACKGROUND,
   color: DEFAULT_FONT_COLOR,
-  group: '', // which schedule Total column this code counts toward ('' = not counted)
+  groups: [], // the schedule Total columns this code counts toward (none = not counted)
   period: '', // time of day this shift represents: 'am' | 'day' | 'pm' | 'night' | '' (none)
   isHoliday: false, // whether this code represents a holiday (duty on one, or the holiday off)
   consumesLeaveCredit: false, // whether being assigned this code deducts one of the employee's leave credits
@@ -38,6 +41,40 @@ export const newShiftDraft = () => ({
   value: DEFAULT_SHIFT_VALUE, // workload weight: 0.5, 1, 1.5, 2, ...
   ranges: [],
 });
+
+/** The Total columns a code counts toward (`group`: one, as older data has it). */
+export const shiftGroups = (shift) => shift?.groups ?? (shift?.group ? [shift.group] : []);
+
+/** Whether `shift` counts toward any of `groups`. */
+export const inAnyGroup = (shift, groups) => shiftGroups(shift).some((group) => groups.includes(group));
+
+/** Whether `range` is a time for `departmentId` or the main department it's under (or for all). */
+export function rangeIsFor(range, departmentId, departments = []) {
+  const ids = range.departmentIds ?? [];
+  if (ids.length === 0) return true;
+  const parentId = departments.find((d) => d.id === departmentId)?.parentId;
+  return [departmentId, parentId].some((id) => id && ids.includes(id));
+}
+
+/** `shift`'s times for someone in `departmentId`: the ones for it, or all of them when none are. */
+export function rangesForDepartment(shift, departmentId, departments = []) {
+  const all = shift?.ranges ?? [];
+  const own = all.filter((range) => rangeIsFor(range, departmentId, departments));
+  return own.length ? own : all;
+}
+
+/**
+ * The times a schedule of `departmentId` lists for `shift` in its legends: the ones for every
+ * department, for it, for the main department it's under, or for one of its sub-departments.
+ */
+export function scheduleRanges(shift, departmentId, departments = []) {
+  const all = shift?.ranges ?? [];
+  if (!departmentId) return all;
+  const related = new Set(
+    [departmentId, departments.find((d) => d.id === departmentId)?.parentId, ...departments.filter((d) => d.parentId === departmentId).map((d) => d.id)].filter(Boolean)
+  );
+  return all.filter((range) => !(range.departmentIds ?? []).length || range.departmentIds.some((id) => related.has(id)));
+}
 
 /**
  * The department `shift` is for that covers `departmentId` — that department itself, or the main

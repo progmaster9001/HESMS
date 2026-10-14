@@ -3,7 +3,7 @@ import { ADMIN_ROLE } from '../lib/domain.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/httpErrors.js';
 import { logger } from '../lib/logger.js';
 import { Checker, isObjectId, isValidDate, toObjectId } from '../lib/validation.js';
-import { AttendanceDevice, AttendanceLog, Employee, Shift, ShiftCode } from '../models/index.js';
+import { AttendanceDevice, AttendanceLog, Department, Employee, Shift, ShiftCode } from '../models/index.js';
 import { findByIdOr404 } from './common.js';
 import { getSettings } from './settingsService.js';
 
@@ -226,6 +226,12 @@ export async function recordCommandResults(device, body, now = new Date()) {
  */
 async function employeeMatcher() {
   const employees = await Employee.find({}, { idNo: 1, shiftCodeIds: 1, shiftRanges: 1, departmentId: 1, dateHired: 1 }).lean();
+  // Their department and the main department it's under: whose times of a code are theirs.
+  const parentOf = new Map((await Department.find({}, { parentId: 1 }).lean()).map((d) => [String(d._id), d.parentId ? String(d.parentId) : null]));
+  for (const e of employees) {
+    const own = e.departmentId ? String(e.departmentId) : null;
+    e.departmentChain = [own, own ? parentOf.get(own) : null].filter(Boolean);
+  }
   const byText = new Map();
   const byNumber = new Map();
   for (const e of employees) {
@@ -253,8 +259,8 @@ const deviceType = (status) => ([1, 2, 5].includes(status) ? 'out' : 'in');
  * How a punch at `date` `time` reads for `employee`, from their scheduled shifts the day before,
  * that day and the day after (night shifts cross midnight) and the Configuration rules:
  *
- *   - each of their time ranges of a scheduled code is a candidate (all of that code's ranges if
- *     they have none picked);
+ *   - each of their time ranges of a scheduled code is a candidate (if they have none picked, the
+ *     code's ranges for their department — `employee.departmentChain` — or all of them when none are);
  *   - a punch from `clockInWindowMinutes` before the start up to the range's midpoint is a
  *     clock-in, after the midpoint up to `clockOutWindowMinutes` past the end a clock-out;
  *   - when several ranges qualify, the one whose start (for a clock-in) or end (clock-out) is
@@ -275,7 +281,9 @@ export function classifyPunch({ date, time, deviceStatus, employee, shifts, code
       .filter((r) => String(r.shiftCodeId) === String(code._id))
       .map((r) => r.rangeId);
     const ranges = code.ranges.filter((r) => theirs.includes(r.id));
-    for (const range of ranges.length ? ranges : code.ranges) {
+    const chain = employee?.departmentChain ?? [];
+    const forDepartment = code.ranges.filter((r) => !r.departmentIds?.length || r.departmentIds.some((id) => chain.includes(String(id))));
+    for (const range of ranges.length ? ranges : forDepartment.length ? forDepartment : code.ranges) {
       const start = offset + toMinutes(range.start);
       let end = offset + toMinutes(range.end);
       if (end <= start) end += DAY;

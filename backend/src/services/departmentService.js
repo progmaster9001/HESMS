@@ -70,6 +70,7 @@ export async function deleteDepartment(id, scope) {
   await User.updateMany({ 'scope.departmentIds': department._id }, { $pull: { 'scope.departmentIds': department._id } });
   await Employee.updateMany({ previousDepartmentId: department._id }, { previousDepartmentId: null });
   await ShiftCode.updateMany({ departmentIds: department._id }, { $pull: { departmentIds: department._id } });
+  await ShiftCode.updateMany({ 'ranges.departmentIds': department._id }, { $pull: { 'ranges.$[].departmentIds': department._id } });
   await Preset.deleteMany({ departmentId: department._id });
   await department.deleteOne();
 }

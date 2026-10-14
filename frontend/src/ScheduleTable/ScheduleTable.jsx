@@ -239,7 +239,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // The shift codes used in this schedule (as it stands), in the shift code list's order, with their
   // times: shown in the toolbar.
   const usedCodes = new Set(schedule.employees.flatMap((e) => days.map((d) => schedule.shifts[e.id]?.[d.key]).filter(Boolean)));
-  const legend = shiftCodes.filter((s) => usedCodes.has(s.code));
+  // Each with its times for this schedule's department and sub-departments.
+  const legend = shiftCodes.filter((s) => usedCodes.has(s.code)).map((s) => ({ ...s, ranges: schedule.timesByCode[s.code] ?? s.ranges }));
 
   // Admins may take every row's ID, name and position again: asked first, then waits for Save.
   const isAdmin = usePermissionsState().role === ADMIN_ROLE;

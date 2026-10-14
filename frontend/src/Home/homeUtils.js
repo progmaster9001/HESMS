@@ -1,3 +1,4 @@
+import { inAnyGroup, rangesForDepartment } from '../ShiftCodeManager/shiftCodeUtils';
 import {
   WORKING_GROUPS,
   getCurrentPeriod,
@@ -39,10 +40,10 @@ export function getDayRows({ employees, shifts, shiftCodes, dateKey }) {
  * on each time of day (a code's `period`; anything without one — a 24-hour duty, say — is "other").
  */
 export function splitDay(rows) {
-  const working = rows.filter((row) => WORKING_GROUPS.includes(row.shift.group));
+  const working = rows.filter((row) => inAnyGroup(row.shift, WORKING_GROUPS));
   // Anything assigned that isn't working — a plain day off, leave, an incentive/holiday off, unpaid
   // leave — counts as off (a code like OFF has no group of its own, so this can't go by group).
-  const off = rows.filter((row) => !WORKING_GROUPS.includes(row.shift.group));
+  const off = rows.filter((row) => !inAnyGroup(row.shift, WORKING_GROUPS));
   const byPeriod = { am: 0, day: 0, pm: 0, night: 0, other: 0 };
   for (const row of working) {
     const key = ['am', 'day', 'pm', 'night'].includes(row.shift.period) ? row.shift.period : 'other';
@@ -70,13 +71,14 @@ const minutesOf = (hhmm) => {
 
 /**
  * A working row's time ranges: the employee's own for that shift code (picked on their form), or
- * all of the code's when they have none picked; [] for a code without times.
+ * when they have none picked, the code's times for their department (all of them when none are);
+ * [] for a code without times. `departments` says which main department theirs is under.
  */
-export function rangesOf({ employee, shift }) {
+export function rangesOf({ employee, shift }, departments = []) {
   const all = shift.ranges ?? [];
   const theirs = (employee.shiftRanges ?? []).filter((r) => r.shiftCodeId === shift.id).map((r) => r.rangeId);
   const picked = all.filter((r) => theirs.includes(r.id));
-  return picked.length ? picked : all;
+  return picked.length ? picked : rangesForDepartment(shift, employee.departmentId, departments);
 }
 
 /**
@@ -84,10 +86,10 @@ export function rangesOf({ employee, shift }) {
  * whose shift runs past midnight into it (a night shift). Each comes back with the `range` that
  * covers now. A shift code without times can't say when it's on, so it isn't counted here.
  */
-export function onDutyNow({ todayRows, yesterdayRows, now }) {
+export function onDutyNow({ todayRows, yesterdayRows, now, departments = [] }) {
   const current = now.getHours() * 60 + now.getMinutes();
   const covering = (row, dayOffset) =>
-    rangesOf(row).find((range) => {
+    rangesOf(row, departments).find((range) => {
       const start = dayOffset + minutesOf(range.start);
       let end = dayOffset + minutesOf(range.end);
       if (end <= start) end += 24 * 60;
@@ -198,7 +200,7 @@ export function dayCounts({ employees, shifts, shiftCodes, dateKeys }) {
       const shift = byCode[shifts[employee.id]?.[key]];
       if (!shift) continue;
       counts.assigned += 1;
-      if (!WORKING_GROUPS.includes(shift.group)) continue;
+      if (!inAnyGroup(shift, WORKING_GROUPS)) continue;
       counts.onDuty += 1;
       counts[['am', 'day', 'pm', 'night'].includes(shift.period) ? shift.period : 'other'] += 1;
     }

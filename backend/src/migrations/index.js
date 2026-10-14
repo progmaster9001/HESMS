@@ -21,6 +21,20 @@ export async function runMigrations() {
   await homeSectionPrivileges();
   await homeWeatherPrivilege();
   await shiftCodesForDepartments();
+  await shiftCodeGroups();
+}
+
+/**
+ * A shift code counted toward one Total column (`group`); now toward any of them (`groups`).
+ * Each keeps the one it had. Done once: while any shift code still has `group`.
+ */
+async function shiftCodeGroups() {
+  const old = await ShiftCode.collection.find({ group: { $exists: true } }, { projection: { group: 1 } }).toArray();
+  if (old.length === 0) return;
+  await ShiftCode.collection.bulkWrite(
+    old.map((c) => ({ updateOne: { filter: { _id: c._id }, update: { $set: { groups: c.group ? [c.group] : [] }, $unset: { group: '' } } } }))
+  );
+  logger.info(`Migration: ${old.length} shift code(s) can now count toward several Total columns.`);
 }
 
 /**

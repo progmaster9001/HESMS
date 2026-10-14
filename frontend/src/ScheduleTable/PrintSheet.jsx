@@ -21,14 +21,19 @@ import classes from './PrintSheet.module.css';
 export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, holidays = [], forPrint = false }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
-    rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines,
+    rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines, timesByCode,
   } = schedule;
   // Each row's ID, name and position as kept on the schedule (rosterLineOf).
   const lineOf = rosterLineOf(employeeLines, days[days.length - 1]?.key, positions, settings);
 
   // The codes that actually appear in this schedule, in the shift code list's order.
   const used = new Set(employees.flatMap((employee) => days.map((day) => shifts[employee.id]?.[day.key]).filter(Boolean)));
-  const legend = settings.showLegend ? Object.values(shiftByCode).filter((shift) => used.has(shift.code)) : [];
+  // Each with its times for this schedule's department and sub-departments.
+  const legend = settings.showLegend
+    ? Object.values(shiftByCode)
+        .filter((shift) => used.has(shift.code))
+        .map((shift) => ({ ...shift, ranges: timesByCode?.[shift.code] ?? shift.ranges ?? [] }))
+    : [];
 
   // Only the total rows worth showing (see visibleFooterRows): no empty ones, and just the manpower
   // row when a single shift row would only repeat it.
@@ -81,10 +86,8 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                   <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
                     {shift.code}
                   </span>
-                  <span className={classes.legendName}>
-                    {shift.name}
-                    {shift.ranges?.length > 0 && <span className={classes.legendTime}> · {shift.ranges.map(formatRange).join(' / ')}</span>}
-                  </span>
+                  {/* Its times when it has any, else its name. */}
+                  <span className={classes.legendName}>{shift.ranges.length > 0 ? shift.ranges.map(formatRange).join(' / ') : shift.name}</span>
                 </div>
               ))}
             </div>

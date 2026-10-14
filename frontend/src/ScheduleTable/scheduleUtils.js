@@ -1,5 +1,5 @@
 import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
-import { employeeHasShiftCode } from '../ShiftCodeManager/shiftCodeUtils';
+import { employeeHasShiftCode, inAnyGroup, scheduleRanges } from '../ShiftCodeManager/shiftCodeUtils';
 import { FOOTER_ROWS, MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
 import { activeStanding, approverSignatory, caseText, printName, scheduleSignatorySlots, signatoryLabel } from './printUtilsProperties';
 
@@ -67,7 +67,7 @@ export const indexByCode = (shiftCodes) => Object.fromEntries(shiftCodes.map((s)
 
 /** Codes (in list order) that count toward a Total column. */
 export const getColumnCodes = (col, shiftCodes) =>
-  shiftCodes.filter((s) => col.groups.includes(s.group)).map((s) => s.code);
+  shiftCodes.filter((s) => inAnyGroup(s, col.groups)).map((s) => s.code);
 
 /** Header text for a Total column, e.g. "Phy. OFF (SHO, RO, AB)". */
 export const headerText = (col, codes = []) =>
@@ -120,9 +120,9 @@ export function computeRowTotals(employeeShifts, days, shiftByCode) {
 
   for (const d of days) {
     const shift = shiftByCode[employeeShifts[d.key]];
-    if (!shift?.group) continue;
+    if (!shift) continue;
     for (const col of TOTAL_COLUMNS) {
-      if (!col.groups.includes(shift.group)) continue;
+      if (!inAnyGroup(shift, col.groups)) continue;
       totals[col.key] += col.weighted ? (shift.value ?? 1) : 1;
     }
   }
@@ -135,7 +135,7 @@ const matchesFooterRow = (row, code, shiftByCode) => {
   const shift = shiftByCode[code];
   if (row.periods) return row.periods.includes(shift?.period);
   if (row.codes) return row.codes.includes(code);
-  return row.groups.includes(shift?.group);
+  return inAnyGroup(shift, row.groups);
 };
 
 /** For each footer row: one count per visible day. `shifts` is { employeeId: { dateKey: code } }. */
@@ -227,6 +227,16 @@ export function weekendShiftsFor(employee, positions = [], shiftCodes = [], days
   return Object.fromEntries(
     days.filter((day) => wanted.has(new Date(`${day.key}T00:00:00`).getDay())).map((day) => [day.key, code])
   );
+}
+
+/**
+ * `employees` in their positions' authority level order (Positions: 1 first, then 2…; no level
+ * last), then by name.
+ */
+export function byAuthority(employees, positions = []) {
+  const levelOf = new Map(positions.map((p) => [p.name, p.authorityLevel ?? null]));
+  const level = (e) => levelOf.get(e.position) ?? Infinity;
+  return [...employees].sort((a, b) => level(a) - level(b) || (a.name ?? '').localeCompare(b.name ?? ''));
 }
 
 /** A schedule's employees in its roster's order (`ids`), leaving out anyone not in `allEmployees`. */
@@ -406,13 +416,15 @@ export function buildScheduleView({ schedule, departments, employees: allEmploye
   );
   const footerTotals = computeFooterTotals(employees, shifts, days, shiftByCode);
   const columnTotals = computeColumnTotals(employees, rowTotals);
+  // Each code's times for this schedule's department and its sub-departments (the legends).
+  const timesByCode = Object.fromEntries(shiftCodes.map((s) => [s.code, scheduleRanges(s, schedule.departmentId, departments)]));
 
   return {
     department, year, month, period,
     daysInMonth: getDaysInMonth(year, month),
     monthLabel: `${MONTHS[month]} ${year}`,
     days, employees, shifts, shiftByCode, shiftCodesByEmployee, columnHeaders,
-    rowTotals, footerTotals, columnTotals,
+    rowTotals, footerTotals, columnTotals, timesByCode,
     employeeLines: schedule.employeeLines ?? [], // each row as kept on the schedule (rosterLineOf)
   };
 }

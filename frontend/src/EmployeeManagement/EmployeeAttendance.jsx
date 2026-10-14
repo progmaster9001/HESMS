@@ -9,6 +9,7 @@ import { fixPunch, undoFix } from '../api/attendance';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { useEmployeeAttendance } from '../hooks/useAttendance';
+import { useDepartments } from '../hooks/useDepartments';
 import { useCanFixAttendance } from '../Layout/PermissionsContext';
 import { toDateKey } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage } from '../utils/apiErrors';
@@ -192,9 +193,10 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period,
     if (!failure) onChanged?.();
   };
   const shiftMap = getEmployeeShiftMap(shifts, employee.id);
+  const departments = useDepartments().data ?? []; // which times of a code are their department's
   // A few hundred punches over six months: cheap enough to work out on every render.
   const daysOf = ({ year, month }, keys = monthDays(year, month)) =>
-    buildAttendanceDays({ dateKeys: keys, employee, shiftMap, shiftCodes, punches, trackingSince: since, policy, now });
+    buildAttendanceDays({ dateKeys: keys, employee, shiftMap, shiftCodes, punches, trackingSince: since, policy, departments, now });
   // The days shown: the period picked (or the whole month). The trend stays whole months.
   const keys = periodKeys(shown, period);
   const days = daysOf(shown, keys);

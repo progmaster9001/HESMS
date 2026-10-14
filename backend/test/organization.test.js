@@ -73,6 +73,17 @@ describe('positions and statuses', () => {
     assert.ok((await admin.post('/api/statuses').send({ name: 'On Leave', color: 'neon' }).expect(422)).body.error.fields.color);
   });
 
+  it('keeps an optional authority level, a whole number from 1', async () => {
+    const departmentId = (await admin.get('/api/departments')).body.data[0].id;
+    const porter = (await admin.post('/api/positions').send({ name: 'Porter', departmentId, authorityLevel: 3 }).expect(201)).body.data;
+    assert.equal(porter.authorityLevel, 3);
+    const none = (await admin.post('/api/positions').send({ name: 'Runner', departmentId }).expect(201)).body.data;
+    assert.equal(none.authorityLevel, null);
+    for (const authorityLevel of [0, 1.5, '2']) {
+      assert.ok((await admin.post('/api/positions').send({ name: 'Bad', departmentId, authorityLevel }).expect(422)).body.error.fields.authorityLevel);
+    }
+  });
+
   it('salary classifications validate amounts and refuse deletion while used', async () => {
     assert.ok((await admin.post('/api/salary-classifications').send({ name: 'X', amount: -5 }).expect(422)).body.error.fields.amount);
     const minimum = await byName('/api/salary-classifications', 'Minimum Salary');
@@ -97,8 +108,27 @@ describe('shift codes', () => {
     assert.equal(created.body.data.code, 'LT');
     assert.ok(!('departments' in created.body.data));
     assert.equal((await admin.post('/api/shift-codes').send({ ...shift, code: 'am' }).expect(422)).body.error.fields.code, 'Code already in use');
-    const bad = await admin.post('/api/shift-codes').send({ ...shift, code: 'X2', group: 'nope', ranges: [{ id: 'r', start: '25:00', end: 'x' }] }).expect(422);
-    assert.ok(bad.body.error.fields.group && bad.body.error.fields['ranges.0.start']);
+    assert.deepEqual(created.body.data.groups, ['present'], 'the one group an older client sends');
+    const bad = await admin.post('/api/shift-codes').send({ ...shift, code: 'X2', groups: ['present', 'nope'], ranges: [{ id: 'r', start: '25:00', end: 'x' }] }).expect(422);
+    assert.ok(bad.body.error.fields['groups.1'] && bad.body.error.fields['ranges.0.start']);
+  });
+
+  it('counts toward several totals, and has times per department', async () => {
+    const departments = (await admin.get('/api/departments')).body.data;
+    const nursing = departments.find((d) => d.name === 'Nursing');
+    const spare = (await admin.post('/api/departments').send({ name: 'Annex', parentId: '' }).expect(201)).body.data;
+    const shift = {
+      name: 'Split', code: 'SPX', groups: ['present', 'onCall', 'present'], value: 1,
+      ranges: [{ id: 'r1', start: '07:00', end: '15:00', departmentIds: [nursing.id, spare.id] }, { id: 'r2', start: '08:00', end: '17:00' }],
+    };
+    const created = (await admin.post('/api/shift-codes').send(shift).expect(201)).body.data;
+    assert.deepEqual(created.groups, ['present', 'onCall']);
+    assert.deepEqual(created.ranges.map((r) => r.departmentIds), [[nursing.id, spare.id], []]);
+    const unknown = await admin.post('/api/shift-codes').send({ ...shift, code: 'SPY', ranges: [{ id: 'r', start: '07:00', end: '15:00', departmentIds: ['0123456789abcdef01234567'] }] }).expect(422);
+    assert.ok(unknown.body.error.fields['ranges.0.departmentIds']);
+    await admin.delete(`/api/departments/${spare.id}`).expect(204);
+    const after = (await admin.get('/api/shift-codes')).body.data.find((c) => c.id === created.id);
+    assert.deepEqual(after.ranges[0].departmentIds, [nursing.id], 'a deleted department leaves the times');
   });
 
   it('can be for whole departments: checked on save, and dropped when a department is deleted', async () => {

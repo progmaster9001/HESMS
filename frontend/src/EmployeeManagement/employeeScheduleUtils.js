@@ -1,3 +1,4 @@
+import { inAnyGroup } from '../ShiftCodeManager/shiftCodeUtils';
 import { indexByCode } from '../ScheduleTable/scheduleUtils';
 
 /** Shift-code groups that count as actually working (on duty) rather than off, on leave, etc. */
@@ -42,14 +43,14 @@ export function summarizeEmployeeWorkload({ employeeShiftMap, shiftCodes, dateKe
     if (!shift) continue;
 
     assignedDays += 1;
-    const isWorking = workingGroups.includes(shift.group);
+    const isWorking = inAnyGroup(shift, workingGroups);
     if (isWorking) totalWorkingDays += shift.value ?? 0;
     if (shift.period === 'am') amCount += 1;
     else if (shift.period === 'day') dayCount += 1;
     else if (shift.period === 'pm') pmCount += 1;
     else if (shift.period === 'night') nightCount += 1;
-    if (shift.group === 'incentive') incentiveCount += 1;
-    if (shift.group === 'unpaid') unpaidCount += 1;
+    if (inAnyGroup(shift, ['incentive'])) incentiveCount += 1;
+    if (inAnyGroup(shift, ['unpaid'])) unpaidCount += 1;
     if (shift.isHoliday && isWorking) holidayDutyCount += 1;
   }
 

@@ -13,6 +13,7 @@ import {
   formatRange,
   hasErrors,
   newShiftDraft,
+  shiftGroups,
   validateShift,
 } from './shiftCodeUtils';
 import classes from './ShiftCodeManager.module.css';
@@ -63,7 +64,8 @@ export default function ShiftCodeForm({ shift, groups, departments = [], existin
           ...shift,
           value: shift.value ?? DEFAULT_SHIFT_VALUE,
           departmentIds: shift.departmentIds ?? [],
-          ranges: shift.ranges.map((r) => ({ ...r })),
+          groups: shiftGroups(shift),
+          ranges: shift.ranges.map((r) => ({ ...r, departmentIds: r.departmentIds ?? [] })),
         }
       : newShiftDraft()
   );
@@ -185,7 +187,7 @@ export default function ShiftCodeForm({ shift, groups, departments = [], existin
             </div>
           </Section>
 
-          <TimeRangeFields ranges={draft.ranges} errors={errors.ranges} onChange={(ranges) => set({ ranges })} />
+          <TimeRangeFields ranges={draft.ranges} errors={errors.ranges} departments={departments} onChange={(ranges) => set({ ranges })} />
 
           <Section
             title="Shift period"
@@ -243,14 +245,18 @@ export default function ShiftCodeForm({ shift, groups, departments = [], existin
           </Group>
 
           {groups.length > 0 && (
-            <Section title="Schedule totals" description="Which total column in the schedule counts this code.">
-              <InlineSelect
+            <Section title="Schedule totals" description="The total columns in the schedule that count this code.">
+              <MultiSelect
                 aria-label="Counts toward"
+                placeholder={draft.groups.length ? '' : 'Not counted'}
                 variant="filled"
-                data={[{ value: 'none', label: 'Not counted' }, ...groups]}
-                value={draft.group || 'none'}
-                onChange={(value) => value !== null && set({ group: value === 'none' ? '' : value })}
-                allowDeselect={false}
+                data={groups}
+                value={draft.groups}
+                onChange={(value) => set({ groups: value })}
+                error={errors.groups}
+                clearable
+                hidePickedOptions
+                comboboxProps={{ withinPortal: true }}
               />
             </Section>
           )}

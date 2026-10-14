@@ -127,6 +127,7 @@ export default function useSchedule({
   const rowTotals = view?.rowTotals ?? EMPTY_OBJECT;
   const footerTotals = view?.footerTotals ?? EMPTY_OBJECT;
   const columnTotals = view?.columnTotals ?? EMPTY_OBJECT;
+  const timesByCode = view?.timesByCode ?? EMPTY_OBJECT;
 
   /* ---------- actions (stable references so memoized cells don't re-render) ---------- */
 
@@ -240,7 +241,7 @@ export default function useSchedule({
     schedule, department, name: schedule?.name, year, month, period, daysInMonth, monthLabel, days, isConfigured,
     // data
     employees, employeeLines: refreshRows ? EMPTY_ARRAY : view?.employeeLines ?? EMPTY_ARRAY, shifts: draft, shiftByCode, shiftCodesByEmployee, columnHeaders,
-    rowTotals, footerTotals, columnTotals, isSaved, isSaving,
+    rowTotals, footerTotals, columnTotals, timesByCode, isSaved, isSaving,
     // unsaved: shift edits or a changed roster
     isDirty: isDirty || draftRoster !== null || refreshRows, rosterIds, rosterChanged: draftRoster !== null, rowsRefreshPending: refreshRows,
     // locking

@@ -1,3 +1,4 @@
+import { rangesForDepartment } from '../ShiftCodeManager/shiftCodeUtils';
 import { toDateKey } from '../ScheduleTable/scheduleUtils';
 
 /**
@@ -74,7 +75,7 @@ export function monthDays(year, month) {
  * the one the punches fit best counts. Late = clocked in more than `lateGraceMinutes` after the
  * start (counted from the start); undertime = out more than `undertimeGraceMinutes` before the end.
  */
-export function buildAttendanceDays({ dateKeys, employee, shiftMap, shiftCodes, punches, trackingSince, policy, now = new Date() }) {
+export function buildAttendanceDays({ dateKeys, employee, shiftMap, shiftCodes, punches, trackingSince, policy, departments = [], now = new Date() }) {
   const codes = new Map(shiftCodes.map((c) => [c.code.toUpperCase(), c]));
   const inWindow = policy?.clockInWindowMinutes ?? 60;
   const outWindow = policy?.clockOutWindowMinutes ?? 60;
@@ -92,7 +93,7 @@ export function buildAttendanceDays({ dateKeys, employee, shiftMap, shiftCodes, 
   const readShift = (date, shiftCode) => {
     const theirs = (employee?.shiftRanges ?? []).filter((r) => r.shiftCodeId === shiftCode.id).map((r) => r.rangeId);
     const ranges = shiftCode.ranges.filter((r) => theirs.includes(r.id));
-    const candidates = (ranges.length ? ranges : shiftCode.ranges).map((range) => {
+    const candidates = (ranges.length ? ranges : rangesForDepartment(shiftCode, employee?.departmentId, departments)).map((range) => {
       const start = toMinutes(range.start);
       let end = toMinutes(range.end);
       if (end <= start) end += MINUTES_PER_DAY;

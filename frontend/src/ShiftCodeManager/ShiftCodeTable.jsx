@@ -4,6 +4,7 @@ import { SearchIcon } from './Icons';
 import ShiftCodeRow from './ShiftCodeRow';
 import { cx } from './shiftCodeUtils';
 import classes from './ShiftCodeManager.module.css';
+import { shiftGroups } from './shiftCodeUtils';
 
 const periodLabels = Object.fromEntries(SHIFT_PERIODS.map((p) => [p.value, p.label]));
 
@@ -50,7 +51,7 @@ export default function ShiftCodeTable({ shifts, groups, departments = [], onOpe
             <ShiftCodeRow
               key={shift.id}
               shift={shift}
-              groupLabel={groupLabels[shift.group]}
+              groupLabels={shiftGroups(shift).map((group) => groupLabels[group]).filter(Boolean)}
               periodLabel={periodLabels[shift.period]}
               departments={departments}
               onOpen={onOpen}

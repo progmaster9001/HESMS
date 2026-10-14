@@ -8,11 +8,18 @@ import classes from './ShiftCodeManager.module.css';
  * One shift. Selecting the row (a click, or Enter/Space) opens its dialog, where it's edited and
  * deleted. Which employees can be given it is set on each employee's form (their Shifts button).
  */
-export default function ShiftCodeRow({ shift, groupLabel, periodLabel, departments = [], onOpen }) {
+export default function ShiftCodeRow({ shift, groupLabels = [], periodLabel, departments = [], onOpen }) {
   // The departments it's for (everyone there can be given it): named when one or two, else counted.
   const forDepartments = (shift.departmentIds ?? []).map((id) => departments.find((d) => d.id === id)?.name).filter(Boolean);
 
-  const times = shift.ranges.map(formatRange).join(' / ');
+  // Each time, with the departments it's for when it isn't for all.
+  const departmentName = (id) => departments.find((d) => d.id === id)?.name;
+  const times = shift.ranges
+    .map((range) => {
+      const names = (range.departmentIds ?? []).map(departmentName).filter(Boolean);
+      return names.length ? `${formatRange(range)} (${names.join(', ')})` : formatRange(range);
+    })
+    .join(' / ');
 
   return (
     <Table.Tr
@@ -39,11 +46,11 @@ export default function ShiftCodeRow({ shift, groupLabel, periodLabel, departmen
           ) : (
             <span className={classes.time}>No fixed hours</span>
           )}
-          {groupLabel && (
-            <Badge size="xs" variant="light" color="gray" radius="sm" tt="none" title={`Counts toward ${groupLabel}`}>
+          {groupLabels.map((groupLabel) => (
+            <Badge key={groupLabel} size="xs" variant="light" color="gray" radius="sm" tt="none" title={`Counts toward ${groupLabel}`}>
               {groupLabel}
             </Badge>
-          )}
+          ))}
           {periodLabel && (
             <Badge size="xs" variant="light" color="indigo" radius="sm" tt="none" title={`${periodLabel} shift`}>
               {periodLabel}

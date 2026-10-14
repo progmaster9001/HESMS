@@ -1,13 +1,16 @@
-import { ActionIcon, Button, Group, Stack, Text, TextInput } from '@mantine/core';
+import { ActionIcon, Button, Group, MultiSelect, Stack, Text, TextInput } from '@mantine/core';
+import { departmentSelectData } from '../EmployeeManagement/employeeUtils';
 import { PlusIcon, XIcon } from './Icons';
 import { formatDuration, makeRange, rangeDuration } from './shiftCodeUtils';
 import classes from './ShiftCodeManager.module.css';
 
 /**
- * Editable list of time ranges (a shift can have several, e.g. "6AM–2PM / 5AM–1PM").
- * Uses the native time input, so no extra Mantine package is needed.
+ * Editable list of time ranges (a shift can have several, e.g. "6AM–2PM / 5AM–1PM"), each for
+ * every department or for the ones picked (and their sub-departments). Uses the native time input,
+ * so no extra Mantine package is needed.
  */
-export default function TimeRangeFields({ ranges, errors, onChange }) {
+export default function TimeRangeFields({ ranges, errors, departments = [], onChange }) {
+  const departmentData = departmentSelectData(departments);
   const update = (id, patch) => onChange(ranges.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const remove = (id) => onChange(ranges.filter((r) => r.id !== id));
   const add = () => onChange([...ranges, makeRange()]);
@@ -57,6 +60,20 @@ export default function TimeRangeFields({ ranges, errors, onChange }) {
                 <XIcon />
               </ActionIcon>
             </div>
+            <MultiSelect
+              size="xs"
+              variant="filled"
+              aria-label="Departments for this time"
+              placeholder={(range.departmentIds ?? []).length ? '' : 'All departments'}
+              data={departmentData}
+              value={range.departmentIds ?? []}
+              onChange={(departmentIds) => update(range.id, { departmentIds })}
+              searchable
+              clearable
+              hidePickedOptions
+              nothingFoundMessage="No department matches"
+              comboboxProps={{ withinPortal: true }}
+            />
             {errors[range.id] && (
               <Text size="xs" c="red">
                 {errors[range.id]}

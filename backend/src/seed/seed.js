@@ -103,7 +103,7 @@ export async function seedDatabase({ reset = false, stress = 0 } = {}) {
   );
   await Status.insertMany(sampleStatuses.map(({ id, ...s }) => ({ _id: idFor(id), ...s })));
   // Shift codes no longer belong to departments; each employee gets their department's (see shiftCodesFor.js).
-  await ShiftCode.insertMany(sampleShiftCodes.map(({ id, departments: _departments, ...s }) => ({ _id: idFor(id), ...s })));
+  await ShiftCode.insertMany(sampleShiftCodes.map(({ id, departments: _departments, group, ...s }) => ({ _id: idFor(id), ...s, groups: group ? [group] : [] })));
   const codesFor = shiftCodesFor(sampleDepartments, sampleShiftCodes);
   await Employee.insertMany(
     allEmployees.map(({ id, departmentId, ...e }) => ({
