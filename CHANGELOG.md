@@ -10,6 +10,13 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.7.0 — 2026-10-14
+
+- Employee import: a row whose ID No. is already an employee's now updates them with what it says
+  differently - each listed (e.g. "Status: Active → Resigned") and ticked; untick the ones to leave as
+  they are. Blank cells change nothing. A status change takes effect today and, like department and
+  position changes, goes in the employee's history ("Imported from Excel").
+
 ## 1.6.0 — 2026-10-13
 
 - Settings › Biometric devices: a log of the 20 latest punches, below Unmatched punches - when, who (or

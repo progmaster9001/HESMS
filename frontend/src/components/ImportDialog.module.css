@@ -68,8 +68,26 @@
   color: var(--mantine-color-red-7);
 }
 
-.messages[data-status='exists'] {
+.messages[data-status='exists'],
+.messages[data-status='kept'] {
   color: var(--mantine-color-dimmed);
+}
+
+/* An update's changes ("Status: Active → Resigned"). */
+.changes {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+}
+
+/* The tick column: updates to make (ticked) or leave (unticked, the row faded). */
+.tick {
+  width: 32px;
+  padding-right: 0;
+}
+
+.table tr[data-excluded] td:not(.tick) {
+  opacity: 0.55;
 }
 
 .footer {

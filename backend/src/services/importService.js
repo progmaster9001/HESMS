@@ -3,7 +3,7 @@ import { cellOf, dateOf, keyOf, readSheet, templateOf, textOf } from '../lib/spr
 import { Department, Doctor, Employee, Position, Status } from '../models/index.js';
 import { validateEmployee } from '../validators/employeeValidator.js';
 import { createDoctor, doctorErrors } from './doctorService.js';
-import { createEmployee } from './employeeService.js';
+import { createEmployee, updateEmployee } from './employeeService.js';
 
 /**
  * Importing employees and doctors from an Excel file (Employees and Doctors Directory pages,
@@ -13,7 +13,8 @@ import { createEmployee } from './employeeService.js';
  *
  *   - Employees: ID No., First Name, Middle Name, Last Name, Sex, Date of Birth, Date Hired, Status,
  *     Department, Position, License No., License Valid Until (the last two optional).
- *     A row whose ID No. is already someone's is skipped and listed, never changed. Its department
+ *     A row whose ID No. is already someone's updates them with what it fills in differently (the
+ *     user can untick any update); a blank cell never erases anything. A department
  *     must exist (matched by name, ignoring capitals) and be one the user may add employees to; a
  *     position must exist and belong to that department (or its main one), as on the form.
  *   - Doctors: Last Name, First Name, Specialty required; Middle Initial, Title, Subspecialty,
@@ -29,7 +30,7 @@ const MAX_ROWS = 2000;
 /** The employees' columns: heading, other headings taken for it (as keys), template width and help. */
 export const EMPLOYEE_COLUMNS = [
   { field: 'idNo', heading: 'ID No.', also: ['id', 'idnumber', 'employeeid', 'employeeno', 'employeenumber', 'userid'], width: 10, required: true,
-    note: 'Required. A whole number from 1 that nobody else has - the same number as on the biometric device (15, not 015 or E-015).' },
+    note: 'Required. A whole number from 1 - the same number as on the biometric device (15, not 015 or E-015). An ID No. already in HHESMS updates that employee with the cells filled in; blank cells change nothing.' },
   { field: 'firstName', heading: 'First Name', also: ['givenname'], width: 18, required: true, note: 'Required.' },
   { field: 'middleName', heading: 'Middle Name', also: [], width: 16, note: 'Optional.' },
   { field: 'lastName', heading: 'Last Name', also: ['surname', 'familyname'], width: 18, required: true, note: 'Required.' },
@@ -94,6 +95,9 @@ function messagesOf(error, labels) {
 const counts = (rows) => ({
   ready: rows.filter((r) => r.status === 'ready').length,
   imported: rows.filter((r) => r.status === 'imported').length,
+  update: rows.filter((r) => r.status === 'update').length,
+  updated: rows.filter((r) => r.status === 'updated').length,
+  kept: rows.filter((r) => r.status === 'kept').length,
   exists: rows.filter((r) => r.status === 'exists').length,
   error: rows.filter((r) => r.status === 'error').length,
   total: rows.length,
@@ -118,12 +122,33 @@ const EMPLOYEE_LABELS = {
   licenseValidUntil: 'License Valid Until',
 };
 
+/** Today on the server's clock, 'YYYY-MM-DD' - when a change made by an import is recorded. */
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+/** 'YYYY-MM-DD' as people write it here (10/27/1979); blank as "(blank)". */
+const shownDate = (iso) => {
+  if (!iso) return '(blank)';
+  const [y, m, d] = iso.split('-');
+  return `${m}/${d}/${y}`;
+};
+const shown = (text) => (text ? String(text) : '(blank)');
+
 /**
  * POST /employees/import-sheet/check (`commit` false) and /employees/import-sheet (true).
  * `scope`: the departments the user may add employees to (null = all).
+ *
+ * A row whose ID No. is new adds an employee. One whose ID No. someone already has updates them
+ * with what the row says differently ('update', listing `changes`) - only the cells filled in, so a
+ * blank never erases anything - or, when nothing differs, is left alone ('exists'). On import,
+ * `skipRows` (sheet row numbers) are updates the user unticked: left as they are ('kept').
+ * A status, department or position change is recorded in the employee's history as the form does
+ * (a status change effective today).
  */
-export async function importEmployees(file, scope, { commit }) {
+export async function importEmployees(file, scope, { commit, skipRows = [] }) {
   const sheet = await sheetRows(file, EMPLOYEE_COLUMNS);
+  const skip = new Set(skipRows.map(Number));
   const departments = await Department.find({}, { name: 1, parentId: 1 }).lean();
   const departmentsNamed = new Map();
   for (const d of departments) {
@@ -131,6 +156,7 @@ export async function importEmployees(file, scope, { commit }) {
     departmentsNamed.set(key, [...(departmentsNamed.get(key) ?? []), d]);
   }
   const departmentById = new Map(departments.map((d) => [String(d._id), d]));
+  const departmentName = (id) => departmentById.get(String(id ?? ''))?.name ?? '';
   // Position names are unique, capitals aside.
   const positionsNamed = new Map(
     (await Position.find({}, { name: 1, departmentId: 1, requiresLicense: 1 }).lean()).map((p) => [p.name.trim().toLowerCase(), p])
@@ -139,105 +165,224 @@ export async function importEmployees(file, scope, { commit }) {
   const statusesNamed = new Map(
     (await Status.find({}, { name: 1, assignablePositionDepartment: 1 }).lean()).map((s) => [s.name.trim().toLowerCase(), s])
   );
-  const taken = new Map(
-    (await Employee.find({}, { idNo: 1, name: 1 }).lean()).map((e) => [String(e.idNo), e.name])
+
+  // The ID No. as it will be saved (15 for "015").
+  const savedIdOf = (idNo) => (/^\d{1,9}$/.test(idNo) ? String(Number(idNo)) : idNo);
+  const idOfRow = ({ value }) => savedIdOf(textOf(value('idNo')).replace(/\.0+$/, ''));
+  // The employees the file names by ID No., whole - to compare with and update.
+  const existing = new Map(
+    (await Employee.find({ idNo: { $in: [...new Set(sheet.map(idOfRow).filter(Boolean))] } })).map((e) => [String(e.idNo), e])
   );
   const firstRowOf = new Map(); // ID No. → the row it first appeared on in this file
 
   const results = [];
-  for (const { row, value } of sheet) {
+  for (const sheetRow of sheet) {
+    const { row, value } = sheetRow;
     const messages = [];
     const idNo = textOf(value('idNo')).replace(/\.0+$/, '');
-    const body = {
-      idNo,
-      firstName: textOf(value('firstName')),
-      middleName: textOf(value('middleName')),
-      lastName: textOf(value('lastName')),
-      sex: '',
-      dateOfBirth: '',
-      dateHired: '',
-      status: '',
-      statusDate: '',
-      departmentId: null,
-      position: '',
-      licenseNumber: textOf(value('licenseNumber')),
-      licenseValidUntil: '',
-    };
-    const name = [body.firstName, body.middleName, body.lastName].filter(Boolean).join(' ');
-    const departmentName = textOf(value('department'));
-    const result = { row, id: idNo, name, detail: departmentName, status: 'ready', messages };
-    results.push(result);
+    const savedId = savedIdOf(idNo);
+    const current = savedId ? existing.get(savedId) : null;
 
+    // What the row fills in (blank cells say nothing), each checked on its own.
+    const given = {};
+    for (const field of ['firstName', 'middleName', 'lastName', 'licenseNumber']) {
+      const text = textOf(value(field));
+      if (text) given[field] = text;
+    }
     const sex = textOf(value('sex'));
     if (sex) {
-      body.sex = SEX[sex.toLowerCase()] ?? '';
-      if (!body.sex) messages.push('Sex: write Male or Female (or M / F)');
+      given.sex = SEX[sex.toLowerCase()];
+      if (!given.sex) messages.push('Sex: write Male or Female (or M / F)');
     }
-    const birth = dateOf(value('dateOfBirth'));
-    if (birth.error) messages.push(`Date of Birth: ${birth.error}`);
-    else body.dateOfBirth = birth.value;
-    const hired = dateOf(value('dateHired'));
-    if (hired.error) messages.push(`Date Hired: ${hired.error}`);
-    else body.dateHired = hired.value;
-
-    // The status, effective on the hire date - as the form does for someone new.
+    for (const [field, label] of [['dateOfBirth', 'Date of Birth'], ['dateHired', 'Date Hired'], ['licenseValidUntil', 'License Valid Until']]) {
+      const date = dateOf(value(field));
+      if (date.error) messages.push(`${label}: ${date.error}`);
+      else if (date.value) given[field] = date.value;
+    }
     const statusName = textOf(value('status'));
     const status = statusName ? statusesNamed.get(statusName.toLowerCase()) : null;
-    if (!statusName) messages.push('Status: Choose a status');
-    else if (!status) messages.push(`Status: no status is named "${statusName}"`);
-    else {
-      body.status = status.name;
-      body.statusDate = body.dateHired;
+    if (statusName && !status) messages.push(`Status: no status is named "${statusName}"`);
+    if (status) given.status = status.name;
+    const departmentText = textOf(value('department'));
+    if (departmentText) {
+      const matches = departmentsNamed.get(departmentText.toLowerCase()) ?? [];
+      if (matches.length === 0) messages.push(`Department: no department is named "${departmentText}"`);
+      else if (matches.length > 1) messages.push(`Department: more than one department is named "${departmentText}"`);
+      else if (scope && !scope.has(String(matches[0]._id))) messages.push(`Department: ${departmentText} isn't one of your departments`);
+      else given.departmentId = String(matches[0]._id);
     }
-    // A status like Trainee isn't placed anywhere yet: no department needed.
-    const needsDepartment = status ? status.assignablePositionDepartment !== false : true;
+    const positionText = textOf(value('position'));
+    const position = positionText ? positionsNamed.get(positionText.toLowerCase()) : null;
+    if (positionText && !position) messages.push(`Position: no position is named "${positionText}"`);
+    if (position) given.position = position.name;
 
-    if (departmentName) {
-      const matches = departmentsNamed.get(departmentName.toLowerCase()) ?? [];
-      if (matches.length === 0) messages.push(`Department: no department is named "${departmentName}"`);
-      else if (matches.length > 1) messages.push(`Department: more than one department is named "${departmentName}"`);
-      else if (scope && !scope.has(String(matches[0]._id))) messages.push(`Department: ${departmentName} isn't one of your departments`);
-      else body.departmentId = String(matches[0]._id);
-    } else if (needsDepartment) {
-      messages.push('Department: Choose a department');
-    }
+    const name = current
+      ? [given.firstName ?? current.firstName, given.middleName ?? current.middleName, given.lastName ?? current.lastName].filter(Boolean).join(' ')
+      : [given.firstName, given.middleName, given.lastName].filter(Boolean).join(' ');
+    const finalDepartmentId = given.departmentId ?? (current ? String(current.departmentId ?? '') : '');
+    const result = { row, id: idNo, name, detail: departmentName(finalDepartmentId) || departmentText, status: 'ready', messages };
+    results.push(result);
 
-    // The position: an existing one, belonging to the employee's department or its main
-    // department (the form offers only those). Its license number and validity are optional.
-    const positionName = textOf(value('position'));
-    const validUntil = dateOf(value('licenseValidUntil'));
-    if (validUntil.error) messages.push(`License Valid Until: ${validUntil.error}`);
-    else body.licenseValidUntil = validUntil.value;
-    if (positionName) {
-      const position = positionsNamed.get(positionName.toLowerCase());
-      if (!position) {
-        messages.push(`Position: no position is named "${positionName}"`);
-      } else {
-        body.position = position.name;
-        const department = departmentById.get(body.departmentId ?? '');
-        const allowed = department ? [String(department._id), String(department.parentId ?? '')] : [];
-        if (department && !allowed.includes(String(position.departmentId))) {
-          const owner = departmentById.get(String(position.departmentId))?.name ?? 'another department';
-          messages.push(`Position: ${position.name} belongs to ${owner}, not ${department.name}`);
-        }
+    // The position must belong to the (resulting) department or its main department, as on the form.
+    if (position && finalDepartmentId) {
+      const department = departmentById.get(finalDepartmentId);
+      const allowed = department ? [String(department._id), String(department.parentId ?? '')] : [];
+      if (department && !allowed.includes(String(position.departmentId))) {
+        messages.push(`Position: ${position.name} belongs to ${departmentName(position.departmentId) || 'another department'}, not ${department.name}`);
       }
     }
 
-    // The ID No. as it will be saved (15 for "015"), to compare with the ones already used.
-    const savedId = /^\d{1,9}$/.test(idNo) ? String(Number(idNo)) : idNo;
-    if (savedId && taken.has(savedId)) {
-      result.status = 'exists';
-      result.messages = [`ID No. ${savedId} is already ${taken.get(savedId)}`];
-      continue;
-    }
     if (savedId && firstRowOf.has(savedId)) messages.push(`ID No.: the same as row ${firstRowOf.get(savedId)}`);
     else if (savedId) firstRowOf.set(savedId, row);
 
+    // Merges a validator's messages in, without repeating a column already explained above.
+    const addValidatorMessages = (error) => {
+      const said = new Set(messages.map((m) => m.split(':')[0]));
+      for (const message of messagesOf(error, EMPLOYEE_LABELS)) {
+        if (!said.has(message.split(':')[0])) messages.push(message);
+      }
+    };
+
+    /* ----- someone already has this ID No.: update what differs ----- */
+    if (current) {
+      if (scope && !scope.has(String(current.departmentId ?? ''))) {
+        result.status = 'error';
+        result.messages = [`ID No. ${savedId} is ${current.name}, in a department that isn't one of yours`];
+        continue;
+      }
+      if (messages.length > 0) {
+        result.status = 'error';
+        continue;
+      }
+      const base = JSON.parse(JSON.stringify(current)); // as the API sends it - files, shift codes and histories included
+      const changes = [];
+      const next = { ...base };
+      for (const [field, label, show] of [
+        ['firstName', 'First Name', shown],
+        ['middleName', 'Middle Name', shown],
+        ['lastName', 'Last Name', shown],
+        ['sex', 'Sex', shown],
+        ['dateOfBirth', 'Date of Birth', shownDate],
+        ['dateHired', 'Date Hired', shownDate],
+        ['licenseNumber', 'License No.', shown],
+        ['licenseValidUntil', 'License Valid Until', shownDate],
+      ]) {
+        if (given[field] !== undefined && given[field] !== (base[field] ?? '')) {
+          changes.push(`${label}: ${show(base[field])} → ${show(given[field])}`);
+          next[field] = given[field];
+        }
+      }
+      const today = todayKey();
+      if (given.status !== undefined && given.status !== (base.status ?? '')) {
+        changes.push(`Status: ${shown(base.status)} → ${given.status}`);
+        next.status = given.status;
+        next.statusDate = today;
+        next.statusHistory = [
+          ...(base.statusHistory ?? []),
+          {
+            id: `import-${Date.now().toString(36)}-${row}`,
+            date: today,
+            fromStatus: base.status ?? '',
+            fromDate: base.statusDate ?? '',
+            toStatus: given.status,
+            remarks: 'Imported from Excel',
+            message: `${name || 'This employee'} status changed to ${given.status}`,
+          },
+        ];
+      }
+      const departmentChanged = given.departmentId !== undefined && given.departmentId !== String(base.departmentId ?? '');
+      const positionChanged = given.position !== undefined && given.position !== (base.position ?? '');
+      if (departmentChanged) {
+        changes.push(`Department: ${shown(departmentName(base.departmentId))} → ${departmentName(given.departmentId)}`);
+        next.departmentId = given.departmentId;
+        next.previousDepartmentId = base.departmentId || null;
+      }
+      if (positionChanged) {
+        changes.push(`Position: ${shown(base.position)} → ${given.position}`);
+        next.position = given.position;
+      }
+      if (departmentChanged || positionChanged) {
+        const toDepartment = departmentName(next.departmentId);
+        const who = name || 'This employee';
+        next.positionHistory = [
+          ...(base.positionHistory ?? []),
+          {
+            id: `import-${Date.now().toString(36)}-${row}`,
+            date: today,
+            fromPosition: base.position ?? '',
+            toPosition: next.position ?? '',
+            fromDepartment: departmentName(base.departmentId),
+            toDepartment,
+            remarks: 'Imported from Excel',
+            message: departmentChanged
+              ? positionChanged
+                ? `${who} moved to ${toDepartment || 'no department'} as ${next.position || 'none'}`
+                : `${who} moved to ${toDepartment || 'no department'}`
+              : `${who} position changed to ${next.position || 'none'}`,
+          },
+        ];
+      }
+
+      if (changes.length === 0) {
+        result.status = 'exists';
+        result.messages = [`ID No. ${savedId} is already ${current.name}, with nothing different`];
+        continue;
+      }
+      try {
+        await validateEmployee(next, current);
+      } catch (error) {
+        addValidatorMessages(error);
+      }
+      if (messages.length > 0) {
+        result.status = 'error';
+        continue;
+      }
+      result.status = 'update';
+      result.changes = changes;
+      if (commit) {
+        if (skip.has(row)) {
+          result.status = 'kept';
+          result.messages = ['Left as it was'];
+          continue;
+        }
+        try {
+          await updateEmployee(String(current._id), next, scope);
+          result.status = 'updated';
+        } catch (error) {
+          result.status = 'error';
+          result.messages = messagesOf(error, EMPLOYEE_LABELS);
+        }
+      }
+      continue;
+    }
+
+    /* ----- a new ID No.: add the employee ----- */
+    if (!statusName) messages.push('Status: Choose a status');
+    // A status like Trainee isn't placed anywhere yet: no department needed.
+    const needsDepartment = status ? status.assignablePositionDepartment !== false : true;
+    if (!departmentText && needsDepartment) messages.push('Department: Choose a department');
+
+    // The status takes effect on the hire date - as the form does for someone new.
+    const body = {
+      idNo,
+      firstName: given.firstName ?? '',
+      middleName: given.middleName ?? '',
+      lastName: given.lastName ?? '',
+      sex: given.sex ?? '',
+      dateOfBirth: given.dateOfBirth ?? '',
+      dateHired: given.dateHired ?? '',
+      status: given.status ?? '',
+      statusDate: given.status ? given.dateHired ?? '' : '',
+      departmentId: given.departmentId,
+      position: given.position ?? '',
+      licenseNumber: given.licenseNumber ?? '',
+      licenseValidUntil: given.licenseValidUntil ?? '',
+    };
     try {
-      await validateEmployee({ ...body, departmentId: body.departmentId ?? undefined }, null);
+      await validateEmployee(body, null);
     } catch (error) {
-      // A column already checked above, in plain words, isn't repeated in the validator's (which
-      // stops before its database checks - department, position, license - on other errors).
+      // The department was checked above, in plain words (the validator stops before its database
+      // checks - department, position - on other errors).
       const said = new Set(messages.map((m) => m.split(':')[0]));
       for (const message of messagesOf(error, EMPLOYEE_LABELS)) {
         if (!said.has(message.split(':')[0]) && !message.startsWith('Department:')) messages.push(message);

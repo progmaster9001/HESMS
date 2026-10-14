@@ -29,17 +29,24 @@ const EMPLOYEE_HEADINGS = ['ID No.', 'First Name', 'Middle Name', 'Last Name', '
 const byRow = (body) => Object.fromEntries(body.data.rows.map((r) => [r.row, r]));
 
 describe('employee import from Excel', () => {
-  it('checks every row without saving, then imports only the ready ones', async () => {
+  it('checks every row without saving, then adds the new, updates the changed (unless unticked)', async () => {
     const departments = (await admin.get('/api/departments').expect(200)).body.data;
     const nursing = departments.find((d) => d.name === 'Nursing');
     assert.ok(nursing);
     const total = async () => (await admin.get('/api/employees').expect(200)).body.pagination.total;
+    const everyone = async () => (await admin.get('/api/employees?limit=500').expect(200)).body.data;
     const before = await total();
+    const byId = (list, idNo) => list.find((e) => e.idNo === idNo);
+    const people = await everyone();
+    const ana = byId(people, '1');
+    const ben = byId(people, '2');
+    const carla = byId(people, '3');
+    const deptName = (id) => departments.find((d) => d.id === id)?.name;
 
     const file = await workbook(EMPLOYEE_HEADINGS, [
       [901, 'Lara', 'Cruz', 'Mendoza', 'F', new Date(Date.UTC(1990, 2, 14)), new Date(Date.UTC(2015, 5, 1)), 'active', 'nursing'], // 2: ready (capitals ignored)
       ['902', 'Paolo', null, 'Garcia', 'Male', '11/2/1988', '01/15/2010', 'Active', 'Nursing'], // 3: ready, dates typed month first
-      [1, 'Ana', null, 'Reyes', 'F', null, null, 'Active', 'Nursing'], // 4: ID already Ana Reyes's
+      [1, 'Ana', null, 'Reyes', null, null, null, ana.status, deptName(ana.departmentId)], // 4: Ana Reyes, nothing different
       [903, 'Mia', null, 'Lopez', null, null, null, 'Active', 'Nursng'], // 5: no such department
       [904, 'Jon', null, 'Tan', 'X', '27/10/1979', null, 'Active', 'Nursing'], // 6: bad sex, date written day first
       [901, 'Copy', null, 'Again', null, null, null, 'Active', 'Nursing'], // 7: same ID as row 2
@@ -47,6 +54,8 @@ describe('employee import from Excel', () => {
       [907, 'Ella', null, 'Ong', 'F', '1995-05-05', '1990-01-01', 'Active', 'Nursing'], // 9: hired before being born
       [908, 'Tess', null, 'Uy', 'F', null, '03/01/2026', 'Trainee', null], // 10: ready - a trainee needs no department
       [909, 'Rey', null, 'Sy', 'M', null, null, 'Retired', 'Nursing'], // 11: no such status
+      [2, null, null, null, null, null, null, 'Resigned', null], // 12: Ben Cruz resigned (blanks change nothing)
+      [3, null, 'Changed', null, null, null, null, null, null], // 13: Carla's middle name - to be unticked
     ]);
 
     const check = await send(admin, '/api/employees/import-sheet/check', file).expect(200);
@@ -55,7 +64,7 @@ describe('employee import from Excel', () => {
     assert.equal(rows[2].name, 'Lara Cruz Mendoza');
     assert.equal(rows[3].status, 'ready');
     assert.equal(rows[4].status, 'exists');
-    assert.match(rows[4].messages[0], /already Ana Reyes/);
+    assert.match(rows[4].messages[0], /already Ana Reyes, with nothing different/);
     assert.equal(rows[5].status, 'error');
     assert.match(rows[5].messages.join(), /no department is named "Nursng"/);
     assert.equal(rows[6].status, 'error');
@@ -69,29 +78,45 @@ describe('employee import from Excel', () => {
     assert.match(rows[9].messages.join(), /Date Hired: Can't be hired before they were born/);
     assert.equal(rows[10].status, 'ready');
     assert.match(rows[11].messages.join(), /Status: no status is named "Retired"/);
-    assert.deepEqual(check.body.data.counts, { ready: 3, imported: 0, exists: 1, error: 6, total: 10 });
+    assert.equal(rows[12].status, 'update');
+    assert.deepEqual(rows[12].changes, [`Status: ${ben.status} → Resigned`]);
+    assert.equal(rows[13].status, 'update');
+    assert.deepEqual(rows[13].changes, [`Middle Name: ${carla.middleName || '(blank)'} → Changed`]);
+    assert.deepEqual(check.body.data.counts, { ready: 3, imported: 0, update: 2, updated: 0, kept: 0, exists: 1, error: 6, total: 12 });
     assert.equal(await total(), before, 'the check saves nothing');
+    assert.equal(byId(await everyone(), '2').status, ben.status, 'the check changes nothing');
 
-    const done = await send(admin, '/api/employees/import-sheet', file).expect(200);
-    assert.deepEqual(done.body.data.counts, { ready: 0, imported: 3, exists: 1, error: 6, total: 10 });
-    const list = (await admin.get('/api/employees?limit=500').expect(200)).body.data;
+    // Import, with row 13 unticked.
+    const done = await admin.post('/api/employees/import-sheet').field('skipRows', JSON.stringify([13])).attach('file', file, 'people.xlsx').expect(200);
+    assert.deepEqual(done.body.data.counts, { ready: 0, imported: 3, update: 0, updated: 1, kept: 1, exists: 1, error: 6, total: 12 });
+    const list = await everyone();
     assert.equal(await total(), before + 3);
-    const lara = list.find((e) => e.idNo === '901');
+    const lara = byId(list, '901');
     assert.equal(lara.name, 'Lara Cruz Mendoza');
     assert.equal(lara.sex, 'Female');
     assert.equal(lara.dateOfBirth, '1990-03-14');
     assert.equal(lara.dateHired, '2015-06-01');
     assert.deepEqual([lara.status, lara.statusDate], ['Active', '2015-06-01'], 'the status takes effect on the hire date');
-    const tess = list.find((e) => e.idNo === '908');
-    assert.deepEqual([tess.status, tess.departmentId], ['Trainee', '']);
-    const paolo = list.find((e) => e.idNo === '902');
+    const paolo = byId(list, '902');
     assert.deepEqual([paolo.dateOfBirth, paolo.dateHired], ['1988-11-02', '2010-01-15']);
     assert.equal(lara.departmentId, nursing.id);
-    assert.equal(list.find((e) => e.idNo === '1').name, 'Ana Reyes', 'an existing employee is never changed');
+    const tess = byId(list, '908');
+    assert.deepEqual([tess.status, tess.departmentId], ['Trainee', '']);
 
-    // The same file again: the imported IDs (rows 2, 3, 10 and the repeat of 901 on row 7) are now "already there".
-    const again = await send(admin, '/api/employees/import-sheet/check', file).expect(200);
-    assert.equal(again.body.data.counts.exists, 5);
+    // Ben resigned: recorded in his status history, as the form does; nothing else of his changed.
+    const benNow = (await admin.get(`/api/employees/${ben.id}`).expect(200)).body.data;
+    assert.equal(benNow.status, 'Resigned');
+    const entry = benNow.statusHistory.at(-1);
+    assert.deepEqual([entry.fromStatus, entry.toStatus, entry.remarks], [ben.status, 'Resigned', 'Imported from Excel']);
+    assert.equal(benNow.statusDate, entry.date);
+    assert.deepEqual([benNow.name, benNow.departmentId, benNow.position, benNow.dateHired], [ben.name, ben.departmentId, ben.position, ben.dateHired]);
+    assert.equal(byId(list, '3').middleName, carla.middleName, 'an unticked update is left as it was');
+    assert.equal(byId(list, '1').name, 'Ana Reyes');
+
+    // The same file again: what was added or changed is now as the file says.
+    const again = (await send(admin, '/api/employees/import-sheet/check', file).expect(200)).body.data.counts;
+    assert.equal(again.exists, 5); // rows 2, 3, 4, 10, 12
+    assert.equal(again.update, 1); // row 13, still different
   });
 
   it('says which headings are missing, and refuses what isn\'t an Excel file', async () => {
@@ -175,7 +200,7 @@ describe('doctor import from Excel', () => {
     assert.match(rows[4].messages.join(), /Affiliation: write Active, Pending or Inactive/);
 
     const done = await send(admin, '/api/doctors/import-sheet', file).expect(200);
-    assert.deepEqual(done.body.data.counts, { ready: 0, imported: 2, exists: 1, error: 1, total: 4 });
+    assert.deepEqual(done.body.data.counts, { ready: 0, imported: 2, update: 0, updated: 0, kept: 0, exists: 1, error: 1, total: 4 });
     assert.equal(byRow(done.body)[2].id, 'DR-0002');
     const { doctors } = (await admin.get('/api/doctors').expect(200)).body.data;
     const jose = doctors.find((d) => d.firstName === 'Jose');

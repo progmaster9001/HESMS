@@ -12,8 +12,18 @@ const sendTemplate = (res, name, buffer) => {
 
 export const checkEmployees = async (req, res) =>
   res.json({ data: await imports.importEmployees(req.file, await departmentScope(req.user), { commit: false }) });
+/** The sheet row numbers of updates the user unticked (a form field, JSON: [5, 9]). */
+const skipRowsOf = (req) => {
+  try {
+    const rows = JSON.parse(req.body?.skipRows ?? '[]');
+    return Array.isArray(rows) ? rows.filter((n) => Number.isInteger(n) && n > 0) : [];
+  } catch {
+    return [];
+  }
+};
+
 export const importEmployees = async (req, res) =>
-  res.json({ data: await imports.importEmployees(req.file, await departmentScope(req.user), { commit: true }) });
+  res.json({ data: await imports.importEmployees(req.file, await departmentScope(req.user), { commit: true, skipRows: skipRowsOf(req) }) });
 export const employeeTemplate = async (_req, res) => sendTemplate(res, 'HHESMS employees import.xlsx', await imports.employeeTemplate());
 
 export const checkDoctors = async (req, res) => res.json({ data: await imports.importDoctors(req.file, { commit: false }) });
