@@ -15,8 +15,10 @@ stops if the version has none. One line per change, as the people using it would
 - Schedule legend: the code's full name and only the times for the schedule's department and its
   sub-departments. Printed legend: the times, or the name for a code without times.
 - Positions: an authority level (1 first); a new schedule lists its employees by it.
-- Schedule: Shift+click / Ctrl+click select day cells; Ctrl+C, Ctrl+X, Ctrl+V and Delete copy, cut,
-  paste (also from Excel) and clear them.
+- Schedule: the day cells work like a spreadsheet. A click selects a cell (drag, Shift+click or
+  Shift+arrows for a block, Ctrl+click to add one; the arrows move); Ctrl+C, Ctrl+X, Ctrl+V and Delete
+  copy, cut, paste (also from Excel) and clear. The shift list opens on Enter, a double-click, a
+  second click or typing a code (which searches it); on a phone, a tap.
 - "Update names & positions" also takes the signatories' names and positions again.
 - Printed schedule: the month heading green and Totals black (white text), No., ID, Name and the days
   white with blue weekday names, the totals rows white, rows a little lower; "*confidential* SCHEDULE

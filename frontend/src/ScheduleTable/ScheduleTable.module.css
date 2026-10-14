@@ -520,6 +520,13 @@
 =================================================================== */
 .table td.dayCell {
   position: relative;
+  cursor: cell;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.table td.dayCell[data-locked] {
+  cursor: default;
 }
 
 /* The days are a grid in hairlines of the table's border colour (--day-grid) — as thin as the screen draws a line (0.5px: one device
@@ -700,7 +707,7 @@
 }
 
 .dayCell:hover .plus,
-.dayCell:focus-within .plus {
+.dayCell[data-active] .plus {
   opacity: 0.85;
 }
 
@@ -708,25 +715,42 @@
   filter: brightness(0.96);
 }
 
-/* Picked to copy, cut, paste or clear (useCellSelection). */
+/* Selected to copy, cut, paste or clear (useCellSelection): tinted; the active cell (where the
+   arrows move from) also outlined. */
 .table td.dayCell[data-selected] {
   background-color: var(--mantine-primary-color-light);
+}
+
+.table td.dayCell[data-active] {
   box-shadow: inset 0 0 0 2px var(--mantine-primary-color-filled);
 }
 
-.dayCell:focus-within .chipSlot {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: -2px;
+/* The shift list (ShiftCell's ShiftPicker). */
+.pickerOptions {
+  max-height: 280px;
+  overflow-y: auto;
 }
 
-.shiftSelect {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  font-size: 16px; /* stops iOS from zooming in on focus */
-  cursor: pointer;
-  opacity: 0;
+.pickerOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pickerOption .chip {
+  flex: none;
+  width: auto;
+  min-width: 40px;
+  height: 22px;
+  border-radius: 4px;
+}
+
+.pickerName {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ==================================================================

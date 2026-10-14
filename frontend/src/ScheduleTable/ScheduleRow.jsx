@@ -16,10 +16,10 @@ import { GripIcon } from '../ShiftCodeManager/Icons';
  * on this schedule's month and period (`attendanceQuery`); the callback gets the click first and can
  * `preventDefault()` it (unsaved edits). With `reorder` (handlers taking the event and this
  * employee's id), a handle before the name moves the row: drag it, or focus it and press ↑ / ↓.
- * `dragging`: this row is the one being moved. `selected` (keys "employeeId|dateKey") and
- * `onSelect`: the day cells picked to copy, cut, paste or clear (useCellSelection).
+ * `dragging`: this row is the one being moved. `cells`: the day cells selected, the active one and
+ * the one whose shift list is open, with their handlers (useCellSelection).
  */
-export default function ScheduleRow({ employee, line, days, shifts, totals, showMeta, showName = true, totalColumns = TOTAL_COLUMNS, shiftByCode, options, onChange, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false, selected, onSelect }) {
+export default function ScheduleRow({ employee, line, days, shifts, totals, showMeta, showName = true, totalColumns = TOTAL_COLUMNS, shiftByCode, options, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false, cells }) {
   // "Jose T. Uy, RN": the middle name as an initial, and the suffix (e.g. RN) of the position they
   // held that period after the name.
   const { idNo, name: displayName, position } = line;
@@ -86,6 +86,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
 
       {days.map((day, index) => {
         const value = shifts?.[day.key] ?? '';
+        const key = `${employee.id}|${day.key}`;
         return (
           <ShiftCell
             key={day.key}
@@ -97,10 +98,11 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
             isWeekend={day.isWeekend}
             isToday={day.isToday}
             options={options}
-            onChange={onChange}
             locked={locked}
-            selected={selected?.has(`${employee.id}|${day.key}`) ?? false}
-            onSelect={onSelect}
+            selected={cells.selected.has(key)}
+            active={cells.activeKey === key}
+            editing={cells.editing?.key === key ? cells.editing.search : null}
+            handlers={cells.handlers}
           />
         );
       })}

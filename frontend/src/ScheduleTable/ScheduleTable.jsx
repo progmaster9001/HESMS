@@ -270,8 +270,9 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   }, [schedule.isConfigured, days.length]);
 
   const metaColumns = (showMeta ? 1 : 0) + (showName ? 1 : 0);
-  // Day cells picked with Shift / Ctrl+click: copied, cut, pasted or cleared with the keyboard.
-  const selection = useCellSelection({
+  // The day cells as a spreadsheet: selected by clicking, copied, cut, pasted and cleared with the
+  // keyboard; a cell's shift list opens on Enter, a double-click or typing.
+  const cells = useCellSelection({
     employees: schedule.employees,
     days,
     shifts: schedule.shifts,
@@ -553,10 +554,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     totalColumns={totalColumns}
                     shiftByCode={schedule.shiftByCode}
                     options={schedule.shiftCodesByEmployee[employee.id] ?? NO_OPTIONS}
-                    onChange={schedule.setShift}
                     locked={schedule.isLocked || !can.edit}
-                    selected={selection.selected}
-                    onSelect={selection.onSelect}
+                    cells={cells}
                     onOpenEmployee={canViewEmployees ? openEmployee : undefined}
                     attendanceQuery={attendanceQuery}
                     reorder={canReorder ? reorder : undefined}
