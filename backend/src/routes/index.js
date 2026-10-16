@@ -46,7 +46,8 @@ export function createApiRouter() {
   api.post('/auth/login', ...createLoginLimiters(), auth.login); // failed attempts are rate-limited
   api.post('/auth/logout', auth.logout);
   api.get('/auth/me', auth.me);
-  api.get('/settings/branding', settings.getBranding); // the login page shows the logo/name
+  api.get('/settings/branding', settings.getBranding); // the login page shows the logo/name (set by the setup)
+  api.get('/settings/branding/logo', settings.getBrandingLogo);
 
   /* ---- everything below needs a session ---- */
   api.use(requireAuth);
@@ -167,7 +168,6 @@ export function createApiRouter() {
 
   api.get('/settings/policy', settings.getPolicy);
   api.put('/settings/policy', allow('employeesConfig', 'edit'), announces('policy'), settings.updatePolicy);
-  api.put('/settings/branding', allow('settings', 'edit'), announces('branding'), settings.updateBranding);
   api.get('/settings/print', requireAnyPermission(['print', 'view'], ['schedule', 'view']), settings.getPrint);
   api.put('/settings/print', allow('print', 'edit'), announces('print'), settings.updatePrint);
 

@@ -35,17 +35,10 @@ export async function updatePolicySettings(settings) {
   return saved;
 }
 
-/** Sidebar/login branding: { settings: { logoImage, appName } }. Edited on the Settings page, saved with saveBrandingSettings(). */
+/** Sidebar/login branding: { settings: { logoImage, appName } } — set in the setup (logoImage: the logo's address). */
 export function useBrandingSettings() {
   const resource = useResource(brandingSettingsStore, DEFAULT_BRANDING);
   return { ...resource, settings: resource.data };
-}
-
-/** Saves the branding (Settings page's Save button); rejects with an ApiError on failure. */
-export async function saveBrandingSettings(settings) {
-  const saved = await api.updateBrandingSettings(settings);
-  await invalidate(brandingSettingsStore);
-  return saved;
 }
 
 /** What printed schedules look like: { settings: { headerImage, headerAlign, headerImageHeight, showTitle, paper } }. */

@@ -32,11 +32,11 @@ import classes from './Sidebar.module.css';
  * `onNavigate`, if given, fires after every link click — AppLayout uses it
  * to close that drawer.
  *
- * `logoImage` (a data URL) and `appName` (plain text), both from Settings, replace the default
+ * `logoImage` (the logo's address) and `appName` (plain text), both set in the setup, replace the default
  * mark and add a heading + fixed supporting text ("Employee and Scheduling Management System")
  * at the top — `appName` only shows once the sidebar is expanded (there's no room for it on the
  * icon-only rail), and only if it's actually set; leaving both unset shows just the default mark
- * with no label, the same as before Settings existed.
+ * with no label.
  *
  * `currentUser` ({ name, role }, whoever signed in on the login page) drives the account footer at
  * the bottom: an avatar (initials) plus name/role once expanded, and a Log out button that always

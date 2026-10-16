@@ -27,13 +27,13 @@ const ALWAYS_OPEN_PAGES = new Set(['home']);
 /**
  * Pages everyone signed in can open that still have a row in the Access matrix, for what's shared
  * on them. Settings: anyone can set this device's own preferences (animations, automatic dark
- * mode); the app-wide settings on it (sidebar branding, weather location, biometric devices) take
+ * mode); the app-wide settings on it (weather location, biometric devices) take
  * the Settings privileges - View to see them, Edit to change them.
  */
 const ALWAYS_REACHABLE_PAGES = new Set(['settings']);
 
 /** How a page reads in the Access matrix, where that differs from its sidebar label. */
-const MATRIX_LABELS = { settings: 'Settings: shared (branding, weather, biometric devices)' };
+const MATRIX_LABELS = { settings: 'Settings: shared (weather, biometric devices)' };
 
 /** Home's cards, in the order they appear — each shown only to roles with it ticked. */
 export const HOME_SECTIONS = [

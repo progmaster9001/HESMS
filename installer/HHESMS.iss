@@ -2,7 +2,8 @@
 ; PRODUCTION.md Parts 1-4 describe by hand. Built by installer\build.ps1 (with Inno Setup 6), which
 ; fills in the defines below; it isn't meant to be compiled on its own.
 ;
-; The wizard asks for the server's address, the first Admin account and where backups go; copies
+; The wizard asks for the server's address, the first Admin account, where backups go and the
+; sidebar's name and logo (asked again on an update, filled in with the current ones); copies
 ; the app, Node.js, Caddy and the service host; then runs installer\setup\Install-HHESMS.ps1 once per
 ; step (MongoDB is installed from the .msi next to this setup, or downloaded - see versions.psd1).
 ; Run again with a newer version, it updates in place: a backup first, then the new files, keeping
@@ -58,6 +59,8 @@ Source: "{#Staging}\manager\*"; DestDir: "{app}\manager"; Flags: ignoreversion r
 Source: "{#Staging}\hhesms.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; The release notes (CHANGELOG.md, made plain by build.ps1), for the "What's new" page of an update.
 Source: "{#Staging}\whats-new.txt"; Flags: dontcopy
+; Reads the sidebar's current name and logo for the Sidebar page of an update.
+Source: "{#Staging}\installer\Read-Branding.ps1"; Flags: dontcopy
 
 [InstallDelete]
 ; An update replaces these whole, so files dropped from a new version don't linger.
@@ -127,6 +130,11 @@ var
   CopyLabel: TNewStaticText;
   CopyEdit: TNewEdit;
   CopyBrowse: TNewButton;
+  BrandPage: TWizardPage;
+  BrandNameEdit, BrandLogoEdit: TNewEdit;
+  BrandLogoBrowse: TNewButton;
+  BrandDefaultBox: TNewCheckBox;
+  CurrentName, CurrentLogo: String; { an update: the sidebar's name and logo as they are (CurrentLogo: a copy in the setup's temporary folder) }
   Upgrading: Boolean;
   PreviousDir: String;
   SetupFailed: Boolean;
@@ -298,6 +306,41 @@ begin
   if BrowseForFolder('Choose the folder for the second copy of each backup:', Dir, True) then CopyEdit.Text := Dir;
 end;
 
+procedure BrandBrowseClick(Sender: TObject);
+var
+  FileName: String;
+begin
+  FileName := Trim(BrandLogoEdit.Text);
+  if GetOpenFileName('Choose the logo', FileName, '',
+      'Images (*.png;*.jpg;*.jpeg;*.svg;*.gif;*.webp)|*.png;*.jpg;*.jpeg;*.svg;*.gif;*.webp', 'png') then
+    BrandLogoEdit.Text := FileName;
+end;
+
+{ An update: the sidebar's name and logo as the installed version has them (Read-Branding.ps1). }
+procedure ReadCurrentBranding;
+var
+  Dir: String;
+  Lines: TArrayOfString;
+  Rec: TFindRec;
+  Code: Integer;
+begin
+  CurrentName := '';
+  CurrentLogo := '';
+  Dir := ExpandConstant('{tmp}\branding');
+  ExtractTemporaryFile('Read-Branding.ps1');
+  Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\Read-Branding.ps1') +
+    '" -InstallDir "' + PreviousDir + '" -OutDir "' + Dir + '"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if LoadStringsFromFile(Dir + '\name.txt', Lines) and (GetArrayLength(Lines) > 0) then begin
+    CurrentName := Lines[0];
+    if (Length(CurrentName) > 0) and (Ord(CurrentName[1]) = $FEFF) then Delete(CurrentName, 1, 1);
+    CurrentName := Trim(CurrentName);
+  end;
+  if FindFirst(Dir + '\logo.*', Rec) then begin
+    CurrentLogo := Dir + '\' + Rec.Name;
+    FindClose(Rec);
+  end;
+end;
+
 procedure WeeklyBoxClick(Sender: TObject);
 begin
   DayBox.Enabled := WeeklyBox.Checked;
@@ -309,6 +352,7 @@ procedure InitializeWizard;
 var
   DefaultBackups: String;
   Hour: Integer;
+  NameLabel, LogoLabel, LogoHint: TNewStaticText;
 begin
   { An update's first page after the welcome: what changed since the installed version. }
   WhatsNewPage := CreateOutputMsgMemoPage(wpWelcome,
@@ -409,6 +453,52 @@ begin
   WhenHint.WordWrap := True;
   WhenHint.AutoSize := True;
   WhenHint.Caption := 'Pick a time the server is usually on. If it''s off then, the backup runs as soon as it''s next started.';
+
+  { The sidebar's name and logo: set here, fixed in the app; an update shows the current ones. }
+  if Upgrading then ReadCurrentBranding;
+  BrandPage := CreateCustomPage(BackupPage.ID, 'Sidebar', 'The name and logo at the top of the app''s menu and on the sign-in page');
+  NameLabel := TNewStaticText.Create(BrandPage);
+  NameLabel.Parent := BrandPage.Surface;
+  NameLabel.Caption := 'Name (optional):';
+  BrandNameEdit := TNewEdit.Create(BrandPage);
+  BrandNameEdit.Parent := BrandPage.Surface;
+  BrandNameEdit.Top := NameLabel.Top + NameLabel.Height + ScaleY(4);
+  BrandNameEdit.Width := BrandPage.SurfaceWidth;
+  BrandNameEdit.MaxLength := 100;
+  BrandNameEdit.Text := CurrentName;
+
+  LogoLabel := TNewStaticText.Create(BrandPage);
+  LogoLabel.Parent := BrandPage.Surface;
+  LogoLabel.Top := BrandNameEdit.Top + BrandNameEdit.Height + ScaleY(16);
+  LogoLabel.Caption := 'Logo (optional - a square PNG, JPG or SVG image):';
+  BrandLogoEdit := TNewEdit.Create(BrandPage);
+  BrandLogoEdit.Parent := BrandPage.Surface;
+  BrandLogoEdit.Top := LogoLabel.Top + LogoLabel.Height + ScaleY(4);
+  BrandLogoEdit.Width := BrandPage.SurfaceWidth - ScaleX(85);
+  BrandLogoBrowse := TNewButton.Create(BrandPage);
+  BrandLogoBrowse.Parent := BrandPage.Surface;
+  BrandLogoBrowse.Left := BrandLogoEdit.Left + BrandLogoEdit.Width + ScaleX(10);
+  BrandLogoBrowse.Width := ScaleX(75);
+  BrandLogoBrowse.Height := ScaleY(23);
+  BrandLogoBrowse.Top := BrandLogoEdit.Top + (BrandLogoEdit.Height - BrandLogoBrowse.Height) div 2;
+  BrandLogoBrowse.Caption := 'Browse...';
+  BrandLogoBrowse.OnClick := @BrandBrowseClick;
+
+  LogoHint := TNewStaticText.Create(BrandPage);
+  LogoHint.Parent := BrandPage.Surface;
+  LogoHint.Top := BrandLogoEdit.Top + BrandLogoEdit.Height + ScaleY(6);
+  LogoHint.Width := BrandPage.SurfaceWidth;
+  LogoHint.WordWrap := True;
+  LogoHint.AutoSize := True;
+  if CurrentLogo <> '' then LogoHint.Caption := 'Leave it empty to keep the current logo.'
+  else LogoHint.Caption := 'Leave it empty for the app''s own icon.';
+
+  BrandDefaultBox := TNewCheckBox.Create(BrandPage);
+  BrandDefaultBox.Parent := BrandPage.Surface;
+  BrandDefaultBox.Top := LogoHint.Top + LogoHint.Height + ScaleY(10);
+  BrandDefaultBox.Width := BrandPage.SurfaceWidth;
+  BrandDefaultBox.Caption := 'Use the app''s own icon instead of the current logo';
+  BrandDefaultBox.Visible := CurrentLogo <> '';
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -421,7 +511,8 @@ end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
-  Username, Password: String;
+  Username, Password, Ext: String;
+  Size: Integer;
 begin
   Result := True;
   if CurPageID = wpFinished then begin
@@ -454,6 +545,22 @@ begin
     end else if Password <> AdminPage.Values[3] then begin
       MsgBox('The two passwords don''t match.', mbError, MB_OK);
       Result := False;
+    end;
+  end else if CurPageID = BrandPage.ID then begin
+    BrandNameEdit.Text := Trim(BrandNameEdit.Text);
+    BrandLogoEdit.Text := Trim(BrandLogoEdit.Text);
+    if BrandLogoEdit.Text <> '' then begin
+      Ext := Lowercase(ExtractFileExt(BrandLogoEdit.Text));
+      if not FileExists(BrandLogoEdit.Text) then begin
+        MsgBox('Can''t find ' + BrandLogoEdit.Text + '.', mbError, MB_OK);
+        Result := False;
+      end else if (Ext <> '.png') and (Ext <> '.jpg') and (Ext <> '.jpeg') and (Ext <> '.svg') and (Ext <> '.gif') and (Ext <> '.webp') then begin
+        MsgBox('Choose a PNG, JPG, SVG, GIF or WebP image.', mbError, MB_OK);
+        Result := False;
+      end else if FileSize(BrandLogoEdit.Text, Size) and (Size > 2 * 1024 * 1024) then begin
+        MsgBox('That image is over 2 MB. Choose a smaller one.', mbError, MB_OK);
+        Result := False;
+      end;
     end;
   end else if CurPageID = BackupPage.ID then begin
     CopyEdit.Text := Trim(CopyEdit.Text);
@@ -519,6 +626,16 @@ end;
 
 { ---------- after the files are copied: the setup steps ---------- }
 
+{ The Sidebar page's answers, in the settings for the setup steps. }
+function BrandingJson: String;
+begin
+  Result :=
+    '"SidebarName":' + JsonStr(Trim(BrandNameEdit.Text)) + ',' +
+    '"SidebarLogo":' + JsonStr(Trim(BrandLogoEdit.Text)) + ',' +
+    '"CurrentLogo":' + JsonStr(CurrentLogo) + ',' +
+    '"ResetLogo":' + JsonBool(BrandDefaultBox.Visible and BrandDefaultBox.Checked) + ',';
+end;
+
 function SettingsJson: String;
 var
   Weekly: Boolean;
@@ -538,6 +655,7 @@ begin
       '"WeeklyBackup":' + JsonBool(Weekly) + ',' +
       '"BackupDay":' + JsonStr(PreviousIni('BackupDay', 'Sunday')) + ',' +
       '"BackupTime":' + JsonStr(PreviousIni('BackupTime', '02:00')) + ',' +
+      BrandingJson +
       '"StartManager":' + JsonBool(WizardIsTaskSelected('startmanager')) + '}';
   end else begin
     Result := '{' +
@@ -555,6 +673,7 @@ begin
       '"WeeklyBackup":' + JsonBool(WeeklyBox.Checked) + ',' +
       '"BackupDay":' + JsonStr(DayBox.Text) + ',' +
       '"BackupTime":' + JsonStr(TimeBox.Text) + ',' +
+      BrandingJson +
       '"StartManager":' + JsonBool(WizardIsTaskSelected('startmanager')) + '}';
   end;
 end;
@@ -575,7 +694,7 @@ end;
 
 procedure RunSetupSteps;
 var
-  Steps, Labels: TArrayOfString;
+  Steps, Labels, Json: TArrayOfString;
   I, Code: Integer;
   SettingsFile, Params: String;
 begin
@@ -593,7 +712,10 @@ begin
 
   { Holds the Admin password: in Setup's own temporary folder, deleted right after. }
   SettingsFile := ExpandConstant('{tmp}\settings.json');
-  SaveStringToFile(SettingsFile, SettingsJson, False);
+  { UTF-8, so a name like "Hofileña" arrives as typed. }
+  SetArrayLength(Json, 1);
+  Json[0] := SettingsJson;
+  SaveStringsToUTF8File(SettingsFile, Json, False);
   WizardForm.ProgressGauge.Style := npbstMarquee;
   for I := 0 to GetArrayLength(Steps) - 1 do begin
     WizardForm.StatusLabel.Caption := Labels[I];

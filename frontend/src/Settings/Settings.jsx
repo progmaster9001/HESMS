@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, FileButton, Group, Paper, Switch, Text, TextInput, Title } from '@mantine/core';
+import { Button, Group, Paper, Switch, Text, TextInput, Title } from '@mantine/core';
 import { useSearchParams } from 'react-router-dom';
-import DataState from '../components/DataState';
 import FolderTabs from '../components/FolderTabs';
 import { getWeatherSettings, saveWeatherSettings, searchWeatherPlaces } from '../api/weather';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { onLiveChange } from '../hooks/useLiveUpdates';
-import { saveBrandingSettings, useBrandingSettings } from '../hooks/useSettings';
-import { CalendarIcon } from '../Layout/Icons';
 import { setAnimationsDisabled, useAnimationsDisabled } from '../motion/animationPreference';
 import { DARK_FROM, DARK_UNTIL, setColorSchemeAuto, useColorSchemeAuto } from '../theme/colorSchemeAuto';
 import { usePermissions } from '../Layout/PermissionsContext';
-import { MAX_IMAGE_BYTES, fileToDataUrl } from '../ScheduleTable/printUtilsProperties';
-import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
+import { getErrorMessage } from '../utils/apiErrors';
 import layout from '../EmployeeManagement/ManagerLayout.module.css';
 import BiometricSettings from './BiometricSettings';
 import classes from './Settings.module.css';
@@ -47,7 +43,7 @@ const TABS = [
  * (?tab=devices).
  *
  * Everyone signed in can open Settings for this device's own preferences. The app-wide settings -
- * the sidebar's branding, the weather location and the Biometric devices tab - take the Settings
+ * the weather location and the Biometric devices tab - take the Settings
  * privileges (Users › Access matrix, "Settings: shared"): View to see them, Edit to change them.
  *
  *   <Settings />
@@ -95,22 +91,14 @@ export default function Settings() {
 
 /**
  * General: this browser's own preferences (saved as soon as they're changed, open to everyone), then
- * - with the Settings View privilege - the sidebar logo and label (a local draft until Save, PUT
- * /settings/branding) and the weather location.
+ * - with the Settings View privilege - the weather location. (The sidebar's logo and name are set in
+ * the setup, not here.)
  */
 function GeneralSettings({ canView, canEdit }) {
-  const branding = useBrandingSettings();
   return (
     <div className={layout.page}>
       <DevicePreferences />
-      {canView && (
-        <>
-          <DataState state={branding} loadingLabel="Loading settings…" errorTitle="Unable to load settings.">
-            {() => <BrandingForm saved={branding.settings} canEdit={canEdit} />}
-          </DataState>
-          <WeatherSettings canEdit={canEdit} />
-        </>
-      )}
+      {canView && <WeatherSettings canEdit={canEdit} />}
     </div>
   );
 }
@@ -270,168 +258,5 @@ function DevicePreferences() {
         />
       </div>
     </>
-  );
-}
-
-const sameBranding = (a, b) => a.logoImage === b.logoImage && a.appName === b.appName;
-
-function BrandingForm({ saved, canEdit }) {
-  const [draft, setDraft] = useState(saved);
-  const [imageError, setImageError] = useState('');
-  const save = useAsyncAction();
-
-  // When the saved settings change underneath (someone saved them on another device), follow
-  // them — unless there are unsaved edits here, which are never overwritten.
-  const [base, setBase] = useState(saved);
-  if (saved !== base) {
-    setBase(saved);
-    if (sameBranding(draft, base)) setDraft(saved);
-  }
-
-  const dirty = !sameBranding(draft, saved);
-  const fieldErrors = getFieldErrors(save.error);
-  const set = (patch) => {
-    setDraft((d) => ({ ...d, ...patch }));
-    save.reset();
-  };
-
-  const handleFile = async (file) => {
-    if (!file) return;
-    setImageError('');
-
-    if (!file.type.startsWith('image/')) {
-      setImageError('Choose an image file (PNG, JPG, SVG or WebP).');
-      return;
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setImageError('That image is over 5 MB. Choose a smaller one.');
-      return;
-    }
-
-    try {
-      // Capped small — this only ever renders at ~44px in the sidebar.
-      set({ logoImage: await fileToDataUrl(file, 256) });
-    } catch (error) {
-      setImageError(error.message);
-    }
-  };
-
-  const handleSave = () => save.run(() => saveBrandingSettings({ ...draft, appName: draft.appName.trim() }));
-  const handleDiscard = () => {
-    setDraft(saved);
-    setImageError('');
-    save.reset();
-  };
-
-  return (
-    <div className={layout.page}>
-      <div className={layout.sectionHead}>
-        <Text fw={700}>Sidebar</Text>
-        <Text size="xs" c="dimmed">
-          The logo and name at the top of the sidebar, also shown on the sign-in page.
-        </Text>
-      </div>
-
-      <fieldset disabled={!canEdit} className={classes.fieldset}>
-        <div className={layout.grid3}>
-          <div className={layout.card}>
-            <div>
-              <Text fw={700}>Sidebar logo</Text>
-              <Text size="xs" c="dimmed">
-                Shown at the top of the sidebar, in place of the default mark.
-              </Text>
-            </div>
-            <Group gap="md" align="center">
-              <div className={classes.logoPreview} data-empty={!draft.logoImage || undefined}>
-                {draft.logoImage ? (
-                  <img src={draft.logoImage} alt="" className={classes.logoPreviewImage} />
-                ) : (
-                  <Text size="xs" c="dimmed">
-                    No logo
-                  </Text>
-                )}
-              </div>
-              <Group gap="xs">
-                <FileButton onChange={handleFile} accept="image/png,image/jpeg,image/webp,image/svg+xml">
-                  {(props) => (
-                    <Button variant="light" {...props}>
-                      {draft.logoImage ? 'Replace logo' : 'Upload logo'}
-                    </Button>
-                  )}
-                </FileButton>
-                {draft.logoImage && (
-                  <Button variant="subtle" color="red" onClick={() => set({ logoImage: '' })}>
-                    Remove
-                  </Button>
-                )}
-              </Group>
-            </Group>
-            {(imageError || fieldErrors.logoImage) && (
-              <Text size="xs" c="red">
-                {imageError || fieldErrors.logoImage}
-              </Text>
-            )}
-          </div>
-
-          <div className={layout.card}>
-            <div>
-              <Text fw={700}>Sidebar label</Text>
-              <Text size="xs" c="dimmed">
-                Shown next to the logo when the sidebar is expanded. Leave it blank to show just the logo on its own.
-              </Text>
-            </div>
-            <TextInput
-              placeholder="e.g. Hofilena Hospital"
-              variant="filled"
-              value={draft.appName}
-              error={fieldErrors.appName}
-              onChange={(e) => set({ appName: e.currentTarget.value })}
-            />
-          </div>
-
-          <div className={layout.card}>
-            <div>
-              <Text fw={700}>Preview</Text>
-              <Text size="xs" c="dimmed">
-                How the top of the sidebar looks{dirty ? ' once saved' : ''}.
-              </Text>
-            </div>
-            <div className={classes.brandPreview}>
-              <div className={classes.brandLogo} data-default={!draft.logoImage || undefined}>
-                {draft.logoImage ? <img src={draft.logoImage} alt="" className={classes.logoPreviewImage} /> : <CalendarIcon width={24} height={24} />}
-              </div>
-              {draft.appName.trim() && (
-                <div className={classes.brandText}>
-                  <span className={classes.brandName}>{draft.appName.trim()}</span>
-                  <span className={classes.brandSub}>Employee and Scheduling Management System</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </fieldset>
-
-      {save.error && Object.keys(fieldErrors).length === 0 && (
-        <Alert color="red" variant="light" radius="md" role="alert">
-          Settings not saved: {getErrorMessage(save.error)}
-        </Alert>
-      )}
-
-      {canEdit && (
-        <div className={layout.saveBar}>
-          {dirty && (
-            <Text size="xs" c="orange" fw={600}>
-              Unsaved changes
-            </Text>
-          )}
-          <Button variant="default" onClick={handleDiscard} disabled={!dirty || save.pending}>
-            Discard
-          </Button>
-          <Button onClick={handleSave} disabled={!dirty} loading={save.pending}>
-            Save
-          </Button>
-        </div>
-      )}
-    </div>
   );
 }

@@ -8,6 +8,8 @@ import {
   PAPER_KEYS,
   STANDING_SIGNATORIES,
 } from '../lib/domain.js';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import path from 'node:path';
 import { Checker, isObjectId } from '../lib/validation.js';
 import { Employee, Position, Setting } from '../models/index.js';
 
@@ -83,14 +85,38 @@ export async function updatePolicy(body) {
   return save('policy', value);
 }
 
-export async function updateBranding(body) {
-  const check = new Checker();
-  const value = {
-    logoImage: inlineImage(check, body.logoImage, 'logoImage'),
-    appName: check.string(body.appName, 'appName', { max: 100 }),
-  };
-  check.done('Unable to save settings.');
-  return save('branding', value);
+/** The logo formats the setup takes, by file extension. */
+const LOGO_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', gif: 'image/gif', webp: 'image/webp' };
+
+/**
+ * GET /settings/branding — the sidebar's name and logo (also on the sign-in page): { appName,
+ * logoImage }. Set by the setup, not in the app: BRANDING_DIR (backend\.env, the install's
+ * config\branding) holds name.txt and logo.<ext>, and `logoImage` is then the logo's address
+ * (GET /settings/branding/logo, its version in the query so browsers keep it until it changes).
+ * Without BRANDING_DIR (development, or a server the setup hasn't updated yet): the ones older
+ * versions kept in the database, or none.
+ */
+export async function getBranding() {
+  const dir = process.env.BRANDING_DIR;
+  if (!dir) return getSettings('branding');
+  const appName = await readFile(path.join(dir, 'name.txt'), 'utf8').then(
+    (text) => text.replace(/^\uFEFF/, '').trim().slice(0, 100),
+    () => ''
+  );
+  const logo = await brandingLogo();
+  return { appName, logoImage: logo ? `/api/settings/branding/logo?v=${Math.round(logo.mtimeMs)}` : '' };
+}
+
+/** The setup's logo file in BRANDING_DIR: { file, type, mtimeMs }, or null when there's none. */
+export async function brandingLogo() {
+  const dir = process.env.BRANDING_DIR;
+  if (!dir) return null;
+  const extOf = (name) => name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+  const name = (await readdir(dir).catch(() => [])).find((n) => /^logo\.[a-z]+$/i.test(n) && LOGO_TYPES[extOf(n)]);
+  if (!name) return null;
+  const file = path.join(dir, name);
+  const info = await stat(file).catch(() => null);
+  return info ? { file, type: LOGO_TYPES[extOf(name)], mtimeMs: info.mtimeMs } : null;
 }
 
 /** A signature label: optional text, at most MAX_SIGNATORY_LABEL characters. */

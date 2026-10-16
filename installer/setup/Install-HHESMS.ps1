@@ -579,6 +579,25 @@ $headers
       $text = @('[HHESMS]') + ($values.Keys | ForEach-Object { "$_=$($values[$_])" })
       Write-Utf8 $Ini ($text -join "`r`n")
 
+      # The sidebar's name and logo (the setup's Sidebar page): config\branding, which the app reads
+      # (BRANDING_DIR in backend\.env) and can't change. The logo: the one chosen, else - unless the
+      # app's own icon was asked for - the current one (an update), else none.
+      $brandDir = Join-Path $Config 'branding'
+      New-Item -ItemType Directory -Force -Path $brandDir | Out-Null
+      Write-Utf8 (Join-Path $brandDir 'name.txt') ([string]$S.SidebarName).Trim()
+      $logo = if ($S.SidebarLogo) { [string]$S.SidebarLogo } elseif ($S.ResetLogo) { '' } else { [string]$S.CurrentLogo }
+      $keep = Join-Path $env:TEMP "hhesms-logo-$PID$([IO.Path]::GetExtension($logo))"
+      if ($logo) { Copy-Item -LiteralPath $logo -Destination $keep -Force } # it may be the very file replaced below
+      Get-ChildItem -LiteralPath $brandDir -Filter 'logo.*' | Remove-Item -Force
+      if ($logo) {
+        Move-Item -LiteralPath $keep -Destination (Join-Path $brandDir ('logo' + [IO.Path]::GetExtension($logo).ToLower())) -Force
+        Log "Sidebar: `"$(([string]$S.SidebarName).Trim())`" with a logo."
+      } else {
+        Log "Sidebar: `"$(([string]$S.SidebarName).Trim())`" with the app's own icon."
+      }
+      $lines = Get-Content -LiteralPath $EnvFile -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*BRANDING_DIR\s*=' }
+      Write-Utf8 $EnvFile (((@($lines) + "BRANDING_DIR=$brandDir") -join "`n") + "`n")
+
       # Old logs cleared away whenever Windows starts, and weekly (Clean-Logs.ps1).
       $cleanupTask = 'HHESMS log cleanup'
       Unregister-ScheduledTask -TaskName $cleanupTask -Confirm:$false -ErrorAction SilentlyContinue

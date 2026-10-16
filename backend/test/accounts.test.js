@@ -187,10 +187,9 @@ describe('roles', () => {
 
 describe('settings', () => {
   it('stores organisation-wide settings for every client, with validation', async () => {
-    await admin.put('/api/settings/branding').send({ appName: 'Hofilena Hospital', logoImage: '' }).expect(200);
     const anonymous = await ctx.request().get('/api/settings/branding').expect(200); // public: login page
-    assert.equal(anonymous.body.data.appName, 'Hofilena Hospital');
-    assert.ok((await admin.put('/api/settings/branding').send({ logoImage: 'javascript:alert(1)' }).expect(422)).body.error.fields.logoImage);
+    assert.deepEqual(Object.keys(anonymous.body.data).sort(), ['appName', 'logoImage']);
+    await admin.put('/api/settings/branding').send({ appName: 'Changed' }).expect(404); // set by the setup only
 
     const approver = { approverName: 'Juan Dela Cruz, MD', approverTitle: 'Medical Director' };
     const print = await admin.put('/api/settings/print').send({ paper: 'folio', headerAlign: 'left', headerImageHeight: 30, showTitle: false, showLegend: false, showSignatoryLabels: false, headerImage: '', ...approver }).expect(200);
