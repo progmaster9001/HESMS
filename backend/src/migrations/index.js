@@ -26,20 +26,21 @@ export async function runMigrations() {
 }
 
 /**
- * A position's designation level (`authorityLevel`) was a number (1 first); now it's Head, Unit head or Regular. 1 becomes
- * Head, 2 Unit head, anything else (or none) Regular. Done once: while any position has no level of
- * the new kind.
+ * A position's designation level (`authorityLevel`) was a number (1 first), then Head, Unit head or
+ * Regular; now it's Head, Unit Head, Level II (Elevated) or Level I (Baseline). 1 becomes Head, 2
+ * Unit Head, Regular (and any other number, or none) Level I. Done once: while any position has no
+ * level of the current kind.
  */
 async function positionAuthorityLevels() {
   const old = await Position.collection
-    .find({ authorityLevel: { $nin: ['head', 'unitHead', 'regular'] } }, { projection: { authorityLevel: 1 } })
+    .find({ authorityLevel: { $nin: ['head', 'unitHead', 'level2', 'level1'] } }, { projection: { authorityLevel: 1 } })
     .toArray();
   if (old.length === 0) return;
-  const levelOf = (n) => (n === 1 ? 'head' : n === 2 ? 'unitHead' : 'regular');
+  const levelOf = (n) => (n === 1 ? 'head' : n === 2 ? 'unitHead' : 'level1');
   await Position.collection.bulkWrite(
     old.map((p) => ({ updateOne: { filter: { _id: p._id }, update: { $set: { authorityLevel: levelOf(p.authorityLevel) } } } }))
   );
-  logger.info(`Migration: ${old.length} position(s) now have a designation level of Head, Unit head or Regular.`);
+  logger.info(`Migration: ${old.length} position(s) now have a designation level of Head, Unit Head, Level II or Level I.`);
 }
 
 /**

@@ -13,7 +13,7 @@ async function validate(body, current) {
     suffix: check.string(body.suffix, 'suffix', { max: 20 }),
     requiresLicense: check.boolean(body.requiresLicense, 'requiresLicense'),
     canSign: check.boolean(body.canSign, 'canSign'),
-    authorityLevel: check.oneOf(body.authorityLevel, 'authorityLevel', AUTHORITY_LEVELS, { fallback: 'regular', message: 'Choose Head, Unit head or Regular.' }),
+    authorityLevel: check.oneOf(body.authorityLevel, 'authorityLevel', AUTHORITY_LEVELS, { fallback: 'level1', message: 'Choose Head, Unit Head, Level II or Level I.' }),
     departmentId: check.id(body.departmentId, 'departmentId', { required: true, requiredMessage: 'Choose a department.' }),
     salaryClassificationId: check.id(body.salaryClassificationId, 'salaryClassificationId'),
     // Weekend days (Saturday and/or Sunday) and the shift holders get on them in a new schedule.

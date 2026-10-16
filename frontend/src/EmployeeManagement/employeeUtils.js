@@ -232,8 +232,9 @@ export function departmentDisplayName(department) {
 /** A position's designation level (`authorityLevel`), highest first (Positions; orders a new schedule's employees). */
 export const AUTHORITY_LEVELS = [
   { value: 'head', label: 'Head' },
-  { value: 'unitHead', label: 'Unit head' },
-  { value: 'regular', label: 'Regular' },
+  { value: 'unitHead', label: 'Unit Head' },
+  { value: 'level2', label: 'Level II (Elevated)' },
+  { value: 'level1', label: 'Level I (Baseline)' },
 ];
 
 export function departmentSelectData(departments) {

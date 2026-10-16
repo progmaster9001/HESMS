@@ -229,17 +229,17 @@ export function weekendShiftsFor(employee, positions = [], shiftCodes = [], days
   );
 }
 
-const AUTHORITY_RANK = { head: 0, unitHead: 1, regular: 2 };
+const AUTHORITY_RANK = { head: 0, unitHead: 1, level2: 2, level1: 3 };
 
 /**
- * `employees` by their position's designation level (`authorityLevel`: Head, then Unit head, then
- * Regular), then by department (in `departments`' order, a main department before its
+ * `employees` by their position's designation level (`authorityLevel`: Head, Unit Head, Level II,
+ * then Level I), then by department (in `departments`' order, a main department before its
  * sub-departments), then by position (in `positions`' order, as the Positions page lists them), then
  * by ID number.
  */
 export function byAuthority(employees, positions = [], departments = []) {
-  const levelOf = new Map(positions.map((p) => [p.name, AUTHORITY_RANK[p.authorityLevel] ?? AUTHORITY_RANK.regular]));
-  const level = (e) => levelOf.get(e.position) ?? AUTHORITY_RANK.regular;
+  const levelOf = new Map(positions.map((p) => [p.name, AUTHORITY_RANK[p.authorityLevel] ?? AUTHORITY_RANK.level1]));
+  const level = (e) => levelOf.get(e.position) ?? AUTHORITY_RANK.level1;
   const departmentOrder = new Map(departments.map((d, i) => [d.id, i]));
   const department = (e) => departmentOrder.get(e.departmentId) ?? Infinity;
   const positionOrder = new Map(positions.map((p, i) => [p.name, i]));

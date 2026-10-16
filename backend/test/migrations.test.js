@@ -190,18 +190,22 @@ describe('migration: Home cards became privileges', () => {
 });
 
 describe('migration: position authority levels', () => {
-  it('turns the old numbers into Head, Unit head and Regular, once', async () => {
+  it('turns the old numbers and Regular into Head, Unit Head and Level I, once', async () => {
     const { Position } = await import('../src/models/index.js');
-    const [a, b, c, d] = await Position.find().limit(4).lean();
+    const [a, b, c, d, e] = await Position.find().limit(5).lean();
     await Position.collection.updateOne({ _id: a._id }, { $set: { authorityLevel: 1 } });
     await Position.collection.updateOne({ _id: b._id }, { $set: { authorityLevel: 2 } });
     await Position.collection.updateOne({ _id: c._id }, { $set: { authorityLevel: 5 } });
     await Position.collection.updateOne({ _id: d._id }, { $unset: { authorityLevel: '' } });
+    await Position.collection.updateOne({ _id: e._id }, { $set: { authorityLevel: 'regular' } });
 
     await runMigrations();
 
     const levelOf = async (p) => (await Position.collection.findOne({ _id: p._id })).authorityLevel;
-    assert.deepEqual([await levelOf(a), await levelOf(b), await levelOf(c), await levelOf(d)], ['head', 'unitHead', 'regular', 'regular']);
+    assert.deepEqual(
+      [await levelOf(a), await levelOf(b), await levelOf(c), await levelOf(d), await levelOf(e)],
+      ['head', 'unitHead', 'level1', 'level1', 'level1']
+    );
     await Position.collection.updateOne({ _id: c._id }, { $set: { authorityLevel: 'head' } });
     await runMigrations();
     assert.equal(await levelOf(c), 'head', 'a level of the new kind is left as it is');

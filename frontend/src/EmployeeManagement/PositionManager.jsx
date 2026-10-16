@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, SegmentedControl, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
@@ -16,7 +16,7 @@ const emptyDraft = (departments) => ({
   salaryClassificationId: '',
   requiresLicense: false,
   canSign: false,
-  authorityLevel: 'regular',
+  authorityLevel: 'level1',
   weekendDays: [],
   weekendShiftCodeId: '',
 });
@@ -89,7 +89,7 @@ export default function PositionManager({
       salaryClassificationId: position.salaryClassificationId ?? '',
       requiresLicense: position.requiresLicense ?? false,
       canSign: position.canSign ?? false,
-      authorityLevel: position.authorityLevel ?? 'regular',
+      authorityLevel: position.authorityLevel ?? 'level1',
       weekendDays: position.weekendDays ?? [],
       weekendShiftCodeId: position.weekendShiftCodeId ?? '',
     });
@@ -168,7 +168,7 @@ export default function PositionManager({
               {position.suffix}
             </Badge>
           )}
-          {position.authorityLevel && position.authorityLevel !== 'regular' && (
+          {position.authorityLevel && position.authorityLevel !== 'level1' && (
             <Badge variant="light" color="blue" size="xs" radius="sm" tt="none">
               {AUTHORITY_LEVELS.find((l) => l.value === position.authorityLevel)?.label}
             </Badge>
@@ -301,17 +301,14 @@ export default function PositionManager({
                 setDraft((d) => ({ ...d, suffix: value }));
               }}
             />
-            <div>
-              <Text size="sm" fw={500} mb={4}>
-                Designation level
-              </Text>
-              <SegmentedControl
-                fullWidth
-                data={AUTHORITY_LEVELS}
-                value={draft.authorityLevel}
-                onChange={(value) => setDraft((d) => ({ ...d, authorityLevel: value }))}
-              />
-            </div>
+            <Select
+              label="Designation level"
+              variant="filled"
+              data={AUTHORITY_LEVELS}
+              value={draft.authorityLevel}
+              onChange={(value) => value !== null && setDraft((d) => ({ ...d, authorityLevel: value }))}
+              allowDeselect={false}
+            />
             <Select
               label="Department"
               placeholder="Choose a department"
