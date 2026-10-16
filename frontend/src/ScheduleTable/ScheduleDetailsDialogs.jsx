@@ -14,57 +14,69 @@ export const MAX_NOTES_LENGTH = 1000;
 
 /**
  * The details of an existing schedule that the shift-assignment page can change: who's on it
- * (EmployeesDialog — Confirm only stages it: the page saves it with the shifts), who signs it (as many of its department's employees as Print Settings leaves
+ * (AddEmployeesDialog — adding only stages it: the page saves it with the shifts), who signs it (as many of its department's employees as Print Settings leaves
  * for each schedule) and its notes (printed under the table and the legend). `onSave(patch)` saves
  * ({ employeeIds }, { signatoryIds } or { notes }) and rejects with an ApiError, which the dialog shows.
  *
- *   <EmployeesDialog opened={…} record={schedule} currentIds={roster} employees={…} departments={…} onConfirm={(ids) => …} onClose={…} />
+ *   <AddEmployeesDialog opened={…} record={schedule} currentIds={roster} employees={…} departments={…} onConfirm={(ids) => …} onClose={…} />
  *   <SignatoriesDialog opened={…} record={schedule} employees={…} departments={…} positions={…} onSave={…} onClose={…} />
  *   <NotesDialog opened={…} record={schedule} onSave={…} onClose={…} />
  */
-export function EmployeesDialog({ opened, onClose, ...props }) {
+export function AddEmployeesDialog({ opened, onClose, ...props }) {
   return (
-    <Modal opened={opened} onClose={onClose} title={<Text fw={600}>Employees on this schedule</Text>} centered radius="lg" size="lg">
+    <Modal opened={opened} onClose={onClose} title={<Text fw={600}>Add employees</Text>} centered radius="lg" size="lg">
       {opened && <EmployeesForm {...props} onClose={onClose} />}
     </Modal>
   );
 }
 
 /**
- * Who's on the schedule: its department's schedulable staff (everyone saved on it too), ticked when
- * on the roster as it stands (`currentIds`, which may not be saved yet). Anyone on another schedule
- * this period is locked out, tagged with which. Cancel / Confirm stay in view while the dialog
- * scrolls. Confirm hands the choice to the page
- * (`onConfirm(ids)`): nothing is saved until the page's Save, and its Discard undoes it.
+ * Who can be added: its department's schedulable staff (and anyone saved on it) not on the roster as
+ * it stands (`currentIds`, which may not be saved yet). Anyone on another schedule this period is
+ * locked out, tagged with which. Cancel / Add stay in view while the dialog scrolls. Add hands the
+ * roster with them at the end to the page (`onConfirm(ids)`): nothing is saved until the page's
+ * Save, and Undo takes it back.
  */
 function EmployeesForm({ record, currentIds, employees, departments, onConfirm, onClose }) {
   const statuses = useStatuses();
   const schedules = useSchedules();
-  const [selectedIds, setSelectedIds] = useState(() => new Set(currentIds));
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
 
   const scope = departmentScopeIds(departments, record.departmentId);
   const excluded = new Set(statuses.data.filter((s) => s.includedInScheduling === false).map((s) => s.name));
-  // Shown first: the people on the roster as it stands, or saved on it.
-  const onRoster = new Set([...record.employeeIds, ...currentIds]);
   const current = new Set(currentIds);
+  const savedOn = new Set(record.employeeIds);
   const others = Object.fromEntries(Object.entries(schedules.data).filter(([id]) => id !== record.id));
   const departmentName = (id) => departments.find((d) => d.id === id)?.name;
-  // On the schedule first, then the rest available, then the ones another schedule has.
+  // The ones available first, then the ones another schedule has.
   const candidates = employees
-    .filter((e) => onRoster.has(e.id) || (scope.includes(e.departmentId) && !excluded.has(e.status)))
+    .filter((e) => !current.has(e.id) && (savedOn.has(e.id) || (scope.includes(e.departmentId) && !excluded.has(e.status))))
     .map((employee) => {
       const elsewhere = scheduleContaining(others, record.year, record.month, record.period, employee.id);
       return { employee, lockedLabel: elsewhere ? `In "${elsewhere.name}"` : undefined };
     })
-    .sort((a, b) => Number(Boolean(a.lockedLabel)) - Number(Boolean(b.lockedLabel)) || Number(!onRoster.has(a.employee.id)) - Number(!onRoster.has(b.employee.id)));
-
-  const changesHere = [...selectedIds].some((id) => !current.has(id)) || currentIds.some((id) => !selectedIds.has(id));
+    .sort((a, b) => Number(Boolean(a.lockedLabel)) - Number(Boolean(b.lockedLabel)));
 
   const handleConfirm = () => {
-    // The roster keeps its order; the newly added go at the end.
-    onConfirm([...currentIds.filter((id) => selectedIds.has(id)), ...[...selectedIds].filter((id) => !current.has(id))]);
+    // The roster keeps its order; the added go at the end.
+    onConfirm([...currentIds, ...candidates.map((c) => c.employee.id).filter((id) => selectedIds.has(id))]);
     onClose();
   };
+
+  if (candidates.length === 0) {
+    return (
+      <Stack gap="md">
+        <Text size="sm" c="dimmed">
+          Everyone who can be on this schedule is already on it.
+        </Text>
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onClose}>
+            Close
+          </Button>
+        </Group>
+      </Stack>
+    );
+  }
 
   return (
     <Stack gap="md">
@@ -80,8 +92,8 @@ function EmployeesForm({ record, currentIds, employees, departments, onConfirm, 
         <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={handleConfirm} disabled={selectedIds.size === 0 || !changesHere}>
-          Confirm
+        <Button onClick={handleConfirm} disabled={selectedIds.size === 0}>
+          {selectedIds.size > 0 ? `Add ${selectedIds.size}` : 'Add'}
         </Button>
       </Group>
     </Stack>

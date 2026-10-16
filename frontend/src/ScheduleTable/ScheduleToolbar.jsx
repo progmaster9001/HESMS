@@ -10,7 +10,6 @@ import {
   SignatureIcon,
   TrashIcon,
   UndoIcon,
-  UsersIcon,
 } from '../ShiftCodeManager/Icons';
 import classes from './ScheduleTable.module.css';
 
@@ -60,7 +59,7 @@ function IconAction({ label, reason, icon, onClick, disabled = false, color = 'g
 /**
  * The schedule page's toolbar, in two rows. The first: Back, the schedule's name and details at the
  * left, its actions at the right — the occasional ones as icons (named in their tooltips), then
- * Print, Delete, Discard changes and, last, Save. The second: the legend of the shift codes it uses.
+ * Print, Delete, Undo (Ctrl+Z) and, last, Save. The second: the legend of the shift codes it uses.
  * Department, year, month and period are fixed once you land here (set by the schedule browser).
  */
 export default function ScheduleToolbar({
@@ -76,13 +75,13 @@ export default function ScheduleToolbar({
   canEdit = true,
   canDelete = true,
   onClearShifts,
-  onDiscard,
+  canUndo = false,
+  onUndo,
   onSave,
   onDelete,
   onPrint,
   onBack,
   notes = '',
-  onEditEmployees,
   onEditSignatories,
   onEditNotes,
   showPositions = true,
@@ -132,10 +131,6 @@ export default function ScheduleToolbar({
           {canEdit && (
             <div className={classes.actionGroup}>
               <IconAction label="Clear shown shifts" reason={reason} icon={<EraserIcon />} onClick={onClearShifts} disabled={off} />
-              {/* Who's on it: a change waits for Save, like the shifts. */}
-              {onEditEmployees && (
-                <IconAction label="Employees" reason={reason} icon={<UsersIcon />} onClick={onEditEmployees} disabled={off} />
-              )}
               {/* Signatories and notes are part of the printout; like the shifts, a locked month can't change them. */}
               {onEditSignatories && (
                 <IconAction label="Signatories" reason={reason} icon={<SignatureIcon />} onClick={onEditSignatories} disabled={off} />
@@ -183,17 +178,17 @@ export default function ScheduleToolbar({
 
           {(canDelete || canEdit) && <Divider orientation="vertical" className={classes.actionDivider} />}
 
-          {/* Delete and Discard changes sit to the left of Save, the right-most button on the page. */}
+          {/* Delete and Undo sit to the left of Save, the right-most button on the page. */}
           {canDelete && (
             <IconAction label="Delete schedule" reason={reason} icon={<TrashIcon />} color="red" onClick={onDelete} disabled={off} />
           )}
           {canEdit && (
             <IconAction
-              label="Discard changes"
-              reason={locked ? LOCKED : 'No unsaved changes to discard'}
+              label="Undo (Ctrl+Z)"
+              reason={locked ? LOCKED : 'Nothing to undo'}
               icon={<UndoIcon />}
-              onClick={onDiscard}
-              disabled={off || !isDirty || isSaving}
+              onClick={onUndo}
+              disabled={off || !canUndo || isSaving}
             />
           )}
           {canEdit && (

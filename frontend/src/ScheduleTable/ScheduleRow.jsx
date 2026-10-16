@@ -5,30 +5,38 @@ import { TOTAL_COLUMNS } from './scheduleConfig';
 import { cx, dayEdge, formatCount, toneVars } from './scheduleUtils';
 import classes from './ScheduleTable.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
-import { GripIcon } from '../ShiftCodeManager/Icons';
+import { GripIcon, TrashIcon } from '../ShiftCodeManager/Icons';
 
 /**
  * One employee row. ID, name (with its position's suffix) and position are read-only and come
  * from `line` — the row as kept on the schedule when they were put on it (see rosterLineOf in
  * scheduleUtils.js), so later changes to the employee don't rewrite it; only the shift cells are
- * interactive. With `onOpenEmployee` (the
- * signed-in user may view employees), the name links to their page's Attendance & shifts tab, opened
- * on this schedule's month and period (`attendanceQuery`); the callback gets the click first and can
- * `preventDefault()` it (unsaved edits). With `reorder` (handlers taking the event and this
+ * interactive. With `canOpenEmployee` (the signed-in user may view employees), the name links to
+ * their page's Attendance & shifts tab, opened on this schedule's month and period
+ * (`attendanceQuery`). With `onRemove`, a button at the row's left takes them off the schedule (the
+ * page asks first). With `reorder` (handlers taking the event and this
  * employee's id), a handle before the name moves the row: drag it, or focus it and press ↑ / ↓.
  * `dragging`: this row is the one being moved. `cells`: the day cells selected, the active one and
  * the one whose shift list is open, with their handlers (useCellSelection).
  */
-export default function ScheduleRow({ employee, line, days, shifts, totals, showMeta, showName = true, totalColumns = TOTAL_COLUMNS, shiftByCode, options, locked, onOpenEmployee, attendanceQuery = '', reorder, dragging = false, cells }) {
+export default function ScheduleRow({ employee, line, days, shifts, totals, showMeta, showName = true, totalColumns = TOTAL_COLUMNS, shiftByCode, options, locked, canOpenEmployee = false, attendanceQuery = '', reorder, dragging = false, cells, onRemove }) {
   // "Jose T. Uy, RN": the middle name as an initial, and the suffix (e.g. RN) of the position they
   // held that period after the name.
   const { idNo, name: displayName, position } = line;
+  const remove = onRemove && (
+    <button type="button" className={classes.removeRow} aria-label={`Remove ${displayName}`} title="Remove from this schedule" onClick={() => onRemove(employee, displayName)}>
+      <TrashIcon width={13} height={13} />
+    </button>
+  );
 
   return (
     <Table.Tr data-employee-id={employee.id} data-dragging={dragging || undefined}>
       {showMeta && (
         <Table.Td className={cx(classes.stickyId, classes.idCell)} title={showName ? idNo : `${idNo} · ${displayName}`}>
-          {idNo}
+          <div className={classes.idCellInner}>
+            {remove}
+            <span>{idNo}</span>
+          </div>
           {!showName && <ResizeEdge edge="start" place="before" extra />}
         </Table.Td>
       )}
@@ -37,6 +45,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
       {showName && (
         <Table.Td className={cx(classes.stickyName, classes.employeeCell)}>
           <div className={classes.employeeCellInner}>
+          {!showMeta && remove}
           {reorder && (
             <button
               type="button"
@@ -53,12 +62,11 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
               <GripIcon width={14} height={14} />
             </button>
           )}
-          {onOpenEmployee ? (
+          {canOpenEmployee ? (
             <Link
               to={`/employees/${employee.id}?tab=attendance${attendanceQuery ? `&${attendanceQuery}` : ''}`}
               className={cx(classes.employee, classes.employeeLink)}
               title={`${displayName}: attendance and shifts`}
-              onClick={(event) => onOpenEmployee(event, employee)}
             >
               <EmployeeAvatar employee={employee} size={28} />
               <div className={classes.employeeText}>

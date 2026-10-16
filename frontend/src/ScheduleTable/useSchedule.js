@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deleteSchedule as deleteScheduleRequest, saveScheduleShifts, updateSchedule } from '../hooks/useSchedules';
 import { shiftMapToEntries } from '../utils/transforms';
 import { buildScheduleView, periodHasShifts, rosterEmployees, weekendShiftsFor } from './scheduleUtils';
@@ -10,6 +10,8 @@ const seedDraft = (employees, savedShifts) =>
 // they're the same reference on every render, unlike a fresh `[]`/`{}` literal each time.
 const EMPTY_ARRAY = [];
 const EMPTY_OBJECT = {};
+/** How many changes Undo can go back. */
+const MAX_UNDO = 100;
 
 /**
  * All editing state + derived numbers for ONE schedule record, so the UI components stay dumb
@@ -32,6 +34,10 @@ const EMPTY_OBJECT = {};
  * `isLocked` — `setShift`/`clearShifts`/`save`/`deleteSchedule` all silently no-op while locked,
  * so the UI just needs to disable its controls to match. `unlock()`'s override only lasts for
  * this schedule; opening a different one re-locks it.
+ *
+ * Every unsaved change — shifts, the roster (added, removed, reordered), "Update names & positions" —
+ * can be undone (`undo`, Ctrl+Z on the page) and redone (`redo`), back to what's saved; saving or
+ * opening another schedule starts afresh.
  */
 export default function useSchedule({
   schedule = null,
@@ -84,6 +90,9 @@ export default function useSchedule({
   // "Update names & positions" (Admins): every row shows its employee as they are now, and Save
   // keeps that on the schedule; Discard goes back to the rows it keeps.
   const [refreshRows, setRefreshRows] = useState(false);
+  // Undo / redo: the unsaved state before each change (`past`, newest last) and the undone ones.
+  const [past, setPast] = useState(EMPTY_ARRAY);
+  const [future, setFuture] = useState(EMPTY_ARRAY);
   const rosterIds = draftRoster ?? schedule?.employeeIds ?? EMPTY_ARRAY;
   // In the roster's order, which can be rearranged by dragging (saved with Save like the rest).
   const employees = schedule ? rosterEmployees(allEmployees, rosterIds) : EMPTY_ARRAY;
@@ -96,9 +105,14 @@ export default function useSchedule({
     setIsSaved(isConfigured ? periodHasShifts(savedEmployees.map((e) => e.id), savedShifts, year, month, period) : true);
     setIsDirty(false);
     setUnlocked(false);
+    setPast(EMPTY_ARRAY);
+    setFuture(EMPTY_ARRAY);
   } else if (savedShifts !== seededFrom) {
     setSeededFrom(savedShifts);
     if (!isDirty && draftRoster === null) {
+      // Saved elsewhere: what's here now is that, with nothing to undo.
+      setPast(EMPTY_ARRAY);
+      setFuture(EMPTY_ARRAY);
       setDraft(seedDraft(employees, savedShifts));
       if (isConfigured && periodHasShifts(employees.map((e) => e.id), savedShifts, year, month, period)) setIsSaved(true);
     }
@@ -129,18 +143,54 @@ export default function useSchedule({
   const columnTotals = view?.columnTotals ?? EMPTY_OBJECT;
   const timesByCode = view?.timesByCode ?? EMPTY_OBJECT;
 
+  /* ---------- undo ---------- */
+
+  // The unsaved state as it stands, kept for the next change to remember (updated after each render).
+  const current = useRef(null);
+  useEffect(() => {
+    current.current = { draft, draftRoster, refreshRows, isDirty, isSaved };
+  });
+  /** Remembers the state as it stands, before a change. */
+  const remember = useCallback(() => {
+    if (!current.current) return;
+    const snapshot = current.current;
+    setPast((list) => [...list.slice(-(MAX_UNDO - 1)), snapshot]);
+    setFuture(EMPTY_ARRAY);
+  }, []);
+  const restore = (snapshot) => {
+    setDraft(snapshot.draft);
+    setDraftRoster(snapshot.draftRoster);
+    setRefreshRows(snapshot.refreshRows);
+    setIsDirty(snapshot.isDirty);
+    setIsSaved(snapshot.isSaved);
+  };
+  const undo = () => {
+    if (isLocked || past.length === 0) return;
+    setFuture([...future, current.current]);
+    setPast(past.slice(0, -1));
+    restore(past[past.length - 1]);
+  };
+  const redo = () => {
+    if (isLocked || future.length === 0) return;
+    setPast([...past, current.current]);
+    setFuture(future.slice(0, -1));
+    restore(future[future.length - 1]);
+  };
+
   /* ---------- actions (stable references so memoized cells don't re-render) ---------- */
 
   const setShift = useCallback((employeeId, dateKey, code) => {
     if (isLocked) return;
+    remember();
     setDraft((prev) => ({ ...prev, [employeeId]: { ...prev[employeeId], [dateKey]: code } }));
     setIsSaved(false);
     setIsDirty(true);
-  }, [isLocked]);
+  }, [isLocked, remember]);
 
   /** Several cells at once ([{ employeeId, dateKey, code }]): pasting, cutting, clearing a selection. */
   const setShifts = useCallback((changes) => {
     if (isLocked || changes.length === 0) return;
+    remember();
     setDraft((prev) => {
       const next = { ...prev };
       for (const { employeeId, dateKey, code } of changes) next[employeeId] = { ...next[employeeId], [dateKey]: code };
@@ -148,11 +198,12 @@ export default function useSchedule({
     });
     setIsSaved(false);
     setIsDirty(true);
-  }, [isLocked]);
+  }, [isLocked, remember]);
 
   /** Clears the days currently on screen (this schedule's draft only — nothing is saved yet). */
   const clearShifts = useCallback(() => {
     if (isLocked) return;
+    remember();
     const visible = new Set(days.map((d) => d.key));
     setDraft((prev) => {
       const next = { ...prev };
@@ -165,7 +216,7 @@ export default function useSchedule({
     });
     setIsSaved(false);
     setIsDirty(true);
-  }, [days, employees, isLocked]);
+  }, [days, employees, isLocked, remember]);
 
   /**
    * The Employees dialog's choice, or the table's new order (ids, in order): shown in the table
@@ -175,6 +226,7 @@ export default function useSchedule({
    */
   const setRoster = useCallback((ids) => {
     if (isLocked || !schedule) return;
+    remember();
     const saved = schedule.employeeIds;
     const same = ids.length === saved.length && ids.every((id, index) => id === saved[index]);
     setDraftRoster(same ? null : ids);
@@ -186,18 +238,7 @@ export default function useSchedule({
     };
     if (added.length > 0) setDraft((prev) => ({ ...prev, ...Object.fromEntries(added.map((id) => [id, startOf(id)])) }));
     setIsSaved(false);
-  }, [isLocked, schedule, allEmployees, positions, shiftCodes, days, departments]);
-
-  /** Throws away every unsaved edit: the draft goes back to the saved shifts and roster, exactly as
-      when this schedule was opened (or last saved). Nothing is sent to the server. */
-  const discardChanges = useCallback(() => {
-    if (isLocked || !isConfigured) return;
-    setDraftRoster(null);
-    setRefreshRows(false);
-    setDraft(seedDraft(savedEmployees, savedShifts));
-    setIsSaved(periodHasShifts(savedEmployees.map((e) => e.id), savedShifts, year, month, period));
-    setIsDirty(false);
-  }, [isLocked, isConfigured, savedEmployees, savedShifts, year, month, period]);
+  }, [isLocked, schedule, allEmployees, positions, shiftCodes, days, departments, remember]);
 
   /** Sends the draft to the API — this is what the schedule browser and the Print button see.
       Resolves true once saved (false when there's nothing it may save: a locked month);
@@ -226,15 +267,18 @@ export default function useSchedule({
     }
     setIsSaved(true);
     setIsDirty(false);
+    setPast(EMPTY_ARRAY);
+    setFuture(EMPTY_ARRAY);
     return true;
   }, [draft, draftRoster, refreshRows, employees, days, isLocked, schedule, scheduleId]);
 
   /** Stages "Update names & positions": see `refreshRows`. */
   const refreshEmployeeRows = useCallback(() => {
     if (isLocked || !isConfigured) return;
+    remember();
     setRefreshRows(true);
     setIsSaved(false);
-  }, [isLocked, isConfigured]);
+  }, [isLocked, isConfigured, remember]);
 
   /** Permanently removes this schedule — both its shift data in this period and the schedule
       record itself (server-side), so its employees are free to be picked for a new schedule
@@ -259,6 +303,8 @@ export default function useSchedule({
     // locking
     isPastMonth, isLocked, unlock,
     // actions
-    setShift, setShifts, setRoster, clearShifts, discardChanges, save, deleteSchedule, refreshEmployeeRows,
+    setShift, setShifts, setRoster, clearShifts, save, deleteSchedule, refreshEmployeeRows,
+    // undo / redo of the unsaved changes
+    undo, redo, canUndo: !isLocked && past.length > 0, canRedo: !isLocked && future.length > 0,
   };
 }

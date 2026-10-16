@@ -18,7 +18,13 @@ stops if the version has none. One line per change, as the people using it would
 - Schedule: the day cells work like a spreadsheet. A click selects a cell (drag, Shift+click or
   Shift+arrows for a block, Ctrl+click to add one; the arrows move); Ctrl+C, Ctrl+X, Ctrl+V and Delete
   copy, cut, paste (also from Excel) and clear. The shift list opens on Enter, a double-click, a
-  second click or typing a code (which searches it); on a phone, a tap.
+  second click or typing a code (which searches it); on a phone, a tap. Selected cells are tinted
+  over their shift's colors too.
+- Schedule: Ctrl+Z undoes the last unsaved change (shifts, adding or removing employees, the
+  order), Ctrl+Y redoes it; the toolbar's Undo button replaces Discard changes. Leaving with unsaved
+  changes asks first.
+- Schedule: the Employees button is gone. "Add employee" is a row under the last employee; each
+  row has a remove button at its left (asks first).
 - "Update names & positions" also takes the signatories' names and positions again.
 - Printed schedule: the month heading green and Totals black (white text), No., ID, Name and the days
   white with blue weekday names, the totals rows white, rows a little lower; "*confidential* SCHEDULE

@@ -398,6 +398,72 @@
   color: var(--mantine-color-text);
 }
 
+/* The ID, with the row's remove button at its left. */
+.idCellInner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.removeRow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--mantine-color-dimmed);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.removeRow:hover,
+.removeRow:focus-visible {
+  color: var(--mantine-color-red-7);
+  background-color: var(--mantine-color-red-light);
+}
+
+/* "Add employee": a row across the table under the last employee; its label stays at the left
+   while the table scrolls sideways. */
+.table td.addCell {
+  height: auto;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.addRowButton {
+  display: block;
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--mantine-primary-color-filled);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.addRowButton:hover,
+.addRowButton:focus-visible {
+  background-color: var(--mantine-primary-color-light);
+}
+
+.addRowLabel {
+  position: sticky;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+}
+
 .table td.employeeCell {
   padding: 0 12px;
   text-align: left;
@@ -716,12 +782,20 @@
 }
 
 /* Selected to copy, cut, paste or clear (useCellSelection): tinted; the active cell (where the
-   arrows move from) also outlined. */
-.table td.dayCell[data-selected] {
-  background-color: var(--mantine-primary-color-light);
+   arrows move from) also outlined. Drawn over the cell, so it shows on a shift's colors too. */
+.table td.dayCell[data-selected]::after,
+.table td.dayCell[data-active]::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
 }
 
-.table td.dayCell[data-active] {
+.table td.dayCell[data-selected]::after {
+  background-color: rgba(18, 184, 134, 0.22);
+}
+
+.table td.dayCell[data-active]::after {
   box-shadow: inset 0 0 0 2px var(--mantine-primary-color-filled);
 }
 

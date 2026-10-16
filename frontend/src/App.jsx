@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { MantineProvider, createTheme } from '@mantine/core';
 import { MotionConfig } from 'framer-motion';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, RouterProvider, Routes, createBrowserRouter } from 'react-router-dom';
 import '@mantine/core/styles.css';
 import '@mantine/charts/styles.css';
 import './motion/motion.css';
@@ -59,6 +59,10 @@ const buildTheme = (still) =>
 const theme = buildTheme(false);
 const stillTheme = buildTheme(true);
 
+// One route around the whole app (its pages are the <Routes> below): a data router, so a page with
+// unsaved changes can ask before it's left (useBlocker — the schedule page).
+const router = createBrowserRouter([{ path: '*', element: <SessionGate /> }]);
+
 const EMPLOYEE_MANAGEMENT_PATHS = ['/employees', '/departments', '/positions', '/salaries', '/status', '/employees-config'];
 
 function App() {
@@ -67,9 +71,7 @@ function App() {
     <MantineProvider theme={animationsDisabled ? stillTheme : theme} defaultColorScheme="light">
       <AutoColorScheme />
       <MotionConfig reducedMotion={animationsDisabled ? 'always' : 'user'} transition={defaultTransition}>
-        <BrowserRouter>
-          <SessionGate />
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </MotionConfig>
     </MantineProvider>
   );

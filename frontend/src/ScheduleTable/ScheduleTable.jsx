@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Group, Paper, Table, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import DataState from '../components/DataState';
@@ -19,7 +19,8 @@ import ScheduleFooter from './ScheduleFooter';
 import ScheduleHeader from './ScheduleHeader';
 import ScheduleRow from './ScheduleRow';
 import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions, usePermissionsState } from '../Layout/PermissionsContext';
-import { EmployeesDialog, NotesDialog, SignatoriesDialog } from './ScheduleDetailsDialogs';
+import { AddEmployeesDialog, NotesDialog, SignatoriesDialog } from './ScheduleDetailsDialogs';
+import { PlusIcon } from '../ShiftCodeManager/Icons';
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
@@ -95,27 +96,63 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // Schedule privileges (Users > Access matrix): Edit covers filling in shifts, Save and Clear;
   // Delete covers Delete schedule. Without Edit the schedule doesn't open at all (see below).
   const can = usePermissions('schedule');
-  // With Employees view, a name opens that employee's Attendance & shifts tab — asking first when
-  // there are unsaved edits here, which leaving would lose.
+  // With Employees view, a name opens that employee's Attendance & shifts tab.
   const canViewEmployees = usePermissions('employees').view;
   // The employee page opens on this schedule's month (1–12 in the address) and period.
   const attendanceQuery = `year=${schedule.year}&month=${schedule.month + 1}&period=${schedule.period}`;
-  const [leavingFor, setLeavingFor] = useState(null); // an employee whose page to open, past the unsaved edits
-  const openEmployee = (event, employee) => {
-    if (!schedule.isDirty || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab keeps this one
-    event.preventDefault();
-    setLeavingFor(employee);
-  };
+
+  // Leaving with unsaved changes — Back, the menu, an employee's name, the browser's back button —
+  // asks first; so does closing or reloading the tab (the browser's own question). Not after Delete.
+  const leaving = useRef(false);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      !leaving.current &&
+      schedule.isDirty &&
+      (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search)
+  );
+  useEffect(() => {
+    if (!schedule.isDirty) return undefined;
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [schedule.isDirty]);
+
+  // Ctrl+Z undoes the last unsaved change, Ctrl+Y (or Ctrl+Shift+Z) redoes it — not while typing
+  // in a field or with a dialog open.
+  const undoRef = useRef(null);
+  useEffect(() => {
+    undoRef.current = { undo: schedule.undo, redo: schedule.redo };
+  });
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      event.preventDefault();
+      if (key === 'y' || event.shiftKey) undoRef.current?.redo();
+      else undoRef.current?.undo();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
   const canUnlockPast = useCanUnlockPastSchedules();
   const scope = useDepartmentScope();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
-  // "Clear shown shifts" asks first; what it clears is still only the draft (Discard changes undoes it).
+  // "Clear shown shifts" asks first; what it clears is still only the draft (Undo brings it back).
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [printRequestId, setPrintRequestId] = useState(0);
   // Signatories and notes are changed in their own dialogs and saved straight away, separately from
   // the shifts (unsaved shift edits are kept).
-  const [editingEmployees, setEditingEmployees] = useState(false);
+  // Adding employees (the row under the table) and taking one off (the button at a row's left, asked
+  // first): staged like the shifts, saved with Save, undone with Undo.
+  const [addingEmployees, setAddingEmployees] = useState(false);
+  const [removing, setRemoving] = useState(null); // { employee, name }
   const [editingSignatories, setEditingSignatories] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
   const saveDetails = (patch) =>
@@ -154,6 +191,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     setActionError('');
     try {
       await schedule.deleteSchedule();
+      leaving.current = true;
       goBackToBrowser();
     } catch (error) {
       setActionError(`Schedule not deleted: ${getErrorMessage(error)}`);
@@ -165,6 +203,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // stages the new order like any roster change — saved with Save, undone by Discard — and it's the
   // order the schedule prints in. Not on a locked schedule, or with only one person on it.
   const canReorder = !schedule.isLocked && can.edit && schedule.employees.length > 1;
+  // Adding and removing: the same, though the last one can't be taken off (a schedule keeps one).
+  const canChangeRoster = !schedule.isLocked && can.edit;
   const tbodyRef = useRef(null);
   const scrollerRef = useRef(null);
   const [dragOrder, setDragOrder] = useState(null); // { id, ids } while a row is being dragged
@@ -350,13 +390,13 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         canEdit={can.edit}
         canDelete={can.delete}
         onClearShifts={() => setConfirmingClear(true)}
-        onDiscard={() => setConfirmingDiscard(true)}
+        canUndo={schedule.canUndo}
+        onUndo={schedule.undo}
         onSave={handleSave}
         onDelete={() => setConfirmingDelete(true)}
         onPrint={() => setPrintRequestId((id) => id + 1)}
         onBack={goBackToBrowser}
         notes={record?.notes ?? ''}
-        onEditEmployees={() => setEditingEmployees(true)}
         onEditSignatories={() => setEditingSignatories(true)}
         onEditNotes={() => setEditingNotes(true)}
         showPositions={showPositions}
@@ -365,14 +405,14 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
 
       {record && (
         <>
-          <EmployeesDialog
-            opened={editingEmployees}
+          <AddEmployeesDialog
+            opened={addingEmployees}
             record={record}
             currentIds={schedule.rosterIds}
             employees={employees}
             departments={departments}
             onConfirm={schedule.setRoster}
-            onClose={() => setEditingEmployees(false)}
+            onClose={() => setAddingEmployees(false)}
           />
           <SignatoriesDialog
             opened={editingSignatories}
@@ -425,12 +465,24 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
       />
 
       <ConfirmDeleteModal
-        opened={leavingFor !== null}
+        opened={blocker.state === 'blocked'}
         title="Leave without saving?"
-        description={`This schedule has unsaved changes. Opening ${leavingFor?.name ?? 'the employee'}'s page throws them away.`}
+        description="Your changes to this schedule haven't been saved."
         confirmLabel="Leave"
-        onCancel={() => setLeavingFor(null)}
-        onConfirm={() => navigate(`/employees/${leavingFor.id}?tab=attendance&${attendanceQuery}`)}
+        onCancel={() => blocker.reset?.()}
+        onConfirm={() => blocker.proceed?.()}
+      />
+
+      <ConfirmDeleteModal
+        opened={removing !== null}
+        title={`Remove ${removing?.name ?? 'this employee'} from this schedule?`}
+        description={null}
+        confirmLabel="Remove"
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          schedule.setRoster(schedule.rosterIds.filter((id) => id !== removing.employee.id));
+          setRemoving(null);
+        }}
       />
 
       <ConfirmDeleteModal
@@ -454,19 +506,6 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         onConfirm={() => {
           schedule.refreshEmployeeRows();
           setConfirmingRefresh(false);
-        }}
-      />
-
-      <ConfirmDeleteModal
-        opened={confirmingDiscard}
-        title="Discard unsaved changes?"
-        description="Every shift you've changed since the last save goes back to what's saved. This can't be undone."
-        confirmLabel="Discard"
-        onCancel={() => setConfirmingDiscard(false)}
-        onConfirm={() => {
-          schedule.discardChanges();
-          setConfirmingDiscard(false);
-          setActionError('');
         }}
       />
 
@@ -556,12 +595,27 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     options={schedule.shiftCodesByEmployee[employee.id] ?? NO_OPTIONS}
                     locked={schedule.isLocked || !can.edit}
                     cells={cells}
-                    onOpenEmployee={canViewEmployees ? openEmployee : undefined}
+                    canOpenEmployee={canViewEmployees}
+                    onRemove={canChangeRoster && schedule.employees.length > 1 ? (employee, name) => setRemoving({ employee, name }) : undefined}
                     attendanceQuery={attendanceQuery}
                     reorder={canReorder ? reorder : undefined}
                     dragging={dragOrder?.id === employee.id}
                   />
                 ))}
+
+                {/* Adding employees: a row across the table under the last one. */}
+                {canChangeRoster && (
+                  <Table.Tr className={classes.addRow}>
+                    <Table.Td colSpan={metaColumns + days.length + totalColumns.length} className={classes.addCell}>
+                      <button type="button" className={classes.addRowButton} onClick={() => setAddingEmployees(true)}>
+                        <span className={classes.addRowLabel}>
+                          <PlusIcon width={14} height={14} />
+                          Add employee
+                        </span>
+                      </button>
+                    </Table.Td>
+                  </Table.Tr>
+                )}
               </Table.Tbody>
 
               <ScheduleFooter
