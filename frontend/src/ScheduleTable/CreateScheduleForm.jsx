@@ -104,7 +104,8 @@ export default function CreateScheduleForm({
 
   // Candidates worth deciding on (not already claimed elsewhere) come first; the ones already in
   // another schedule this period are locked out entirely and pushed to the bottom, tagged with
-  // which schedule already has them. Each part by authority level, then department, then ID number.
+  // which schedule already has them. Each part by designation level, then department, then
+  // position, then ID number.
   const candidates = byAuthority(departmentMembers, positions, departments)
     .map((employee) => {
       const elsewhereSchedule = scheduleContaining(schedules, year, month, period, employee.id);
@@ -208,8 +209,8 @@ export default function CreateScheduleForm({
       month,
       period,
       name: effectiveName,
-      // The roster starts in the list's order: authority level (Head, Unit head, Regular), then
-      // department, then ID number.
+      // The roster starts in the list's order: designation level (Head, Unit head, Regular), then
+      // department, then position, then ID number.
       employeeIds: byAuthority(availableMembers.filter((e) => selectedIds.has(e.id)), positions, departments).map((e) => e.id),
       signatoryIds: signatoryIds.filter((id) =>
         departmentMembers.some((e) => e.id === id && isSignatoryEligible(positions, e))

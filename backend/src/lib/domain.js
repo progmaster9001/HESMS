@@ -81,7 +81,7 @@ export const HOLIDAY_TYPES = ['regular', 'specialNonWorking', 'specialWorking'];
 /** A position's weekend days that get its weekend shift on a new schedule (Position.weekendDays). */
 export const WEEKEND_DAYS = ['sat', 'sun'];
 
-/** A position's authority level, highest first: it orders a new schedule's employees. */
+/** A position's designation level (`authorityLevel`), highest first: it orders a new schedule's employees. */
 export const AUTHORITY_LEVELS = ['head', 'unitHead', 'regular'];
 
 /** Print settings choices (ScheduleTable/printUtilsProperties.js). */

@@ -26,7 +26,7 @@ export async function runMigrations() {
 }
 
 /**
- * A position's authority level was a number (1 first); now it's Head, Unit head or Regular. 1 becomes
+ * A position's designation level (`authorityLevel`) was a number (1 first); now it's Head, Unit head or Regular. 1 becomes
  * Head, 2 Unit head, anything else (or none) Regular. Done once: while any position has no level of
  * the new kind.
  */
@@ -39,7 +39,7 @@ async function positionAuthorityLevels() {
   await Position.collection.bulkWrite(
     old.map((p) => ({ updateOne: { filter: { _id: p._id }, update: { $set: { authorityLevel: levelOf(p.authorityLevel) } } } }))
   );
-  logger.info(`Migration: ${old.length} position(s) now have an authority level of Head, Unit head or Regular.`);
+  logger.info(`Migration: ${old.length} position(s) now have a designation level of Head, Unit head or Regular.`);
 }
 
 /**

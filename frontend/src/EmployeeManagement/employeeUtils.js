@@ -229,7 +229,7 @@ export function departmentDisplayName(department) {
  * already listing each main department immediately followed by its own
  * sub-departments — see `insertDepartment`.
  */
-/** A position's authority level, highest first (Positions; orders a new schedule's employees). */
+/** A position's designation level (`authorityLevel`), highest first (Positions; orders a new schedule's employees). */
 export const AUTHORITY_LEVELS = [
   { value: 'head', label: 'Head' },
   { value: 'unitHead', label: 'Unit head' },

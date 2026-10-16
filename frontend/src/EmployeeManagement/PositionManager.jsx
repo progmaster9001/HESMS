@@ -133,7 +133,7 @@ export default function PositionManager({
     const weekendFailure = failure && getFieldErrors(failure).weekendShiftCodeId;
     const levelFailure = failure && getFieldErrors(failure).authorityLevel;
     if (weekendFailure) setWeekendError(weekendFailure);
-    else if (levelFailure) setError(`Authority level: ${levelFailure}`);
+    else if (levelFailure) setError(`Designation level: ${levelFailure}`);
     else if (failure) setError(getSingleFieldError(failure, 'name'));
     else setEditing(null);
   };
@@ -303,7 +303,7 @@ export default function PositionManager({
             />
             <div>
               <Text size="sm" fw={500} mb={4}>
-                Authority level
+                Designation level
               </Text>
               <SegmentedControl
                 fullWidth
