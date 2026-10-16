@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.8.5 — 2026-10-16
+
 - The sidebar's name and logo are set in the setup (its new Sidebar page), no longer in Settings;
   an update shows the current ones, to keep or change. The first update to this version brings over
   the ones set in Settings.
