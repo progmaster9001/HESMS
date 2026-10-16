@@ -29,6 +29,10 @@ stops if the version has none. One line per change, as the people using it would
 - Schedule: the Employees button is gone. "Add employee" is a row under the last employee; each
   row has a remove button at its left (asks first).
 - "Update names & positions" also takes the signatories' names and positions again.
+- Create Schedule: a name the half already has gets the next number ("Accounting 2"), in the name
+  field — the default one, or one typed in as you leave the field.
+- Schedule: one "Schedule details" button (and dialog) for the name — schedules can now be renamed —,
+  signatories, notes and positions on the printout, instead of three separate ones.
 - Printed schedule: the month heading green and Totals black (white text), No., ID, Name and the days
   white with blue weekday names, the totals rows white, rows a little lower; "*confidential* SCHEDULE
   …" at the bottom left (Print Settings › Show confidentiality note).

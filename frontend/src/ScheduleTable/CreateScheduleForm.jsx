@@ -68,7 +68,10 @@ export default function CreateScheduleForm({
   const year = initialYear;
   const month = initialMonth;
   const [period, setPeriod] = useState(new Date().getDate() <= 15 ? 1 : 2);
+  // The name typed (`nameTouched`), or else the one it starts with: the preset's or department's,
+  // numbered when this half already has it ("Accounting 2").
   const [name, setName] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [error, setError] = useState('');
   // What the API rejected on submit: field messages, and anything not tied to the name field.
@@ -151,21 +154,28 @@ export default function CreateScheduleForm({
   };
 
   // A name is unique within its period (same year, month and half-month), case and spacing aside —
-  // it's how schedules are told apart in that period's list. Other periods may reuse it. A blank
-  // name falls back to the preset's or department's name, which has to be free in this period too.
-  const effectiveName = name.trim() || preset?.name || department?.name || '';
-  const nameTaken =
-    Boolean(effectiveName) &&
-    schedulesForPeriod(schedules ?? {}, year, month, period).some(
-      (s) => (s.name ?? '').trim().toLowerCase() === effectiveName.toLowerCase()
-    );
-  const nameError = nameTaken
-    ? `A schedule named "${effectiveName}" already exists in this half — enter a different name.`
-    : undefined;
+  // it's how schedules are told apart in that period's list. Other periods may reuse it. One this
+  // half already has gets the next free number: "Accounting" → "Accounting 2" (→ "Accounting 3").
+  const namesThisHalf = new Set(schedulesForPeriod(schedules ?? {}, year, month, period).map((s) => (s.name ?? '').trim().toLowerCase()));
+  const freeName = (wanted) => {
+    const text = wanted.trim();
+    if (!text || !namesThisHalf.has(text.toLowerCase())) return text;
+    const base = text.replace(/\s+\d+$/, '');
+    let n = 2;
+    while (namesThisHalf.has(`${base} ${n}`.toLowerCase())) n += 1;
+    return `${base} ${n}`;
+  };
+  const shownName = nameTouched ? name : freeName(preset?.name || department?.name || '');
+  // A taken name typed in is numbered as the field is left (and on Create, whatever it says).
+  const finishName = () => {
+    if (!name.trim()) setNameTouched(false);
+    else setName(freeName(name));
+  };
+  const effectiveName = freeName(shownName) || department?.name || '';
 
   // Nothing to create if there's no department, the name is taken, or nobody actually-available is
   // checked — a schedule that would add no one new (everyone eligible left unchecked) isn't worth making.
-  const canSubmit = Boolean(departmentId) && !nameTaken && [...selectedIds].some((id) => !elsewhereIds.has(id));
+  const canSubmit = Boolean(departmentId) && [...selectedIds].some((id) => !elsewhereIds.has(id));
 
   // `onSave` is an API call. The checks above give instant feedback; the server re-checks (a name
   // or employee someone else claimed meanwhile) and its messages show here.
@@ -197,7 +207,7 @@ export default function CreateScheduleForm({
       year,
       month,
       period,
-      name: name.trim() || preset?.name || '',
+      name: effectiveName,
       // The roster starts in order of their positions' authority level (1 first; none last), then
       // by name.
       employeeIds: byAuthority(availableMembers.filter((e) => selectedIds.has(e.id)), positions).map((e) => e.id),
@@ -247,9 +257,13 @@ export default function CreateScheduleForm({
               placeholder={preset?.name ?? department?.name ?? 'Defaults to the department name'}
               variant="filled"
               data-autofocus
-              error={nameError ?? serverErrors.name}
-              value={name}
-              onChange={(e) => setName(e.currentTarget.value)}
+              error={serverErrors.name}
+              value={shownName}
+              onChange={(e) => {
+                setName(e.currentTarget.value);
+                setNameTouched(true);
+              }}
+              onBlur={finishName}
             />
 
             {usablePresets.length > 0 && (

@@ -16,14 +16,14 @@ export const createSchedule = ({ departmentId, year, month, period, name, employ
 
 /** Updates what can change after creation: { signatoryIds, notes } (both sent, as the full editable record). */
 /**
- * A schedule's details: signatories and notes, plus — when given — its roster (`employeeIds`; the
+ * A schedule's details: signatories and notes, plus — when given — its `name`, its roster (`employeeIds`; the
  * removed lose their shifts in the period) and `showPositions` (null = as Print Settings says).
  * `refreshSignatories`: the signatories were picked again (their Signatories dialog), so their
  * printed lines are worked out again from today's names and Print Settings.
  * `refreshEmployeeLines` (Admins only): every employee's row (ID, name, position) is taken again.
  */
-export const updateSchedule = (id, { signatoryIds, notes, employeeIds, showPositions, refreshSignatories, refreshEmployeeLines }) =>
-  apiClient.put(path(id), { signatoryIds, notes, employeeIds, showPositions, refreshSignatories, refreshEmployeeLines }).then(unwrap);
+export const updateSchedule = (id, { name, signatoryIds, notes, employeeIds, showPositions, refreshSignatories, refreshEmployeeLines }) =>
+  apiClient.put(path(id), { name, signatoryIds, notes, employeeIds, showPositions, refreshSignatories, refreshEmployeeLines }).then(unwrap);
 
 /** Replaces every shift of the schedule's roster within its period: shifts = [{ employeeId, date, code }]. */
 export const saveScheduleShifts = (id, shifts) => apiClient.put(`${path(id)}/shifts`, { shifts }).then(unwrap);

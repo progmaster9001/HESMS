@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Group, Stack, Text, Textarea } from '@mantine/core';
+import { Alert, Button, Group, Stack, Switch, Text, TextInput, Textarea } from '@mantine/core';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { useSchedules } from '../hooks/useSchedules';
@@ -19,8 +19,8 @@ export const MAX_NOTES_LENGTH = 1000;
  * ({ employeeIds }, { signatoryIds } or { notes }) and rejects with an ApiError, which the dialog shows.
  *
  *   <AddEmployeesDialog opened={…} record={schedule} currentIds={roster} employees={…} departments={…} onConfirm={(ids) => …} onClose={…} />
- *   <SignatoriesDialog opened={…} record={schedule} employees={…} departments={…} positions={…} onSave={…} onClose={…} />
- *   <NotesDialog opened={…} record={schedule} onSave={…} onClose={…} />
+ *   <ScheduleDetailsDialog opened={…} record={schedule} employees={…} departments={…} positions={…}
+ *     printShowPositions={…} onSave={…} onClose={…} />
  */
 export function AddEmployeesDialog({ opened, onClose, ...props }) {
   return (
@@ -100,88 +100,101 @@ function EmployeesForm({ record, currentIds, employees, departments, onConfirm, 
   );
 }
 
-export function SignatoriesDialog({ opened, onClose, ...props }) {
+/**
+ * The schedule's details, in one dialog (the toolbar's Schedule details): its name (unique in its
+ * half), who signs it (as many of its department's employees as Print Settings leaves for each
+ * schedule), its notes (printed in the box at the top right) and whether the printout shows each
+ * employee's position (`printShowPositions`: Print Settings' default — choosing the same follows it).
+ * Save sends them together (`onSave(patch)`, rejecting with an ApiError, shown here); saved straight
+ * away, apart from the shifts.
+ */
+export function ScheduleDetailsDialog({ opened, onClose, ...props }) {
   return (
-    <Modal opened={opened} onClose={onClose} title={<Text fw={600}>Signatories</Text>} centered radius="lg">
+    <Modal opened={opened} onClose={onClose} title={<Text fw={600}>Schedule details</Text>} centered radius="lg" size="lg">
       {/* Mounted only while open, so each opening starts from what's saved. */}
-      {opened && <SignatoriesForm {...props} onClose={onClose} />}
+      {opened && <DetailsForm {...props} onClose={onClose} />}
     </Modal>
   );
 }
 
-function SignatoriesForm({ record, employees, departments, positions, onSave, onClose }) {
+function DetailsForm({ record, employees, departments, positions, printShowPositions = true, onSave, onClose }) {
   const statuses = useStatuses();
+  const [name, setName] = useState(record.name ?? '');
   const [signatoryIds, setSignatoryIds] = useState(record.signatoryIds ?? []);
+  const [notes, setNotes] = useState(record.notes ?? '');
+  const [showPositions, setShowPositions] = useState(record.showPositions ?? printShowPositions);
   const save = useAsyncAction();
+  const fields = getFieldErrors(save.error);
 
   // The schedule's department (with its sub-departments), minus anyone whose status keeps them off
-  // schedules (e.g. Resigned) — the same people the API accepts.
+  // schedules (e.g. Resigned) — the same people the API accepts as signatories.
   const scope = departmentScopeIds(departments, record.departmentId);
-  const excluded = new Set(statuses.data.filter((s) => s.includedInScheduling === false).map((s) => s.name));
+  const excluded = new Set(statuses.data.filter((st) => st.includedInScheduling === false).map((st) => st.name));
   const members = employees.filter((e) => scope.includes(e.departmentId) && !excluded.has(e.status));
 
   const handleSave = async () => {
-    const failure = await save.run(() => onSave({ signatoryIds }));
+    const failure = await save.run(() =>
+      onSave({
+        name: name.trim(),
+        signatoryIds,
+        notes: notes.trim(),
+        showPositions: showPositions === printShowPositions ? null : showPositions,
+      })
+    );
     if (!failure) onClose();
   };
+  const other = save.error && !fields.name && !fields.notes && !fields.signatoryIds;
 
   return (
-    <Stack gap="md">
-      <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} hideLabel />
-      {save.error && (
-        <Alert color="red" variant="light" radius="md" role="alert">
-          {getSingleFieldError(save.error, 'signatoryIds')}
-        </Alert>
-      )}
-      <Group justify="flex-end" gap="xs">
-        <Button variant="default" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button onClick={handleSave} loading={save.pending}>
-          Save
-        </Button>
-      </Group>
-    </Stack>
-  );
-}
-
-export function NotesDialog({ opened, onClose, ...props }) {
-  return (
-    <Modal opened={opened} onClose={onClose} title={<Text fw={600}>Notes</Text>} centered radius="lg">
-      {opened && <NotesForm {...props} onClose={onClose} />}
-    </Modal>
-  );
-}
-
-function NotesForm({ record, onSave, onClose }) {
-  const [notes, setNotes] = useState(record.notes ?? '');
-  const save = useAsyncAction();
-  const notesError = getFieldErrors(save.error).notes;
-
-  const handleSave = async () => {
-    const failure = await save.run(() => onSave({ notes: notes.trim() }));
-    if (!failure) onClose();
-  };
-
-  return (
-    <Stack gap="md">
-      <Textarea
-        aria-label="Notes"
-        placeholder="e.g. Holiday duty on the 25th is paid double."
+    <Stack gap="lg">
+      <TextInput
+        label="Name"
         variant="filled"
-        autosize
-        minRows={4}
-        maxRows={10}
-        maxLength={MAX_NOTES_LENGTH}
+        maxLength={120}
         data-autofocus
-        value={notes}
-        error={notesError}
-        onChange={(e) => setNotes(e.currentTarget.value)}
+        value={name}
+        error={fields.name}
+        onChange={(e) => setName(e.currentTarget.value)}
       />
-      <Text size="xs" c="dimmed" ta="right" mt={-10}>
-        {notes.length}/{MAX_NOTES_LENGTH}
-      </Text>
-      {save.error && !notesError && (
+
+      <div>
+        <Text size="sm" fw={500} mb={6}>
+          Signatories
+        </Text>
+        <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} hideLabel />
+        {fields.signatoryIds && (
+          <Text size="xs" c="red" mt={4}>
+            {getSingleFieldError(save.error, 'signatoryIds')}
+          </Text>
+        )}
+      </div>
+
+      <div>
+        <Textarea
+          label="Notes"
+          placeholder="e.g. Holiday duty on the 25th is paid double."
+          variant="filled"
+          autosize
+          minRows={3}
+          maxRows={8}
+          maxLength={MAX_NOTES_LENGTH}
+          value={notes}
+          error={fields.notes}
+          onChange={(e) => setNotes(e.currentTarget.value)}
+        />
+        <Text size="xs" c="dimmed" ta="right" mt={2}>
+          {notes.length}/{MAX_NOTES_LENGTH}
+        </Text>
+      </div>
+
+      <Switch
+        label="Positions on the printout"
+        description="Each employee's position under their name."
+        checked={showPositions}
+        onChange={(e) => setShowPositions(e.currentTarget.checked)}
+      />
+
+      {other && (
         <Alert color="red" variant="light" radius="md" role="alert">
           {getErrorMessage(save.error)}
         </Alert>
@@ -190,7 +203,7 @@ function NotesForm({ record, onSave, onClose }) {
         <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={handleSave} loading={save.pending}>
+        <Button onClick={handleSave} loading={save.pending} disabled={!name.trim()}>
           Save
         </Button>
       </Group>

@@ -19,7 +19,7 @@ import ScheduleFooter from './ScheduleFooter';
 import ScheduleHeader from './ScheduleHeader';
 import ScheduleRow from './ScheduleRow';
 import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions, usePermissionsState } from '../Layout/PermissionsContext';
-import { AddEmployeesDialog, NotesDialog, SignatoriesDialog } from './ScheduleDetailsDialogs';
+import { AddEmployeesDialog, ScheduleDetailsDialog } from './ScheduleDetailsDialogs';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
@@ -147,14 +147,13 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // "Clear shown shifts" asks first; what it clears is still only the draft (Undo brings it back).
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [printRequestId, setPrintRequestId] = useState(0);
-  // Signatories and notes are changed in their own dialogs and saved straight away, separately from
-  // the shifts (unsaved shift edits are kept).
+  // The name, signatories, notes and positions on the printout are changed in Schedule details and
+  // saved straight away, separately from the shifts (unsaved shift edits are kept).
   // Adding employees (the row under the table) and taking one off (the button at a row's left, asked
   // first): staged like the shifts, saved with Save, undone with Undo.
   const [addingEmployees, setAddingEmployees] = useState(false);
   const [removing, setRemoving] = useState(null); // { employee, name }
-  const [editingSignatories, setEditingSignatories] = useState(false);
-  const [editingNotes, setEditingNotes] = useState(false);
+  const [editingDetails, setEditingDetails] = useState(false);
   const saveDetails = (patch) =>
     updateSchedule(record.id, { signatoryIds: record.signatoryIds ?? [], notes: record.notes ?? '', ...patch });
   // A save/delete the API refused (or couldn't be reached for).
@@ -162,14 +161,6 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // Positions under the names on the printout: this schedule's own choice, or Print Settings'.
   // Choosing the same as Print Settings goes back to following it (null).
   const showPositions = record?.showPositions ?? settings.showPositions ?? true;
-  const changeShowPositions = async (checked) => {
-    setActionError('');
-    try {
-      await saveDetails({ showPositions: checked === (settings.showPositions ?? true) ? null : checked });
-    } catch (error) {
-      setActionError(`Not saved: ${getErrorMessage(error)}`);
-    }
-  };
 
   // Saves straight away — even when someone's over their leave credits (their balance just goes
   // negative; Home's "Leave credits exceeded" lists who).
@@ -398,10 +389,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         onPrint={() => setPrintRequestId((id) => id + 1)}
         onBack={goBackToBrowser}
         notes={record?.notes ?? ''}
-        onEditSignatories={() => setEditingSignatories(true)}
-        onEditNotes={() => setEditingNotes(true)}
-        showPositions={showPositions}
-        onShowPositionsChange={changeShowPositions}
+        onEditDetails={() => setEditingDetails(true)}
       />
 
       {record && (
@@ -415,16 +403,16 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             onConfirm={schedule.setRoster}
             onClose={() => setAddingEmployees(false)}
           />
-          <SignatoriesDialog
-            opened={editingSignatories}
+          <ScheduleDetailsDialog
+            opened={editingDetails}
             record={record}
             employees={employees}
             departments={departments}
             positions={positions}
-            onSave={(patch) => saveDetails({ ...patch, refreshSignatories: true })}
-            onClose={() => setEditingSignatories(false)}
+            printShowPositions={settings.showPositions ?? true}
+            onSave={saveDetails}
+            onClose={() => setEditingDetails(false)}
           />
-          <NotesDialog opened={editingNotes} record={record} onSave={saveDetails} onClose={() => setEditingNotes(false)} />
         </>
       )}
 

@@ -188,6 +188,19 @@ describe('schedule details', () => {
     const tooLong = await admin.put(`/api/schedules/${created.id}`).send({ signatoryIds: [], notes: 'x'.repeat(1001) }).expect(422);
     assert.ok(tooLong.body.error.fields.notes);
   });
+
+  it('can be renamed, to a name nobody else has in its half', async () => {
+    const [a, b] = members;
+    const first = (await admin.post('/api/schedules').send(schedule({ name: 'Ward A', employeeIds: [a.id] })).expect(201)).body.data;
+    const second = (await admin.post('/api/schedules').send(schedule({ name: 'Ward B', employeeIds: [b.id] })).expect(201)).body.data;
+    const details = { signatoryIds: [], notes: '' };
+    const renamed = (await admin.put(`/api/schedules/${second.id}`).send({ ...details, name: '  Ward C ' }).expect(200)).body.data;
+    assert.equal(renamed.name, 'Ward C');
+    assert.ok((await admin.put(`/api/schedules/${second.id}`).send({ ...details, name: 'ward a' }).expect(422)).body.error.fields.name);
+    assert.ok((await admin.put(`/api/schedules/${second.id}`).send({ ...details, name: ' ' }).expect(422)).body.error.fields.name);
+    await admin.put(`/api/schedules/${first.id}`).send({ ...details, name: 'Ward A' }).expect(200); // its own name again
+    assert.equal((await admin.put(`/api/schedules/${second.id}`).send(details).expect(200)).body.data.name, 'Ward C', 'no name: kept');
+  });
 });
 
 describe('changing a schedule after creation', () => {

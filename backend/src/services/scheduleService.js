@@ -353,7 +353,8 @@ export async function saveScheduleShifts(id, body, scope, user) {
 }
 
 /**
- * PUT /schedules/:id — the schedule's editable details after creation: its signatories (same rules
+ * PUT /schedules/:id — the schedule's editable details after creation: its name (when given; unique
+ * in its half, like a new one's), its signatories (same rules
  * as when creating it), its notes, and — when given — its roster (`employeeIds`) and whether the
  * printout shows positions (`showPositions`: null = as Print Settings says, or true / false).
  * Locked for a past month like its shifts.
@@ -370,6 +371,7 @@ export async function updateSchedule(id, body, scope, user) {
   const check = new Checker();
   const signatoryIds = check.ids(body.signatoryIds, 'signatoryIds');
   const notes = check.string(body.notes, 'notes', { max: 1000 });
+  const name = body.name === undefined ? null : check.string(body.name, 'name', { required: true, max: 120, requiredMessage: 'Enter a name.' });
   const employeeIds = body.employeeIds === undefined ? null : check.ids(body.employeeIds, 'employeeIds');
   let showPositions = schedule.showPositions ?? null;
   if (body.showPositions === null) showPositions = null;
@@ -388,6 +390,10 @@ export async function updateSchedule(id, body, scope, user) {
   const refreshRows = body.refreshEmployeeLines === true;
   if (refreshRows && user?.role !== ADMIN_ROLE) throw forbidden('Only Admins can update the names and positions on a schedule.');
 
+  if (name && (await isTaken(Schedule, 'name', name, { excludeId: schedule._id, extra: { year: schedule.year, month: schedule.month, period: schedule.period } }))) {
+    check.error('name', `A schedule named "${name}" already exists in this half — enter a different name.`);
+  }
+
   const current = new Set(schedule.employeeIds.map(String));
   let removed = [];
   let added = [];
@@ -405,7 +411,7 @@ export async function updateSchedule(id, body, scope, user) {
   }
   check.done('Unable to save schedule.');
 
-  schedule.set({ signatoryIds, notes, showPositions, ...(employeeIds && { employeeIds }) });
+  schedule.set({ signatoryIds, notes, showPositions, ...(name && { name }), ...(employeeIds && { employeeIds }) });
   // "Update names & positions" takes the signatories' names and positions again too.
   if (signatoriesChanged || refreshRows || !schedule.signatories) schedule.signatories = await signatoryLinesFor(schedule, signatoryIds);
   if (refreshRows) schedule.employeeLines = await employeeLinesFor(schedule, schedule.employeeIds.map(String));

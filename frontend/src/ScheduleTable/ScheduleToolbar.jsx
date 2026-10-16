@@ -2,12 +2,10 @@ import { ActionIcon, Badge, Button, Divider, Indicator, Text, Title, Tooltip } f
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import {
   ArrowLeftIcon,
-  BriefcaseIcon,
   EraserIcon,
-  NoteIcon,
+  PencilIcon,
   PrinterIcon,
   RefreshIcon,
-  SignatureIcon,
   TrashIcon,
   UndoIcon,
 } from '../ShiftCodeManager/Icons';
@@ -83,10 +81,7 @@ export default function ScheduleToolbar({
   onPrint,
   onBack,
   notes = '',
-  onEditSignatories,
-  onEditNotes,
-  showPositions = true,
-  onShowPositionsChange,
+  onEditDetails,
   onRefreshRows,
   legend = [],
   ref,
@@ -140,16 +135,14 @@ export default function ScheduleToolbar({
           {canEdit && (
             <div className={classes.actionGroup}>
               <IconAction label="Clear shown shifts" reason={reason} icon={<EraserIcon />} onClick={onClearShifts} disabled={off} />
-              {/* Signatories and notes are part of the printout; like the shifts, a locked month can't change them. */}
-              {onEditSignatories && (
-                <IconAction label="Signatories" reason={reason} icon={<SignatureIcon />} onClick={onEditSignatories} disabled={off} />
-              )}
-              {onEditNotes && (
+              {/* Name, signatories, notes and positions on the printout; like the shifts, a locked month
+                  can't change them. Its notes show in the tooltip (a dot when there are some). */}
+              {onEditDetails && (
                 <IconAction
-                  label={notes ? `Notes:\n${notes}` : 'Notes'}
+                  label={notes ? `Schedule details\nNotes: ${notes}` : 'Schedule details'}
                   reason={notes ? `${LOCKED}. Notes:\n${notes}` : reason}
-                  icon={<NoteIcon />}
-                  onClick={onEditNotes}
+                  icon={<PencilIcon />}
+                  onClick={onEditDetails}
                   disabled={off}
                   dot={Boolean(notes)}
                 />
@@ -165,17 +158,6 @@ export default function ScheduleToolbar({
                 />
               )}
             </div>
-          )}
-          {/* This schedule's own choice of printing each employee's position (Print Settings' is the default). */}
-          {onShowPositionsChange && (
-            <IconAction
-              label={showPositions ? 'Positions on printout: shown' : 'Positions on printout: hidden'}
-              reason={reason}
-              icon={<BriefcaseIcon />}
-              onClick={() => onShowPositionsChange(!showPositions)}
-              disabled={!canEdit || off}
-              active={showPositions}
-            />
           )}
           <IconAction
             label="Print"
