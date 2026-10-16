@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Badge, Box, Button, Group, MultiSelect, Pagination, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import Modal from '../components/Modal';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { motion } from 'framer-motion';
@@ -17,6 +17,7 @@ import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope } from '../Layout/PermissionsContext';
 import { listContainerVariants, listItemVariants } from '../motion/motion';
 import { DownloadIcon, PlusIcon, SearchIcon, UploadIcon } from '../ShiftCodeManager/Icons';
+import DepartmentFilter from './DepartmentFilter';
 import EmployeeExportDialog from './EmployeeExportDialog';
 import ImportDialog from '../components/ImportDialog';
 import { EMPLOYEE_IMPORT_COLUMNS } from '../constants/imports';
@@ -24,7 +25,6 @@ import { getErrorMessage } from '../utils/apiErrors';
 import EmployeeForm from './EmployeeForm';
 import {
   calculateAge,
-  departmentSelectData,
   employmentType,
   formatDate,
   getLicenseStatus,
@@ -236,7 +236,6 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const departmentById = useMemo(() => Object.fromEntries(departments.map((d) => [d.id, d])), [departments]);
   const positionByName = useMemo(() => Object.fromEntries(positions.map((p) => [p.name, p])), [positions]);
 
-  const departmentOptions = departmentSelectData(scopedDepartments);
   const statusOptions = [{ value: 'all', label: 'All statuses' }, ...statuses.map((s) => ({ value: s.name, label: s.name }))];
 
   const rangeStart = pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
@@ -337,17 +336,10 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             }}
             className={classes.searchField}
           />
-          <MultiSelect
-            aria-label="Filter by department"
-            placeholder={departmentFilter.length ? '' : 'All departments'}
-            variant="filled"
-            data={departmentOptions}
+          <DepartmentFilter
+            departments={scopedDepartments}
             value={departmentFilter}
             onChange={(ids) => setParam('department', ids.join(','))}
-            searchable
-            clearable
-            hidePickedOptions
-            nothingFoundMessage="No department matches"
             className={classes.departmentField}
           />
           <Select

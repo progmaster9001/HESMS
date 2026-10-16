@@ -1,0 +1,81 @@
+/* The Employees list's department filter (DepartmentFilter.jsx). */
+
+/* The button: one line, whatever is picked. */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+}
+
+.summaryText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trigger[data-active] .summaryText {
+  font-weight: 600;
+}
+
+.more {
+  flex: none;
+}
+
+/* The checklist. */
+.options {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Sub-departments sit under their main department. */
+.option[data-sub] {
+  padding-left: 30px;
+}
+
+.option[data-combobox-disabled] {
+  opacity: 1;
+  cursor: default;
+}
+
+.option[data-combobox-disabled] .name {
+  color: var(--mantine-color-dimmed);
+}
+
+.check {
+  flex: none;
+  pointer-events: none;
+}
+
+.name,
+.allLabel {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.allLabel {
+  font-weight: 600;
+}
+
+.hint {
+  flex: none;
+  margin-left: auto;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

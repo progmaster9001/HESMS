@@ -32,7 +32,8 @@ stops if the version has none. One line per change, as the people using it would
 - Printed schedule: the month heading green and Totals black (white text), No., ID, Name and the days
   white with blue weekday names, the totals rows white, rows a little lower; "*confidential* SCHEDULE
   …" at the bottom left (Print Settings › Show confidentiality note).
-- Employees: filter by several departments; the search, filters and sorting are kept when coming back
+- Employees: filter by several departments (a one-line button opening a checklist with search; a main
+  department takes its sub-departments along); the search, filters and sorting are kept when coming back
   to the list, and Clear resets them.
 - Biometric devices: shown by name — the one the device reports, or one given with Rename — instead
   of the serial number, also in the log.
