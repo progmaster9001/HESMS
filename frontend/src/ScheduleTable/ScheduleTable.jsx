@@ -386,6 +386,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         isSaved={schedule.isSaved}
         isSaving={schedule.isSaving}
         isDirty={schedule.isDirty}
+        clipboard={cells.clip}
         locked={schedule.isLocked}
         canEdit={can.edit}
         canDelete={can.delete}

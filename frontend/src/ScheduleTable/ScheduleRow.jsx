@@ -109,7 +109,9 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
             locked={locked}
             selected={cells.selected.has(key)}
             active={cells.activeKey === key}
-            editing={cells.editing?.key === key ? cells.editing.search : null}
+            editing={cells.editing?.key === key ? cells.editing : null}
+            clip={cells.clip?.edges.has(key) ? cells.clip.mode : null}
+            clipEdges={cells.clip?.edges.get(key)}
             handlers={cells.handlers}
           />
         );

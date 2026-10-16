@@ -19,7 +19,10 @@ stops if the version has none. One line per change, as the people using it would
   Shift+arrows for a block, Ctrl+click to add one; the arrows move); Ctrl+C, Ctrl+X, Ctrl+V and Delete
   copy, cut, paste (also from Excel) and clear. The shift list opens on Enter, a double-click, a
   second click or typing a code (which searches it); on a phone, a tap. Selected cells are tinted
-  over their shift's colors too.
+  over their shift's colors too. A shift picked from the list goes into every selected cell.
+- Schedule: copied cells get a moving dashed border (teal) and cut ones an orange one, with "Copied
+  / Cut N cells" by the title, until pasted or Esc. Cut cells stay until pasted, then move (one
+  Undo).
 - Schedule: Ctrl+Z undoes the last unsaved change (shifts, adding or removing employees, the
   order), Ctrl+Y redoes it; the toolbar's Undo button replaces Discard changes. Leaving with unsaved
   changes asks first.

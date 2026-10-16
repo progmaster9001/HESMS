@@ -6,8 +6,9 @@ import classes from './ScheduleTable.module.css';
 /**
  * One day cell: the chosen code as a chip in that code's own colors. Clicking selects it (to copy,
  * cut, paste or clear with the keyboard — useCellSelection); its shift list opens on Enter, a
- * double-click, a second click, typing a code, or a tap on a phone (`editing`: the search to start
- * with, or null when closed).
+ * double-click, a second click, typing a code, or a tap on a phone (`editing`: { search to start
+ * with, count of cells it fills }, or null when closed). `clip`: 'copy' / 'cut' when it's among the
+ * cells last copied or cut, with `clipEdges` the sides of that block it borders.
  *
  * Wrapped in memo: `options` and `handlers` are stable, so a change re-renders only the cells it
  * touches.
@@ -47,7 +48,7 @@ export function FootEdge() {
 }
 
 /** The shift list: type to narrow it, ↑↓ and Enter to pick, Esc to close. */
-function ShiftPicker({ value, options, search: initialSearch, onPick, onClose, children }) {
+function ShiftPicker({ value, options, search: initialSearch, count = 1, onPick, onClose, children }) {
   const [search, setSearch] = useState(initialSearch);
   const combobox = useCombobox({ onDropdownClose: onClose });
   useEffect(() => {
@@ -70,8 +71,13 @@ function ShiftPicker({ value, options, search: initialSearch, onPick, onClose, c
       <Combobox.Target>{children}</Combobox.Target>
       <Combobox.Dropdown data-shift-picker>
         <Combobox.Search value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="Type a code or name" />
+        {count > 1 && (
+          <Text size="xs" c="dimmed" px="xs" pt={4}>
+            Fills the {count} selected cells
+          </Text>
+        )}
         <Combobox.Options className={classes.pickerOptions}>
-          {!needle && value && (
+          {!needle && (value || count > 1) && (
             <Combobox.Option value={CLEAR}>
               <Text size="sm" c="dimmed">
                 Clear
@@ -98,7 +104,7 @@ const inCell = (event) => event.currentTarget.contains(event.target);
 
 const CLEAR = '\u0000clear';
 
-function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, locked, edge, selected = false, active = false, editing = null, handlers }) {
+function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, locked, edge, selected = false, active = false, editing = null, clip = null, clipEdges, handlers }) {
   const chip = (
     <div className={classes.chipSlot}>
       {shift ? (
@@ -122,6 +128,8 @@ function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, opti
       data-cell={`${employeeId}|${dateKey}`}
       data-selected={selected || undefined}
       data-active={active || undefined}
+      data-clip={clip || undefined}
+      data-clip-edges={clipEdges || undefined}
       data-locked={locked || undefined}
       title={locked ? `${shift?.name ?? value ?? ''}${shift || value ? ' · ' : ''}This month is locked` : shift?.name}
       aria-label={`Shift for ${dateKey}${value ? `: ${value}` : ''}`}
@@ -135,7 +143,8 @@ function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, opti
         <ShiftPicker
           value={value}
           options={options}
-          search={editing}
+          search={editing.search}
+          count={editing.count}
           onPick={(code) => handlers.onPick(employeeId, dateKey, code)}
           onClose={handlers.onClose}
         >

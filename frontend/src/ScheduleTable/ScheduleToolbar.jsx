@@ -71,6 +71,7 @@ export default function ScheduleToolbar({
   isSaved,
   isSaving = false,
   isDirty = false,
+  clipboard = null,
   locked,
   canEdit = true,
   canDelete = true,
@@ -118,6 +119,14 @@ export default function ScheduleToolbar({
                 <Badge variant="light" color="orange" size="md" radius="sm" tt="none" role="status" className={classes.titleBadge}>
                   Pending save
                 </Badge>
+              )}
+              {/* Cells copied or cut (Ctrl+C / Ctrl+X), waiting for Ctrl+V. */}
+              {clipboard && (
+                <Tooltip label={clipboard.mode === 'cut' ? 'Ctrl+V moves them · Esc cancels' : 'Ctrl+V pastes them · Esc cancels'} withArrow openDelay={150}>
+                  <Badge variant="light" color={clipboard.mode === 'cut' ? 'orange' : 'teal'} size="md" radius="sm" tt="none" role="status" className={classes.titleBadge}>
+                    {clipboard.mode === 'cut' ? 'Cut' : 'Copied'} {clipboard.count} {clipboard.count === 1 ? 'cell' : 'cells'}
+                  </Badge>
+                </Tooltip>
               )}
             </div>
             <Text size="sm" c="dimmed" className={classes.subtitle}>
