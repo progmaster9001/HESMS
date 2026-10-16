@@ -21,9 +21,10 @@
     - Every run adds a line to backup.log in -BackupDir. The script exits with 1 when the backup
       fails, so Task Scheduler's "Last Run Result" shows it.
 
-  Each backup is a file like hhesms-2026-10-11_0200.archive.gz. Restore one with (PRODUCTION.md 1.6):
+  Each backup is named after the database (MONGODB_URI's, in backend\.env): <database>-2026-10-11_0200.archive.gz.
+  Restore one with (PRODUCTION.md 1.6), <database> being that name:
 
-    mongorestore --uri="mongodb://hhesms:PASSWORD@127.0.0.1:27017/?authSource=hhesms" --gzip --archive="D:\HHESMS-backups\hhesms-2026-10-11_0200.archive.gz" --nsInclude="hhesms.*" --drop
+    mongorestore --uri="mongodb://hhesms:PASSWORD@127.0.0.1:27017/?authSource=<database>" --gzip --archive="D:\HHESMS-backups\<database>-2026-10-11_0200.archive.gz" --nsInclude="<database>.*" --drop
 #>
 param(
   [string]$BackupDir = 'D:\HHESMS-backups',
@@ -34,7 +35,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Pattern = 'hhesms-*.archive.gz'
+# Set from the database's name once the connection string is read: "<database>-*.archive.gz".
+$Pattern = $null
 # A real backup is never this small: even an empty database is a few KB of collection info.
 $MinBytes = 1024
 
@@ -57,7 +59,9 @@ function Format-Size([long]$Bytes) {
 
 # Deletes the oldest backups in $Dir so that only the newest $Keep are left. Returns how many went.
 function Remove-OldBackups([string]$Dir) {
-  $all = @(Get-ChildItem -Path $Dir -Filter $Pattern | Where-Object { -not $_.PSIsContainer } | Sort-Object Name -Descending)
+  # Exactly "<database>-<date>_<time>.archive.gz": never another database's ("hhesms-test-…" for "hhesms").
+  $exact = '^' + [regex]::Escape($database) + '-\d{4}-\d{2}-\d{2}_\d{4}\.archive\.gz$'
+  $all = @(Get-ChildItem -Path $Dir -Filter $Pattern | Where-Object { -not $_.PSIsContainer -and $_.Name -match $exact } | Sort-Object Name -Descending)
   $old = @($all | Select-Object -Skip $Keep)
   foreach ($file in $old) { Remove-Item -LiteralPath $file.FullName -Force }
   return $old.Count
@@ -72,14 +76,22 @@ function Read-MongoUri([string]$Path) {
   throw "No MONGODB_URI in $Path."
 }
 
+# The database in a connection string (mongodb://user:pw@host:port/<database>?...).
+function Database-Of([string]$Uri) {
+  if ($Uri -match '^mongodb(\+srv)?://[^/]+/([^/?]+)') { return $Matches[2] }
+  throw "MONGODB_URI names no database."
+}
+
 $stamp = Get-Date -Format 'yyyy-MM-dd_HHmm'
-$name = "hhesms-$stamp.archive.gz"
 $partial = $null
 $config = $null
 
 try {
   if (-not (Test-Path -LiteralPath $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir | Out-Null }
   $uri = Read-MongoUri $EnvFile
+  $database = Database-Of $uri
+  $Pattern = "$database-*.archive.gz"
+  $name = "$database-$stamp.archive.gz"
 
   $final = Join-Path $BackupDir $name
   $partial = "$final.partial"

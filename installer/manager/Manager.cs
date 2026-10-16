@@ -102,6 +102,9 @@ namespace Hhesms.Manager
 
         public string Logs { get { return Path.Combine(Root, "logs"); } }
         public string BackupDir { get { var dir = Get("BackupDir"); return dir.Length > 0 ? dir : @"D:\HHESMS-backups"; } }
+
+        /// <summary>The app's database (hhesms.ini, recorded by the setup): the backups are named after it.</summary>
+        public string Database { get { var name = Get("Database"); return name.Length > 0 ? name : "hhesms"; } }
         /// <summary>
         /// Where people open HHESMS: the install's address (hhesms.ini), else the first address the app
         /// accepts (.env). Never localhost - the web server only answers on the server's own address.
@@ -734,7 +737,7 @@ namespace Hhesms.Manager
             var dir = install.BackupDir;
             if (Directory.Exists(dir))
             {
-                foreach (var file in new DirectoryInfo(dir).GetFiles("hhesms-*.archive.gz").OrderByDescending(f => f.Name))
+                foreach (var file in new DirectoryInfo(dir).GetFiles(install.Database + "-*.archive.gz").OrderByDescending(f => f.Name))
                 {
                     var item = new ListViewItem(file.Name);
                     item.SubItems.Add(file.LastWriteTime.ToString("yyyy-MM-dd HH:mm"));

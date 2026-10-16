@@ -2,7 +2,8 @@
 ; PRODUCTION.md Parts 1-4 describe by hand. Built by installer\build.ps1 (with Inno Setup 6), which
 ; fills in the defines below; it isn't meant to be compiled on its own.
 ;
-; The wizard asks for the server's address, the first Admin account, where backups go and the
+; The wizard asks for the server's address, the first Admin account, the database's name, where
+; backups go and the
 ; sidebar's name and logo (asked again on an update, filled in with the current ones); copies
 ; the app, Node.js, Caddy and the service host; then runs installer\setup\Install-HHESMS.ps1 once per
 ; step (MongoDB is installed from the .msi next to this setup, or downloaded - see versions.psd1).
@@ -123,6 +124,7 @@ var
   InstalledVersion: String;
   AddressPage: TInputQueryWizardPage;
   AdminPage: TInputQueryWizardPage;
+  DatabasePage: TInputQueryWizardPage;
   BackupPage: TInputDirWizardPage;
   WeeklyBox: TNewCheckBox;
   DayBox, TimeBox: TNewComboBox;
@@ -174,6 +176,19 @@ begin
   Result := False;
   for I := 1 to Length(S) do
     if (S[I] >= '0') and (S[I] <= '9') then begin Result := True; exit; end;
+end;
+
+{ A database name MongoDB takes: letters, numbers, _ or -, at most 38; not one of its own. }
+function IsValidDatabaseName(S: String): Boolean;
+var I: Integer; C: Char;
+begin
+  Result := (Length(S) > 0) and (Length(S) <= 38) and (CompareText(S, 'admin') <> 0) and
+    (CompareText(S, 'local') <> 0) and (CompareText(S, 'config') <> 0);
+  for I := 1 to Length(S) do begin
+    C := S[I];
+    if not (((C >= 'a') and (C <= 'z')) or ((C >= 'A') and (C <= 'Z')) or ((C >= '0') and (C <= '9')) or (C = '_') or (C = '-')) then
+      Result := False;
+  end;
 end;
 
 { Letters, numbers, dots, dashes or underscores - the app's own rule for usernames. }
@@ -377,7 +392,13 @@ begin
   AdminPage.Add('Password:', True);
   AdminPage.Add('Password again:', True);
 
-  BackupPage := CreateInputDirPage(AdminPage.ID,
+  { The database on this PC's MongoDB: a new install only (an update keeps its database). }
+  DatabasePage := CreateInputQueryPage(AdminPage.ID,
+    'Database', 'Where HHESMS keeps its data on this PC',
+    'The name of HHESMS''s database in this PC''s MongoDB. Backups are named after it.');
+  DatabasePage.Add('Database name:', False);
+
+  BackupPage := CreateInputDirPage(DatabasePage.ID,
     'Backups', 'Where the weekly backups go',
     'Each backup is the whole database - every record, document and picture - and the newest 4 are kept. ' +
     'A folder on a different disk is safer, and a second copy on another PC or drive safer still.',
@@ -504,7 +525,7 @@ end;
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   { An update keeps what the install was set up with (hhesms.ini). }
-  Result := Upgrading and ((PageID = AddressPage.ID) or (PageID = AdminPage.ID) or (PageID = BackupPage.ID));
+  Result := Upgrading and ((PageID = AddressPage.ID) or (PageID = AdminPage.ID) or (PageID = DatabasePage.ID) or (PageID = BackupPage.ID));
   { What's new: only for an update (a first install has nothing to compare with). }
   if PageID = WhatsNewPage.ID then Result := not Upgrading;
 end;
@@ -544,6 +565,15 @@ begin
       Result := False;
     end else if Password <> AdminPage.Values[3] then begin
       MsgBox('The two passwords don''t match.', mbError, MB_OK);
+      Result := False;
+    end;
+  end else if CurPageID = DatabasePage.ID then begin
+    DatabasePage.Values[0] := Trim(DatabasePage.Values[0]);
+    if DatabasePage.Values[0] = '' then begin
+      MsgBox('Enter a name for the database.', mbError, MB_OK);
+      Result := False;
+    end else if not IsValidDatabaseName(DatabasePage.Values[0]) then begin
+      MsgBox('Use letters, numbers, _ or - (at most 38). admin, local and config are MongoDB''s own.', mbError, MB_OK);
       Result := False;
     end;
   end else if CurPageID = BrandPage.ID then begin
@@ -649,7 +679,7 @@ begin
       '"Address":' + JsonStr(PreviousIni('Address', '')) + ',' +
       '"TailscaleAddress":' + JsonStr(PreviousIni('TailscaleAddress', '')) + ',' +
       '"DeviceAddresses":' + JsonStr(PreviousIni('DeviceAddresses', '')) + ',' +
-      '"AdminUsername":"","AdminName":"","AdminPassword":"",' +
+      '"AdminUsername":"","AdminName":"","AdminPassword":"","DatabaseName":"",' +
       '"BackupDir":' + JsonStr(PreviousIni('BackupDir', '')) + ',' +
       '"CopyDir":' + JsonStr(PreviousIni('CopyDir', '')) + ',' +
       '"WeeklyBackup":' + JsonBool(Weekly) + ',' +
@@ -668,6 +698,7 @@ begin
       '"AdminUsername":' + JsonStr(Trim(AdminPage.Values[0])) + ',' +
       '"AdminName":' + JsonStr(Trim(AdminPage.Values[1])) + ',' +
       '"AdminPassword":' + JsonStr(AdminPage.Values[2]) + ',' +
+      '"DatabaseName":' + JsonStr(Trim(DatabasePage.Values[0])) + ',' +
       '"BackupDir":' + JsonStr(Trim(BackupPage.Values[0])) + ',' +
       '"CopyDir":' + JsonStr(Trim(CopyEdit.Text)) + ',' +
       '"WeeklyBackup":' + JsonBool(WeeklyBox.Checked) + ',' +

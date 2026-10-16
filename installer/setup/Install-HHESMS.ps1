@@ -92,6 +92,14 @@ function Get-Setting([string]$Name, $Default = '') {
   return $value
 }
 
+# The app's database, as backend\.env has it (MONGODB_URI's path): named on a new install, kept by updates.
+function Database-Name {
+  if (-not (Test-Path -LiteralPath $EnvFile)) { return '' }
+  $line = Get-Content -LiteralPath $EnvFile -Encoding UTF8 | Where-Object { $_ -match '^\s*MONGODB_URI\s*=' } | Select-Object -First 1
+  if ($line -match '^\s*MONGODB_URI\s*=\s*"?mongodb(\+srv)?://[^/]+/([^/?"]+)') { return $Matches[2] }
+  return ''
+}
+
 function Wait-Until([scriptblock]$Condition, [int]$Seconds, [string]$What) {
   $deadline = (Get-Date).AddSeconds($Seconds)
   while ((Get-Date) -lt $deadline) {
@@ -292,17 +300,24 @@ try {
         break
       }
 
-      # A new install: the two MongoDB accounts (PRODUCTION.md 1.4), then password checks on.
+      # A new install: the database (the name given on the Database page - required) and the two
+      # MongoDB accounts (PRODUCTION.md 1.4), then password checks on.
+      $dbName = ([string](Get-Setting 'DatabaseName' '')).Trim()
+      if (-not $dbName) { Fail 'No database name was given.' }
+      if ($dbName -notmatch '^[A-Za-z0-9_-]{1,38}$' -or @('admin', 'local', 'config') -contains $dbName.ToLower()) {
+        Fail "`"$dbName`" can't be the database's name: use letters, numbers, _ or -."
+      }
       $adminPassword = Random-Text 24
       $appPassword = Random-Text 24
       $env:DB_ADMIN_PASSWORD = $adminPassword
       $env:DB_APP_PASSWORD = $appPassword
+      $env:DB_NAME = $dbName
       Push-Location $Backend
       try {
         $code = (Run-Logged $Node @('scripts\setupDatabase.js', 'mongodb://127.0.0.1:27017')).Code
       } finally {
         Pop-Location
-        Remove-Item Env:DB_ADMIN_PASSWORD, Env:DB_APP_PASSWORD -ErrorAction SilentlyContinue
+        Remove-Item Env:DB_ADMIN_PASSWORD, Env:DB_APP_PASSWORD, Env:DB_NAME -ErrorAction SilentlyContinue
       }
       if ($code -eq 3) {
         Fail ("MongoDB on this PC was set up before and asks for a password, but backend\.env is missing. " +
@@ -327,7 +342,7 @@ try {
         '# Written by the HHESMS setup. Keep a private copy of this file: it is needed to restore or reinstall.',
         'NODE_ENV=production',
         'PORT=5000',
-        "MONGODB_URI=mongodb://hhesms:$appPassword@127.0.0.1:27017/hhesms?authSource=hhesms",
+        "MONGODB_URI=mongodb://hhesms:$appPassword@127.0.0.1:27017/$($dbName)?authSource=$dbName",
         "CLIENT_URL=$clientUrl",
         "SESSION_SECRET=$secret",
         'TRUST_PROXY=1',
@@ -340,9 +355,11 @@ try {
         '',
         'User:     dbadmin',
         "Password: $adminPassword",
-        'Address:  mongodb://dbadmin:<password>@127.0.0.1:27017/?authSource=admin'
+        'Address:  mongodb://dbadmin:<password>@127.0.0.1:27017/?authSource=admin',
+        '',
+        "The app's database: $dbName"
       ) -join "`r`n")
-      Log 'Wrote backend\.env and config\database-admin.txt.'
+      Log "Wrote backend\.env and config\database-admin.txt (database: $dbName)."
     }
 
     'services' {
@@ -574,6 +591,7 @@ $headers
         BackupDay        = Get-Setting 'BackupDay' $old['BackupDay']
         BackupTime       = Get-Setting 'BackupTime' $old['BackupTime']
         MongoDump        = Mongodump-Path
+        Database         = Database-Name
         Updated          = (Get-Date -Format 'yyyy-MM-dd HH:mm')
       }
       $text = @('[HHESMS]') + ($values.Keys | ForEach-Object { "$_=$($values[$_])" })

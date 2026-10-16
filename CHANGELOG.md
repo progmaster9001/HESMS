@@ -13,6 +13,8 @@ stops if the version has none. One line per change, as the people using it would
 - The sidebar's name and logo are set in the setup (its new Sidebar page), no longer in Settings;
   an update shows the current ones, to keep or change. The first update to this version brings over
   the ones set in Settings.
+- Setup, new install: a Database page asks for the database's name (required); backups are named
+  after it (<name>-<date>.archive.gz). An update keeps its database and doesn't ask.
 - Positions: the authority level is now the designation level: Head, Unit Head, Level II (Elevated)
   or Level I (Baseline) (was a number; 1 became Head, 2 Unit Head, the rest Level I).
 - Create Schedule: the employees are listed by designation level, then department, then position (as
