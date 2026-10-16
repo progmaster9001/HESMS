@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, NumberInput, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, SegmentedControl, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getFieldErrors, getSingleFieldError } from '../utils/apiErrors';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
-import { departmentSelectData, salaryLabel } from './employeeUtils';
+import { AUTHORITY_LEVELS, departmentSelectData, salaryLabel } from './employeeUtils';
 import layout from './ManagerLayout.module.css';
 import { StatStrip } from './ManagerParts';
 
@@ -16,7 +16,7 @@ const emptyDraft = (departments) => ({
   salaryClassificationId: '',
   requiresLicense: false,
   canSign: false,
-  authorityLevel: '',
+  authorityLevel: 'regular',
   weekendDays: [],
   weekendShiftCodeId: '',
 });
@@ -89,7 +89,7 @@ export default function PositionManager({
       salaryClassificationId: position.salaryClassificationId ?? '',
       requiresLicense: position.requiresLicense ?? false,
       canSign: position.canSign ?? false,
-      authorityLevel: position.authorityLevel ?? '',
+      authorityLevel: position.authorityLevel ?? 'regular',
       weekendDays: position.weekendDays ?? [],
       weekendShiftCodeId: position.weekendShiftCodeId ?? '',
     });
@@ -121,7 +121,7 @@ export default function PositionManager({
     const weekend = {
       weekendDays: draft.weekendDays,
       weekendShiftCodeId: draft.weekendDays.length > 0 ? draft.weekendShiftCodeId : '',
-      authorityLevel: draft.authorityLevel === '' ? null : draft.authorityLevel,
+      authorityLevel: draft.authorityLevel,
     };
 
     const suffix = draft.suffix.trim();
@@ -168,9 +168,9 @@ export default function PositionManager({
               {position.suffix}
             </Badge>
           )}
-          {position.authorityLevel != null && (
-            <Badge variant="light" color="blue" size="xs" radius="sm" tt="none" title="Authority level: orders a new schedule's employees (1 first)">
-              Level {position.authorityLevel}
+          {position.authorityLevel && position.authorityLevel !== 'regular' && (
+            <Badge variant="light" color="blue" size="xs" radius="sm" tt="none">
+              {AUTHORITY_LEVELS.find((l) => l.value === position.authorityLevel)?.label}
             </Badge>
           )}
           {position.canSign && (
@@ -301,18 +301,17 @@ export default function PositionManager({
                 setDraft((d) => ({ ...d, suffix: value }));
               }}
             />
-            <NumberInput
-              label="Authority level"
-              description="A new schedule lists its employees by this: 1 first, then 2… Blank: after them."
-              placeholder="None"
-              variant="filled"
-              min={1}
-              max={99}
-              allowDecimal={false}
-              allowNegative={false}
-              value={draft.authorityLevel}
-              onChange={(value) => setDraft((d) => ({ ...d, authorityLevel: typeof value === 'number' ? value : '' }))}
-            />
+            <div>
+              <Text size="sm" fw={500} mb={4}>
+                Authority level
+              </Text>
+              <SegmentedControl
+                fullWidth
+                data={AUTHORITY_LEVELS}
+                value={draft.authorityLevel}
+                onChange={(value) => setDraft((d) => ({ ...d, authorityLevel: value }))}
+              />
+            </div>
             <Select
               label="Department"
               placeholder="Choose a department"

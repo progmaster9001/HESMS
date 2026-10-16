@@ -10,6 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Positions: the authority level is Head, Unit head or Regular (was a number; 1 became Head, 2 Unit
+  head, the rest Regular).
+- Create Schedule: the employees are listed by authority level, then department, then ID number — and
+  the new schedule keeps that order.
+
 ## 1.8.0 — 2026-10-16
 
 - Shift Codes: each time range can be for chosen departments (and their sub-departments), or all; a

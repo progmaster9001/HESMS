@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { ADMIN_ROLE } from '../lib/domain.js';
 import { logger } from '../lib/logger.js';
 import { employeeLinesFor, signatoryLinesFor } from '../services/scheduleService.js';
-import { AttendanceDevice, Department, Employee, Holiday, Role, Schedule, ShiftCode } from '../models/index.js';
+import { AttendanceDevice, Department, Employee, Holiday, Position, Role, Schedule, ShiftCode } from '../models/index.js';
 
 /**
  * One-off data changes that existing databases need after an update. Run on API startup (after
@@ -22,6 +22,24 @@ export async function runMigrations() {
   await homeWeatherPrivilege();
   await shiftCodesForDepartments();
   await shiftCodeGroups();
+  await positionAuthorityLevels();
+}
+
+/**
+ * A position's authority level was a number (1 first); now it's Head, Unit head or Regular. 1 becomes
+ * Head, 2 Unit head, anything else (or none) Regular. Done once: while any position has no level of
+ * the new kind.
+ */
+async function positionAuthorityLevels() {
+  const old = await Position.collection
+    .find({ authorityLevel: { $nin: ['head', 'unitHead', 'regular'] } }, { projection: { authorityLevel: 1 } })
+    .toArray();
+  if (old.length === 0) return;
+  const levelOf = (n) => (n === 1 ? 'head' : n === 2 ? 'unitHead' : 'regular');
+  await Position.collection.bulkWrite(
+    old.map((p) => ({ updateOne: { filter: { _id: p._id }, update: { $set: { authorityLevel: levelOf(p.authorityLevel) } } } }))
+  );
+  logger.info(`Migration: ${old.length} position(s) now have an authority level of Head, Unit head or Regular.`);
 }
 
 /**

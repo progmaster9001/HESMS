@@ -229,6 +229,13 @@ export function departmentDisplayName(department) {
  * already listing each main department immediately followed by its own
  * sub-departments — see `insertDepartment`.
  */
+/** A position's authority level, highest first (Positions; orders a new schedule's employees). */
+export const AUTHORITY_LEVELS = [
+  { value: 'head', label: 'Head' },
+  { value: 'unitHead', label: 'Unit head' },
+  { value: 'regular', label: 'Regular' },
+];
+
 export function departmentSelectData(departments) {
   return departments.map((d) => ({ value: d.id, label: departmentDisplayName(d) }));
 }

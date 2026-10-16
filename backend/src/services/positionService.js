@@ -1,6 +1,6 @@
 import { conflict } from '../lib/httpErrors.js';
 import { Checker } from '../lib/validation.js';
-import { WEEKEND_DAYS } from '../lib/domain.js';
+import { AUTHORITY_LEVELS, WEEKEND_DAYS } from '../lib/domain.js';
 import { Department, Employee, Position, SalaryClassification, ShiftCode } from '../models/index.js';
 import { findByIdOr404, isTaken } from './common.js';
 
@@ -13,7 +13,7 @@ async function validate(body, current) {
     suffix: check.string(body.suffix, 'suffix', { max: 20 }),
     requiresLicense: check.boolean(body.requiresLicense, 'requiresLicense'),
     canSign: check.boolean(body.canSign, 'canSign'),
-    authorityLevel: check.number(body.authorityLevel, 'authorityLevel', { min: 1, max: 99, integer: true, fallback: null, message: 'Enter a whole number from 1 to 99.' }),
+    authorityLevel: check.oneOf(body.authorityLevel, 'authorityLevel', AUTHORITY_LEVELS, { fallback: 'regular', message: 'Choose Head, Unit head or Regular.' }),
     departmentId: check.id(body.departmentId, 'departmentId', { required: true, requiredMessage: 'Choose a department.' }),
     salaryClassificationId: check.id(body.salaryClassificationId, 'salaryClassificationId'),
     // Weekend days (Saturday and/or Sunday) and the shift holders get on them in a new schedule.

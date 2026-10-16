@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { WEEKEND_DAYS } from '../lib/domain.js';
+import { AUTHORITY_LEVELS, WEEKEND_DAYS } from '../lib/domain.js';
 import { CASE_INSENSITIVE, apiJson } from '../lib/serialize.js';
 
 const { Schema } = mongoose;
@@ -10,8 +10,8 @@ const { Schema } = mongoose;
  * `requiresLicense` makes a PRC license mandatory for holders; `canSign` lets holders sign printed
  * schedules. `weekendDays` ('sat' / 'sun') and `weekendShiftCodeId`: when a schedule is made, holders
  * get that shift on those days (if it's one of their own shift codes), e.g. OFF every weekend.
- * `authorityLevel` (1 = highest; null = none) orders a new schedule's employees: 1 first, then 2…,
- * those without a level last.
+ * `authorityLevel` ('head', 'unitHead' or 'regular', highest first) orders a new schedule's
+ * employees: heads first, then unit heads, then the rest.
  */
 const positionSchema = new Schema(
   {
@@ -19,7 +19,7 @@ const positionSchema = new Schema(
     suffix: { type: String, trim: true, maxlength: 20, default: '' },
     requiresLicense: { type: Boolean, default: false },
     canSign: { type: Boolean, default: false },
-    authorityLevel: { type: Number, min: 1, max: 99, default: null },
+    authorityLevel: { type: String, enum: AUTHORITY_LEVELS, default: 'regular' },
     weekendDays: { type: [{ type: String, enum: WEEKEND_DAYS }], default: [] },
     weekendShiftCodeId: { type: Schema.Types.ObjectId, ref: 'ShiftCode', default: null },
     departmentId: { type: Schema.Types.ObjectId, ref: 'Department', required: true },

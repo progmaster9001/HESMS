@@ -104,8 +104,8 @@ export default function CreateScheduleForm({
 
   // Candidates worth deciding on (not already claimed elsewhere) come first; the ones already in
   // another schedule this period are locked out entirely and pushed to the bottom, tagged with
-  // which schedule already has them.
-  const candidates = departmentMembers
+  // which schedule already has them. Each part by authority level, then department, then ID number.
+  const candidates = byAuthority(departmentMembers, positions, departments)
     .map((employee) => {
       const elsewhereSchedule = scheduleContaining(schedules, year, month, period, employee.id);
       return { employee, lockedLabel: elsewhereSchedule ? `In "${elsewhereSchedule.name}"` : undefined };
@@ -208,9 +208,9 @@ export default function CreateScheduleForm({
       month,
       period,
       name: effectiveName,
-      // The roster starts in order of their positions' authority level (1 first; none last), then
-      // by name.
-      employeeIds: byAuthority(availableMembers.filter((e) => selectedIds.has(e.id)), positions).map((e) => e.id),
+      // The roster starts in the list's order: authority level (Head, Unit head, Regular), then
+      // department, then ID number.
+      employeeIds: byAuthority(availableMembers.filter((e) => selectedIds.has(e.id)), positions, departments).map((e) => e.id),
       signatoryIds: signatoryIds.filter((id) =>
         departmentMembers.some((e) => e.id === id && isSignatoryEligible(positions, e))
       ),

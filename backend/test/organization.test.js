@@ -73,13 +73,13 @@ describe('positions and statuses', () => {
     assert.ok((await admin.post('/api/statuses').send({ name: 'On Leave', color: 'neon' }).expect(422)).body.error.fields.color);
   });
 
-  it('keeps an optional authority level, a whole number from 1', async () => {
+  it('keeps an authority level: Head, Unit head or (by default) Regular', async () => {
     const departmentId = (await admin.get('/api/departments')).body.data[0].id;
-    const porter = (await admin.post('/api/positions').send({ name: 'Porter', departmentId, authorityLevel: 3 }).expect(201)).body.data;
-    assert.equal(porter.authorityLevel, 3);
+    const porter = (await admin.post('/api/positions').send({ name: 'Porter', departmentId, authorityLevel: 'unitHead' }).expect(201)).body.data;
+    assert.equal(porter.authorityLevel, 'unitHead');
     const none = (await admin.post('/api/positions').send({ name: 'Runner', departmentId }).expect(201)).body.data;
-    assert.equal(none.authorityLevel, null);
-    for (const authorityLevel of [0, 1.5, '2']) {
+    assert.equal(none.authorityLevel, 'regular');
+    for (const authorityLevel of [1, 'boss', 'Head']) {
       assert.ok((await admin.post('/api/positions').send({ name: 'Bad', departmentId, authorityLevel }).expect(422)).body.error.fields.authorityLevel);
     }
   });

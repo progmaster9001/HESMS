@@ -229,14 +229,23 @@ export function weekendShiftsFor(employee, positions = [], shiftCodes = [], days
   );
 }
 
+const AUTHORITY_RANK = { head: 0, unitHead: 1, regular: 2 };
+
 /**
- * `employees` in their positions' authority level order (Positions: 1 first, then 2…; no level
- * last), then by name.
+ * `employees` by their position's authority level (Head, then Unit head, then Regular), then by
+ * department (in `departments`' order, a main department before its sub-departments), then by ID number.
  */
-export function byAuthority(employees, positions = []) {
-  const levelOf = new Map(positions.map((p) => [p.name, p.authorityLevel ?? null]));
-  const level = (e) => levelOf.get(e.position) ?? Infinity;
-  return [...employees].sort((a, b) => level(a) - level(b) || (a.name ?? '').localeCompare(b.name ?? ''));
+export function byAuthority(employees, positions = [], departments = []) {
+  const levelOf = new Map(positions.map((p) => [p.name, AUTHORITY_RANK[p.authorityLevel] ?? AUTHORITY_RANK.regular]));
+  const level = (e) => levelOf.get(e.position) ?? AUTHORITY_RANK.regular;
+  const order = new Map(departments.map((d, i) => [d.id, i]));
+  const place = (e) => order.get(e.departmentId) ?? Infinity;
+  return [...employees].sort(
+    (a, b) =>
+      level(a) - level(b) ||
+      place(a) - place(b) ||
+      String(a.idNo ?? '').localeCompare(String(b.idNo ?? ''), undefined, { numeric: true })
+  );
 }
 
 /** A schedule's employees in its roster's order (`ids`), leaving out anyone not in `allEmployees`. */
