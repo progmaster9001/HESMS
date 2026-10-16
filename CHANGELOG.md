@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.8.0 — 2026-10-16
+
 - Shift Codes: each time range can be for chosen departments (and their sub-departments), or all; a
   code can count toward several schedule totals.
 - Schedule legend: the code's full name and only the times for the schedule's department and its
