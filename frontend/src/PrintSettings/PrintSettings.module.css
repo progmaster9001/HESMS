@@ -182,11 +182,20 @@
 }
 
 /* The confidentiality note, in the page's bottom-left corner (PrintSheet's .confidential). */
-.previewConfidential {
+.previewConfidential,
+.previewStamp {
   position: absolute;
   bottom: calc(2 * var(--mm));
-  left: calc(2 * var(--mm));
   font-size: calc(2.3 * var(--mm));
   font-style: italic;
   color: #777;
+}
+
+.previewConfidential {
+  left: calc(2 * var(--mm));
+}
+
+/* The version and print time, at the bottom right (with the confidentiality note). */
+.previewStamp {
+  right: calc(2 * var(--mm));
 }

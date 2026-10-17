@@ -663,7 +663,7 @@ function PrintSettingsForm({ saved }) {
               />
               <Checkbox
                 label="Show confidentiality note"
-                description="At the bottom left: “*confidential* SCHEDULE MONTH YEAR_HALF” and that it may not be reproduced or distributed."
+                description="At the bottom left: “*confidential* SCHEDULE MONTH YEAR_HALF” and that it may not be reproduced or distributed. At the bottom right: the app's version and build date, and when it was printed."
                 checked={settings.showConfidentialNote !== false}
                 onChange={(e) => update({ showConfidentialNote: e.currentTarget.checked })}
               />
@@ -707,7 +707,10 @@ function PrintSettingsForm({ saved }) {
               />
               <div style={{ flex: 'none', height: `calc(${signatoryBottom} * var(--mm))` }} />
               {settings.showConfidentialNote !== false && (
-                <div className={classes.previewConfidential}>*confidential* SCHEDULE MONTH YEAR_1ST HALF</div>
+                <>
+                  <div className={classes.previewConfidential}>*confidential* SCHEDULE MONTH YEAR_1ST HALF</div>
+                  <div className={classes.previewStamp}>v.: version Build Date: date · Date Time Printed: time date</div>
+                </>
               )}
             </div>
           </div>

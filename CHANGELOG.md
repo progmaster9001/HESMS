@@ -14,9 +14,11 @@ stops if the version has none. One line per change, as the people using it would
   upward beside the header, so the table starts right under the schedule's name.
 - Printed schedule: the holidays & notes box is always there (empty when there are none), at least
   78 x 20 mm, square-cornered; holidays and notes are listed with bullets ("• 08/21/2026 - Ninoy
-  Aquino Day"), without the colored dots. The legend is outlined the same way.
+  Aquino Day"), without the colored dots. The legend is outlined the same way, and listed too
+  ("• D - 8AM–5PM", three columns) instead of colored tiles.
 - Printed schedule: at the bottom right, "v.: <version> Build Date: <date>" and "Date Time Printed:
-  <time> <date>", in the confidentiality note's style.
+  <time> <date>", in the confidentiality note's style; Print Settings › Show confidentiality note
+  shows or hides both.
 
 ## 1.9.5 — 2026-10-17
 

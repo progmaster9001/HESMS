@@ -44,9 +44,9 @@ export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, 
   const tableHead = 13.5; // two header rows (5mm + 8mm, and the thicker outer border)
   const summaryRows = footerRowCount * 5.3; // the total rows that have something in them (up to five)
   const rows = Math.max(employeeCount, 1) * 6.4;
-  // The legend above the name: a heading, then the shift codes three to a row (a long name may
-  // wrap onto a second line).
-  const legend = settings.showLegend && legendCount > 0 ? 4 + Math.ceil(legendCount / 3) * 5 : 0;
+  // The legend above the name: a heading, then the shift codes listed in three columns, ~3mm a line
+  // (a long name may wrap onto a second).
+  const legend = settings.showLegend && legendCount > 0 ? 7 + Math.ceil(legendCount / 3) * 3 : 0;
 
   // The holidays & notes box above the table, on the right: a heading per part, ~3mm per line (about
   // 65 characters of notes fit across it).

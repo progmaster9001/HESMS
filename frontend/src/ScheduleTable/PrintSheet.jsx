@@ -82,10 +82,11 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   // margin (to SHEET_SAFETY_MM above the paper's edge) and they sit Print Settings' signatoryBottom
   // above the edge — never higher than the room the page has left, so they stay under the table.
   const pinned = spare >= 0;
-  // They stay above the notes at the bottom (the confidentiality note, the version and print time).
+  // They stay above the notes at the bottom (the confidentiality note, the version and print time:
+  // Print Settings' "Show confidentiality note").
   const showNote = settings.showConfidentialNote !== false;
   const lift = pinned
-    ? Math.min(Math.max(NOTE_ROOM_MM, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM))
+    ? Math.min(Math.max(showNote ? NOTE_ROOM_MM : 0, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM))
     : 0;
 
   return (
@@ -116,17 +117,14 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
           {legend.length > 0 && (
             <div className={classes.legendBox}>
               <div className={classes.infoTitle}>Legend</div>
-              <div className={classes.legendGrid}>
+              {/* "• D - 8AM–5PM": each code with its times when it has any, else its name. */}
+              <ul className={classes.legendList}>
                 {legend.map((shift) => (
-                  <div key={shift.code} className={classes.legendItem}>
-                    <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
-                      {shift.code}
-                    </span>
-                    {/* Its times when it has any, else its name. */}
-                    <span className={classes.legendName}>{shift.ranges.length > 0 ? shift.ranges.map(formatRange).join(' / ') : shift.name}</span>
-                  </div>
+                  <li key={shift.code}>
+                    <b>{shift.code}</b> - {shift.ranges.length > 0 ? shift.ranges.map(formatRange).join(' / ') : shift.name}
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
           {settings.showTitle && (
@@ -284,24 +282,22 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
 
       <div className={classes.sheetFooter}>
         <PrintSignatories signatories={signatories} showLabels={settings.showSignatoryLabels !== false} />
-        {/* At the bottom: the confidentiality note on the left (Print Settings), and on the right the
-            version and build date, then when it was printed. */}
-        <div className={classes.footNotes}>
-          {showNote ? (
+        {/* At the bottom (Print Settings' "Show confidentiality note"): the confidentiality note on the
+            left, and on the right the version and build date, then when it was printed. */}
+        {showNote && (
+          <div className={classes.footNotes}>
             <div>
               <div>{confidential}</div>
               <div>Reproduction and Distribution of this form prohibited unless permitted by management.</div>
             </div>
-          ) : (
-            <div />
-          )}
-          <div className={classes.printStamp}>
-            <div>
-              v.: {APP_VERSION} Build Date: {BUILD_DATE}
+            <div className={classes.printStamp}>
+              <div>
+                v.: {APP_VERSION} Build Date: {BUILD_DATE}
+              </div>
+              <div>Date Time Printed: {printedAt(new Date())}</div>
             </div>
-            <div>Date Time Printed: {printedAt(new Date())}</div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

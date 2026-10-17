@@ -339,39 +339,21 @@
 }
 
 /* ---------- legend: the shift codes this schedule uses, top left — three fixed-width columns, filled row by row ---------- */
-.legendGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 24mm);
-  gap: 0.8mm 1.5mm;
-}
-
-.legendItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 1mm;
-  min-width: 0;
-}
-
-.legendCode {
-  flex: none;
-  min-width: 7mm;
-  padding: 0.4mm 1mm;
-  font-size: 6.5pt;
-  font-weight: 700;
-  text-align: center;
-  border: 0.25mm solid #000;
-}
-
-.legendName {
-  min-width: 0;
-  padding-top: 0.3mm;
+/* "• D - 8AM–5PM", in three columns. */
+.legendList {
+  width: 74mm;
+  margin: 0;
+  padding-left: 2.5mm;
   font-size: 6pt;
-  overflow-wrap: anywhere;
   line-height: 1.3;
+  list-style-type: '•  ';
+  overflow-wrap: anywhere;
+  column-count: 3;
+  column-gap: 4mm;
 }
 
-.legendTime {
-  color: #555;
+.legendList li {
+  break-inside: avoid;
 }
 
 /* ---------- notes: the schedule's own, in the box at the top ---------- */
