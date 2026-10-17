@@ -86,50 +86,48 @@
   min-width: 0;
 }
 
-/* The legend (unboxed) and the holidays & notes (an outlined box). */
-.legendBox,
-.infoBox {
-  box-sizing: border-box;
-  font-size: 6.5pt;
+/* The legend and the remarks & holidays: each an outlined box with its label over the top left
+   corner. Both are placed over the space above them (the header's sides), growing upward from
+   their bottom edge, so they never push the table down: the legend from just above the name, the
+   remarks from the table's top right corner. */
+.legendWrap,
+.infoWrap {
+  position: absolute;
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
-.legendBox,
-.infoBox {
-  padding: 1.5mm 2mm;
-  border: 0.3mm solid #000;
-}
-
-/* Both are placed over the space above them (the header's sides), growing upward from their
-   bottom edge, so they never push the table down: the legend from just above the name, the box
-   from the table's top right corner. */
-.legendBox {
-  position: absolute;
+.legendWrap {
   bottom: calc(100% + 1.5mm);
   left: 0;
 }
 
-/* Always there, at least this size (empty when the period has no holidays and the schedule no
-   notes); more of them make it taller, upward. */
-.infoBox {
-  position: absolute;
+.infoWrap {
   right: 0;
   bottom: 0;
   width: 78mm;
-  min-height: 20mm;
 }
 
-.infoSection + .infoSection {
-  margin-top: 1.5mm;
-  padding-top: 1.5mm;
-  border-top: 0.2mm solid #bbb;
-}
-
-.infoTitle {
-  margin-bottom: 0.8mm;
+.boxLabel {
+  margin-bottom: 0.6mm;
   font-size: 7pt;
+  font-style: italic;
   font-weight: 700;
+  color: #c92a2a;
+}
+
+.legendBox,
+.infoBox {
+  box-sizing: border-box;
+  padding: 1.5mm 2mm;
+  font-size: 6.5pt;
+  border: 0.3mm solid #000;
+}
+
+/* Always there, at least this size (empty when the schedule has no notes and the period no
+   holidays); more of them make it taller, upward. */
+.infoBox {
+  min-height: 20mm;
 }
 
 /* "• 08/21/2026 - Ninoy Aquino Day", "• (a line of the notes)". */

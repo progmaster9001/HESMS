@@ -110,50 +110,46 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
       </div>
 
       {/* Just above the table: on the left the legend, then the schedule's name; on the right, on the
-          table's top right corner, a box with the period's holidays and the schedule's notes, listed
-          (always there, empty when there are none). */}
+          table's top right corner, a box listing the schedule's notes and the period's holidays
+          together (always there, empty when there are none). Each box has its label over its top
+          left corner. */}
       <div className={classes.aboveTable}>
         <div className={classes.aboveLeft}>
           {legend.length > 0 && (
-            <div className={classes.legendBox}>
-              <div className={classes.infoTitle}>Legend</div>
-              {/* "• D - 8AM–5PM": each code with its times when it has any, else its name. */}
-              <ul className={classes.legendList}>
-                {legend.map((shift) => (
-                  <li key={shift.code}>
-                    <b>{shift.code}</b> - {shift.ranges.length > 0 ? shift.ranges.map(formatRange).join(' / ') : shift.name}
-                  </li>
-                ))}
-              </ul>
+            <div className={classes.legendWrap}>
+              <div className={classes.boxLabel}>Legend (Shift Code/Time Range)</div>
+              <div className={classes.legendBox}>
+                {/* "• D - 8AM–5PM": each code with its times when it has any, else its name. */}
+                <ul className={classes.legendList}>
+                  {legend.map((shift) => (
+                    <li key={shift.code}>
+                      <b>{shift.code}</b> - {shift.ranges.length > 0 ? shift.ranges.map(formatRange).join(' / ') : shift.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           )}
           {settings.showTitle && (
             <div className={classes.scheduleName}>{schedule.name || `${department?.name ?? 'Department'} shift schedule`}</div>
           )}
         </div>
-        <div className={classes.infoBox}>
-          {periodHolidays.length > 0 && (
-            <div className={classes.infoSection}>
-              <div className={classes.infoTitle}>Holidays</div>
+        <div className={classes.infoWrap}>
+          <div className={classes.boxLabel}>Remarks and Holidays</div>
+          <div className={classes.infoBox}>
+            {(noteLines.length > 0 || periodHolidays.length > 0) && (
               <ul className={classes.infoList}>
+                {noteLines.map((line, index) => (
+                  <li key={`note-${index}`}>{line}</li>
+                ))}
                 {periodHolidays.map((holiday) => (
                   <li key={holiday.date}>
                     {usDate(holiday.date)} - {holiday.name}
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-          {noteLines.length > 0 && (
-            <div className={classes.infoSection}>
-              <div className={classes.infoTitle}>Notes</div>
-              <ul className={classes.infoList}>
-                {noteLines.map((line, index) => (
-                  <li key={index}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 

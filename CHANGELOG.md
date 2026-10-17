@@ -16,6 +16,9 @@ stops if the version has none. One line per change, as the people using it would
   78 x 20 mm, square-cornered; holidays and notes are listed with bullets ("• 08/21/2026 - Ninoy
   Aquino Day"), without the colored dots. The legend is outlined the same way, and listed too
   ("• D - 8AM–5PM", three columns) instead of colored tiles.
+- Printed schedule: the boxes' headings sit over their top left corners, in red italics: "Legend
+  (Shift Code/Time Range)" and "Remarks and Holidays"; the notes and holidays are one list (the
+  notes first).
 - Printed schedule: at the bottom right, "v.: <version> Build Date: <date>" and "Date Time Printed:
   <time> <date>", in the confidentiality note's style; Print Settings › Show confidentiality note
   shows or hides both.

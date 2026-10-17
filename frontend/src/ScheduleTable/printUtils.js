@@ -44,14 +44,16 @@ export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, 
   const tableHead = 13.5; // two header rows (5mm + 8mm, and the thicker outer border)
   const summaryRows = footerRowCount * 5.3; // the total rows that have something in them (up to five)
   const rows = Math.max(employeeCount, 1) * 6.4;
-  // The legend above the name: a heading, then the shift codes listed in three columns, ~3mm a line
+  // The legend above the name: the shift codes listed in three columns, ~3mm a line
   // (a long name may wrap onto a second).
-  const legend = settings.showLegend && legendCount > 0 ? 7 + Math.ceil(legendCount / 3) * 3 : 0;
+  // Its label over the box: ~3.5mm.
+  const legend = settings.showLegend && legendCount > 0 ? 3.5 + 3 + Math.ceil(legendCount / 3) * 3 : 0;
 
-  // The holidays & notes box above the table, on the right: a heading per part, ~3mm per line (about
+  // The remarks & holidays box above the table, on the right: ~3mm per line (about
   // 65 characters of notes fit across it).
   const noteLines = notes ? notes.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 65)), 0) : 0;
-  const box = Math.max(20, (holidayCount ? 4 + holidayCount * 3 : 0) + (noteLines ? 4 + noteLines * 3 : 0) + (holidayCount || noteLines ? 5 : 0));
+  // One list (the notes, then the holidays), in a box at least 20mm tall, its label over it.
+  const box = 3.5 + Math.max(20, 3 + (holidayCount + noteLines) * 3);
   // Above the table: the header and title, then the name. The legend (over the name) and the box (on
   // the table's corner) grow upward over the header's sides, adding room only when taller than it.
   const top = Math.max(header + heading + name, (legend ? legend + 1.5 : 0) + name, box);
