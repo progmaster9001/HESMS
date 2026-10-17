@@ -25,8 +25,8 @@ stops if the version has none. One line per change, as the people using it would
 - Printed schedule: the Name column is wider (60 mm, was 42) and the Totals columns narrower (12 mm,
   was 15), their headings a little smaller so they take no more room.
 - Schedule, on screen and printed: Total Day / AM / PM / Night Shift are in italics.
-- Printed schedule: a holiday's day heading is no longer tinted; the holiday is still listed in the
-  box at the top.
+- Printed schedule: a holiday's whole day column (heading, shifts and totals) is tinted by its kind,
+  in a stronger color than before (only its heading was, lightly).
 
 ## 1.8.5 — 2026-10-16
 

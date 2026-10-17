@@ -46,9 +46,14 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Holidays in the period (unless Print Settings leaves them off): listed in the box at the top,
-  // each with a swatch of its kind's color (their day headings stay plain).
+  // each with a swatch of its kind's color, and their whole day column (heading, shifts and totals)
+  // overlaid with that color — over the shift colors too.
   const holidayOn = holidaysByDate(settings.showHolidays === false ? [] : holidays, days);
   const periodHolidays = [...holidayOn.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const tint = (dateKey) => {
+    const holiday = holidayOn.get(dateKey);
+    return holiday ? { boxShadow: `inset 0 0 0 30mm ${HOLIDAY_PRINT_TINT[holiday.type]}` } : undefined;
+  };
   const hasBox = periodHolidays.length > 0 || Boolean(notes);
 
   const size = getSheetSize(settings.paper);
@@ -171,7 +176,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
           </tr>
           <tr>
             {days.map((day) => (
-              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined}>
+              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined} style={tint(day.key)}>
                 <span className={classes.weekday}>{day.weekday}</span>
                 <span>{day.day}</span>
               </th>
@@ -212,7 +217,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                     key={day.key}
                     className={classes.codeCell}
                     data-weekend={day.isWeekend || undefined}
-                    style={shift ? { backgroundColor: shift.background, color: shift.color } : undefined}
+                    style={{ ...(shift && { backgroundColor: shift.background, color: shift.color }), ...tint(day.key) }}
                   >
                     {code}
                   </td>
@@ -246,7 +251,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                 {row.label}
               </th>
               {days.map((day, index) => (
-                <td key={day.key} className={classes.footerCell} data-weekend={day.isWeekend || undefined}>
+                <td key={day.key} className={classes.footerCell} data-weekend={day.isWeekend || undefined} style={tint(day.key)}>
                   {formatCount(footerTotals[row.key][index])}
                 </td>
               ))}
