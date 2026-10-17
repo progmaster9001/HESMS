@@ -53,7 +53,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const outline = (dateKey, { top = false, bottom = false } = {}) => {
     const holiday = holidayOn.get(dateKey);
     if (!holiday) return undefined;
-    const line = `0.6mm solid ${HOLIDAY_PRINT_LINE[holiday.type]}`;
+    const line = `0.4mm solid ${HOLIDAY_PRINT_LINE[holiday.type]}`;
     return { borderLeft: line, borderRight: line, ...(top && { borderTop: line }), ...(bottom && { borderBottom: line }) };
   };
   const tint = (dateKey) => {
