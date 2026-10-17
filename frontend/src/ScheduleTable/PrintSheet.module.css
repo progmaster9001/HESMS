@@ -36,16 +36,25 @@
   padding-top: 8mm;
 }
 
-/* The notes under the signatories, light and italic: the confidentiality note (Print Settings) on
-   the left, the version and print time on the right — on a one-page printout, in the page's bottom
-   corners, as close to the edges as the bottom of the sheet (SHEET_SAFETY_MM from the paper's edge,
-   into the side margins by as much). */
+/* The notes at the bottom, light and italic: the confidentiality note (Print Settings) on the left,
+   the version and print time on the right. Placed absolutely, taking no room: on a one-page
+   printout in the page's bottom corners, as close to the edges as the bottom of the sheet
+   (SHEET_SAFETY_MM from the paper's edge, into the side margins by as much); on a longer one, just
+   under the signatories. */
+.sheet {
+  position: relative;
+}
+
 .footNotes {
+  position: absolute;
+  top: calc(100% + 2mm);
+  right: calc(-1 * var(--into-margin, 8mm));
+  left: calc(-1 * var(--into-margin, 8mm));
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 6mm;
-  margin-top: 3mm;
+  margin: 0;
   font-size: 6.5pt;
   font-style: italic;
   line-height: 1.3;
@@ -57,16 +66,10 @@
   text-align: right;
 }
 
-.sheet[data-pinned] {
-  position: relative;
-}
 
 .sheet[data-pinned] .footNotes {
-  position: absolute;
-  right: calc(-1 * var(--into-margin, 8mm));
+  top: auto;
   bottom: 0;
-  left: calc(-1 * var(--into-margin, 8mm));
-  margin: 0;
 }
 
 /* The header image + title, centered across the page. */

@@ -1,8 +1,6 @@
 import { PrintHeader, PrintSignatories } from '../PrintSettings/PrintPage';
 import { PAGE_MARGIN_MM, SHEET_SAFETY_MM, getSheetSize } from './printUtilsProperties';
 
-/** Room kept under a one-page printout's signatories for the confidentiality note (mm). */
-const NOTE_ROOM_MM = 6;
 import { MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
@@ -82,11 +80,11 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   // margin (to SHEET_SAFETY_MM above the paper's edge) and they sit Print Settings' signatoryBottom
   // above the edge — never higher than the room the page has left, so they stay under the table.
   const pinned = spare >= 0;
-  // They stay above the notes at the bottom (the confidentiality note, the version and print time:
-  // Print Settings' "Show confidentiality note").
+  // The notes at the bottom (the confidentiality note, the version and print time: Print Settings'
+  // "Show confidentiality note") are placed absolutely, so they leave the signatories where they are.
   const showNote = settings.showConfidentialNote !== false;
   const lift = pinned
-    ? Math.min(Math.max(showNote ? NOTE_ROOM_MM : 0, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM))
+    ? Math.min(Math.max(0, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM))
     : 0;
 
   return (
