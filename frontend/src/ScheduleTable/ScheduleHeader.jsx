@@ -5,8 +5,8 @@ import { ResizeEdge } from './ShiftCell';
 import classes from './ScheduleTable.module.css';
 
 /**
- * The two header rows (sticky while the table scrolls). A holiday's day is tinted by its kind, its
- * name on hover (`holidayOn`: date → holiday, constants/holidays.js holidaysByDate).
+ * The two header rows (sticky while the table scrolls). A holiday's day shows its name on hover
+ * (`holidayOn`: date → holiday, constants/holidays.js holidaysByDate).
  */
 export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMeta, showName = true, totalColumns = TOTAL_COLUMNS, holidayOn }) {
   return (
@@ -45,8 +45,6 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
             data-col={index === 0 ? 'first-day' : undefined}
             data-weekend={day.isWeekend || undefined}
             data-today={day.isToday || undefined}
-            data-holiday={holiday ? true : undefined}
-            style={holiday ? { '--holiday': `var(--mantine-color-${holiday.color}-6)` } : undefined}
             title={holiday?.name}
           >
             <span className={classes.weekday}>{day.weekday}</span>
