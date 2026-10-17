@@ -46,13 +46,9 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Holidays in the period (unless Print Settings leaves them off): listed in the box at the top,
-  // their day headings tinted by kind.
+  // each with a swatch of its kind's color (their day headings stay plain).
   const holidayOn = holidaysByDate(settings.showHolidays === false ? [] : holidays, days);
   const periodHolidays = [...holidayOn.values()].sort((a, b) => a.date.localeCompare(b.date));
-  const tint = (dateKey) => {
-    const holiday = holidayOn.get(dateKey);
-    return holiday ? { boxShadow: `inset 0 0 0 30mm ${HOLIDAY_PRINT_TINT[holiday.type]}` } : undefined;
-  };
   const hasBox = periodHolidays.length > 0 || Boolean(notes);
 
   const size = getSheetSize(settings.paper);
@@ -175,7 +171,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
           </tr>
           <tr>
             {days.map((day) => (
-              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined} style={tint(day.key)}>
+              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined}>
                 <span className={classes.weekday}>{day.weekday}</span>
                 <span>{day.day}</span>
               </th>
