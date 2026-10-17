@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.9.5 — 2026-10-17
+
 - The app is now named HESMS (Hospital Employee and Scheduling Management System), everywhere: the
   app, the setup (HESMS-Setup-<version>.exe), the Server Manager, the shortcuts, Windows' Apps list,
   the services (HESMS-API, HESMS-Web) and scheduled tasks. Updating moves a server from C:\HHESMS to
@@ -29,6 +31,8 @@ stops if the version has none. One line per change, as the people using it would
   marks each with a dot in that color.
 - Schedule: a holiday's day heading is boxed in its kind's color instead of tinted (its name still
   shows on hover).
+- Printed schedule: the legend sits above the schedule's name, and the holidays & notes box on the
+  table's top right corner (both were beside the header).
 
 ## 1.8.5 — 2026-10-16
 
