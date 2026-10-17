@@ -59,28 +59,26 @@
   margin: 0;
 }
 
-/* The header image + title, centered, with the holidays & notes box at the top right beside them
-   (vertically centered on them). The side columns match, so the middle stays centered on the page. */
-.top {
-  display: grid;
-  grid-template-columns: 0 minmax(0, 1fr) 0;
-  align-items: center;
-}
-
-.top[data-boxed] {
-  /* wide enough for the legend's three columns (3 x 24mm + gaps); the same on the right keeps the title centred */
-  grid-template-columns: 78mm minmax(0, 1fr) 78mm;
-  column-gap: 3mm;
-  margin-bottom: 2mm;
-}
-
+/* The header image + title, centered across the page. */
 .topMain {
-  grid-row: 1;
-  grid-column: 2;
   min-width: 0;
 }
 
-/* The legend (top left, unboxed) and the holidays & notes (top right, an outlined box) beside the header. */
+/* Just above the table: the legend over the schedule's name on the left, and the holidays & notes
+   box on the right, its bottom on the table's top edge. */
+.aboveTable {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4mm;
+  margin-bottom: 2mm;
+}
+
+.aboveLeft {
+  min-width: 0;
+}
+
+/* The legend (unboxed) and the holidays & notes (an outlined box). */
 .legendBox,
 .infoBox {
   box-sizing: border-box;
@@ -96,13 +94,12 @@
 }
 
 .legendBox {
-  grid-row: 1;
-  grid-column: 1;
+  margin-bottom: 1.5mm;
 }
 
 .infoBox {
-  grid-row: 1;
-  grid-column: 3;
+  flex: none;
+  width: 78mm;
 }
 
 .infoSection + .infoSection {
@@ -155,7 +152,6 @@
 
 /* The schedule's name, just above the table on the left. */
 .scheduleName {
-  margin-bottom: 2mm;
   font-size: 20px;
   line-height: 1.15;
   font-weight: 700;

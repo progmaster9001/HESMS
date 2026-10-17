@@ -16,9 +16,10 @@ import classes from './PrintSheet.module.css';
  * Settings' showTitle), the table — numbered rows, each employee's position under their name when
  * `showPositions` (Print Settings' default, or the schedule's own choice), and only the total rows
  * that have something in them — then the signatories (built per schedule — see scheduleUtils.js's
- * buildSignatories). Beside the header image and title: the legend at the top left (the shift codes
- * this schedule uses, when Print Settings' showLegend is on) and the holidays & notes box at the top
- * right. Used both by the print-preview scaling and the real print (`forPrint`: SchedulePrint).
+ * buildSignatories). Just above the table: the legend over the schedule's name on the left (the shift
+ * codes this schedule uses, when Print Settings' showLegend is on), and the holidays & notes box on
+ * the right, sitting on the table's top right corner. Used both by the print-preview scaling and the
+ * real print (`forPrint`: SchedulePrint).
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
 export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, holidays = [], forPrint = false }) {
@@ -84,33 +85,41 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
     >
       {/* Printing a pinned sheet: no bottom page margin, the sheet takes that room instead. */}
       {pinned && forPrint && <style>{'@page { margin-bottom: 0; }'}</style>}
-      {/* The header image and the title, centered; at the top right, beside them, a box with the
-          period's holidays and the schedule's notes (when there are any); at the top left, the legend. */}
-      <div className={classes.top} data-boxed={hasBox || legend.length > 0 || undefined}>
-        {legend.length > 0 && (
-          <div className={classes.legendBox}>
-            <div className={classes.infoTitle}>Legend</div>
-            <div className={classes.legendGrid}>
-              {legend.map((shift) => (
-                <div key={shift.code} className={classes.legendItem}>
-                  <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
-                    {shift.code}
-                  </span>
-                  {/* Its times when it has any, else its name. */}
-                  <span className={classes.legendName}>{shift.ranges.length > 0 ? shift.ranges.map(formatRange).join(' / ') : shift.name}</span>
-                </div>
-              ))}
-            </div>
+      {/* The header image and the title, centered. */}
+      <div className={classes.topMain}>
+        <PrintHeader settings={settings} />
+        {settings.showTitle && (
+          <div className={classes.sheetTitle}>
+            <h1>
+              Schedule for the month of {monthLabel}, <span className={classes.titlePeriod}>{span}</span>
+            </h1>
           </div>
         )}
-        <div className={classes.topMain}>
-          <PrintHeader settings={settings} />
-          {settings.showTitle && (
-            <div className={classes.sheetTitle}>
-              <h1>
-                Schedule for the month of {monthLabel}, <span className={classes.titlePeriod}>{span}</span>
-              </h1>
+      </div>
+
+      {/* Just above the table: on the left the legend, then the schedule's name; on the right, on the
+          table's top right corner, a box with the period's holidays and the schedule's notes (when
+          there are any). */}
+      <div className={classes.aboveTable}>
+        <div className={classes.aboveLeft}>
+          {legend.length > 0 && (
+            <div className={classes.legendBox}>
+              <div className={classes.infoTitle}>Legend</div>
+              <div className={classes.legendGrid}>
+                {legend.map((shift) => (
+                  <div key={shift.code} className={classes.legendItem}>
+                    <span className={classes.legendCode} style={{ backgroundColor: shift.background, color: shift.color }}>
+                      {shift.code}
+                    </span>
+                    {/* Its times when it has any, else its name. */}
+                    <span className={classes.legendName}>{shift.ranges.length > 0 ? shift.ranges.map(formatRange).join(' / ') : shift.name}</span>
+                  </div>
+                ))}
+              </div>
             </div>
+          )}
+          {settings.showTitle && (
+            <div className={classes.scheduleName}>{schedule.name || `${department?.name ?? 'Department'} shift schedule`}</div>
           )}
         </div>
         {hasBox && (
@@ -138,10 +147,6 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
           </div>
         )}
       </div>
-
-      {settings.showTitle && (
-        <div className={classes.scheduleName}>{schedule.name || `${department?.name ?? 'Department'} shift schedule`}</div>
-      )}
 
       <table className={classes.grid}>
         <colgroup>
