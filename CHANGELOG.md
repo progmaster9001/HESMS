@@ -10,6 +10,10 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Printed schedule: the confidentiality note and the version / print time are a footer on every
+  page, in the bottom margin, taking no room from the schedule (needs Chrome or Edge 131 or newer;
+  older browsers print without them).
+
 ## 1.9.5 — 2026-10-17
 
 - The app is now named HESMS (Hospital Employee and Scheduling Management System), everywhere: the

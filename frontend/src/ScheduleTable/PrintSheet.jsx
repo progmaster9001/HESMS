@@ -15,6 +15,27 @@ const BUILD_DATE = import.meta.env.VITE_BUILD_DATE ?? '';
 const pad = (n) => String(n).padStart(2, '0');
 /** 'YYYY-MM-DD' → 'MM/DD/YYYY'. */
 const usDate = (dateKey) => `${dateKey.slice(5, 7)}/${dateKey.slice(8, 10)}/${dateKey.slice(0, 4)}`;
+/**
+ * The page footer's height when printing (mm): the bottom page margin keeps this much on every page
+ * for the notes at the bottom (the confidentiality note, the version and print time).
+ */
+const FOOTER_MM = 9;
+
+/** A CSS string (for `content:`): quotes and backslashes escaped, each line break a new line. */
+const cssString = (lines) => `"${lines.map((line) => line.replace(/[\\"]/g, '\\$&')).join('\\A ')}"`;
+
+/**
+ * The notes at the bottom of every printed page, in the page's bottom margin (CSS page-margin boxes,
+ * Chrome / Edge 131 and newer): left and right, light and italic, so they take no room on the page.
+ */
+const pageFooterCss = (left, right) => {
+  const box = 'white-space: pre; font: italic 6.5pt/1.3 Inter, "Segoe UI", Roboto, sans-serif; color: #777; vertical-align: bottom; padding-bottom: 2mm;';
+  return `@page {
+  @bottom-left { content: ${cssString(left)}; ${box} text-align: left; }
+  @bottom-right { content: ${cssString(right)}; ${box} text-align: right; }
+}`;
+};
+
 /** When it's printed: '10:47 PM 10/17/2026'. */
 const printedAt = (now) =>
   `${now.getHours() % 12 || 12}:${pad(now.getMinutes())} ${now.getHours() < 12 ? 'AM' : 'PM'} ${pad(now.getMonth() + 1)}/${pad(now.getDate())}/${now.getFullYear()}`;
@@ -77,24 +98,33 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
     footerRowCount: footerRows.length,
   });
   // On one page the signatories sit at the bottom: the sheet reaches down into the page's bottom
-  // margin (to SHEET_SAFETY_MM above the paper's edge) and they sit Print Settings' signatoryBottom
-  // above the edge — never higher than the room the page has left, so they stay under the table.
+  // margin (to SHEET_SAFETY_MM above the paper's edge — or above the page footer, when printing one)
+  // and they sit Print Settings' signatoryBottom above the edge — never higher than the room the
+  // page has left, so they stay under the table.
   const pinned = spare >= 0;
   // The notes at the bottom (the confidentiality note, the version and print time: Print Settings'
-  // "Show confidentiality note") are placed absolutely, so they leave the signatories where they are.
+  // "Show confidentiality note"). Printed, they're every page's footer, in the bottom page margin
+  // (FOOTER_MM of it kept on a one-page printout); on screen, drawn in the sheet's bottom corners.
+  // Either way they take no room of the sheet's.
   const showNote = settings.showConfidentialNote !== false;
+  const footerRoom = forPrint && showNote ? FOOTER_MM : 0;
+  const reach = PAGE_MARGIN_MM - footerRoom; // how far the sheet reaches into the bottom margin
   const lift = pinned
-    ? Math.min(Math.max(0, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM))
+    ? Math.min(Math.max(0, signatoryBottom(settings) - SHEET_SAFETY_MM - footerRoom), Math.floor(spare + reach))
     : 0;
+  const noteLeft = [confidential, 'Reproduction and Distribution of this form prohibited unless permitted by management.'];
+  const noteRight = [`v.: ${APP_VERSION} Build Date: ${BUILD_DATE}`, `Date Time Printed: ${printedAt(new Date())}`];
 
   return (
     <div
       className={classes.sheet}
       data-pinned={pinned || undefined}
-      style={{ '--signatory-lift': lift, '--bottom-margin': `${PAGE_MARGIN_MM}mm`, '--into-margin': `calc(${PAGE_MARGIN_MM - SHEET_SAFETY_MM} * var(--mm))` }}
+      style={{ '--signatory-lift': lift, '--bottom-margin': `${reach}mm`, '--into-margin': `calc(${PAGE_MARGIN_MM - SHEET_SAFETY_MM} * var(--mm))` }}
     >
-      {/* Printing a pinned sheet: no bottom page margin, the sheet takes that room instead. */}
-      {pinned && forPrint && <style>{'@page { margin-bottom: 0; }'}</style>}
+      {/* Printing a pinned sheet: the bottom page margin is only the footer's (or none), the sheet
+          takes the rest of that room. */}
+      {pinned && forPrint && <style>{`@page { margin-bottom: ${footerRoom}mm; }`}</style>}
+      {forPrint && showNote && <style>{pageFooterCss(noteLeft, noteRight)}</style>}
       {/* The header image and the title, centered. */}
       <div className={classes.topMain}>
         <PrintHeader settings={settings} />
@@ -276,19 +306,19 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
 
       <div className={classes.sheetFooter}>
         <PrintSignatories signatories={signatories} showLabels={settings.showSignatoryLabels !== false} />
-        {/* At the bottom (Print Settings' "Show confidentiality note"): the confidentiality note on the
-            left, and on the right the version and build date, then when it was printed. */}
-        {showNote && (
+        {/* On screen, the notes printed in every page's footer: the confidentiality note on the left,
+            the version and build date, then when it was printed, on the right. */}
+        {showNote && !forPrint && (
           <div className={classes.footNotes}>
             <div>
-              <div>{confidential}</div>
-              <div>Reproduction and Distribution of this form prohibited unless permitted by management.</div>
+              {noteLeft.map((line) => (
+                <div key={line}>{line}</div>
+              ))}
             </div>
             <div className={classes.printStamp}>
-              <div>
-                v.: {APP_VERSION} Build Date: {BUILD_DATE}
-              </div>
-              <div>Date Time Printed: {printedAt(new Date())}</div>
+              {noteRight.map((line) => (
+                <div key={line}>{line}</div>
+              ))}
             </div>
           </div>
         )}

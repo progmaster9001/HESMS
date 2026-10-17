@@ -36,11 +36,11 @@
   padding-top: 8mm;
 }
 
-/* The notes at the bottom, light and italic: the confidentiality note (Print Settings) on the left,
-   the version and print time on the right. Placed absolutely, taking no room: on a one-page
-   printout in the page's bottom corners, as close to the edges as the bottom of the sheet
-   (SHEET_SAFETY_MM from the paper's edge, into the side margins by as much); on a longer one, just
-   under the signatories. */
+/* On screen, the notes every printed page has in its footer (PrintSheet.jsx pageFooterCss), light
+   and italic: the confidentiality note (Print Settings) on the left, the version and print time on
+   the right. Placed absolutely, taking no room: on a one-page printout in the page's bottom corners,
+   as close to the edges as the bottom of the sheet (SHEET_SAFETY_MM from the paper's edge, into the
+   side margins by as much); on a longer one, just under the signatories. */
 .sheet {
   position: relative;
 }
