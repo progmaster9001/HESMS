@@ -10,19 +10,6 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
-- Printed schedule: the legend and the holidays & notes box take no room of their own; they grow
-  upward beside the header, so the table starts right under the schedule's name.
-- Printed schedule: the holidays & notes box is always there (empty when there are none), at least
-  78 x 20 mm, square-cornered; holidays and notes are listed with bullets ("• 08/21/2026 - Ninoy
-  Aquino Day"), without the colored dots. The legend is outlined the same way, and listed too
-  ("• D - 8AM–5PM", three columns) instead of colored tiles.
-- Printed schedule: the boxes' headings sit over their top left corners, in red italics: "Legend
-  (Shift Code/Time Range)" and "Remarks and Holidays"; the notes and holidays are one list (the
-  notes first).
-- Printed schedule: at the bottom right, "v.: <version> Build Date: <date>" and "Date Time Printed:
-  <time> <date>", in the confidentiality note's style; Print Settings › Show confidentiality note
-  shows or hides both.
-
 ## 1.9.5 — 2026-10-17
 
 - The app is now named HESMS (Hospital Employee and Scheduling Management System), everywhere: the
@@ -40,12 +27,18 @@ stops if the version has none. One line per change, as the people using it would
 - Printed schedule: the Name column is wider (60 mm, was 42) and the Totals columns narrower (12 mm,
   was 15), their headings a little smaller so they take no more room.
 - Schedule, on screen and printed: Total Day / AM / PM / Night Shift are in italics.
-- Printed schedule: a holiday's day heading is boxed in its kind's color (no tint); the Holidays box
-  marks each with a dot in that color.
-- Schedule: a holiday's day heading is boxed in its kind's color instead of tinted (its name still
-  shows on hover).
-- Printed schedule: the legend sits above the schedule's name, and the holidays & notes box on the
-  table's top right corner (both were beside the header).
+- Schedule and printed schedule: a holiday's day heading is boxed in its kind's color instead of
+  tinted (on screen, its name still shows on hover).
+- Printed schedule: above the table, on the left the legend over the schedule's name, on the right
+  a "Remarks and Holidays" box on the table's top right corner (both were beside the header). They
+  take no room of their own: they grow upward beside the header.
+- Printed schedule: both are square-cornered outlined boxes, labeled over their top left corner in
+  red italics: "Legend (Shift Code/Time Range)" lists the codes ("• D - 8AM–5PM", three columns,
+  no colored tiles); "Remarks and Holidays" lists the notes, then the holidays ("• 08/21/2026 -
+  Ninoy Aquino Day"). It's always there, at least 78 x 20 mm (empty with nothing to list).
+- Printed schedule: at the bottom right, "v.: <version> Build Date: <date>" and "Date Time Printed:
+  <time> <date>", in the confidentiality note's style; Print Settings › Show confidentiality note
+  shows or hides both.
 
 ## 1.8.5 — 2026-10-16
 
