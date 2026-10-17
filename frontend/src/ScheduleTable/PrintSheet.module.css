@@ -64,17 +64,15 @@
   min-width: 0;
 }
 
-/* Just above the table: the legend over the schedule's name on the left, and the holidays & notes
-   box on the right, its bottom on the table's top edge. */
+/* Just above the table: the schedule's name, with the legend over it on the left and the holidays &
+   notes box on the right, its bottom on the table's top edge. Only the name takes room here. */
 .aboveTable {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 4mm;
+  position: relative;
   margin-bottom: 2mm;
 }
 
 .aboveLeft {
+  position: relative;
   min-width: 0;
 }
 
@@ -93,12 +91,19 @@
   border-radius: 1mm;
 }
 
+/* Both are placed over the space above them (the header's sides), growing upward from their
+   bottom edge, so they never push the table down: the legend from just above the name, the box
+   from the table's top right corner. */
 .legendBox {
-  margin-bottom: 1.5mm;
+  position: absolute;
+  bottom: calc(100% + 1.5mm);
+  left: 0;
 }
 
 .infoBox {
-  flex: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
   width: 78mm;
 }
 

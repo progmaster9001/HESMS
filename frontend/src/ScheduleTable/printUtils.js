@@ -52,8 +52,9 @@ export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, 
   // 65 characters of notes fit across it).
   const noteLines = notes ? notes.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 65)), 0) : 0;
   const box = (holidayCount ? 4 + holidayCount * 3 : 0) + (noteLines ? 4 + noteLines * 3 : 0) + (holidayCount || noteLines ? 5 : 0);
-  // Above the table: the legend over the name on the left, the box on the right.
-  const aboveTable = Math.max((legend ? legend + 1.5 : 0) + name, box);
+  // Above the table: the header and title, then the name. The legend (over the name) and the box (on
+  // the table's corner) grow upward over the header's sides, adding room only when taller than it.
+  const top = Math.max(header + heading + name, (legend ? legend + 1.5 : 0) + name, box);
 
-  return size.height - (header + heading + aboveTable + tableHead + rows + summaryRows + signatories);
+  return size.height - (top + tableHead + rows + summaryRows + signatories);
 }

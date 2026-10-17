@@ -10,6 +10,9 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Printed schedule: the legend and the holidays & notes box take no room of their own; they grow
+  upward beside the header, so the table starts right under the schedule's name.
+
 ## 1.9.5 — 2026-10-17
 
 - The app is now named HESMS (Hospital Employee and Scheduling Management System), everywhere: the
