@@ -46,7 +46,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   // closer to the table; under PAGE_MARGIN_MM they reach into the bottom margin).
   signatoryBottom: 22,
   showPositions: true, // each employee's position under their name (a schedule can choose for itself)
-  showHolidays: true, // the period's holidays: listed in the box at the top, their day columns tinted
+  showHolidays: true, // the period's holidays: listed in the box at the top, their day columns outlined
   showConfidentialNote: true, // "*confidential* SCHEDULE …" at the bottom left of the page
   paper: 'a4', // key of PAPER_SIZES
   signatoryLabels: SIGNATORY_LABELS, // the lines picked per schedule, in the order they're picked

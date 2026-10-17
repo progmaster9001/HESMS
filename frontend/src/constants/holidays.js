@@ -14,13 +14,20 @@ export const holidayType = (value) => HOLIDAY_TYPES.find((type) => type.value ==
 const isLeapYear = (year) => new Date(year, 1, 29).getMonth() === 1;
 
 /**
- * A holiday's overlay on its day column of a printed schedule, and its swatch in the Holidays box
- * (paper: fixed colors), by type — the type's `color`, as light as still shows on paper.
+ * A holiday's tint on its day heading of a printed schedule, and its swatch in the Holidays box
+ * (paper: fixed colors), by type — the type's `color`.
  */
 export const HOLIDAY_PRINT_TINT = {
-  regular: 'rgba(224, 49, 49, 0.12)',
-  specialNonWorking: 'rgba(247, 103, 7, 0.12)',
-  specialWorking: 'rgba(28, 126, 214, 0.1)',
+  regular: 'rgba(224, 49, 49, 0.2)',
+  specialNonWorking: 'rgba(247, 103, 7, 0.2)',
+  specialWorking: 'rgba(28, 126, 214, 0.18)',
+};
+
+/** The outline around a holiday's day column on a printed schedule, by type (the type's `color`). */
+export const HOLIDAY_PRINT_LINE = {
+  regular: '#e03131',
+  specialNonWorking: '#f76707',
+  specialWorking: '#1c7ed6',
 };
 
 /**

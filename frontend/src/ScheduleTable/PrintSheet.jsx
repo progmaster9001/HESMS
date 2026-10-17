@@ -7,7 +7,7 @@ import { MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { TONE_HEX, estimateSpareHeight, signatoryBottom } from './printUtils';
-import { HOLIDAY_PRINT_TINT, holidayType, holidaysByDate } from '../constants/holidays';
+import { HOLIDAY_PRINT_LINE, HOLIDAY_PRINT_TINT, holidayType, holidaysByDate } from '../constants/holidays';
 import classes from './PrintSheet.module.css';
 
 /**
@@ -46,13 +46,19 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Holidays in the period (unless Print Settings leaves them off): listed in the box at the top,
-  // each with a swatch of its kind's color, and their whole day column (heading, shifts and totals)
-  // overlaid with that color — over the shift colors too.
+  // each with a swatch of its kind's color. Their day column is outlined in that color, heading to
+  // the last totals row, leaving the shift colors as they are; only the heading is lightly tinted.
   const holidayOn = holidaysByDate(settings.showHolidays === false ? [] : holidays, days);
   const periodHolidays = [...holidayOn.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const outline = (dateKey, { top = false, bottom = false } = {}) => {
+    const holiday = holidayOn.get(dateKey);
+    if (!holiday) return undefined;
+    const line = `0.6mm solid ${HOLIDAY_PRINT_LINE[holiday.type]}`;
+    return { borderLeft: line, borderRight: line, ...(top && { borderTop: line }), ...(bottom && { borderBottom: line }) };
+  };
   const tint = (dateKey) => {
     const holiday = holidayOn.get(dateKey);
-    return holiday ? { boxShadow: `inset 0 0 0 30mm ${HOLIDAY_PRINT_TINT[holiday.type]}` } : undefined;
+    return holiday ? { boxShadow: `inset 0 0 0 30mm ${HOLIDAY_PRINT_TINT[holiday.type]}`, ...outline(dateKey, { top: true }) } : undefined;
   };
   const hasBox = periodHolidays.length > 0 || Boolean(notes);
 
@@ -217,7 +223,10 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                     key={day.key}
                     className={classes.codeCell}
                     data-weekend={day.isWeekend || undefined}
-                    style={{ ...(shift && { backgroundColor: shift.background, color: shift.color }), ...tint(day.key) }}
+                    style={{
+                      ...(shift && { backgroundColor: shift.background, color: shift.color }),
+                      ...outline(day.key, { bottom: footerRows.length === 0 && index === employees.length - 1 }),
+                    }}
                   >
                     {code}
                   </td>
@@ -245,13 +254,18 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
         </tbody>
 
         <tfoot>
-          {footerRows.map((row) => (
+          {footerRows.map((row, rowIndex) => (
             <tr key={row.key} className={row.showColumnTotals ? classes.footerStrong : undefined}>
               <th colSpan={3} scope="row" className={classes.footerLabel}>
                 {row.label}
               </th>
               {days.map((day, index) => (
-                <td key={day.key} className={classes.footerCell} data-weekend={day.isWeekend || undefined} style={tint(day.key)}>
+                <td
+                  key={day.key}
+                  className={classes.footerCell}
+                  data-weekend={day.isWeekend || undefined}
+                  style={outline(day.key, { bottom: rowIndex === footerRows.length - 1 })}
+                >
                   {formatCount(footerTotals[row.key][index])}
                 </td>
               ))}

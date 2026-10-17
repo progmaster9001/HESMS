@@ -651,7 +651,7 @@ function PrintSettingsForm({ saved }) {
               />
               <Checkbox
                 label="Show holidays"
-                description="The half's holidays, listed in the box at the top right (above the notes), their day columns tinted by kind."
+                description="The half's holidays, listed in the box at the top right (above the notes), their day columns outlined by kind."
                 checked={settings.showHolidays !== false}
                 onChange={(e) => update({ showHolidays: e.currentTarget.checked })}
               />
