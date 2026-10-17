@@ -6,13 +6,17 @@ import { defineConfig, loadEnv } from 'vite'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
-  // The app's version (package.json), shown under the sidebar's logo (constants/brand.js).
+  // The app's version (package.json), shown under the sidebar's logo (constants/brand.js), and the
+  // day it was built (MM/DD/YYYY), both on the printed schedule.
   const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+  const today = new Date()
+  const buildDate = [today.getMonth() + 1, today.getDate()].map((n) => String(n).padStart(2, '0')).concat(today.getFullYear()).join('/')
 
   return {
     plugins: [react()],
     define: {
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(version),
+      'import.meta.env.VITE_BUILD_DATE': JSON.stringify(buildDate),
     },
     // A second dev server on this folder (e.g. a test one on another port) can keep its own
     // dependency cache (VITE_CACHE_DIR), so it never rewrites the one the main dev server is using.

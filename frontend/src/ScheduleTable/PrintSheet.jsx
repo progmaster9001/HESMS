@@ -7,8 +7,19 @@ import { MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { TONE_HEX, estimateSpareHeight, signatoryBottom } from './printUtils';
-import { HOLIDAY_PRINT_LINE, holidayType, holidaysByDate } from '../constants/holidays';
+import { HOLIDAY_PRINT_LINE, holidaysByDate } from '../constants/holidays';
+import { APP_VERSION } from '../constants/brand';
 import classes from './PrintSheet.module.css';
+
+/** The day this build was made (vite.config.js), MM/DD/YYYY. */
+const BUILD_DATE = import.meta.env.VITE_BUILD_DATE ?? '';
+
+const pad = (n) => String(n).padStart(2, '0');
+/** 'YYYY-MM-DD' → 'MM/DD/YYYY'. */
+const usDate = (dateKey) => `${dateKey.slice(5, 7)}/${dateKey.slice(8, 10)}/${dateKey.slice(0, 4)}`;
+/** When it's printed: '10:47 PM 10/17/2026'. */
+const printedAt = (now) =>
+  `${now.getHours() % 12 || 12}:${pad(now.getMinutes())} ${now.getHours() < 12 ? 'AM' : 'PM'} ${pad(now.getMonth() + 1)}/${pad(now.getDate())}/${now.getFullYear()}`;
 
 /**
  * The paper version of the schedule: header image, then "Schedule for the month of October 2026,
@@ -55,7 +66,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
     const holiday = holidayOn.get(dateKey);
     return holiday ? { border: `0.6mm solid ${HOLIDAY_PRINT_LINE[holiday.type]}` } : undefined;
   };
-  const hasBox = periodHolidays.length > 0 || Boolean(notes);
+  const noteLines = notes ? notes.split('\n').map((line) => line.trim()).filter(Boolean) : [];
 
   const size = getSheetSize(settings.paper);
   const spare = estimateSpareHeight({
@@ -71,10 +82,10 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   // margin (to SHEET_SAFETY_MM above the paper's edge) and they sit Print Settings' signatoryBottom
   // above the edge — never higher than the room the page has left, so they stay under the table.
   const pinned = spare >= 0;
-  // With the confidentiality note, they stay above it.
+  // They stay above the notes at the bottom (the confidentiality note, the version and print time).
   const showNote = settings.showConfidentialNote !== false;
   const lift = pinned
-    ? Math.min(Math.max(showNote ? NOTE_ROOM_MM : 0, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM))
+    ? Math.min(Math.max(NOTE_ROOM_MM, signatoryBottom(settings) - SHEET_SAFETY_MM), Math.floor(spare + PAGE_MARGIN_MM))
     : 0;
 
   return (
@@ -98,8 +109,8 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
       </div>
 
       {/* Just above the table: on the left the legend, then the schedule's name; on the right, on the
-          table's top right corner, a box with the period's holidays and the schedule's notes (when
-          there are any). */}
+          table's top right corner, a box with the period's holidays and the schedule's notes, listed
+          (always there, empty when there are none). */}
       <div className={classes.aboveTable}>
         <div className={classes.aboveLeft}>
           {legend.length > 0 && (
@@ -122,30 +133,30 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
             <div className={classes.scheduleName}>{schedule.name || `${department?.name ?? 'Department'} shift schedule`}</div>
           )}
         </div>
-        {hasBox && (
-          <div className={classes.infoBox}>
-            {periodHolidays.length > 0 && (
-              <div className={classes.infoSection}>
-                <div className={classes.infoTitle}>Holidays</div>
+        <div className={classes.infoBox}>
+          {periodHolidays.length > 0 && (
+            <div className={classes.infoSection}>
+              <div className={classes.infoTitle}>Holidays</div>
+              <ul className={classes.infoList}>
                 {periodHolidays.map((holiday) => (
-                  <div key={holiday.date} className={classes.holidayLine}>
-                    <span className={classes.holidaySwatch} style={{ backgroundColor: HOLIDAY_PRINT_LINE[holiday.type] }} />
-                    <span>
-                      <b>{Number(holiday.date.slice(8))}</b> {holiday.name}{' '}
-                      <span className={classes.holidayType}>({holidayType(holiday.type).short})</span>
-                    </span>
-                  </div>
+                  <li key={holiday.date}>
+                    {usDate(holiday.date)} - {holiday.name}
+                  </li>
                 ))}
-              </div>
-            )}
-            {notes && (
-              <div className={classes.infoSection}>
-                <div className={classes.infoTitle}>Notes</div>
-                <div className={classes.notesText}>{notes}</div>
-              </div>
-            )}
-          </div>
-        )}
+              </ul>
+            </div>
+          )}
+          {noteLines.length > 0 && (
+            <div className={classes.infoSection}>
+              <div className={classes.infoTitle}>Notes</div>
+              <ul className={classes.infoList}>
+                {noteLines.map((line, index) => (
+                  <li key={index}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
 
       <table className={classes.grid}>
@@ -273,12 +284,24 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
 
       <div className={classes.sheetFooter}>
         <PrintSignatories signatories={signatories} showLabels={settings.showSignatoryLabels !== false} />
-        {showNote && (
-          <div className={classes.confidential}>
-            <div>{confidential}</div>
-            <div>Reproduction and Distribution of this form prohibited unless permitted by management.</div>
+        {/* At the bottom: the confidentiality note on the left (Print Settings), and on the right the
+            version and build date, then when it was printed. */}
+        <div className={classes.footNotes}>
+          {showNote ? (
+            <div>
+              <div>{confidential}</div>
+              <div>Reproduction and Distribution of this form prohibited unless permitted by management.</div>
+            </div>
+          ) : (
+            <div />
+          )}
+          <div className={classes.printStamp}>
+            <div>
+              v.: {APP_VERSION} Build Date: {BUILD_DATE}
+            </div>
+            <div>Date Time Printed: {printedAt(new Date())}</div>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
