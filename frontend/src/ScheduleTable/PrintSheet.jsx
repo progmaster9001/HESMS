@@ -146,12 +146,12 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
         <colgroup>
           <col style={{ width: '8mm' }} />
           <col style={{ width: '14mm' }} />
-          <col style={{ width: '42mm' }} />
+          <col style={{ width: '60mm' }} />
           {days.map((day) => (
             <col key={day.key} />
           ))}
           {TOTAL_COLUMNS.map((col) => (
-            <col key={col.key} style={{ width: '15mm' }} />
+            <col key={col.key} style={{ width: '12mm' }} />
           ))}
         </colgroup>
 

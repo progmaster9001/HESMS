@@ -22,6 +22,8 @@ stops if the version has none. One line per change, as the people using it would
   preset stay at the bottom.
 - Employees: the list's search, filters and sorting come back only when returning from an employee;
   opened from the menu, it starts cleared.
+- Printed schedule: the Name column is wider (60 mm, was 42) and the Totals columns narrower (12 mm,
+  was 15), their headings a little smaller so they take no more room.
 
 ## 1.8.5 — 2026-10-16
 

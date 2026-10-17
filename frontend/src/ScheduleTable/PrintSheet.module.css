@@ -246,9 +246,12 @@
   color: #c92a2a;
 }
 
-.totalHead {
-  padding: 0 0.8mm;
-  font-size: 5.8pt;
+/* The columns are narrow (12mm): a little smaller than the other headings, so the codes listed
+   (e.g. "Incen. (HO, Q, TS, SP, IL, SL, ML)") stay on three lines and the header row its height.
+   Doubled class to beat `.grid th`. */
+.grid th.totalHead {
+  padding: 0 0.3mm;
+  font-size: 6pt;
   line-height: 1.2;
 }
 
