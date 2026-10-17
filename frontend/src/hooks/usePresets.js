@@ -4,7 +4,7 @@ import { invalidate, presetsStore } from './stores';
 
 const EMPTY_MAP = {};
 
-/** Saved rosters, keyed by id: { [id]: { id, name, departmentId, employeeIds, signatoryIds } }. */
+/** Saved rosters, keyed by id: { [id]: { id, name, departmentId, subDepartmentIds, employeeIds, signatoryIds } }. */
 export function usePresets() {
   return useResource(presetsStore, EMPTY_MAP);
 }

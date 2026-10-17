@@ -20,6 +20,7 @@ import { visibleDepartments } from '../Layout/permissions';
 import PresetsDialog from './PresetsDialog';
 import SchedulePrintView from './SchedulePrintView';
 import ScheduleBrowserNav from './ScheduleBrowserNav';
+import { pickedDepartmentIds } from './scheduleUtils';
 import useScheduleBrowser from './useScheduleBrowser';
 import classes from './ScheduleBrowser.module.css';
 
@@ -134,9 +135,10 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   // schedule) still look at every schedule, so Create Schedule gets the full list.
   const scope = useDepartmentScope();
   const scopedDepartments = useMemo(() => visibleDepartments(departments, scope.ids), [departments, scope.ids]);
-  const inScope = (record) => scope.allows(record.departmentId);
+  // Its department, or every one of the sub-departments it's for.
+  const inScope = (record) => pickedDepartmentIds(record).every(scope.allows);
   const scopedSchedules = useMemo(
-    () => (scope.limited ? Object.fromEntries(Object.entries(schedules).filter(([, s]) => scope.allows(s.departmentId))) : schedules),
+    () => (scope.limited ? Object.fromEntries(Object.entries(schedules).filter(([, s]) => inScope(s))) : schedules),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [schedules, scope.ids]
   );

@@ -16,6 +16,12 @@ stops if the version has none. One line per change, as the people using it would
   C:\HESMS (settings, certificates, logs and the database connection come along; the database itself
   is untouched) and replaces the HHESMS services, tasks and shortcuts. Everyone signs in again once
   after the update; each browser's preferences carry over.
+- Create Schedule and Presets: several sub-departments can be ticked (e.g. ICU and ER of Nursing);
+  ticking a main department ticks all of its sub-departments, and unticking one leaves the others.
+- Presets: the editor is as tall as Create Schedule's, its employee list scrolls and Back / Save
+  preset stay at the bottom.
+- Employees: the list's search, filters and sorting come back only when returning from an employee;
+  opened from the menu, it starts cleared.
 
 ## 1.8.5 — 2026-10-16
 

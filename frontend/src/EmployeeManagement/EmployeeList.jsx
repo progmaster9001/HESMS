@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import Modal from '../components/Modal';
 import { useDebouncedCallback } from '@mantine/hooks';
@@ -142,7 +142,9 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const setPage = (value) => setParam('page', value > 1 ? value : '', { resetPage: false });
 
   // The list as it was left — search, filters, sort, page — is kept for this browser tab, so coming
-  // back to it (from an employee, or the menu) finds it the same; Clear goes back to the usual list.
+  // back to it from an employee (their page's back link, which says so: `restoreList`) finds it the
+  // same. Opened any other way (the menu) it starts afresh; Clear goes back to the usual list too.
+  const location = useLocation();
   const query = searchParams.toString();
   useEffect(() => {
     // Only while the list is what's open: as the page animates out, it briefly sees the next
@@ -155,7 +157,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
     }
   }, [query]);
   const [restored] = useState(() => {
-    if (query) return null;
+    if (query || !location.state?.restoreList) return null;
     try {
       return sessionStorage.getItem(LIST_STATE_KEY);
     } catch {

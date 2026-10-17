@@ -8,7 +8,7 @@ import EmployeePicker from './EmployeePicker';
 import classes from './ScheduleDetailsDialogs.module.css';
 import { getErrorMessage, getFieldErrors, getSingleFieldError } from '../utils/apiErrors';
 import SignatoryPicker from './SignatoryPicker';
-import { departmentScopeIds, scheduleContaining } from './scheduleUtils';
+import { coveredDepartmentIds, scheduleContaining } from './scheduleUtils';
 
 export const MAX_NOTES_LENGTH = 1000;
 
@@ -42,7 +42,7 @@ function EmployeesForm({ record, currentIds, employees, departments, onConfirm, 
   const schedules = useSchedules();
   const [selectedIds, setSelectedIds] = useState(() => new Set());
 
-  const scope = departmentScopeIds(departments, record.departmentId);
+  const scope = coveredDepartmentIds(departments, record);
   const excluded = new Set(statuses.data.filter((s) => s.includedInScheduling === false).map((s) => s.name));
   const current = new Set(currentIds);
   const savedOn = new Set(record.employeeIds);
@@ -126,9 +126,9 @@ function DetailsForm({ record, employees, departments, positions, printShowPosit
   const save = useAsyncAction();
   const fields = getFieldErrors(save.error);
 
-  // The schedule's department (with its sub-departments), minus anyone whose status keeps them off
+  // The schedule's department (with its sub-departments) or sub-departments, minus anyone whose status keeps them off
   // schedules (e.g. Resigned) — the same people the API accepts as signatories.
-  const scope = departmentScopeIds(departments, record.departmentId);
+  const scope = coveredDepartmentIds(departments, record);
   const excluded = new Set(statuses.data.filter((st) => st.includedInScheduling === false).map((st) => st.name));
   const members = employees.filter((e) => scope.includes(e.departmentId) && !excluded.has(e.status));
 

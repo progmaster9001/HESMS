@@ -25,6 +25,37 @@ export const departmentScopeIds = (departments, departmentId) => [
   ...departments.filter((d) => d.parentId === departmentId).map((d) => d.id),
 ];
 
+/**
+ * What a schedule/preset was picked for, as DepartmentPicker holds it: its sub-departments when it
+ * names several (`subDepartmentIds`), else its one department.
+ */
+export const pickedDepartmentIds = (record) =>
+  record?.subDepartmentIds?.length ? record.subDepartmentIds : record?.departmentId ? [record.departmentId] : [];
+
+/** The department ids a schedule/preset covers: its sub-departments, or its department's scope. */
+export const coveredDepartmentIds = (departments, record) =>
+  record?.subDepartmentIds?.length ? record.subDepartmentIds : record?.departmentId ? departmentScopeIds(departments, record.departmentId) : [];
+
+/** DepartmentPicker's ids as the API takes them: { departmentId, subDepartmentIds }. */
+export function departmentFields(departments, ids) {
+  if (ids.length <= 1) return { departmentId: ids[0] ?? null, subDepartmentIds: [] };
+  return { departmentId: departments.find((d) => d.id === ids[0])?.parentId ?? null, subDepartmentIds: ids };
+}
+
+/** Names of the departments picked: "Nursing", or several sub-departments' "ICU, ER". */
+export const pickedDepartmentsName = (departments, ids) =>
+  ids
+    .map((id) => departments.find((d) => d.id === id)?.name)
+    .filter(Boolean)
+    .join(', ');
+
+/** A schedule's/preset's department as shown: "Nursing", "ICU", or "Nursing: ICU, ER". */
+export function departmentLabel(departments, record) {
+  const name = departments.find((d) => d.id === record?.departmentId)?.name;
+  if (!record?.subDepartmentIds?.length) return name;
+  return `${name ?? 'Department'}: ${pickedDepartmentsName(departments, record.subDepartmentIds)}`;
+}
+
 /* ---------- people ---------- */
 
 const AVATAR_COLORS = ['teal', 'indigo', 'grape', 'orange', 'cyan', 'pink', 'lime', 'violet', 'blue', 'red'];
@@ -408,7 +439,9 @@ export function buildSignatories(employees, signatoryIds = [], asOfDateKey, posi
  * roster's order (which can be rearranged on the schedule's page).
  */
 export function buildScheduleView({ schedule, departments, employees: allEmployees, shiftCodes, shifts }) {
-  const department = departments.find((d) => d.id === schedule.departmentId);
+  // Named as shown ("Nursing: ICU, ER" for several of its sub-departments).
+  const found = departments.find((d) => d.id === schedule.departmentId);
+  const department = found && { ...found, name: departmentLabel(departments, schedule) };
   const employees = rosterEmployees(allEmployees, schedule.employeeIds);
   const { year, month, period } = schedule;
   const shiftByCode = indexByCode(shiftCodes);
@@ -431,7 +464,7 @@ export function buildScheduleView({ schedule, departments, employees: allEmploye
   const footerTotals = computeFooterTotals(employees, shifts, days, shiftByCode);
   const columnTotals = computeColumnTotals(employees, rowTotals);
   // Each code's times for this schedule's department and its sub-departments (the legends).
-  const timesByCode = Object.fromEntries(shiftCodes.map((s) => [s.code, scheduleRanges(s, schedule.departmentId, departments)]));
+  const timesByCode = Object.fromEntries(shiftCodes.map((s) => [s.code, scheduleRanges(s, schedule.departmentId, departments, schedule.subDepartmentIds ?? [])]));
 
   return {
     department, year, month, period,

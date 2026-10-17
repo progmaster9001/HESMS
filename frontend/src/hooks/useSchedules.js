@@ -5,7 +5,7 @@ import useQuery from './useQuery';
 
 const EMPTY_MAP = {};
 
-/** Every schedule, keyed by id: { [id]: { id, departmentId, year, month, period, name, employeeIds, signatoryIds } }. */
+/** Every schedule, keyed by id: { [id]: { id, departmentId, subDepartmentIds, year, month, period, name, employeeIds, signatoryIds } }. */
 export function useSchedules() {
   return useResource(schedulesStore, EMPTY_MAP);
 }

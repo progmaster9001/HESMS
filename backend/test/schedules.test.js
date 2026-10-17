@@ -131,6 +131,44 @@ describe('presets', () => {
   });
 });
 
+describe('several sub-departments', () => {
+  it('a schedule or preset for some sub-departments takes only their staff; one or all of them is tidied', async () => {
+    const { Employee } = await import('../src/models/index.js');
+    const departments = (await admin.get('/api/departments')).body.data;
+    const nursing = departments.find((d) => d.name === 'Nursing');
+    const [icu, er, ward] = ['ICU', 'ER', 'Ward'].map((name) => departments.find((d) => d.name === name && d.parentId === nursing.id));
+    const nurses = (await admin.get(`/api/employees?department=${nursing.id}&limit=50`)).body.data.filter((e) => e.status === 'Active');
+    const [a, b, c, d] = nurses; // d stays in Nursing itself
+    await Employee.updateOne({ _id: a.id }, { $set: { departmentId: icu.id } });
+    await Employee.updateOne({ _id: b.id }, { $set: { departmentId: er.id } });
+    await Employee.updateOne({ _id: c.id }, { $set: { departmentId: ward.id } });
+    const base = { departmentId: nursing.id, year: 2026, month: 0, period: 1, signatoryIds: [] };
+
+    const two = (await admin.post('/api/schedules').send({ ...base, name: 'ICU and ER', subDepartmentIds: [er.id, icu.id], employeeIds: [a.id, b.id] }).expect(201)).body.data;
+    assert.equal(two.departmentId, nursing.id);
+    assert.deepEqual([...two.subDepartmentIds].sort(), [icu.id, er.id].sort());
+    // Ward's staff and Nursing's own aren't theirs.
+    for (const other of [c, d]) {
+      const refused = await admin.post('/api/schedules').send({ ...base, period: 2, name: 'Other', subDepartmentIds: [icu.id, er.id], employeeIds: [other.id] }).expect(422);
+      assert.ok(refused.body.error.fields.employeeIds);
+    }
+    // Its roster can only grow with their staff too.
+    assert.ok((await admin.put(`/api/schedules/${two.id}`).send({ signatoryIds: [], notes: '', employeeIds: [a.id, b.id, c.id] }).expect(422)).body.error.fields.employeeIds);
+
+    // One sub-department: that one on its own; all of them: the whole department.
+    const one = (await admin.post('/api/schedules').send({ ...base, period: 2, name: 'Ward only', subDepartmentIds: [ward.id], employeeIds: [c.id] }).expect(201)).body.data;
+    assert.deepEqual([one.departmentId, one.subDepartmentIds], [ward.id, []]);
+    const all = (await admin.post('/api/presets').send({ name: 'All', departmentId: nursing.id, subDepartmentIds: [icu.id, er.id, ward.id], employeeIds: [d.id] }).expect(201)).body.data;
+    assert.deepEqual([all.departmentId, all.subDepartmentIds], [nursing.id, []]);
+    // Only the department's own sub-departments.
+    const stray = await admin.post('/api/presets').send({ name: 'Stray', departmentId: nursing.id, subDepartmentIds: [icu.id, accounting.id], employeeIds: [a.id] }).expect(422);
+    assert.ok(stray.body.error.fields.subDepartmentIds);
+    // A department can't be deleted while a schedule names it.
+    await Employee.updateMany({ departmentId: icu.id }, { $set: { departmentId: nursing.id } });
+    await admin.delete(`/api/departments/${icu.id}`).expect(409);
+  });
+});
+
 describe('past months', () => {
   it('are locked unless the user may unlock past schedules (Admins always may); only Admins create there', async () => {
     await admin.put('/api/access-matrix').send({ matrix: { User: { schedule: { view: true, add: true, edit: true, delete: true } } } }).expect(200);

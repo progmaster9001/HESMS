@@ -16,7 +16,7 @@ import { usePolicySettings } from '../hooks/useSettings';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext';
-import { positionAsOf, suffixOf, withSuffix } from '../ScheduleTable/scheduleUtils';
+import { pickedDepartmentIds, positionAsOf, suffixOf, withSuffix } from '../ScheduleTable/scheduleUtils';
 import { getLeaveCreditOverages } from '../EmployeeManagement/employeeScheduleUtils';
 import AttentionCard from './AttentionCard';
 import LeaveCreditsCard from './LeaveCreditsCard';
@@ -158,7 +158,7 @@ function HomeView({
   // Everything below is computed from these — the user's own slice of the data, nothing else.
   const scopedEmployees = employees.filter((e) => scope.allows(e.departmentId));
   const scopedDepartments = departments.filter((d) => scope.allows(d.id));
-  const scopedSchedules = Object.values(schedules).filter((s) => scope.allows(s.departmentId));
+  const scopedSchedules = Object.values(schedules).filter((s) => pickedDepartmentIds(s).every(scope.allows));
   // Resigned/trainee-style statuses (not included in scheduling) don't count toward staffing or alerts.
   const activeEmployees = scopedEmployees.filter((e) => isStatusSchedulable(statuses, e.status));
 

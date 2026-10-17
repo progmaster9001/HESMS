@@ -38,6 +38,9 @@ const ClockIcon = () => (
   </svg>
 );
 
+/** Going back to the list from here brings its search, filters and page back (see EmployeeList.jsx). */
+const BACK_TO_LIST = { restoreList: true };
+
 /** The employee page's folder tabs: the record itself, and their attendance and shifts. */
 const TABS = [
   { key: 'info', label: 'Basic info', icon: <InfoIcon /> },
@@ -200,7 +203,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
   const handleDelete = async () => {
     setConfirmingDelete(false);
     const failure = await remove.run(() => deleteEmployee(employee.id));
-    if (!failure) navigate('/employees');
+    if (!failure) navigate('/employees', { state: BACK_TO_LIST });
   };
 
   return (
@@ -211,6 +214,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           <ActionIcon
             component={Link}
             to="/employees"
+            state={BACK_TO_LIST}
             variant="white"
             color="teal"
             aria-label="Back to employees"
@@ -294,7 +298,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           readOnly={!can.edit}
           notice={notice}
           onSave={handleSave}
-          onCancel={() => navigate('/employees')}
+          onCancel={() => navigate('/employees', { state: BACK_TO_LIST })}
         />
       </div>
 

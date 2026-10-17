@@ -12,7 +12,12 @@ import {
   getDaysInMonth,
   isSignatoryEligible,
   scheduleContaining,
-  schedulesForPeriod, byAuthority } from './scheduleUtils';
+  schedulesForPeriod, byAuthority,
+  coveredDepartmentIds,
+  departmentFields,
+  departmentLabel,
+  pickedDepartmentIds,
+  pickedDepartmentsName } from './scheduleUtils';
 import classes from './CreateScheduleForm.module.css';
 
 /**
@@ -54,13 +59,15 @@ export default function CreateScheduleForm({
   onSave,
   onCancel,
 }) {
+  // The departments picked (see DepartmentPicker.jsx): one, or several sub-departments of one.
   // A user limited to one department (Users page) starts with it chosen. Their reach is that
   // department plus its sub-departments: the one they can pick whose parent they can't.
-  const [departmentId, setDepartmentId] = useState(() => {
-    if (!selectableIds) return null;
+  const [departmentIds, setDepartmentIds] = useState(() => {
+    if (!selectableIds) return [];
     const roots = departments.filter((d) => selectableIds.has(d.id) && !(d.parentId && selectableIds.has(d.parentId)));
-    return roots.length === 1 ? roots[0].id : null;
+    return roots.length === 1 ? [roots[0].id] : [];
   });
+  const { departmentId } = departmentFields(departments, departmentIds);
   const [presetId, setPresetId] = useState(null);
   // The employees (ids, in the order picked) who sign the printout — see SignatoryPicker.jsx.
   const [signatoryIds, setSignatoryIds] = useState([]);
@@ -83,7 +90,7 @@ export default function CreateScheduleForm({
   // are never offered, anywhere in this dialog.
   const employees = allEmployees.filter((e) => isStatusSchedulable(statuses, e.status));
 
-  const department = departments.find((d) => d.id === departmentId);
+  const departmentsName = pickedDepartmentsName(departments, departmentIds);
   const daysInMonth = getDaysInMonth(year, month);
   const periodOptions = [
     { value: '1', label: '1st Half · 1–15' },
@@ -93,11 +100,11 @@ export default function CreateScheduleForm({
   const departmentName = (id) => departments.find((d) => d.id === id)?.name;
   const usablePresets = Object.values(presets).filter((p) => departments.some((d) => d.id === p.departmentId));
   const preset = presetId ? presets[presetId] : null;
-  const presetOptions = usablePresets.map((p) => ({ value: p.id, label: `${p.name} — ${departmentName(p.departmentId)}` }));
+  const presetOptions = usablePresets.map((p) => ({ value: p.id, label: `${p.name} — ${departmentLabel(departments, p)}` }));
 
   // Everyone in the chosen department — and, for a main department ("whole department"), in any
-  // of its sub-departments too.
-  const scopeIds = departmentId ? departmentScopeIds(departments, departmentId) : [];
+  // of its sub-departments too — or in the chosen sub-departments.
+  const scopeIds = departmentIds.length === 1 ? departmentScopeIds(departments, departmentId) : departmentIds;
   const departmentMembers = departmentId ? employees.filter((e) => scopeIds.includes(e.departmentId)) : [];
   const elsewhereIds = departmentId ? assignedElsewhereIds(schedules, year, month, period) : new Set();
   const availableMembers = departmentMembers.filter((e) => !elsewhereIds.has(e.id));
@@ -122,7 +129,7 @@ export default function CreateScheduleForm({
   // actually available changes too — re-sync the default selection (the "adjust state during
   // render" pattern) rather than leaving stale ids selected from a different department/period,
   // or missing ones newly available. A deliberate uncheck is only preserved within the same key.
-  const selectionKey = `${departmentId ?? ''}|${year}|${month}|${period}`;
+  const selectionKey = `${departmentIds.join(',')}|${year}|${month}|${period}`;
   const [loadedSelectionKey, setLoadedSelectionKey] = useState(selectionKey);
   if (selectionKey !== loadedSelectionKey) {
     setLoadedSelectionKey(selectionKey);
@@ -130,7 +137,7 @@ export default function CreateScheduleForm({
   }
 
   const chooseDepartment = (value) => {
-    setDepartmentId(value);
+    setDepartmentIds(value);
     setPresetId(null);
     setSignatoryIds([]); // they're picked from the department, so a new one starts clean
     setError('');
@@ -140,10 +147,10 @@ export default function CreateScheduleForm({
     const chosen = value ? presets[value] : null;
     setPresetId(value);
     if (!chosen) return;
-    setDepartmentId(chosen.departmentId);
+    setDepartmentIds(pickedDepartmentIds(chosen));
     setError('');
     // Same department as before doesn't change the selection key, so apply the preset directly too.
-    const scope = departmentScopeIds(departments, chosen.departmentId);
+    const scope = coveredDepartmentIds(departments, chosen);
     const elsewhere = assignedElsewhereIds(schedules, year, month, period);
     const members = employees.filter((e) => scope.includes(e.departmentId) && !elsewhere.has(e.id));
     setSelectedIds(defaultSelection(members, chosen));
@@ -166,13 +173,13 @@ export default function CreateScheduleForm({
     while (namesThisHalf.has(`${base} ${n}`.toLowerCase())) n += 1;
     return `${base} ${n}`;
   };
-  const shownName = nameTouched ? name : freeName(preset?.name || department?.name || '');
+  const shownName = nameTouched ? name : freeName(preset?.name || departmentsName);
   // A taken name typed in is numbered as the field is left (and on Create, whatever it says).
   const finishName = () => {
     if (!name.trim()) setNameTouched(false);
     else setName(freeName(name));
   };
-  const effectiveName = freeName(shownName) || department?.name || '';
+  const effectiveName = freeName(shownName) || departmentsName;
 
   // Nothing to create if there's no department, the name is taken, or nobody actually-available is
   // checked — a schedule that would add no one new (everyone eligible left unchecked) isn't worth making.
@@ -204,7 +211,7 @@ export default function CreateScheduleForm({
 
   const submitSchedule = () =>
     onSave({
-      departmentId,
+      ...departmentFields(departments, departmentIds),
       year,
       month,
       period,
@@ -255,7 +262,7 @@ export default function CreateScheduleForm({
 
             <TextInput
               label="Schedule name"
-              placeholder={preset?.name ?? department?.name ?? 'Defaults to the department name'}
+              placeholder={preset?.name || departmentsName || 'Defaults to the department name'}
               variant="filled"
               data-autofocus
               error={serverErrors.name}
@@ -284,7 +291,7 @@ export default function CreateScheduleForm({
               <DepartmentPicker
                 departments={departments}
                 employees={employees}
-                value={departmentId}
+                value={departmentIds}
                 onChange={chooseDepartment}
                 selectableIds={selectableIds}
               />
@@ -312,7 +319,7 @@ export default function CreateScheduleForm({
                 </Text>
               ) : (
                 <EmployeePicker
-                  key={departmentId}
+                  key={departmentIds.join(',')}
                   candidates={candidates}
                   selectedIds={selectedIds}
                   onSelectedIdsChange={setSelectedIds}

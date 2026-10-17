@@ -9,22 +9,25 @@ import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import DepartmentPicker from './DepartmentPicker';
 import EmployeePicker from './EmployeePicker';
 import SignatoryPicker from './SignatoryPicker';
-import { departmentScopeIds, isSignatoryEligible } from './scheduleUtils';
+import { coveredDepartmentIds, departmentFields, departmentLabel, isSignatoryEligible, pickedDepartmentIds } from './scheduleUtils';
 import classes from './CreateScheduleForm.module.css';
+import browserClasses from './ScheduleBrowser.module.css';
 
 /**
- * Presets: named, reusable rosters — a name, a department (or whole department), and which of its
+ * Presets: named, reusable rosters — a name, a department (or whole department, or several of its
+ * sub-departments), and which of its
  * employees are in it — saved ahead of time so Create Schedule can start from one (see
  * CreateScheduleForm.jsx) instead of re-picking the same group every period. A preset isn't tied to
  * any month/period; whether each of its people is actually free is only decided when a schedule is
- * created from it. `presets` is `{ [id]: { id, name, departmentId, employeeIds, signatoryIds } }`.
+ * created from it. `presets` is `{ [id]: { id, name, departmentId, subDepartmentIds, employeeIds, signatoryIds } }`.
  *
  * A preset also carries its signatories — its department's employees who sign the printout, as
  * many as Print Settings leaves for each schedule (see SignatoryPicker.jsx).
  *
  * Opens on the list of existing presets (edit / delete each, or add a new one); adding or editing
  * swaps the dialog to the editor — name, department tree, and the same searchable employee
- * checklist Create Schedule uses — and widens it for the two-column layout.
+ * checklist Create Schedule uses — and widens it for the two-column layout, as tall as Create
+ * Schedule's, with the list scrolling and Back / Save preset staying at the bottom.
  *
  * `onSavePreset(id | null, preset)` and `onDeletePreset(id)` are API calls (promises); a rejection
  * keeps the editor open and shows why.
@@ -43,7 +46,7 @@ export default function PresetsDialog({
 }) {
   const [editing, setEditing] = useState(null); // null | { id: string | null } (id null = new)
   const [name, setName] = useState('');
-  const [departmentId, setDepartmentId] = useState(null);
+  const [departmentIds, setDepartmentIds] = useState([]); // DepartmentPicker's: one, or several sub-departments
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [signatoryIds, setSignatoryIds] = useState([]);
   const [error, setError] = useState('');
@@ -54,8 +57,8 @@ export default function PresetsDialog({
   // Same rule as Create Schedule: statuses set to not be included in scheduling are never offered.
   const employees = allEmployees.filter((e) => isStatusSchedulable(statuses, e.status));
   const departmentName = (id) => departments.find((d) => d.id === id)?.name;
-  const membersOf = (deptId) => {
-    const scope = departmentScopeIds(departments, deptId);
+  const membersOf = (ids) => {
+    const scope = coveredDepartmentIds(departments, departmentFields(departments, ids));
     return employees.filter((e) => scope.includes(e.departmentId));
   };
 
@@ -64,7 +67,7 @@ export default function PresetsDialog({
   const openAdd = () => {
     setEditing({ id: null });
     setName('');
-    setDepartmentId(null);
+    setDepartmentIds([]);
     setSelectedIds(new Set());
     setSignatoryIds([]);
     setError('');
@@ -73,7 +76,7 @@ export default function PresetsDialog({
   const openEdit = (preset) => {
     setEditing({ id: preset.id });
     setName(preset.name);
-    setDepartmentId(preset.departmentId);
+    setDepartmentIds(pickedDepartmentIds(preset));
     setSelectedIds(new Set(preset.employeeIds));
     setSignatoryIds(preset.signatoryIds ?? []);
     setError('');
@@ -82,14 +85,15 @@ export default function PresetsDialog({
   const closeEditor = () => setEditing(null);
 
   const chooseDepartment = (value) => {
-    setDepartmentId(value);
+    setDepartmentIds(value);
     // A fresh department starts with everyone in it checked (uncheck who isn't in this group).
     setSelectedIds(new Set(membersOf(value).map((e) => e.id)));
     setSignatoryIds([]); // picked from the department, so a new one starts clean
   };
 
-  const members = departmentId ? membersOf(departmentId) : [];
-  const canSave = name.trim() !== '' && Boolean(departmentId) && [...selectedIds].some((id) => members.some((e) => e.id === id));
+  const { departmentId } = departmentFields(departments, departmentIds);
+  const members = departmentIds.length ? membersOf(departmentIds) : [];
+  const canSave = name.trim() !== '' && departmentIds.length > 0 && [...selectedIds].some((id) => members.some((e) => e.id === id));
 
   const handleSave = async (event) => {
     event.preventDefault();
@@ -101,7 +105,7 @@ export default function PresetsDialog({
     const failure = await save.run(() =>
       onSavePreset(editing.id, {
         name: name.trim(),
-        departmentId,
+        ...departmentFields(departments, departmentIds),
         employeeIds: members.filter((e) => selectedIds.has(e.id)).map((e) => e.id),
         signatoryIds: signatoryIds.filter((sid) => members.some((e) => e.id === sid && isSignatoryEligible(positions, e))),
       })
@@ -124,15 +128,16 @@ export default function PresetsDialog({
         onClose={handleClose}
         title={<Text fw={600} size="lg">{editing ? (editing.id === null ? 'New preset' : 'Edit preset') : 'Presets'}</Text>}
         size={editing ? 'min(960px, 95vw)' : 'lg'}
+        classNames={editing ? { content: browserClasses.tallContent, body: browserClasses.tallBody } : undefined}
         radius="lg"
         padding="xl"
         centered
         overlayProps={{ backgroundOpacity: 0.35, blur: 3 }}
       >
         {editing ? (
-          <form onSubmit={handleSave} noValidate>
-            <Stack gap="lg">
-              <Group align="flex-start" gap="xl" wrap="wrap">
+          <form onSubmit={handleSave} noValidate className={classes.form}>
+            <Stack gap="lg" className={classes.formStack}>
+              <Group align="stretch" gap="xl" wrap="wrap" className={classes.columns}>
                 <Stack gap="md" className={classes.formColumn}>
                   <TextInput
                     label="Preset name"
@@ -147,31 +152,39 @@ export default function PresetsDialog({
                     }}
                   />
                   <Input.Wrapper label="Department">
-                    <DepartmentPicker departments={departments} employees={employees} value={departmentId} onChange={chooseDepartment} selectableIds={selectableIds} />
+                    <DepartmentPicker departments={departments} employees={employees} value={departmentIds} onChange={chooseDepartment} selectableIds={selectableIds} />
                   </Input.Wrapper>
-                  {departmentId && members.length > 0 && (
+                  {departmentIds.length > 0 && members.length > 0 && (
                     <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
                   )}
                 </Stack>
 
-                {departmentId && (
-                  <Input.Wrapper label="Who's in this preset" className={classes.employeeColumn}>
-                    {members.length === 0 ? (
-                      <Text size="sm" c="dimmed" mt={4}>
-                        Nobody's assigned to this department yet.
+                {/* Always shown, like Create Schedule's; until a department is chosen it says so. */}
+                <Input.Wrapper label="Who's in this preset" className={classes.employeeColumn}>
+                  {departmentIds.length === 0 ? (
+                    <div className={classes.employeePlaceholder}>
+                      <Text size="sm" fw={600}>
+                        Select a department first
                       </Text>
-                    ) : (
-                      <EmployeePicker
-                        key={departmentId}
-                        candidates={candidates}
-                        selectedIds={selectedIds}
-                        onSelectedIdsChange={setSelectedIds}
-                        departmentId={departmentId}
-                        departmentName={departmentName}
-                      />
-                    )}
-                  </Input.Wrapper>
-                )}
+                      <Text size="xs" c="dimmed">
+                        Its employees are listed here to choose from.
+                      </Text>
+                    </div>
+                  ) : members.length === 0 ? (
+                    <Text size="sm" c="dimmed" mt={4}>
+                      Nobody's assigned to this department yet.
+                    </Text>
+                  ) : (
+                    <EmployeePicker
+                      key={departmentIds.join(',')}
+                      candidates={candidates}
+                      selectedIds={selectedIds}
+                      onSelectedIdsChange={setSelectedIds}
+                      departmentId={departmentId}
+                      departmentName={departmentName}
+                    />
+                  )}
+                </Input.Wrapper>
               </Group>
 
               <Group justify="flex-end">
@@ -216,7 +229,7 @@ export default function PresetsDialog({
                         </Text>
                         <Group gap={6}>
                           <Badge variant="light" color="teal" size="sm" radius="sm" tt="none">
-                            {departmentName(preset.departmentId) ?? 'Deleted department'}
+                            {departmentLabel(departments, preset) ?? 'Deleted department'}
                           </Badge>
                           <Text size="xs" c="dimmed">
                             {preset.employeeIds.length} {preset.employeeIds.length === 1 ? 'employee' : 'employees'}

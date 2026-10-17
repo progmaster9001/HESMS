@@ -65,13 +65,16 @@ export function rangesForDepartment(shift, departmentId, departments = []) {
 
 /**
  * The times a schedule of `departmentId` lists for `shift` in its legends: the ones for every
- * department, for it, for the main department it's under, or for one of its sub-departments.
+ * department, for it, for the main department it's under, or for one of its sub-departments — or,
+ * for a schedule of several of its sub-departments (`subDepartmentIds`), for one of those.
  */
-export function scheduleRanges(shift, departmentId, departments = []) {
+export function scheduleRanges(shift, departmentId, departments = [], subDepartmentIds = []) {
   const all = shift?.ranges ?? [];
   if (!departmentId) return all;
   const related = new Set(
-    [departmentId, departments.find((d) => d.id === departmentId)?.parentId, ...departments.filter((d) => d.parentId === departmentId).map((d) => d.id)].filter(Boolean)
+    subDepartmentIds.length
+      ? [departmentId, ...subDepartmentIds]
+      : [departmentId, departments.find((d) => d.id === departmentId)?.parentId, ...departments.filter((d) => d.parentId === departmentId).map((d) => d.id)].filter(Boolean)
   );
   return all.filter((range) => !(range.departmentIds ?? []).length || range.departmentIds.some((id) => related.has(id)));
 }

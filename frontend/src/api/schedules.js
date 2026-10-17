@@ -3,7 +3,7 @@ import { apiClient } from './client';
 const unwrap = (body) => body.data;
 const path = (id) => `/schedules/${encodeURIComponent(id)}`;
 
-/** [{ id, departmentId, year, month, period, name, employeeIds, signatoryIds, notes }] — optional filters: year, month, period, departmentId. */
+/** [{ id, departmentId, subDepartmentIds, year, month, period, name, employeeIds, signatoryIds, notes }] — optional filters: year, month, period, departmentId. */
 export const getSchedules = (params = {}) => apiClient.get('/schedules', { params }).then(unwrap);
 export const getSchedule = (id) => apiClient.get(path(id)).then(unwrap);
 
@@ -11,8 +11,8 @@ export const getSchedule = (id) => apiClient.get(path(id)).then(unwrap);
  * Creates a schedule. `resetShiftsFor` lists employee ids whose existing shifts in that period
  * the server clears, so the new schedule genuinely starts blank.
  */
-export const createSchedule = ({ departmentId, year, month, period, name, employeeIds, signatoryIds, resetShiftsFor = [] }) =>
-  apiClient.post('/schedules', { departmentId, year, month, period, name, employeeIds, signatoryIds, resetShiftsFor }).then(unwrap);
+export const createSchedule = ({ departmentId, subDepartmentIds = [], year, month, period, name, employeeIds, signatoryIds, resetShiftsFor = [] }) =>
+  apiClient.post('/schedules', { departmentId, subDepartmentIds, year, month, period, name, employeeIds, signatoryIds, resetShiftsFor }).then(unwrap);
 
 /** Updates what can change after creation: { signatoryIds, notes } (both sent, as the full editable record). */
 /**

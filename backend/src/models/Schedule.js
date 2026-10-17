@@ -12,6 +12,9 @@ const { Schema } = mongoose;
 const scheduleSchema = new Schema(
   {
     departmentId: { type: Schema.Types.ObjectId, ref: 'Department', required: true },
+    // Several sub-departments of `departmentId` (a main department) rather than all of it: only their
+    // staff. Empty: `departmentId` as it is (a main department with all its sub-departments).
+    subDepartmentIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Department' }], default: [] },
     year: { type: Number, required: true, min: 2000, max: 2100 },
     month: { type: Number, required: true, min: 0, max: 11 },
     period: { type: Number, required: true, enum: [1, 2] },
@@ -43,6 +46,7 @@ const scheduleSchema = new Schema(
 
 scheduleSchema.index({ year: 1, month: 1, period: 1, name: 1 }, { unique: true, collation: CASE_INSENSITIVE });
 scheduleSchema.index({ departmentId: 1 });
+scheduleSchema.index({ subDepartmentIds: 1 });
 scheduleSchema.index({ employeeIds: 1 });
 scheduleSchema.plugin(apiJson, { blankRefs: ['departmentId'] });
 
