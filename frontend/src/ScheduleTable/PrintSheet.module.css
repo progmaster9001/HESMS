@@ -306,12 +306,18 @@
   padding: 0 2mm;
   font-size: 7pt;
   font-weight: 500;
+  font-style: italic; /* Total Day / AM / PM / Night Shift */
   text-align: right;
   background-color: #fff; /* the totals rows are white, weekends too */
 }
 
 .footerStrong .footerLabel {
   font-weight: 700;
+}
+
+/* Total manpower of the day: upright (specific enough to beat `.grid th.footerLabel`). */
+.grid .footerStrong th.footerLabel {
+  font-style: normal;
 }
 
 .footerCell {
