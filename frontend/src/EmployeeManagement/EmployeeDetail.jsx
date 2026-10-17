@@ -141,6 +141,11 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
     if (location.state?.notice) navigate(location.pathname + location.search, { replace: true, state: null });
   }, [location.state, location.pathname, location.search, navigate]);
 
+  // Opened from a schedule (its address in `state.from`): Back and Cancel return there instead of to
+  // the employee list. Kept from arrival, since switching tabs changes the address.
+  const [backTo] = useState(() => location.state?.from ?? null);
+  const goBack = () => (backTo ? navigate(backTo) : navigate('/employees', { state: BACK_TO_LIST }));
+
   // The open tab lives in the address (?tab=attendance), so a reload or a shared link keeps it;
   // switching replaces the entry rather than adding one for Back to step through.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -213,11 +218,11 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
         <Group gap="sm" wrap="nowrap" className={classes.identity}>
           <ActionIcon
             component={Link}
-            to="/employees"
-            state={BACK_TO_LIST}
+            to={backTo ?? '/employees'}
+            state={backTo ? undefined : BACK_TO_LIST}
             variant="white"
             color="teal"
-            aria-label="Back to employees"
+            aria-label={backTo ? 'Back to the schedule' : 'Back to employees'}
           >
             <ArrowLeftIcon />
           </ActionIcon>
@@ -298,7 +303,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           readOnly={!can.edit}
           notice={notice}
           onSave={handleSave}
-          onCancel={() => navigate('/employees', { state: BACK_TO_LIST })}
+          onCancel={goBack}
         />
       </div>
 

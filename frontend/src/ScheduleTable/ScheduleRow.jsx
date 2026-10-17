@@ -1,5 +1,5 @@
 import { Table } from '@mantine/core';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import ShiftCell, { ResizeEdge } from './ShiftCell';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { cx, dayEdge, formatCount, toneVars } from './scheduleUtils';
@@ -23,6 +23,8 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
   // "Jose T. Uy, RN": the middle name as an initial, and the suffix (e.g. RN) of the position they
   // held that period after the name.
   const { idNo, name: displayName, position } = line;
+  // The employee's page goes back here (`from`), not to the employee list.
+  const location = useLocation();
   const remove = onRemove && (
     <button type="button" className={classes.removeRow} aria-label={`Remove ${displayName}`} title="Remove from this schedule" onClick={() => onRemove(employee, displayName)}>
       <TrashIcon width={13} height={13} />
@@ -65,6 +67,7 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
           {canOpenEmployee ? (
             <Link
               to={`/employees/${employee.id}?tab=attendance${attendanceQuery ? `&${attendanceQuery}` : ''}`}
+              state={{ from: location.pathname + location.search }}
               className={cx(classes.employee, classes.employeeLink)}
               title={`${displayName}: attendance and shifts`}
             >
