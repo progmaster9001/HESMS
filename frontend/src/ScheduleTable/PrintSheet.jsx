@@ -110,8 +110,8 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
       </div>
 
       {/* Just above the table: on the left the legend, then the schedule's name; on the right, on the
-          table's top right corner, a box listing the schedule's notes and the period's holidays
-          together (always there, empty when there are none). Each box has its label over its top
+          table's top right corner, a box listing the period's holidays, then the schedule's notes
+          (always there, empty when there are none). Each box has its label over its top
           left corner. */}
       <div className={classes.aboveTable}>
         <div className={classes.aboveLeft}>
@@ -139,13 +139,13 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
           <div className={classes.infoBox}>
             {(noteLines.length > 0 || periodHolidays.length > 0) && (
               <ul className={classes.infoList}>
-                {noteLines.map((line, index) => (
-                  <li key={`note-${index}`}>{line}</li>
-                ))}
                 {periodHolidays.map((holiday) => (
                   <li key={holiday.date}>
                     {usDate(holiday.date)} - {holiday.name}
                   </li>
+                ))}
+                {noteLines.map((line, index) => (
+                  <li key={`note-${index}`}>{line}</li>
                 ))}
               </ul>
             )}

@@ -52,7 +52,7 @@ export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, 
   // The remarks & holidays box above the table, on the right: ~3mm per line (about
   // 65 characters of notes fit across it).
   const noteLines = notes ? notes.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 65)), 0) : 0;
-  // One list (the notes, then the holidays), in a box at least 20mm tall, its label over it.
+  // One list (the holidays, then the notes), in a box at least 20mm tall, its label over it.
   const box = 3.5 + Math.max(20, 3 + (holidayCount + noteLines) * 3);
   // Above the table: the header and title, then the name. The legend (over the name) and the box (on
   // the table's corner) grow upward over the header's sides, adding room only when taller than it.

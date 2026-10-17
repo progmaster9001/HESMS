@@ -34,8 +34,8 @@ stops if the version has none. One line per change, as the people using it would
   take no room of their own: they grow upward beside the header.
 - Printed schedule: both are square-cornered outlined boxes, labeled over their top left corner in
   red italics: "Legend (Shift Code/Time Range)" lists the codes ("• D - 8AM–5PM", three columns,
-  no colored tiles); "Remarks and Holidays" lists the notes, then the holidays ("• 08/21/2026 -
-  Ninoy Aquino Day"). It's always there, at least 78 x 20 mm (empty with nothing to list).
+  no colored tiles); "Remarks and Holidays" lists the holidays ("• 08/21/2026 - Ninoy Aquino
+  Day"), then the notes. It's always there, at least 78 x 20 mm (empty with nothing to list).
 - Printed schedule: at the bottom right, "v.: <version> Build Date: <date>" and "Date Time Printed:
   <time> <date>", in the confidentiality note's style; Print Settings › Show confidentiality note
   shows or hides both.
