@@ -7,7 +7,7 @@ import { MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
 import { formatCount, rosterLineOf, visibleFooterRows } from './scheduleUtils';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { TONE_HEX, estimateSpareHeight, signatoryBottom } from './printUtils';
-import { HOLIDAY_PRINT_LINE, HOLIDAY_PRINT_TINT, holidayType, holidaysByDate } from '../constants/holidays';
+import { HOLIDAY_PRINT_LINE, holidayType, holidaysByDate } from '../constants/holidays';
 import classes from './PrintSheet.module.css';
 
 /**
@@ -46,19 +46,25 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Holidays in the period (unless Print Settings leaves them off): listed in the box at the top,
-  // each with a swatch of its kind's color. Their day column is outlined in that color, heading to
-  // the last totals row, leaving the shift colors as they are; only the heading is lightly tinted.
+  // each with a swatch in its kind's color. Their day column is outlined in that color, heading to
+  // the last totals row; the cells themselves stay as they are.
   const holidayOn = holidaysByDate(settings.showHolidays === false ? [] : holidays, days);
   const periodHolidays = [...holidayOn.values()].sort((a, b) => a.date.localeCompare(b.date));
-  const outline = (dateKey, { top = false, bottom = false } = {}) => {
-    const holiday = holidayOn.get(dateKey);
-    if (!holiday) return undefined;
-    const line = `0.4mm solid ${HOLIDAY_PRINT_LINE[holiday.type]}`;
-    return { borderLeft: line, borderRight: line, ...(top && { borderTop: line }), ...(bottom && { borderBottom: line }) };
+  const holidayLine = (dateKey) => {
+    const holiday = dateKey && holidayOn.get(dateKey);
+    return holiday ? `0.4mm solid ${HOLIDAY_PRINT_LINE[holiday.type]}` : null;
   };
-  const tint = (dateKey) => {
-    const holiday = holidayOn.get(dateKey);
-    return holiday ? { boxShadow: `inset 0 0 0 30mm ${HOLIDAY_PRINT_TINT[holiday.type]}`, ...outline(dateKey, { top: true }) } : undefined;
+  // The borders of the cell in day column `index` (-1: the cell just before the days). A thin
+  // collapsed border shared with a cell of the same width goes to the one on the left, so the
+  // cell before a holiday colors its right border too.
+  const outline = (index, { top = false, bottom = false } = {}) => {
+    const own = holidayLine(days[index]?.key);
+    const next = holidayLine(days[index + 1]?.key);
+    if (!own && !next) return undefined;
+    return {
+      ...(own && { borderLeft: own, borderRight: own, ...(top && { borderTop: own }), ...(bottom && { borderBottom: own }) }),
+      ...(next && { borderRight: next }),
+    };
   };
   const hasBox = periodHolidays.length > 0 || Boolean(notes);
 
@@ -126,7 +132,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                 <div className={classes.infoTitle}>Holidays</div>
                 {periodHolidays.map((holiday) => (
                   <div key={holiday.date} className={classes.holidayLine}>
-                    <span className={classes.holidaySwatch} style={{ backgroundColor: HOLIDAY_PRINT_TINT[holiday.type] }} />
+                    <span className={classes.holidaySwatch} style={{ borderColor: HOLIDAY_PRINT_LINE[holiday.type] }} />
                     <span>
                       <b>{Number(holiday.date.slice(8))}</b> {holiday.name}{' '}
                       <span className={classes.holidayType}>({holidayType(holiday.type).short})</span>
@@ -170,10 +176,17 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
             <th rowSpan={2} className={classes.identityHead}>
               ID
             </th>
-            <th rowSpan={2} className={classes.identityHead}>
+            <th rowSpan={2} className={classes.identityHead} style={outline(-1)}>
               Name
             </th>
-            <th colSpan={days.length} className={classes.monthHead}>
+            {/* With the first day a holiday, Name's right border (both header rows) is its color; the
+                month band keeps a black edge (a double border wins a tie, and shows as a single line
+                this thin). */}
+            <th
+              colSpan={days.length}
+              className={classes.monthHead}
+              style={holidayLine(days[0]?.key) ? { borderLeft: '0.25mm double #000' } : undefined}
+            >
               {monthLabel}
             </th>
             <th colSpan={TOTAL_COLUMNS.length} className={classes.totalsHead}>
@@ -181,8 +194,8 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
             </th>
           </tr>
           <tr>
-            {days.map((day) => (
-              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined} style={tint(day.key)}>
+            {days.map((day, dayIndex) => (
+              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined} style={outline(dayIndex, { top: true })}>
                 <span className={classes.weekday}>{day.weekday}</span>
                 <span>{day.day}</span>
               </th>
@@ -210,12 +223,12 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
             <tr key={employee.id}>
               <td className={classes.idCell}>{index + 1}</td>
               <td className={classes.idCell}>{line.idNo}</td>
-              <td className={classes.employeeCell}>
+              <td className={classes.employeeCell} style={outline(-1)}>
                 <span className={classes.employeeName}>{line.printName}</span>
                 {showPositions && <span className={classes.employeePosition}>{line.position}</span>}
               </td>
 
-              {days.map((day) => {
+              {days.map((day, dayIndex) => {
                 const code = shifts[employee.id]?.[day.key] ?? '';
                 const shift = shiftByCode[code];
                 return (
@@ -225,7 +238,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                     data-weekend={day.isWeekend || undefined}
                     style={{
                       ...(shift && { backgroundColor: shift.background, color: shift.color }),
-                      ...outline(day.key, { bottom: footerRows.length === 0 && index === employees.length - 1 }),
+                      ...outline(dayIndex, { bottom: footerRows.length === 0 && index === employees.length - 1 }),
                     }}
                   >
                     {code}
@@ -256,7 +269,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
         <tfoot>
           {footerRows.map((row, rowIndex) => (
             <tr key={row.key} className={row.showColumnTotals ? classes.footerStrong : undefined}>
-              <th colSpan={3} scope="row" className={classes.footerLabel}>
+              <th colSpan={3} scope="row" className={classes.footerLabel} style={outline(-1)}>
                 {row.label}
               </th>
               {days.map((day, index) => (
@@ -264,7 +277,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                   key={day.key}
                   className={classes.footerCell}
                   data-weekend={day.isWeekend || undefined}
-                  style={outline(day.key, { bottom: rowIndex === footerRows.length - 1 })}
+                  style={outline(index, { bottom: rowIndex === footerRows.length - 1 })}
                 >
                   {formatCount(footerTotals[row.key][index])}
                 </td>

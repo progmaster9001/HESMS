@@ -129,7 +129,7 @@
   width: 3mm;
   height: 3mm;
   margin-top: 0.2mm;
-  border: 0.2mm solid #888;
+  border: 0.4mm solid #888; /* in the holiday kind's color, like its day column's outline */
 }
 
 .holidayType {
