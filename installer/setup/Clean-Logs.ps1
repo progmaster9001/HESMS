@@ -1,5 +1,5 @@
 <#
-  Keeps HHESMS's logs from growing without end. Run by the "HHESMS log cleanup" task (made by the
+  Keeps HESMS's logs from growing without end. Run by the "HESMS log cleanup" task (made by the
   setup) whenever Windows starts, and weekly:
 
     - MongoDB's own log: MongoDB starts a new mongod.log each time it starts (the setup sets

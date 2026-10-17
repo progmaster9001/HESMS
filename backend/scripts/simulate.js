@@ -8,11 +8,11 @@ import { simulationDbArg, simulationUri } from '../src/seed/simulationTarget.js'
  * Fills a SEPARATE database with a simulated, production-sized hospital (development only):
  *
  *   npm run simulate                                   → 250 employees, the last 6 months through the end
- *                                                        of this one (May–October from October), database "hhesms_sim"
+ *                                                        of this one (May–October from October), database "hesms_sim"
  *   npm run simulate -- --employees=400 --months=12    → bigger / longer
  *   npm run simulate -- --ahead=2                      → 2 more months after this one (to December)
  *   npm run simulate -- --seed=7                       → a different (but repeatable) hospital
- *   npm run simulate -- --db=hhesms_sim2               → another simulation database
+ *   npm run simulate -- --db=hesms_sim2               → another simulation database
  *
  * Same MongoDB server as MONGODB_URI, never the same database: the name must contain "sim" and
  * differ from MONGODB_URI's. That database is replaced each run. Then `npm run dev:sim` serves it.

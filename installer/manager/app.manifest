@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HHESMS Server Manager: runs as Administrator (it starts and stops services and reads the
+<!-- HESMS Server Manager: runs as Administrator (it starts and stops services and reads the
      install folder, which only Administrators may), scaled for high-DPI screens, Windows 10/11. -->
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="1.0.0.0" name="Hhesms.Manager" />
+  <assemblyIdentity version="1.0.0.0" name="Hesms.Manager" />
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">

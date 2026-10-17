@@ -21,7 +21,7 @@ export function runImport(kind, file, skipRows = []) {
   return apiClient.post(`/${kind}/import-sheet`, form).then(unwrap);
 }
 
-const TEMPLATE_NAMES = { employees: 'HHESMS employees import.xlsx', doctors: 'HHESMS doctors import.xlsx' };
+const TEMPLATE_NAMES = { employees: 'HESMS employees import.xlsx', doctors: 'HESMS doctors import.xlsx' };
 
 export async function downloadImportTemplate(kind) {
   const blob = await apiClient.getBlob(`/${kind}/import-sheet/template`);

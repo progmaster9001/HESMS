@@ -1,11 +1,11 @@
 /**
  * Where simulated data goes: the same MongoDB server as MONGODB_URI, but a separate database
- * (default "hhesms_sim"), so a simulation can never overwrite real records. Shared by
+ * (default "hesms_sim"), so a simulation can never overwrite real records. Shared by
  * `npm run simulate` and `npm run dev:sim`.
  *
  * Deliberately has no imports: devSim.js uses it before the app's config is loaded.
  */
-export const DEFAULT_SIMULATION_DB = 'hhesms_sim';
+export const DEFAULT_SIMULATION_DB = 'hesms_sim';
 
 /** The database name in a MongoDB connection string ('' when it names none). */
 export function databaseName(uri) {

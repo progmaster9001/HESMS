@@ -233,7 +233,7 @@ export const deleteCredential = (id) => write(apiClient.delete(`/doctor-credenti
 
 /* ---------- doctors saved in this browser (before the directory moved to the server) ---------- */
 
-const LEGACY_KEY = 'hhesms.doctorsDirectory.v1';
+const LEGACY_KEY = 'hesms.doctorsDirectory.v1';
 // The sample doctors early versions started with (DR-0001 to DR-0005, credentials CR-0001 to
 // CR-0005) aren't real records; anything added by hand was numbered from 6 on.
 const SAMPLE_NUMBERS = new Set(['0001', '0002', '0003', '0004', '0005']);

@@ -1,4 +1,4 @@
-# Changing HHESMS's name, logo, icons and colours
+# Changing HESMS's name, logo, icons and colours
 
 Where each name, image and colour comes from, and what it takes to change it. Some things are set
 **in the app** (Settings, Print Settings — saved in the database, no rebuild); the rest are
@@ -25,7 +25,7 @@ Changed by someone with the privilege, take effect at once for everyone, kept by
 `frontend\src\constants\brand.js`:
 
 ```js
-export const APP_NAME = 'HHESMS';          // next to the logo on the sign-in page
+export const APP_NAME = 'HESMS';          // next to the logo on the sign-in page
 export const LOGO_URL = '/brand/logo.svg';  // a file in frontend\public\
 ```
 
@@ -65,7 +65,7 @@ which lacks some newer CSS (the build adds fallbacks only for `color-mix()`).
   change the `<link href="https://fonts.googleapis.com/…">` line and the font name in
   `frontend\src\Layout\Sidebar.module.css`. Another web font must also be allowed by the web
   server's security rules: the `font-src` / `style-src` addresses in the Caddyfile's
-  `Content-Security-Policy` (`installer\setup\Install-HHESMS.ps1` and PRODUCTION.md 3.4).
+  `Content-Security-Policy` (`installer\setup\Install-HESMS.ps1` and PRODUCTION.md 3.4).
 
 ---
 
@@ -77,7 +77,7 @@ Two icons:
 
 | Icon | Used for | Your own file (`.ico`) |
 | --- | --- | --- |
-| The app's | the setup file, the app server's program, Windows' *Apps* list, the "open in the browser" shortcut | `installer\branding\hhesms.ico` |
+| The app's | the setup file, the app server's program, Windows' *Apps* list, the "open in the browser" shortcut | `installer\branding\hesms.ico` |
 | The Server Manager's | the Server Manager's window, tray, Start menu and desktop shortcuts | `installer\branding\manager.ico` |
 
 For each, the build takes the first of:
@@ -98,10 +98,10 @@ Windows caches icons: after an update, a shortcut may show the old one until Win
 
 | What | Where |
 | --- | --- |
-| The name and publisher in the setup and Windows' *Apps* list | `installer\HHESMS.iss`: `AppName`, `AppVerName`, `AppPublisher`, `UninstallDisplayName` |
-| The setup file's name | `installer\HHESMS.iss`: `OutputBaseFilename` (and the line that names it at the end of `installer\build.ps1`) |
-| The wizard's texts | `installer\HHESMS.iss`, the `[Code]` section (page titles and descriptions) |
-| The Server Manager's title, header, messages | `installer\manager\Manager.cs` ("HHESMS Server Manager", "Open HHESMS", …) |
+| The name and publisher in the setup and Windows' *Apps* list | `installer\HESMS.iss`: `AppName`, `AppVerName`, `AppPublisher`, `UninstallDisplayName` |
+| The setup file's name | `installer\HESMS.iss`: `OutputBaseFilename` (and the line that names it at the end of `installer\build.ps1`) |
+| The wizard's texts | `installer\HESMS.iss`, the `[Code]` section (page titles and descriptions) |
+| The Server Manager's title, header, messages | `installer\manager\Manager.cs` ("HESMS Server Manager", "Open HESMS", …) |
 | The Server Manager's header colour | `installer\manager\Manager.cs`: `Palette.Brand` / `Palette.BrandDark` |
 
 **Don't change on a system that's already installed** — updates and the uninstaller find what
@@ -109,10 +109,10 @@ they're replacing by these:
 
 | What | Where | Why |
 | --- | --- | --- |
-| `AppId` | `installer\HHESMS.iss` | How a newer setup recognises the installed one. A new `AppId` installs a second, separate copy. |
-| Service names `HHESMS-API`, `HHESMS-Web` | `installer\setup\Install-HHESMS.ps1`, `Uninstall-HHESMS.ps1`, `Manager.cs` | An update would make new services next to the old ones (both wanting the same ports). |
-| Scheduled task and firewall rule names (`HHESMS weekly backup`, `HHESMS web (443)`…) | the same scripts | Old ones would be left behind. |
-| The install folder `C:\HHESMS` | chosen in the setup's first install | Updates install where it already is; the folder's name is never shown to users. |
+| `AppId` | `installer\HESMS.iss` | How a newer setup recognises the installed one. A new `AppId` installs a second, separate copy. |
+| Service names `HESMS-API`, `HESMS-Web` | `installer\setup\Install-HESMS.ps1`, `Uninstall-HESMS.ps1`, `Manager.cs` | An update would make new services next to the old ones (both wanting the same ports). |
+| Scheduled task and firewall rule names (`HESMS weekly backup`, `HESMS web (443)`…) | the same scripts | Old ones would be left behind. |
+| The install folder `C:\HESMS` | chosen in the setup's first install | Updates install where it already is; the folder's name is never shown to users. |
 
 ---
 

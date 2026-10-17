@@ -20,7 +20,7 @@ const { seedDatabase } = await import('../src/seed/seed.js');
  */
 export async function startTestApp() {
   const mongod = await MongoMemoryServer.create();
-  await connectDatabase(mongod.getUri('hhesms-test'));
+  await connectDatabase(mongod.getUri('hesms-test'));
   await seedDatabase({ reset: true });
   const app = createApp(); // MemoryStore sessions are fine for tests
 

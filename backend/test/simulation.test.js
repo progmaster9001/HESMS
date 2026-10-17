@@ -6,17 +6,17 @@ import { simulationUri } from '../src/seed/simulationTarget.js';
 
 describe('simulation database target', () => {
   it('uses a separate database on the same server, keeping credentials and options', () => {
-    assert.equal(simulationUri('mongodb://127.0.0.1:27017/hhesms'), 'mongodb://127.0.0.1:27017/hhesms_sim');
+    assert.equal(simulationUri('mongodb://127.0.0.1:27017/hesms'), 'mongodb://127.0.0.1:27017/hesms_sim');
     assert.equal(
-      simulationUri('mongodb+srv://u:p@cluster.example.net/hhesms?retryWrites=true', 'demo_sim'),
+      simulationUri('mongodb+srv://u:p@cluster.example.net/hesms?retryWrites=true', 'demo_sim'),
       'mongodb+srv://u:p@cluster.example.net/demo_sim?retryWrites=true'
     );
   });
 
   it('refuses the real database and names without "sim"', () => {
-    assert.throws(() => simulationUri('mongodb://127.0.0.1:27017/hhesms_sim', 'HHESMS_SIM'), /already uses/);
-    assert.throws(() => simulationUri('mongodb://127.0.0.1:27017/hhesms', 'hhesms'), /must contain "sim"/);
-    assert.throws(() => simulationUri('mongodb://127.0.0.1:27017/hhesms', 'bad/sim'), /valid database name/);
+    assert.throws(() => simulationUri('mongodb://127.0.0.1:27017/hesms_sim', 'HESMS_SIM'), /already uses/);
+    assert.throws(() => simulationUri('mongodb://127.0.0.1:27017/hesms', 'hesms'), /must contain "sim"/);
+    assert.throws(() => simulationUri('mongodb://127.0.0.1:27017/hesms', 'bad/sim'), /valid database name/);
   });
 });
 

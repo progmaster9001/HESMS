@@ -632,10 +632,10 @@ export function buildSimulationData({ employees: total = 250, months = 6, ahead 
   // Demo-only credentials (documented in README.md, never printed): the sample accounts, plus a
   // scheduler limited to Nursing to show department scope.
   const users = [
-    { id: 'sim-user-1', name: 'Admin User', email: 'admin@sim.hhesms.local', username: 'admin', password: 'admin123', role: ADMIN_ROLE, scope: { limited: false, departmentIds: [] } },
-    { id: 'sim-user-2', name: 'HR Officer', email: 'hr@sim.hhesms.local', username: 'hr', password: 'hr12345', role: 'Human Resource', scope: { limited: false, departmentIds: [] } },
-    { id: 'sim-user-3', name: 'Nursing Scheduler', email: 'scheduler@sim.hhesms.local', username: 'scheduler', password: 'nursing2026', role: 'Scheduler', scope: { limited: true, departmentIds: ['nursing'] } },
-    { id: 'sim-user-4', name: 'Regular User', email: 'user@sim.hhesms.local', username: 'user', password: 'user1234', role: 'User', scope: { limited: false, departmentIds: [] } },
+    { id: 'sim-user-1', name: 'Admin User', email: 'admin@sim.hesms.local', username: 'admin', password: 'admin123', role: ADMIN_ROLE, scope: { limited: false, departmentIds: [] } },
+    { id: 'sim-user-2', name: 'HR Officer', email: 'hr@sim.hesms.local', username: 'hr', password: 'hr12345', role: 'Human Resource', scope: { limited: false, departmentIds: [] } },
+    { id: 'sim-user-3', name: 'Nursing Scheduler', email: 'scheduler@sim.hesms.local', username: 'scheduler', password: 'nursing2026', role: 'Scheduler', scope: { limited: true, departmentIds: ['nursing'] } },
+    { id: 'sim-user-4', name: 'Regular User', email: 'user@sim.hesms.local', username: 'user', password: 'user1234', role: 'User', scope: { limited: false, departmentIds: [] } },
   ];
 
   return {

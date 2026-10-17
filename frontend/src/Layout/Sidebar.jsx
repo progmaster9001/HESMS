@@ -33,7 +33,7 @@ import classes from './Sidebar.module.css';
  * to close that drawer.
  *
  * `logoImage` (the logo's address) and `appName` (plain text), both set in the setup, replace the default
- * mark and add a heading + fixed supporting text ("Employee and Scheduling Management System")
+ * mark and add a heading + fixed supporting text ("Hospital Employee and Scheduling Management System")
  * at the top — `appName` only shows once the sidebar is expanded (there's no room for it on the
  * icon-only rail), and only if it's actually set; leaving both unset shows just the default mark
  * with no label.
@@ -88,7 +88,7 @@ export default function Sidebar({
           {!isRail && appName && (
             <div className={classes.brandText}>
               <span className={classes.brandHeading}>{appName}</span>
-              <span className={classes.brandSubtext}>Employee and Scheduling Management System</span>
+              <span className={classes.brandSubtext}>Hospital Employee and Scheduling Management System</span>
             </div>
           )}
         </div>

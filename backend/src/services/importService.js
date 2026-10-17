@@ -30,7 +30,7 @@ const MAX_ROWS = 2000;
 /** The employees' columns: heading, other headings taken for it (as keys), template width and help. */
 export const EMPLOYEE_COLUMNS = [
   { field: 'idNo', heading: 'ID No.', also: ['id', 'idnumber', 'employeeid', 'employeeno', 'employeenumber', 'userid'], width: 10, required: true,
-    note: 'Required. A whole number from 1 - the same number as on the biometric device (15, not 015 or E-015). An ID No. already in HHESMS updates that employee with the cells filled in; blank cells change nothing.' },
+    note: 'Required. A whole number from 1 - the same number as on the biometric device (15, not 015 or E-015). An ID No. already in HESMS updates that employee with the cells filled in; blank cells change nothing.' },
   { field: 'firstName', heading: 'First Name', also: ['givenname'], width: 18, required: true, note: 'Required.' },
   { field: 'middleName', heading: 'Middle Name', also: [], width: 16, note: 'Optional.' },
   { field: 'lastName', heading: 'Last Name', also: ['surname', 'familyname'], width: 18, required: true, note: 'Required.' },

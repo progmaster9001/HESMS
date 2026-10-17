@@ -13,7 +13,7 @@ import { simulationDbArg, simulationUri } from '../src/seed/simulationTarget.js'
  *
  *   npm run add-punch -- E-0003 "2026-09-15 07:55" "2026-09-15 16:05"   # in and out on Sep 15
  *   npm run add-punch -- 3 "2026-09-15 07:55:30"                         # User ID 3 = E-0003
- *   npm run add-punch -- E-0003 "2026-09-15 07:55" --db=hhesms_sim2      # another simulation database
+ *   npm run add-punch -- E-0003 "2026-09-15 07:55" --db=hesms_sim2      # another simulation database
  *
  * Only ever a simulation database (its name must contain "sim", and never MONGODB_URI's), and
  * refused when NODE_ENV=production. Reload the employee's page to see the change.
@@ -25,7 +25,7 @@ try {
   assertConfig();
   if (config.isProduction) throw new Error('Test punches are for development only.');
   if (!who || times.length === 0) {
-    throw new Error('Usage: npm run add-punch -- <User ID or ID number> "<YYYY-MM-DD HH:mm>" ["<YYYY-MM-DD HH:mm>" …] [--db=hhesms_sim]');
+    throw new Error('Usage: npm run add-punch -- <User ID or ID number> "<YYYY-MM-DD HH:mm>" ["<YYYY-MM-DD HH:mm>" …] [--db=hesms_sim]');
   }
   const punches = times.map((time) => {
     const match = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time.trim());

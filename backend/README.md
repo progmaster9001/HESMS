@@ -1,4 +1,4 @@
-# HHESMS backend
+# HESMS backend
 
 Express (Node.js) REST API with MongoDB for the Hospital Employee Scheduling & Management System.
 It is the persistent source of truth for the React frontend in `../frontend`, and implements the
@@ -32,7 +32,7 @@ missing or invalid.
 
 | Variable | Required | Example | Purpose |
 | --- | --- | --- | --- |
-| `MONGODB_URI` | yes | `mongodb://127.0.0.1:27017/hhesms` | Connection string, including the database name |
+| `MONGODB_URI` | yes | `mongodb://127.0.0.1:27017/hesms` | Connection string, including the database name |
 | `CLIENT_URL` | yes | `http://localhost:5173` | Browser origin(s) allowed to call the API with cookies (CORS), comma-separated |
 | `SESSION_SECRET` | yes | 48 random characters | Signs the session cookie; at least 32 characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
 | `PORT` | no | `5000` | Port to listen on (default 5000) |
@@ -70,7 +70,7 @@ forwards `/api` to the API.
 | `npm run seed -- --reset` | Wipe the app's data and reload the sample (refused when `NODE_ENV=production`) |
 | `npm run db:empty` | Delete **all** the app's data, leaving an empty database like a brand-new install (asks you to type the database's name first; `-- --yes` skips that; refused when `NODE_ENV=production`). Then `npm run create-admin` for the first account |
 | `npm run seed -- --stress=50` | Sample data plus 50 extra employees per department, with today's shifts (layout testing) |
-| `npm run simulate` | Fill a **separate** database (`hhesms_sim`) with a production-sized simulated hospital (see below) |
+| `npm run simulate` | Fill a **separate** database (`hesms_sim`) with a production-sized simulated hospital (see below) |
 | `npm run dev:sim` | Like `npm run dev`, but serving that simulation database instead of your real one |
 | `npm run create-admin -- --username=… --name="…"` | Production setup: create an Admin and the essential records, without sample data (see below) |
 | `npm run create-admin -- --username=… --reset-password` | Set a new password for an account, e.g. a locked-out admin (also reactivates it) |
@@ -138,7 +138,7 @@ already has any application data, so it can't overwrite real records. The sample
 ### Simulated hospital (development only)
 
 To see how the app behaves with production-sized data, `npm run simulate` builds a made-up hospital in
-a **separate database** on the same MongoDB server: `hhesms_sim` by default. Your real database (the
+a **separate database** on the same MongoDB server: `hesms_sim` by default. Your real database (the
 one `MONGODB_URI` names) is never touched. The simulation database's name must contain "sim" and
 differ from `MONGODB_URI`'s, the command is refused when `NODE_ENV=production`, and each run replaces
 the simulation database's contents. Schedules run from `--months` back (6, counting this one) to the
@@ -152,7 +152,7 @@ npm run simulate                                  # 250 employees, 6 months up t
 npm run simulate -- --employees=400 --months=12   # bigger and longer (30–3000 employees, 1–24 months back)
 npm run simulate -- --ahead=2                     # also 2 months after this one (0–12 months ahead)
 npm run simulate -- --seed=7                      # a different hospital; the same seed gives the same one
-npm run simulate -- --db=hhesms_sim2              # another simulation database
+npm run simulate -- --db=hesms_sim2              # another simulation database
 ```
 
 It generates 13 departments, including the Nursing units (ICU, ER, Ward), with about 42 positions
@@ -172,7 +172,7 @@ and these employees:
 The data respects the API's own rules, so it can be edited from the app like real data.
 
 To use it, stop `npm run dev` and run `npm run dev:sim` instead (`-- --db=name` for another
-simulation database). The frontend needs no change. The sidebar reads **HHESMS SIMULATION**, so you
+simulation database). The frontend needs no change. The sidebar reads **HESMS SIMULATION**, so you
 always know which database you're on. Switch back with `npm run dev`. These sign-in accounts exist
 in the simulation only:
 
@@ -186,7 +186,7 @@ in the simulation only:
 ## Authentication and authorisation
 
 * `POST /api/auth/login` starts a server-side session, stored in MongoDB. Its id is kept in an HttpOnly,
-  `SameSite=Lax` cookie (`hhesms.sid`, 8 hours, extended by activity). Passwords are stored only as
+  `SameSite=Lax` cookie (`hesms.sid`, 8 hours, extended by activity). Passwords are stored only as
   bcrypt hashes and are never returned.
 * **Failed sign-ins are rate-limited.** Successful ones don't count. Over a limit, the API answers
   `429 TOO_MANY_REQUESTS` with a `Retry-After` header, and the login page shows the message.

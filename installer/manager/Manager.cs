@@ -1,9 +1,9 @@
-// HHESMS Server Manager: a window (and a tray icon) on the server PC for keeping an eye on HHESMS
+// HESMS Server Manager: a window (and a tray icon) on the server PC for keeping an eye on HESMS
 // without the command line. It shows whether the three services are running and the app answers,
 // starts / stops / restarts them, shows the logs as they grow, runs a backup on demand and lists the
 // backups, and warns from the tray when something stops.
 //
-// Installed by HHESMS-Setup.exe to <install folder>\manager\, and reads that install's hhesms.ini,
+// Installed by HESMS-Setup.exe to <install folder>\manager\, and reads that install's hesms.ini,
 // backend\.env (the port) and logs\. Runs as Administrator (app.manifest): controlling services and
 // reading the install folder need it.
 //
@@ -26,7 +26,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace Hhesms.Manager
+namespace Hesms.Manager
 {
     static class Program
     {
@@ -34,11 +34,11 @@ namespace Hhesms.Manager
         static void Main(string[] args)
         {
             bool first;
-            using (var mutex = new Mutex(true, "Global\\HHESMS-Server-Manager", out first))
+            using (var mutex = new Mutex(true, "Global\\HESMS-Server-Manager", out first))
             {
                 if (!first)
                 {
-                    MessageBox.Show("HHESMS Server Manager is already open.", "HHESMS Server Manager",
+                    MessageBox.Show("HESMS Server Manager is already open.", "HESMS Server Manager",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
@@ -50,7 +50,7 @@ namespace Hhesms.Manager
         }
     }
 
-    /// <summary>Where this install lives and what it was set up with (hhesms.ini, backend\.env).</summary>
+    /// <summary>Where this install lives and what it was set up with (hesms.ini, backend\.env).</summary>
     class Install
     {
         public string Root;
@@ -60,7 +60,7 @@ namespace Hhesms.Manager
         public static Install Locate()
         {
             var install = new Install();
-            // <root>\manager\HHESMS Manager.exe
+            // <root>\manager\HESMS Manager.exe
             install.Root = Path.GetDirectoryName(Path.GetDirectoryName(Application.ExecutablePath));
             install.Reload();
             return install;
@@ -69,7 +69,9 @@ namespace Hhesms.Manager
         public void Reload()
         {
             Ini.Clear();
-            var iniPath = Path.Combine(Root, "hhesms.ini");
+            var iniPath = Path.Combine(Root, "hesms.ini");
+            // Not updated since the app was named HHESMS: its settings file has that name.
+            if (!File.Exists(iniPath) && File.Exists(Path.Combine(Root, "hhesms.ini"))) iniPath = Path.Combine(Root, "hhesms.ini");
             if (File.Exists(iniPath))
             {
                 foreach (var line in File.ReadAllLines(iniPath, Encoding.UTF8))
@@ -101,12 +103,15 @@ namespace Hhesms.Manager
         }
 
         public string Logs { get { return Path.Combine(Root, "logs"); } }
-        public string BackupDir { get { var dir = Get("BackupDir"); return dir.Length > 0 ? dir : @"D:\HHESMS-backups"; } }
+        public string BackupDir { get { var dir = Get("BackupDir"); return dir.Length > 0 ? dir : @"D:\HESMS-backups"; } }
 
-        /// <summary>The app's database (hhesms.ini, recorded by the setup): the backups are named after it.</summary>
+        /// <summary>
+        /// The app's database (hesms.ini, recorded by the setup): the backups are named after it. Not
+        /// recorded by setups from before it was asked for, whose database is "hhesms".
+        /// </summary>
         public string Database { get { var name = Get("Database"); return name.Length > 0 ? name : "hhesms"; } }
         /// <summary>
-        /// Where people open HHESMS: the install's address (hhesms.ini), else the first address the app
+        /// Where people open HESMS: the install's address (hesms.ini), else the first address the app
         /// accepts (.env). Never localhost - the web server only answers on the server's own address.
         /// Empty when neither is known.
         /// </summary>
@@ -200,7 +205,7 @@ namespace Hhesms.Manager
         {
             this.install = install;
             this.startHidden = startHidden;
-            Text = "HHESMS Server Manager";
+            Text = "HESMS Server Manager";
             Font = new Font("Segoe UI", 9F);
             AutoScaleMode = AutoScaleMode.Font;
             StartPosition = FormStartPosition.CenterScreen;
@@ -209,8 +214,8 @@ namespace Hhesms.Manager
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             rows.Add(new ServiceRow { Name = "MongoDB", Title = "Database (MongoDB)" });
-            rows.Add(new ServiceRow { Name = "HHESMS-API", Title = "App server" });
-            rows.Add(new ServiceRow { Name = "HHESMS-Web", Title = "Web server (Caddy)" });
+            rows.Add(new ServiceRow { Name = "HESMS-API", Title = "App server" });
+            rows.Add(new ServiceRow { Name = "HESMS-Web", Title = "Web server (Caddy)" });
 
             Controls.Add(BuildTabs());
             Controls.Add(BuildHeader());
@@ -243,7 +248,7 @@ namespace Hhesms.Manager
             };
             var title = new Label
             {
-                Text = "HHESMS Server Manager",
+                Text = "HESMS Server Manager",
                 ForeColor = Color.White,
                 BackColor = Color.Transparent,
                 Font = new Font("Segoe UI Semibold", 14F),
@@ -309,7 +314,7 @@ namespace Hhesms.Manager
                 r.Start.Click += delegate { RunControl("Starting " + r.Title, () => StartService(r.Name)); };
                 r.Stop.Click += delegate
                 {
-                    if (Confirm("Stop " + r.Title + "? HHESMS is unavailable until it's started.")) RunControl("Stopping " + r.Title, () => StopService(r.Name));
+                    if (Confirm("Stop " + r.Title + "? HESMS is unavailable until it's started.")) RunControl("Stopping " + r.Title, () => StopService(r.Name));
                 };
                 r.Restart.Click += delegate { RunControl("Restarting " + r.Title, () => { StopService(r.Name); StartAll(); }); };
                 grid.Controls.Add(r.Dot);
@@ -324,15 +329,15 @@ namespace Hhesms.Manager
             health = new Label { AutoSize = true, Margin = new Padding(4, 10, 4, 4), Text = "App: checking..." };
 
             var actions = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, Margin = new Padding(0, 6, 0, 6) };
-            actions.Controls.Add(MakeButton("Open HHESMS", delegate { OpenApp(); }, true));
+            actions.Controls.Add(MakeButton("Open HESMS", delegate { OpenApp(); }, true));
             actions.Controls.Add(MakeButton("Restart everything", delegate
             {
-                if (Confirm("Restart all services? HHESMS is briefly unavailable.")) RunControl("Restarting everything", RestartAll);
+                if (Confirm("Restart all services? HESMS is briefly unavailable.")) RunControl("Restarting everything", RestartAll);
             }, false));
             actions.Controls.Add(MakeButton("Install folder", delegate { OpenPath(install.Root); }, false));
             actions.Controls.Add(MakeButton("Certificate for devices", delegate
             {
-                var cert = Path.Combine(install.Root, "certificate", "HHESMS-certificate.crt");
+                var cert = Path.Combine(install.Root, "certificate", "HESMS-certificate.crt");
                 if (File.Exists(cert)) Process.Start("explorer.exe", "/select,\"" + cert + "\"");
                 else MessageBox.Show(this, "No certificate file (" + cert + ").", Text);
             }, false));
@@ -341,7 +346,7 @@ namespace Hhesms.Manager
             var infoGrid = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2 };
             infoGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
             infoGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            infoVersion = AddInfo(infoGrid, "HHESMS version");
+            infoVersion = AddInfo(infoGrid, "HESMS version");
             infoAddress = AddInfo(infoGrid, "Address");
             infoFolder = AddInfo(infoGrid, "Install folder");
             infoMongo = AddInfo(infoGrid, "MongoDB");
@@ -457,16 +462,16 @@ namespace Hhesms.Manager
         void BuildTray()
         {
             tray.Icon = Icon ?? SystemIcons.Application;
-            tray.Text = "HHESMS Server Manager";
+            tray.Text = "HESMS Server Manager";
             tray.Visible = true;
             var menu = new ContextMenuStrip();
             menu.Items.Add("Open Server Manager", null, delegate { ShowFromTray(); });
-            menu.Items.Add("Open HHESMS", null, delegate { OpenApp(); });
+            menu.Items.Add("Open HESMS", null, delegate { OpenApp(); });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Restart everything", null, delegate
             {
                 ShowFromTray();
-                if (Confirm("Restart all services? HHESMS is briefly unavailable.")) RunControl("Restarting everything", RestartAll);
+                if (Confirm("Restart all services? HESMS is briefly unavailable.")) RunControl("Restarting everything", RestartAll);
             });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit", null, delegate { exiting = true; Close(); });
@@ -496,7 +501,7 @@ namespace Hhesms.Manager
             if (!toldAboutTray)
             {
                 toldAboutTray = true;
-                tray.ShowBalloonTip(3000, "HHESMS Server Manager", "Running in the background.", ToolTipIcon.Info);
+                tray.ShowBalloonTip(3000, "HESMS Server Manager", "Running in the background.", ToolTipIcon.Info);
             }
         }
 
@@ -536,7 +541,7 @@ namespace Hhesms.Manager
                     if (status != ServiceControllerStatus.Running) problems.Add(row.Title + " is " + Describe(status.Value).ToLowerInvariant());
                     // Warn from the tray when a running service stops, unless this window is the one stopping it.
                     if (!busy && row.Last == ServiceControllerStatus.Running && status == ServiceControllerStatus.Stopped)
-                        tray.ShowBalloonTip(8000, "HHESMS: " + row.Title + " stopped", "See its log in the Server Manager.", ToolTipIcon.Warning);
+                        tray.ShowBalloonTip(8000, "HESMS: " + row.Title + " stopped", "See its log in the Server Manager.", ToolTipIcon.Warning);
                 }
                 row.Last = status;
                 row.Start.Enabled = !busy && row.Installed && status == ServiceControllerStatus.Stopped;
@@ -560,7 +565,7 @@ namespace Hhesms.Manager
             {
                 SetOverall("Needs attention", Palette.Bad);
             }
-            tray.Text = Truncate("HHESMS: " + (problems.Count == 0 ? (lastHealthy == false ? "app not answering" : "all running") : problems[0]), 63);
+            tray.Text = Truncate("HESMS: " + (problems.Count == 0 ? (lastHealthy == false ? "app not answering" : "all running") : problems[0]), 63);
             CheckHealth();
             if (follow != null && follow.Checked) ShowLog();
         }
@@ -873,7 +878,7 @@ namespace Hhesms.Manager
                 MaximumSize = new Size(780, 0),
                 ForeColor = Palette.Muted,
                 Margin = new Padding(2, 4, 2, 10),
-                Text = "IP (100.x.y.z): clients need the HHESMS certificate. MagicDNS name (*.ts.net): publicly trusted certificate, " +
+                Text = "IP (100.x.y.z): clients need the HESMS certificate. MagicDNS name (*.ts.net): publicly trusted certificate, " +
                        "needs MagicDNS and HTTPS Certificates enabled in the Tailscale admin console. Applying restarts the app and " +
                        "web servers.",
             };
@@ -1056,12 +1061,12 @@ namespace Hhesms.Manager
         /// <summary>
         /// Puts these addresses into effect: runs the installed setup script's database (CLIENT_URL in
         /// backend\.env), services (the Caddyfile, then a restart) and firewall steps with them, and only
-        /// then records them (hhesms.ini, the browser shortcut). If a step fails, the previous addresses
+        /// then records them (hesms.ini, the browser shortcut). If a step fails, the previous addresses
         /// are put back.
         /// </summary>
         void ApplyAddresses(string local, string tailscale, string doneMessage)
         {
-            var script = Path.Combine(install.Root, "installer", "Install-HHESMS.ps1");
+            var script = Path.Combine(install.Root, "installer", "Install-HESMS.ps1");
             if (!File.Exists(script)) { MessageBox.Show(this, "The setup script isn't there: " + script, Text); return; }
             var previousLocal = install.Get("Address");
             var previousTailscale = install.Get("TailscaleAddress");
@@ -1088,7 +1093,7 @@ namespace Hhesms.Manager
                     WriteIni("TailscaleAddress", tailscale);
                     try
                     {
-                        File.WriteAllText(Path.Combine(install.Root, "HHESMS.url"), "[InternetShortcut]\r\nURL=https://" + local + "/\r\n");
+                        File.WriteAllText(Path.Combine(install.Root, "HESMS.url"), "[InternetShortcut]\r\nURL=https://" + local + "/\r\n");
                     }
                     catch (Exception) { }
                 }
@@ -1119,7 +1124,7 @@ namespace Hhesms.Manager
         /// <summary>The installed setup script's steps that depend on the addresses, with these addresses.</summary>
         bool RunSteps(string script, string local, string tailscale)
         {
-            var settings = Path.Combine(Path.GetTempPath(), "hhesms-remote-access-" + Guid.NewGuid().ToString("N") + ".json");
+            var settings = Path.Combine(Path.GetTempPath(), "hesms-remote-access-" + Guid.NewGuid().ToString("N") + ".json");
             var json = "{" +
                 Json("InstallDir", install.Root) + "," + Json("SourceDir", install.Root) + ",\"Upgrade\":true," +
                 Json("Address", local) + "," + Json("TailscaleAddress", tailscale) + "," +
@@ -1163,11 +1168,11 @@ namespace Hhesms.Manager
             return "\"" + key + "\":\"" + (value ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
         }
 
-        /// <summary>Sets one key=value line of hhesms.ini, keeping the others.</summary>
+        /// <summary>Sets one key=value line of hesms.ini, keeping the others.</summary>
         void WriteIni(string key, string value)
         {
-            var path = Path.Combine(install.Root, "hhesms.ini");
-            var lines = File.Exists(path) ? new List<string>(File.ReadAllLines(path, Encoding.UTF8)) : new List<string> { "[HHESMS]" };
+            var path = Path.Combine(install.Root, "hesms.ini");
+            var lines = File.Exists(path) ? new List<string>(File.ReadAllLines(path, Encoding.UTF8)) : new List<string> { "[HESMS]" };
             var index = lines.FindIndex(l => l.StartsWith(key + "=", StringComparison.OrdinalIgnoreCase));
             if (index >= 0) lines[index] = key + "=" + value;
             else lines.Add(key + "=" + value);
@@ -1246,13 +1251,13 @@ namespace Hhesms.Manager
             return MessageBox.Show(this, question, Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK;
         }
 
-        /// <summary>Opens HHESMS in the browser, at the install's address as it is now.</summary>
+        /// <summary>Opens HESMS in the browser, at the install's address as it is now.</summary>
         void OpenApp()
         {
             install.Reload();
             var url = install.AppUrl;
             if (url.Length == 0)
-                MessageBox.Show(this, "No server address is recorded yet (" + Path.Combine(install.Root, "hhesms.ini") + "). Run the setup to finish installing.", Text);
+                MessageBox.Show(this, "No server address is recorded yet (" + Path.Combine(install.Root, "hesms.ini") + "). Run the setup to finish installing.", Text);
             else OpenUrl(url);
         }
 

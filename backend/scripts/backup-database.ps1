@@ -1,13 +1,13 @@
 <#
-  HHESMS database backup: one full backup (every record, plus every uploaded document and
+  HESMS database backup: one full backup (every record, plus every uploaded document and
   picture) as a single compressed file, then old backups past -Keep are deleted.
 
   Run weekly by Task Scheduler (PRODUCTION.md, 1.6). Can also be run by hand:
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File C:\HHESMS\backend\scripts\backup-database.ps1
+    powershell -NoProfile -ExecutionPolicy Bypass -File C:\HESMS\backend\scripts\backup-database.ps1
 
   Options (all optional):
-    -BackupDir  where backups go                  (default D:\HHESMS-backups)
+    -BackupDir  where backups go                  (default D:\HESMS-backups)
     -CopyDir    a second place to copy each one   (another drive or a shared folder; default none)
     -Keep       how many backups to keep in each  (default 4)
     -EnvFile    where MONGODB_URI is read from    (default backend\.env next to this folder)
@@ -24,10 +24,10 @@
   Each backup is named after the database (MONGODB_URI's, in backend\.env): <database>-2026-10-11_0200.archive.gz.
   Restore one with (PRODUCTION.md 1.6), <database> being that name:
 
-    mongorestore --uri="mongodb://hhesms:PASSWORD@127.0.0.1:27017/?authSource=<database>" --gzip --archive="D:\HHESMS-backups\<database>-2026-10-11_0200.archive.gz" --nsInclude="<database>.*" --drop
+    mongorestore --uri="mongodb://hesms:PASSWORD@127.0.0.1:27017/?authSource=<database>" --gzip --archive="D:\HESMS-backups\<database>-2026-10-11_0200.archive.gz" --nsInclude="<database>.*" --drop
 #>
 param(
-  [string]$BackupDir = 'D:\HHESMS-backups',
+  [string]$BackupDir = 'D:\HESMS-backups',
   [string]$CopyDir = '',
   [int]$Keep = 4,
   [string]$EnvFile = '',
@@ -59,7 +59,7 @@ function Format-Size([long]$Bytes) {
 
 # Deletes the oldest backups in $Dir so that only the newest $Keep are left. Returns how many went.
 function Remove-OldBackups([string]$Dir) {
-  # Exactly "<database>-<date>_<time>.archive.gz": never another database's ("hhesms-test-…" for "hhesms").
+  # Exactly "<database>-<date>_<time>.archive.gz": never another database's ("hesms-test-…" for "hesms").
   $exact = '^' + [regex]::Escape($database) + '-\d{4}-\d{2}-\d{2}_\d{4}\.archive\.gz$'
   $all = @(Get-ChildItem -Path $Dir -Filter $Pattern | Where-Object { -not $_.PSIsContainer -and $_.Name -match $exact } | Sort-Object Name -Descending)
   $old = @($all | Select-Object -Skip $Keep)
@@ -98,7 +98,7 @@ try {
 
   # mongodump reads the connection string (with its password) from this file instead of the
   # command line, where other programs on the PC could see it.
-  $config = Join-Path ([IO.Path]::GetTempPath()) ("hhesms-backup-{0}.yaml" -f [guid]::NewGuid())
+  $config = Join-Path ([IO.Path]::GetTempPath()) ("hesms-backup-{0}.yaml" -f [guid]::NewGuid())
   Set-Content -LiteralPath $config -Value ('uri: "{0}"' -f $uri.Replace('"', '\"')) -Encoding ASCII
 
   # mongodump's own messages go to backup-last-run.txt (it hides the password in them); on a failure

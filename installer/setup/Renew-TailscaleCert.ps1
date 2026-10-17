@@ -1,6 +1,6 @@
 <#
-  Keeps the Tailscale name's certificate (e.g. hhesms-server.tail1234.ts.net) current. Run by the
-  "HHESMS Tailscale certificate" task (made by the setup when the Tailscale address is a *.ts.net
+  Keeps the Tailscale name's certificate (e.g. hesms-server.tail1234.ts.net) current. Run by the
+  "HESMS Tailscale certificate" task (made by the setup when the Tailscale address is a *.ts.net
   name) whenever Windows starts, and weekly.
 
   The certificate comes from the Tailscale running on this PC (`tailscale cert`), which gets it
@@ -16,7 +16,7 @@ param([string]$InstallDir = (Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference = 'Continue'
 $Root = $InstallDir.TrimEnd('\')
 $name = ''
-foreach ($line in Get-Content -LiteralPath (Join-Path $Root 'hhesms.ini') -ErrorAction SilentlyContinue) {
+foreach ($line in Get-Content -LiteralPath (Join-Path $Root 'hesms.ini') -ErrorAction SilentlyContinue) {
   if ($line -match '^\s*TailscaleAddress\s*=\s*(.+?)\s*$') { $name = $Matches[1] }
 }
 if ($name -notmatch '\.ts\.net$') { exit 0 }
@@ -30,7 +30,7 @@ $before = if (Test-Path -LiteralPath $cert) { (Get-FileHash -LiteralPath $cert).
 & $tailscale cert --cert-file $cert --key-file $key $name 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
-if ((Get-FileHash -LiteralPath $cert).Hash -ne $before -and (Get-Service HHESMS-Web -ErrorAction SilentlyContinue).Status -eq 'Running') {
-  Restart-Service HHESMS-Web -Force
+if ((Get-FileHash -LiteralPath $cert).Hash -ne $before -and (Get-Service HESMS-Web -ErrorAction SilentlyContinue).Status -eq 'Running') {
+  Restart-Service HESMS-Web -Force
 }
 exit 0

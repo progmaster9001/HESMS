@@ -8,7 +8,7 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { createDeviceRouter } from './routes/deviceRoutes.js';
 import { createApiRouter } from './routes/index.js';
 
-export const SESSION_COOKIE = 'hhesms.sid';
+export const SESSION_COOKIE = 'hesms.sid';
 const SESSION_HOURS = 8;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
@@ -67,7 +67,7 @@ export function createApp({ sessionStore } = {}) {
   if (config.apiLocalOnly) {
     app.use('/api', (req, res, next) => {
       if (LOOPBACK.has(req.socket.remoteAddress)) return next();
-      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Open HHESMS at its https:// address.' } });
+      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Open HESMS at its https:// address.' } });
     });
   }
   app.use('/api', createApiRouter());

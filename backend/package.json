@@ -1,5 +1,5 @@
 {
-  "name": "hhesms-backend",
+  "name": "hesms-backend",
   "version": "1.8.5",
   "private": true,
   "description": "REST API (Express + MongoDB) for the Hospital Employee Scheduling & Management System",

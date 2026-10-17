@@ -1,12 +1,12 @@
 <#
-  Starts HHESMS - the web server, and through it the app server and MongoDB - and waits until the
+  Starts HESMS - the web server, and through it the app server and MongoDB - and waits until the
   app answers, so a browser opened right after finds it ready. Run by the setup's last page
-  ("Start HHESMS now"); the services also start by themselves whenever Windows starts.
+  ("Start HESMS now"); the services also start by themselves whenever Windows starts.
 
   Plain ASCII only in this file: Windows PowerShell 5.1 reads scripts in the PC's own code page.
 #>
 $ErrorActionPreference = 'Continue'
-Start-Service -Name HHESMS-Web # Windows starts what it depends on first: HHESMS-API, then MongoDB
+Start-Service -Name HESMS-Web # Windows starts what it depends on first: HESMS-API, then MongoDB
 $deadline = (Get-Date).AddSeconds(90)
 while ((Get-Date) -lt $deadline) {
   try {

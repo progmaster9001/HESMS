@@ -1,5 +1,5 @@
 <#
-  Builds HHESMS-Setup-<version>.exe from this repository (on the development PC, not the server).
+  Builds HESMS-Setup-<version>.exe from this repository (on the development PC, not the server).
 
     powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1            # the setup (~100 MB)
     powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1 -Offline   # plus MongoDB's installers beside it
@@ -10,8 +10,8 @@
   comes with Windows.
 
   Output, in installer\out\:
-    HHESMS-Setup-<version>.exe              - downloads MongoDB during setup when it isn't beside it
-    HHESMS-<version>-offline\               - with -Offline: the setup and both MongoDB installers
+    HESMS-Setup-<version>.exe              - downloads MongoDB during setup when it isn't beside it
+    HESMS-<version>-offline\               - with -Offline: the setup and both MongoDB installers
                                               (~800 MB), for a server without internet; copy the
                                               whole folder over.
 
@@ -94,7 +94,7 @@ function Compile([string]$Target, [string]$OutFile, [string[]]$Extra, [string]$S
   Run $Csc (@('-nologo', "-target:$Target", '-optimize+', "-out:$OutFile") + $Extra + @($Source))
 }
 
-Write-Host "Building HHESMS $Version setup" -ForegroundColor Green
+Write-Host "Building HESMS $Version setup" -ForegroundColor Green
 $iscc = Find-Iscc
 if (-not $iscc) { throw 'Inno Setup 6 is needed to make the .exe: install it from jrsoftware.org/isinfo.php (free), then run this again.' }
 if (-not (Test-Path -LiteralPath $Csc)) { throw "The C# compiler that comes with Windows wasn't found ($Csc)." }
@@ -149,13 +149,13 @@ Copy-Item -Path (Join-Path $unpack 'caddy\*') -Destination (Join-Path $Staging '
 Remove-Item -LiteralPath $unpack -Recurse -Force
 
 Step 'Icon, service host and Server Manager'
-$icon = Join-Path $Staging 'hhesms.ico'
+$icon = Join-Path $Staging 'hesms.ico'
 $managerIcon = Join-Path $Out 'manager.ico'
 # Your own icons, if you put them in installer\branding\ (BRANDING.md); otherwise made from the web
 # app's logo (frontend\public\logo.png), so the setup, the app server and the Server Manager wear the
 # same picture as the browser tab; without either, drawn here.
 $logo = Join-Path $Repo 'frontend\public\logo.png'
-foreach ($pair in @(@($icon, 'hhesms.ico', 'App'), @($managerIcon, 'manager.ico', 'Manager'))) {
+foreach ($pair in @(@($icon, 'hesms.ico', 'App'), @($managerIcon, 'manager.ico', 'Manager'))) {
   $custom = Join-Path $Installer "branding\$($pair[1])"
   if (Test-Path -LiteralPath $custom) {
     Copy-Item -LiteralPath $custom -Destination $pair[0] -Force
@@ -167,8 +167,8 @@ foreach ($pair in @(@($icon, 'hhesms.ico', 'App'), @($managerIcon, 'manager.ico'
     Run 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Installer 'New-AppIcon.ps1'), '-Path', $pair[0], '-Style', $pair[2])
   }
 }
-Compile 'exe' (Join-Path $Staging 'runtime\HHESMS.ServiceHost.exe') @('-r:System.ServiceProcess.dll', "-win32icon:$icon") (Join-Path $Installer 'servicehost\ServiceHost.cs')
-Compile 'winexe' (Join-Path $Staging 'manager\HHESMS Manager.exe') @(
+Compile 'exe' (Join-Path $Staging 'runtime\HESMS.ServiceHost.exe') @('-r:System.ServiceProcess.dll', "-win32icon:$icon") (Join-Path $Installer 'servicehost\ServiceHost.cs')
+Compile 'winexe' (Join-Path $Staging 'manager\HESMS Manager.exe') @(
   '-r:System.ServiceProcess.dll', '-r:System.Windows.Forms.dll', '-r:System.Drawing.dll', '-r:System.Core.dll',
   "-win32icon:$managerIcon", "-win32manifest:$(Join-Path $Installer 'manager\app.manifest')"
 ) (Join-Path $Installer 'manager\Manager.cs')
@@ -200,14 +200,14 @@ Step 'Setup scripts'
 Copy-Item -Path (Join-Path $Installer 'setup\*.ps1') -Destination (Join-Path $Staging 'installer')
 Copy-Item -LiteralPath (Join-Path $Installer 'versions.psd1') -Destination (Join-Path $Staging 'installer')
 
-Step 'HHESMS-Setup.exe (Inno Setup)'
-Run $iscc @('/Q', "/DAppVersion=$Version", "/DStaging=$Staging", "/DOutputDir=$Out", (Join-Path $Installer 'HHESMS.iss'))
-$setup = Join-Path $Out "HHESMS-Setup-$Version.exe"
+Step 'HESMS-Setup.exe (Inno Setup)'
+Run $iscc @('/Q', "/DAppVersion=$Version", "/DStaging=$Staging", "/DOutputDir=$Out", (Join-Path $Installer 'HESMS.iss'))
+$setup = Join-Path $Out "HESMS-Setup-$Version.exe"
 Write-Host ("   {0} ({1:N0} MB)" -f $setup, ((Get-Item -LiteralPath $setup).Length / 1MB))
 
 if ($Offline) {
   Step 'Offline package (with the MongoDB installers)'
-  $folder = Join-Path $Out "HHESMS-$Version-offline"
+  $folder = Join-Path $Out "HESMS-$Version-offline"
   Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
   New-Item -ItemType Directory -Force -Path $folder | Out-Null
   Copy-Item -LiteralPath $setup -Destination $folder

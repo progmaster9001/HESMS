@@ -1,7 +1,7 @@
 <#
-  Draws HHESMS's icons into Windows .ico files with the usual sizes. Used by build.ps1:
+  Draws HESMS's icons into Windows .ico files with the usual sizes. Used by build.ps1:
 
-    powershell -NoProfile -File installer\New-AppIcon.ps1 -Path out\hhesms.ico                   # the app
+    powershell -NoProfile -File installer\New-AppIcon.ps1 -Path out\hesms.ico                   # the app
     powershell -NoProfile -File installer\New-AppIcon.ps1 -Path out\manager.ico -Style Manager   # Server Manager
 
   App: the sign-in page's logo - a white calendar with a plus on a green rounded square
@@ -11,7 +11,7 @@
   With -Source, a picture is scaled into the icon instead (centred, its proportions kept, the rest
   see-through) - build.ps1 passes the web app's logo, frontend\public\logo.png, when there is one:
 
-    powershell -NoProfile -File installer\New-AppIcon.ps1 -Path out\hhesms.ico -Source frontend\public\logo.png
+    powershell -NoProfile -File installer\New-AppIcon.ps1 -Path out\hesms.ico -Source frontend\public\logo.png
 
   Plain ASCII only in this file: Windows PowerShell 5.1 reads scripts in the PC's own code page.
 #>

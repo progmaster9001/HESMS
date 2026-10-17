@@ -1,6 +1,6 @@
-# Running HHESMS for real use (one Windows PC on a private network)
+# Running HESMS for real use (one Windows PC on a private network)
 
-This guide sets HHESMS up on **one Windows PC** (the "server PC") inside the hospital's own network,
+This guide sets HESMS up on **one Windows PC** (the "server PC") inside the hospital's own network,
 with no cloud. Everyone else — other PCs, phones, tablets — opens the app in a browser, by the
 server PC's address. The biometric devices send punches to the same PC.
 
@@ -10,21 +10,21 @@ Three programs run on the server PC, each as a Windows **service** (started by W
 | Program | What it does | Address |
 | --- | --- | --- |
 | **MongoDB** | The database: every record, document and picture | `127.0.0.1:27017` — this PC only |
-| **HHESMS API** (the `backend` folder) | The app's server: sign-in, rules, data | `127.0.0.1:5000`, and `:5000/iclock` for the devices |
+| **HESMS API** (the `backend` folder) | The app's server: sign-in, rules, data | `127.0.0.1:5000`, and `:5000/iclock` for the devices |
 | **Caddy** (web server) | Sends the app's screens, passes data requests to the API, encrypts (HTTPS) | `https://<server PC's IP>` — what everyone opens |
 
 ```
  phones / PCs ──https──▶ Caddy :443 ──┬─ screens (frontend\dist)
-                                      └─ /api ──▶ HHESMS API :5000 ──▶ MongoDB :27017
- biometric devices ──http──────────────────────▶ HHESMS API :5000/iclock
+                                      └─ /api ──▶ HESMS API :5000 ──▶ MongoDB :27017
+ biometric devices ──http──────────────────────▶ HESMS API :5000/iclock
 ```
 
 Throughout, replace:
 
 * `192.168.1.200` with the server PC's IP address (`ipconfig` → the IPv4 address of its Wi-Fi or
   Ethernet adapter), and
-* `C:\HHESMS` with where the project is. **Keep it out of a user's Desktop or Documents** — a
-  server's files belong in a plain folder like `C:\HHESMS`, where the services can always reach them
+* `C:\HESMS` with where the project is. **Keep it out of a user's Desktop or Documents** — a
+  server's files belong in a plain folder like `C:\HESMS`, where the services can always reach them
   and nobody tidies them away.
 
 Commands marked **(Administrator)** need PowerShell opened with *Run as administrator*.
@@ -36,7 +36,7 @@ To also reach it from outside the hospital, privately, add [Part 5](#part-5-reac
 
 ## Part 0: The setup program (the easy way)
 
-**`HHESMS-Setup-<version>.exe`** does Parts 1–4 by itself: it installs MongoDB and sets its
+**`HESMS-Setup-<version>.exe`** does Parts 1–4 by itself: it installs MongoDB and sets its
 passwords, copies the app with its own Node.js and Caddy, writes `backend\.env` and the Caddyfile,
 makes the three services, opens the firewall, schedules the weekly backup and creates the first
 Admin account. The rest of this guide is what it does, step by step — for understanding it, fixing
@@ -52,17 +52,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 
 It builds the screens, gathers the backend with its production packages, downloads Node.js and
 Caddy (checked against the checksums in `installer\versions.psd1`), compiles the service host and
-the Server Manager, and writes `installer\out\HHESMS-Setup-<version>.exe` (about 100 MB). The
+the Server Manager, and writes `installer\out\HESMS-Setup-<version>.exe` (about 100 MB). The
 version is `backend\package.json`'s `"version"` — raise it for every release.
 
 Nothing is installed on the development PC: Node.js and Caddy are only downloaded (kept in
 `installer\downloads\` for the next build) and packed into the setup. On the server, the setup puts
-them in `C:\HHESMS\runtime` — private copies only HHESMS's services use, not added to PATH, so they
+them in `C:\HESMS\runtime` — private copies only HESMS's services use, not added to PATH, so they
 don't clash with any other Node.js there; updates replace them and uninstalling removes them.
 MongoDB is the exception: the setup installs it as a normal Windows program, since it holds the data.
 
 MongoDB itself (about 780 MB) is downloaded **during setup** on the server. For a server without
-internet, build with `-Offline`: `installer\out\HHESMS-<version>-offline\` then holds the setup and
+internet, build with `-Offline`: `installer\out\HESMS-<version>-offline\` then holds the setup and
 both MongoDB installers — copy the whole folder over and run the setup from it. Either way, the
 setup only accepts MongoDB installers that match the checksums in `versions.psd1` and carry
 MongoDB's valid signature.
@@ -83,44 +83,44 @@ The wizard asks for:
    automatically once a week — on which **day and time** (1.6). Pick a time the server is usually
    on, such as a weekday lunchtime: if it's off then, the backup runs as soon as it's next started.
    (To change it later, set `BackupDay=` and `BackupTime=` — e.g. `Friday` and `12:00` — in
-   `C:\HHESMS\hhesms.ini` and run the installed version's setup again.)
+   `C:\HESMS\hesms.ini` and run the installed version's setup again.)
 
 It then works through its steps with a progress bar. If one fails, it says which and why (also in
-`C:\HHESMS\logs\install.log`); fix that and run the setup again — every step is safe to repeat.
+`C:\HESMS\logs\install.log`); fix that and run the setup again — every step is safe to repeat.
 
 When it's done, the last page offers (each can be unticked):
 
-* **Start HHESMS now** — otherwise it starts by itself the next time Windows starts (or from the
+* **Start HESMS now** — otherwise it starts by itself the next time Windows starts (or from the
   Server Manager);
-* **Open the HHESMS Server Manager**;
-* **Open HHESMS in the browser** — only if it's started.
+* **Open the HESMS Server Manager**;
+* **Open HESMS in the browser** — only if it's started.
 
 Then:
 
-* HHESMS is at `https://<address>`; sign in with the Admin account.
-* Install `C:\HHESMS\certificate\HHESMS-certificate.crt` on the other devices once (3.5). The server
+* HESMS is at `https://<address>`; sign in with the Admin account.
+* Install `C:\HESMS\certificate\HESMS-certificate.crt` on the other devices once (3.5). The server
   PC already trusts it.
-* **Keep private copies** of `C:\HHESMS\backend\.env` and `C:\HHESMS\config\database-admin.txt`
+* **Keep private copies** of `C:\HESMS\backend\.env` and `C:\HESMS\config\database-admin.txt`
   (the database passwords), then delete `database-admin.txt`. Only Administrators can open
-  `C:\HHESMS`.
+  `C:\HESMS`.
 
 What goes where:
 
-| Folder in `C:\HHESMS` | |
+| Folder in `C:\HESMS` | |
 | --- | --- |
 | `backend`, `frontend\dist` | the app (`backend\.env`: its settings) |
-| `runtime` | Node.js, Caddy and `HHESMS.ServiceHost.exe` (runs them as services, like NSSM in Part 4) |
+| `runtime` | Node.js, Caddy and `HESMS.ServiceHost.exe` (runs them as services, like NSSM in Part 4) |
 | `config` | the Caddyfile and the two services' settings |
 | `logs` | `api.log`, `web.log`, `install.log` |
 | `certificate` | the certificate for other devices |
-| `manager` | **HHESMS Server Manager** |
+| `manager` | **HESMS Server Manager** |
 
-### 0.3 HHESMS Server Manager
+### 0.3 HESMS Server Manager
 
 In the Start menu (and on the desktop): a window for the server, without the command line.
 
 * **Overview** — whether MongoDB, the app server and the web server are running and the app
-  answers; *Start*, *Stop*, *Restart* each, or *Restart everything*; *Open HHESMS*; the
+  answers; *Start*, *Stop*, *Restart* each, or *Restart everything*; *Open HESMS*; the
   certificate file for devices; the version, addresses, free disk space and the last backup.
 * **Logs** — the app server's, web server's, setup's and backups' logs, following new lines. They
   look after themselves: the app and web servers' logs start a new file past 10 MB and keep the
@@ -131,7 +131,7 @@ In the Start menu (and on the desktop): a window for the server, without the com
   * *This server*: its local network address (*Use this PC's address* fills it in). If the server's
     IP changes, set the new one here and *Apply*: the web server and its certificate, the app's
     allowed addresses (`CLIENT_URL`), the firewall and the browser shortcut follow, and the app and
-    web servers restart. (Editing `hhesms.ini` or the Caddyfile by hand doesn't do all of that.)
+    web servers restart. (Editing `hesms.ini` or the Caddyfile by hand doesn't do all of that.)
   * *Remote access (Tailscale)* — optional, Part 5: whether Tailscale is connected on this PC, and
     turning remote access on, changing its address, or off.
 
@@ -144,7 +144,7 @@ signs in* ticked, it's there after every sign-in.
 **Everything about updates, step by step, with a checklist: [UPDATING.md](UPDATING.md).** Changing the
 name, logo, icons or colours: [BRANDING.md](BRANDING.md). In short:
 
-A new version is delivered as a new setup, run over the installed one. HHESMS is unavailable for a
+A new version is delivered as a new setup, run over the installed one. HESMS is unavailable for a
 minute or two while it updates, so do it outside busy hours.
 
 **1. On the development PC**
@@ -159,18 +159,18 @@ minute or two while it updates, so do it outside busy hours.
 * Ideally run it over an older install on a test PC or virtual machine first.
 * **Keep every setup you release** (a `releases` folder, say): it's the way back (below).
 
-**2. Copy `HHESMS-Setup-1.1.0.exe` to the server** — USB, a shared folder, or over Tailscale (e.g.
+**2. Copy `HESMS-Setup-1.1.0.exe` to the server** — USB, a shared folder, or over Tailscale (e.g.
 Remote Desktop).
 
-**3. Run it on the server** — while HHESMS is running; there's nothing to stop first (it asks to
+**3. Run it on the server** — while HESMS is running; there's nothing to stop first (it asks to
 close the Server Manager if it's open). It recognises the existing install and asks nothing (it reads
-the address and backup settings from `C:\HHESMS\hhesms.ini`), then:
+the address and backup settings from `C:\HESMS\hesms.ini`), then:
 
 1. **backs up the database** — and stops, changing nothing, if that fails;
 2. stops the app server and the web server;
 3. replaces the app, Node.js and Caddy — keeping `backend\.env`, the certificate, the settings and
    all the data;
-4. starts everything again (*Start HHESMS now* on its last page, ticked; a silent update always
+4. starts everything again (*Start HESMS now* on its last page, ticked; a silent update always
    does). On starting, the app server brings the data up to date with the new version by itself
    (`backend\src\migrations` — each change runs once and is safe to repeat).
 
@@ -183,11 +183,11 @@ live updates reconnect by themselves.
 **Without anyone clicking through it** (over Remote Desktop, or from a script):
 
 ```powershell
-HHESMS-Setup-1.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES
+HESMS-Setup-1.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES
 ```
 
 Same backup, same steps, no windows; check the result afterwards in the Server Manager's *Logs* tab
-(*Setup*) or `C:\HHESMS\logs\install.log`.
+(*Setup*) or `C:\HESMS\logs\install.log`.
 
 **If an update goes wrong:** run the previous version's setup. If the new version had already
 changed stored data (a migration), also restore the backup made just before the update — the
@@ -196,14 +196,14 @@ Server Manager's *Backups* tab lists it by date; restoring is in 1.6.
 **For whoever changes the code:**
 
 * The update keeps the server's `backend\.env`. A new setting must work without being in it (a
-  default in `backend\src\config\env.js`), or be added by `installer\setup\Install-HHESMS.ps1` —
+  default in `backend\src\config\env.js`), or be added by `installer\setup\Install-HESMS.ps1` —
   otherwise the app server may not start after the update.
 * Anything that reshapes stored data goes into `backend\src\migrations`, so the server's existing
   data is converted when the new version starts.
 
 ### 0.5 Uninstalling
 
-*Settings → Apps → HHESMS → Uninstall* removes the services, firewall rules, scheduled tasks and
+*Settings → Apps → HESMS → Uninstall* removes the services, firewall rules, scheduled tasks and
 the program files. **MongoDB with all the data, the backups, `backend\.env` and `config\` are kept**
 (the setup can be run again over them). Uninstall MongoDB separately only if the data is no longer
 wanted.
@@ -221,7 +221,7 @@ real MongoDB, which can't start while it runs.
 > Database Tools (1.2, item 3) and export it first:
 >
 > ```powershell
-> mongodump --uri="mongodb://127.0.0.1:27017/hhesms" --out=C:\hhesms-export
+> mongodump --uri="mongodb://127.0.0.1:27017/hesms" --out=C:\hesms-export
 > ```
 >
 > Then stop `db:dev`; 1.5 loads it into the real database.
@@ -264,8 +264,8 @@ Out of the box MongoDB accepts connections without a password (only from this PC
    use admin
    db.createUser({ user: "dbadmin", pwd: passwordPrompt(), roles: ["root"] })
 
-   use hhesms
-   db.createUser({ user: "hhesms", pwd: passwordPrompt(), roles: [{ role: "readWrite", db: "hhesms" }] })
+   use hesms
+   db.createUser({ user: "hesms", pwd: passwordPrompt(), roles: [{ role: "readWrite", db: "hesms" }] })
    exit
    ```
 
@@ -292,7 +292,7 @@ Out of the box MongoDB accepts connections without a password (only from this PC
 The app's connection address is now:
 
 ```
-mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/hhesms?authSource=hhesms
+mongodb://hesms:YOUR_PASSWORD@127.0.0.1:27017/hesms?authSource=hesms
 ```
 
 ### 1.5 Bringing in existing data (optional)
@@ -300,7 +300,7 @@ mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/hhesms?authSource=hhesms
 If you exported in 1.1:
 
 ```powershell
-mongorestore --uri="mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/?authSource=hhesms" --nsInclude="hhesms.*" C:\hhesms-export
+mongorestore --uri="mongodb://hesms:YOUR_PASSWORD@127.0.0.1:27017/?authSource=hesms" --nsInclude="hesms.*" C:\hesms-export
 ```
 
 Skip this for a clean start — Part 2 creates the first account instead.
@@ -309,7 +309,7 @@ Skip this for a clean start — Part 2 creates the first account instead.
 
 The database holds every record *and* every uploaded document and picture.
 `backend\scripts\backup-database.ps1` makes a **full backup** of it, one compressed file such as
-`D:\HHESMS-backups\hhesms-2026-10-11_0200.archive.gz`, and then deletes the old ones so that only the
+`D:\HESMS-backups\hesms-2026-10-11_0200.archive.gz`, and then deletes the old ones so that only the
 newest **4** are kept (a month of weekly backups). It reads the database address and password from
 `backend\.env`, so there's nothing to fill in.
 
@@ -323,18 +323,18 @@ newest **4** are kept (a month of weekly backups). It reads the database address
 **Try it once by hand (Administrator):**
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\HHESMS\backend\scripts\backup-database.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\HESMS\backend\scripts\backup-database.ps1
 ```
 
-It prints `OK  hhesms-….archive.gz  12.3 MB  (removed 0 old)`. Options, added to the end of that line:
+It prints `OK  hesms-….archive.gz  12.3 MB  (removed 0 old)`. Options, added to the end of that line:
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `-BackupDir "E:\Backups"` | `D:\HHESMS-backups` | Where the backups go |
-| `-CopyDir "\\OTHER-PC\HHESMS-backups"` | none | Also copies each backup there (another drive or PC), keeping 4 there too |
+| `-BackupDir "E:\Backups"` | `D:\HESMS-backups` | Where the backups go |
+| `-CopyDir "\\OTHER-PC\HESMS-backups"` | none | Also copies each backup there (another drive or PC), keeping 4 there too |
 | `-Keep 4` | `4` | How many backups to keep |
 
-No `D:` drive? Give a `-BackupDir` (e.g. `-BackupDir "C:\HHESMS-backups"`). Better still, use a
+No `D:` drive? Give a `-BackupDir` (e.g. `-BackupDir "C:\HESMS-backups"`). Better still, use a
 `-BackupDir` on a **different disk** from the database, and preferably a `-CopyDir` too: a backup
 on the same disk doesn't survive that disk failing.
 
@@ -343,29 +343,29 @@ a day and time the server is usually on; the second line makes a backup the PC w
 its next start):
 
 ```powershell
-schtasks /Create /TN "HHESMS weekly backup" /SC WEEKLY /D SUN /ST 02:00 /RU SYSTEM /RL HIGHEST /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\HHESMS\backend\scripts\backup-database.ps1"
-$task = Get-ScheduledTask "HHESMS weekly backup"; $task.Settings.StartWhenAvailable = $true; Set-ScheduledTask -InputObject $task
+schtasks /Create /TN "HESMS weekly backup" /SC WEEKLY /D SUN /ST 02:00 /RU SYSTEM /RL HIGHEST /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\HESMS\backend\scripts\backup-database.ps1"
+$task = Get-ScheduledTask "HESMS weekly backup"; $task.Settings.StartWhenAvailable = $true; Set-ScheduledTask -InputObject $task
 ```
 
 * Add your options at the end of the `/TR "…"` text, inside its quotes.
 * A `-CopyDir` on **another PC** (`\\OTHER-PC\…`) can't be reached by `SYSTEM`. For that, use
   `/RU YOUR-WINDOWS-USER /RP` instead of `/RU SYSTEM` (it asks for that account's password), with
   an account that can write to the shared folder.
-* The server PC has to be on at that time. To check on it: Task Scheduler › *HHESMS weekly backup*
+* The server PC has to be on at that time. To check on it: Task Scheduler › *HESMS weekly backup*
   › *Last Run Result* `0x0` means it worked, `0x1` that it failed (`backup.log` says why). To run it
-  now: `schtasks /Run /TN "HHESMS weekly backup"`.
+  now: `schtasks /Run /TN "HESMS weekly backup"`.
 
 **Restoring** a backup replaces everything in the database with what's in it (`--drop`). Stop the
-API first (`C:\nssm\nssm.exe stop HHESMS-API`, 4.6), then:
+API first (`C:\nssm\nssm.exe stop HESMS-API`, 4.6), then:
 
 ```powershell
-mongorestore --uri="mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/?authSource=hhesms" --gzip --archive="D:\HHESMS-backups\hhesms-2026-10-11_0200.archive.gz" --nsInclude="hhesms.*" --drop
+mongorestore --uri="mongodb://hesms:YOUR_PASSWORD@127.0.0.1:27017/?authSource=hesms" --gzip --archive="D:\HESMS-backups\hesms-2026-10-11_0200.archive.gz" --nsInclude="hesms.*" --drop
 ```
 
-and start it again (`C:\nssm\nssm.exe start HHESMS-API`). Practising this once, before it's needed, is worth it.
+and start it again (`C:\nssm\nssm.exe start HESMS-API`). Practising this once, before it's needed, is worth it.
 
-(Installed with the setup program: the HHESMS Server Manager's *Backups* tab makes one on demand, and
-the services are stopped and started from its *Overview* — the app server is *HHESMS-API* either way.)
+(Installed with the setup program: the HESMS Server Manager's *Backups* tab makes one on demand, and
+the services are stopped and started from its *Overview* — the app server is *HESMS-API* either way.)
 
 ### 1.7 Moving to a new major version of MongoDB
 
@@ -375,9 +375,9 @@ data is stored, so it's done deliberately, one major version at a time (never sk
 the current one's support is ending (MongoDB's lifecycle page lists the dates):
 
 1. Back up (1.6) and keep that backup until the new version has run well for a while.
-2. Stop the app server (*HHESMS-API*), install the next major version's `.msi` (MongoDB's release
+2. Stop the app server (*HESMS-API*), install the next major version's `.msi` (MongoDB's release
    notes for it list anything to do first), and start everything again.
-3. Check HHESMS works. Then, in `mongosh` as `dbadmin`, finish the upgrade — after this, going back
+3. Check HESMS works. Then, in `mongosh` as `dbadmin`, finish the upgrade — after this, going back
    needs the backup:
 
    ```js
@@ -387,14 +387,14 @@ the current one's support is ending (MongoDB's lifecycle page lists the dates):
 4. Update `installer\versions.psd1` to that version, so the next setup build doesn't try to
    install the old one.
 
-HHESMS works with MongoDB 4.4 to 9.0 (its database driver's range); test the app on a spare PC
+HESMS works with MongoDB 4.4 to 9.0 (its database driver's range); test the app on a spare PC
 before upgrading the real server.
 
 ---
 
-## Part 2: The HHESMS API (the backend)
+## Part 2: The HESMS API (the backend)
 
-In `C:\HHESMS\backend`:
+In `C:\HESMS\backend`:
 
 1. Install it (the development-only packages are left out):
 
@@ -413,7 +413,7 @@ In `C:\HHESMS\backend`:
    ```ini
    NODE_ENV=production
    PORT=5000
-   MONGODB_URI=mongodb://hhesms:YOUR_PASSWORD@127.0.0.1:27017/hhesms?authSource=hhesms
+   MONGODB_URI=mongodb://hesms:YOUR_PASSWORD@127.0.0.1:27017/hesms?authSource=hesms
    SESSION_SECRET=<what step 2 printed>
    CLIENT_URL=https://192.168.1.200
    TRUST_PROXY=1
@@ -478,7 +478,7 @@ certificate from the one you tested with. Every Caddy command below sets it firs
 
 ### 3.3 Build the screens
 
-In `C:\HHESMS\frontend`:
+In `C:\HESMS\frontend`:
 
 ```powershell
 npm install
@@ -504,7 +504,7 @@ https://192.168.1.200 {
     }
 
     handle {
-        root * C:\HHESMS\frontend\dist
+        root * C:\HESMS\frontend\dist
         encode gzip
         header {
             Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -525,7 +525,7 @@ https://192.168.1.200 {
 * `flush_interval -1` — live updates (clock-in snackbars, changes from other devices) stream through
   instead of being held back;
 * `try_files … /index.html` — job 3 in 3.1.
-* `header` — security rules for the browser: the pages may only run HHESMS's own scripts (so text
+* `header` — security rules for the browser: the pages may only run HESMS's own scripts (so text
   typed into a record can never run as code), can't be shown inside another site (no click
   tricks), and don't pass their addresses to other sites. Only on the pages: the API sets its own,
   which is why they're inside this `handle`.
@@ -564,8 +564,8 @@ Without this the app still opens, but behind a security warning.
 ### 3.6 Firewall **(Administrator)**
 
 ```powershell
-New-NetFirewallRule -DisplayName "HHESMS web (443)" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -Profile Private
-New-NetFirewallRule -DisplayName "HHESMS devices (5000)" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "HESMS web (443)" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "HESMS devices (5000)" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Private
 ```
 
 Port 5000 is for the biometric devices, which keep sending straight to `http://192.168.1.200:5000`
@@ -578,8 +578,8 @@ network can pretend to be one. Give each device a fixed address in the router (a
 replace the second rule with one listing them:
 
 ```powershell
-Remove-NetFirewallRule -DisplayName "HHESMS devices (5000)"
-New-NetFirewallRule -DisplayName "HHESMS devices (5000)" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Private -RemoteAddress 192.168.1.50,192.168.1.51
+Remove-NetFirewallRule -DisplayName "HESMS devices (5000)"
+New-NetFirewallRule -DisplayName "HESMS devices (5000)" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Private -RemoteAddress 192.168.1.50,192.168.1.51
 ```
 
 (A device added later needs its address added: run both lines again with the longer list.)
@@ -625,17 +625,17 @@ Usually `C:\Program Files\nodejs\node.exe`.
 ### 4.3 The API as a service **(Administrator)**
 
 ```powershell
-mkdir C:\HHESMS\backend\logs
-C:\nssm\nssm.exe install HHESMS-API "C:\Program Files\nodejs\node.exe" "src\server.js"
-C:\nssm\nssm.exe set HHESMS-API AppDirectory "C:\HHESMS\backend"
-C:\nssm\nssm.exe set HHESMS-API DisplayName "HHESMS API"
-C:\nssm\nssm.exe set HHESMS-API AppStdout "C:\HHESMS\backend\logs\api.log"
-C:\nssm\nssm.exe set HHESMS-API AppStderr "C:\HHESMS\backend\logs\api.log"
-C:\nssm\nssm.exe set HHESMS-API AppRotateFiles 1
-C:\nssm\nssm.exe set HHESMS-API AppRotateBytes 10485760
-C:\nssm\nssm.exe set HHESMS-API AppRotateOnline 1
-C:\nssm\nssm.exe set HHESMS-API DependOnService MongoDB
-C:\nssm\nssm.exe start HHESMS-API
+mkdir C:\HESMS\backend\logs
+C:\nssm\nssm.exe install HESMS-API "C:\Program Files\nodejs\node.exe" "src\server.js"
+C:\nssm\nssm.exe set HESMS-API AppDirectory "C:\HESMS\backend"
+C:\nssm\nssm.exe set HESMS-API DisplayName "HESMS API"
+C:\nssm\nssm.exe set HESMS-API AppStdout "C:\HESMS\backend\logs\api.log"
+C:\nssm\nssm.exe set HESMS-API AppStderr "C:\HESMS\backend\logs\api.log"
+C:\nssm\nssm.exe set HESMS-API AppRotateFiles 1
+C:\nssm\nssm.exe set HESMS-API AppRotateBytes 10485760
+C:\nssm\nssm.exe set HESMS-API AppRotateOnline 1
+C:\nssm\nssm.exe set HESMS-API DependOnService MongoDB
+C:\nssm\nssm.exe start HESMS-API
 ```
 
 Line by line:
@@ -643,7 +643,7 @@ Line by line:
 | Line | Means |
 | --- | --- |
 | `mkdir …\logs` | a folder for what the API prints |
-| `install HHESMS-API "…node.exe" "src\server.js"` | a new service named *HHESMS-API* that runs `node src\server.js` — exactly what `npm start` does |
+| `install HESMS-API "…node.exe" "src\server.js"` | a new service named *HESMS-API* that runs `node src\server.js` — exactly what `npm start` does |
 | `AppDirectory` | run it from the `backend` folder, so it finds its files — it reads `backend\.env` by itself |
 | `DisplayName` | the name shown in the Services window |
 | `AppStdout` / `AppStderr` | write everything it prints (normally shown in its window) into `logs\api.log` |
@@ -654,17 +654,17 @@ Line by line:
 ### 4.4 Caddy as a service **(Administrator)**
 
 ```powershell
-C:\nssm\nssm.exe install HHESMS-Web "C:\caddy\caddy.exe" "run --config C:\caddy\Caddyfile"
-C:\nssm\nssm.exe set HHESMS-Web AppDirectory "C:\caddy"
-C:\nssm\nssm.exe set HHESMS-Web DisplayName "HHESMS Web (Caddy)"
-C:\nssm\nssm.exe set HHESMS-Web AppEnvironmentExtra "XDG_DATA_HOME=C:\caddy\data"
-C:\nssm\nssm.exe set HHESMS-Web AppStdout "C:\caddy\caddy.log"
-C:\nssm\nssm.exe set HHESMS-Web AppStderr "C:\caddy\caddy.log"
-C:\nssm\nssm.exe set HHESMS-Web AppRotateFiles 1
-C:\nssm\nssm.exe set HHESMS-Web AppRotateBytes 10485760
-C:\nssm\nssm.exe set HHESMS-Web AppRotateOnline 1
-C:\nssm\nssm.exe set HHESMS-Web DependOnService HHESMS-API
-C:\nssm\nssm.exe start HHESMS-Web
+C:\nssm\nssm.exe install HESMS-Web "C:\caddy\caddy.exe" "run --config C:\caddy\Caddyfile"
+C:\nssm\nssm.exe set HESMS-Web AppDirectory "C:\caddy"
+C:\nssm\nssm.exe set HESMS-Web DisplayName "HESMS Web (Caddy)"
+C:\nssm\nssm.exe set HESMS-Web AppEnvironmentExtra "XDG_DATA_HOME=C:\caddy\data"
+C:\nssm\nssm.exe set HESMS-Web AppStdout "C:\caddy\caddy.log"
+C:\nssm\nssm.exe set HESMS-Web AppStderr "C:\caddy\caddy.log"
+C:\nssm\nssm.exe set HESMS-Web AppRotateFiles 1
+C:\nssm\nssm.exe set HESMS-Web AppRotateBytes 10485760
+C:\nssm\nssm.exe set HESMS-Web AppRotateOnline 1
+C:\nssm\nssm.exe set HESMS-Web DependOnService HESMS-API
+C:\nssm\nssm.exe start HESMS-Web
 ```
 
 The same pattern; `AppEnvironmentExtra` gives it the fixed data folder from 3.2 (so it uses the same
@@ -672,7 +672,7 @@ certificate the devices trust), and it starts after the API.
 
 ### 4.5 Check it worked
 
-1. Open **Services** (`Win + R` → `services.msc`): *MongoDB*, *HHESMS API* and *HHESMS Web (Caddy)*
+1. Open **Services** (`Win + R` → `services.msc`): *MongoDB*, *HESMS API* and *HESMS Web (Caddy)*
    should all say **Running**, startup type **Automatic**.
 2. Open `https://192.168.1.200` from a phone.
 3. **Restart the server PC**, don't log in, and open it from the phone again. If it loads, everything
@@ -682,22 +682,22 @@ certificate the devices trust), and it starts after the API.
 
 | To… | Run **(Administrator)** |
 | --- | --- |
-| see whether it's running | `Get-Service MongoDB, HHESMS-API, HHESMS-Web` |
-| restart the API (e.g. after an update) | `C:\nssm\nssm.exe restart HHESMS-API` |
-| stop / start it | `C:\nssm\nssm.exe stop HHESMS-API` / `… start HHESMS-API` |
-| see what went wrong | open `C:\HHESMS\backend\logs\api.log` (Caddy: `C:\caddy\caddy.log`) |
+| see whether it's running | `Get-Service MongoDB, HESMS-API, HESMS-Web` |
+| restart the API (e.g. after an update) | `C:\nssm\nssm.exe restart HESMS-API` |
+| stop / start it | `C:\nssm\nssm.exe stop HESMS-API` / `… start HESMS-API` |
+| see what went wrong | open `C:\HESMS\backend\logs\api.log` (Caddy: `C:\caddy\caddy.log`) |
 | change a setting in `backend\.env` | edit it, then restart the API |
-| change the Caddyfile | edit it, then `C:\nssm\nssm.exe restart HHESMS-Web` |
-| remove a service | `C:\nssm\nssm.exe remove HHESMS-API confirm` |
+| change the Caddyfile | edit it, then `C:\nssm\nssm.exe restart HESMS-Web` |
+| remove a service | `C:\nssm\nssm.exe remove HESMS-API confirm` |
 
-### 4.7 Updating HHESMS
+### 4.7 Updating HESMS
 
 (Installed with the setup program? Update with the new version's setup instead — 0.4.)
 
 1. Back up the database (1.6).
 2. Bring in the new code (`git pull`, or copy the files over).
 3. `npm install --omit=dev` in `backend`; `npm install` and `npm run build` in `frontend`.
-4. `C:\nssm\nssm.exe restart HHESMS-API`.
+4. `C:\nssm\nssm.exe restart HESMS-API`.
 
 The screens update as soon as `npm run build` finishes (Caddy serves the new files); people just
 reload the page.
@@ -709,7 +709,7 @@ database refuse to run, and the development tools aren't installed (`--omit=dev`
 
 | Command (in `backend`) | In production |
 | --- | --- |
-| `npm start` | Works — but it's what the *HHESMS API* service already runs. Don't start a second copy (port 5000 is taken); restart the service instead (4.6) |
+| `npm start` | Works — but it's what the *HESMS API* service already runs. Don't start a second copy (port 5000 is taken); restart the service instead (4.6) |
 | `npm run create-admin -- --username=… --name="…"` | Works: adds an Admin account (asks for the password) |
 | `npm run create-admin -- --username=… --reset-password` | Works: sets a new password for an account — the way back in if every admin is locked out (also reactivates it) |
 | `npm run set-password -- --username=…` | Works: gives any account a new password (typed twice, hidden) and signs it out on every device. Add `--allow-weak` to skip the password rules |
@@ -734,7 +734,7 @@ app.
 ```
  at the hospital:  phones / PCs ──https──▶ Caddy :443 (https://192.168.1.200)
  anywhere else:    phones / PCs ──Tailscale──▶ Caddy :443 (Tailscale address)
- biometric devices ──http, hospital network only──▶ HHESMS API :5000/iclock
+ biometric devices ──http, hospital network only──▶ HESMS API :5000/iclock
 ```
 
 What doesn't change: the biometric devices can't run Tailscale and keep sending to
@@ -749,10 +749,10 @@ can't run Tailscale either (it needs Windows 10 or later); they keep using the h
    connected while nobody is logged in (after a restart, too).
 3. In the admin console (login.tailscale.com) › **Machines**: on the server PC's row, **…** ›
    **Disable key expiry** — otherwise it drops off every few months until someone signs in again.
-   While there, **rename** it to something clear, e.g. `hhesms-server`.
+   While there, **rename** it to something clear, e.g. `hesms-server`.
 4. Note its two addresses (they don't change):
    * its Tailscale IP, `100.x.y.z` (below: `100.101.102.103`);
-   * its name, `hhesms-server.<your-tailnet>.ts.net` (admin console › **DNS** shows the tailnet name).
+   * its name, `hesms-server.<your-tailnet>.ts.net` (admin console › **DNS** shows the tailnet name).
 
 Install Tailscale on each device that should reach the app from outside, signed in to the same
 tailnet (or invite people: admin console › **Users**).
@@ -763,7 +763,7 @@ tailnet (or invite people: admin console › **Users**).
 `https://100.101.102.103` and need Caddy's certificate installed once (3.5), as at the hospital.
 
 **B — the Tailscale name, with a real certificate (recommended).** Devices use
-`https://hhesms-server.<your-tailnet>.ts.net`, with no certificate to install and no warning,
+`https://hesms-server.<your-tailnet>.ts.net`, with no certificate to install and no warning,
 because Tailscale provides a real one. In the admin console › **DNS**, turn on **MagicDNS** and
 **HTTPS Certificates** first. (Such certificates are listed in public certificate logs, so the
 tailnet's name becomes publicly visible — the app itself stays private.)
@@ -773,7 +773,7 @@ tailnet's name becomes publicly visible — the app itself stays private.)
 Remote access is optional, and can be turned on (or off) whenever it's wanted. Do 5.1 and 5.2
 first — Tailscale installed and connected on the server, so its network adapter exists. Then:
 
-* **Any time, on an installed server:** HHESMS Server Manager → **Addresses** → *Remote access*. It shows whether
+* **Any time, on an installed server:** HESMS Server Manager → **Addresses** → *Remote access*. It shows whether
   Tailscale is connected on this PC; *Use its IP* or *Use its name* fills in the address you chose
   (A: the `100.x.y.z` IP, B: the `….ts.net` name), then **Apply**. It adds the address to the
   Caddyfile, to `CLIENT_URL` in `backend\.env` and to the firewall (port 443 on the Tailscale adapter
@@ -782,11 +782,11 @@ first — Tailscale installed and connected on the server, so its network adapte
 * **Or while installing:** enter it on the setup wizard's *Server address* page, under *Tailscale
   address or name*.
 
-(Without the Server Manager: set `TailscaleAddress=` in `C:\HHESMS\hhesms.ini` and run the installed
+(Without the Server Manager: set `TailscaleAddress=` in `C:\HESMS\hesms.ini` and run the installed
 version's setup again — the same result, with a backup and every step redone.)
 
 Then check from a phone with Wi-Fi off (5.6). With B, the certificate comes from the Tailscale on
-the server (`tailscale cert`, kept in `C:\HHESMS\caddy-data\tailscale-certs`) and the task *HHESMS
+the server (`tailscale cert`, kept in `C:\HESMS\caddy-data\tailscale-certs`) and the task *HESMS
 Tailscale certificate* renews it at every start and weekly; if Tailscale can't issue it, *Apply*
 says why (usually MagicDNS or HTTPS Certificates is off in the admin console) and changes nothing.
 Only one Tailscale address is used at a time: with the name set, the `100.x.y.z` IP no longer
@@ -807,7 +807,7 @@ https://192.168.1.200, https://100.101.102.103 {
 both sites import — the whole `C:\caddy\Caddyfile` becomes:
 
 ```
-(hhesms) {
+(hesms) {
     request_body {
         max_size 600MB
     }
@@ -819,7 +819,7 @@ both sites import — the whole `C:\caddy\Caddyfile` becomes:
     }
 
     handle {
-        root * C:\HHESMS\frontend\dist
+        root * C:\HESMS\frontend\dist
         encode gzip
         header {
             Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -836,11 +836,11 @@ both sites import — the whole `C:\caddy\Caddyfile` becomes:
 
 https://192.168.1.200 {
     tls internal
-    import hhesms
+    import hesms
 }
 
-https://hhesms-server.<your-tailnet>.ts.net {
-    import hhesms
+https://hesms-server.<your-tailnet>.ts.net {
+    import hesms
 }
 ```
 
@@ -852,12 +852,12 @@ which can't reach a private server, fails, and after 5 failures locks that name 
 
 ```powershell
 cd C:\caddy
-tailscale cert hhesms-server.<your-tailnet>.ts.net
+tailscale cert hesms-server.<your-tailnet>.ts.net
 ```
 
-and add `tls C:\caddy\hhesms-server.<your-tailnet>.ts.net.crt C:\caddy\hhesms-server.<your-tailnet>.ts.net.key`
+and add `tls C:\caddy\hesms-server.<your-tailnet>.ts.net.crt C:\caddy\hesms-server.<your-tailnet>.ts.net.key`
 inside that site. These last about 90 days: run the same command again before then (a monthly
-Task Scheduler task running it, then `C:\nssm\nssm.exe restart HHESMS-Web`, does it for you).
+Task Scheduler task running it, then `C:\nssm\nssm.exe restart HESMS-Web`, does it for you).
 
 ### 5.4 `backend\.env`
 
@@ -867,7 +867,7 @@ Add the new address to `CLIENT_URL`, comma-separated after the hospital one:
 CLIENT_URL=https://192.168.1.200,https://100.101.102.103
 ```
 
-(B: `https://hhesms-server.<your-tailnet>.ts.net` instead of the IP.)
+(B: `https://hesms-server.<your-tailnet>.ts.net` instead of the IP.)
 
 ### 5.5 Firewall **(Administrator)**
 
@@ -875,13 +875,13 @@ The rules in 3.6 cover the hospital network (Private); Tailscale's network adapt
 one. Allow port 443 on the Tailscale adapter only:
 
 ```powershell
-New-NetFirewallRule -DisplayName "HHESMS web (Tailscale)" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -InterfaceAlias Tailscale
+New-NetFirewallRule -DisplayName "HESMS web (Tailscale)" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -InterfaceAlias Tailscale
 ```
 
 ### 5.6 Apply and check
 
-1. `C:\nssm\nssm.exe restart HHESMS-API` (it reads `.env` again) and
-   `C:\nssm\nssm.exe restart HHESMS-Web` (the Caddyfile).
+1. `C:\nssm\nssm.exe restart HESMS-API` (it reads `.env` again) and
+   `C:\nssm\nssm.exe restart HESMS-Web` (the Caddyfile).
 2. On a phone with Tailscale on and **Wi-Fi off** (mobile data), open the new address and sign in.
 
 ### 5.7 Keeping it private
@@ -897,9 +897,9 @@ New-NetFirewallRule -DisplayName "HHESMS web (Tailscale)" -Direction Inbound -Pr
 
 | Symptom | Look at |
 | --- | --- |
-| The page doesn't open from a phone | Is *HHESMS Web* running? Firewall rule for 443 (3.6)? Same network? Right IP (3.7)? |
+| The page doesn't open from a phone | Is *HESMS Web* running? Firewall rule for 443 (3.6)? Same network? Right IP (3.7)? |
 | "Your connection is not private" | The device doesn't trust Caddy's certificate yet (3.5) |
-| Page opens, but "Unable to reach the server" | *HHESMS API* stopped — read `backend\logs\api.log` |
+| Page opens, but "Unable to reach the server" | *HESMS API* stopped — read `backend\logs\api.log` |
 | Signing in doesn't stick | Opened over `http://` instead of `https://`, or `CLIENT_URL` doesn't match the address used |
 | API log says it can't reach MongoDB | Is the *MongoDB* service running? Password in `MONGODB_URI` right (1.4)? |
 | Devices don't send punches | Firewall rule for 5000 (3.6); the device's server address is `192.168.1.200`, port `5000` |

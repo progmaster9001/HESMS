@@ -138,7 +138,7 @@ export async function simulateDatabase(options = {}) {
   );
 
   // The sidebar says it's the simulation, so it's never mistaken for the real database.
-  await Setting.create({ _id: 'branding', value: { logoImage: '', appName: 'HHESMS SIMULATION' } });
+  await Setting.create({ _id: 'branding', value: { logoImage: '', appName: 'HESMS SIMULATION' } });
 
   return {
     window: data.window,

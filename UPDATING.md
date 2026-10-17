@@ -1,7 +1,7 @@
-# Updating HHESMS
+# Updating HESMS
 
-Everything about delivering a new version to a server that already runs HHESMS (installed with the
-setup program, `HHESMS-Setup-<version>.exe`). First-time installation is in
+Everything about delivering a new version to a server that already runs HESMS (installed with the
+setup program, `HESMS-Setup-<version>.exe`). First-time installation is in
 [PRODUCTION.md › Part 0](PRODUCTION.md#part-0-the-setup-program-the-easy-way).
 
 In short: **make the change → raise the version → write its notes → build the setup → test it →
@@ -21,7 +21,7 @@ Two rules that keep updates safe:
 
 * **New settings need a default.** An update keeps the server's `backend\.env` as it is. A new
   setting must work when it's missing — give it a default in `backend\src\config\env.js` — or the
-  setup must add it (`installer\setup\Install-HHESMS.ps1`, the `database` step). Otherwise the app
+  setup must add it (`installer\setup\Install-HESMS.ps1`, the `database` step). Otherwise the app
   server may not start after the update.
 * **Changes to stored data go into a migration** (`backend\src\migrations\index.js`). The server's
   data is converted when the new version first starts. A migration must check whether it's still
@@ -52,7 +52,7 @@ Add a section to the top of **`CHANGELOG.md`**:
 - Employees: …
 ```
 
-One line per change, written for the people who use HHESMS (what they'll notice), not for
+One line per change, written for the people who use HESMS (what they'll notice), not for
 developers. Changes made before a release is decided on can be gathered under `## Unreleased` at
 the top; when releasing, rename that heading to the version and date (the build ignores an
 `Unreleased` section). The build **stops** if the version has no section. When the setup updates a server, it
@@ -68,7 +68,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 
 It builds the screens, gathers the backend with its production packages, adds Node.js and Caddy
 (from `installer\downloads\`, checked against `installer\versions.psd1`), compiles the service host
-and the Server Manager, and writes **`installer\out\HHESMS-Setup-<version>.exe`** (about 40 MB).
+and the Server Manager, and writes **`installer\out\HESMS-Setup-<version>.exe`** (about 40 MB).
 
 * Needs Inno Setup 6 and internet (for npm packages; Node.js and Caddy only on their first download).
 * `-SkipFrontendBuild` reuses the last built screens — the build refuses if any of their source
@@ -84,7 +84,7 @@ the Server Manager's Overview all green, *Back up now* works.
 
 ### 1.6 Keep every setup you release
 
-Copy each `HHESMS-Setup-<version>.exe` somewhere safe (a `releases` folder, a shared drive). It's
+Copy each `HESMS-Setup-<version>.exe` somewhere safe (a `releases` folder, a shared drive). It's
 the way back if an update goes wrong (section 4).
 
 ---
@@ -98,27 +98,27 @@ is already installed.
 
 ### 2.2 Run it
 
-**While HHESMS is running** — nothing needs stopping first. Run it as an administrator. It's
+**While HESMS is running** — nothing needs stopping first. Run it as an administrator. It's
 unavailable for a minute or two, so pick a quiet time; people's sign-ins survive (sessions are kept
 in the database).
 
 What the setup does, in order:
 
 1. **What's new** — the changes since the installed version. No other questions: the address,
-   backup settings and the rest come from `C:\HHESMS\hhesms.ini`.
+   backup settings and the rest come from `C:\HESMS\hesms.ini`.
 2. **Backs up the database** (the installed version's backup, to the usual backups folder). If that
    fails, it asks *"Update without a backup?"* — answer **No** unless you know why it failed and
    have another recent backup (Server Manager › *Backups*).
 3. Stops the app server and the web server, and closes the Server Manager if it's open.
 4. Replaces the app, Node.js, Caddy, the service host and the Server Manager. **Kept:**
-   `backend\.env`, `config\`, the certificate, `hhesms.ini`, the logs and all the data.
+   `backend\.env`, `config\`, the certificate, `hesms.ini`, the logs and all the data.
 5. Runs its steps again (the progress bar names each): MongoDB bug-fix update within 8.0 if the
    setup carries a newer one, the database settings, the services, the firewall, the scheduled
    tasks. Each is safe to repeat.
-6. Last page: **Start HHESMS now** (ticked), **Open the HHESMS Server Manager**, **Open HHESMS in
+6. Last page: **Start HESMS now** (ticked), **Open the HESMS Server Manager**, **Open HESMS in
    the browser**. On start-up the app server converts stored data for the new version by itself.
 
-If a step fails, the setup says which, and `C:\HHESMS\logs\install.log` (Server Manager › *Logs* ›
+If a step fails, the setup says which, and `C:\HESMS\logs\install.log` (Server Manager › *Logs* ›
 *Setup*) says why. Fix that and run the same setup again — it picks up where it stopped.
 
 ### 2.3 Without anyone clicking through it
@@ -126,10 +126,10 @@ If a step fails, the setup says which, and `C:\HHESMS\logs\install.log` (Server 
 Over Remote Desktop or from a script:
 
 ```powershell
-HHESMS-Setup-1.2.0.exe /VERYSILENT /SUPPRESSMSGBOXES
+HESMS-Setup-1.2.0.exe /VERYSILENT /SUPPRESSMSGBOXES
 ```
 
-The same steps with no windows; it always starts HHESMS again, and stops (changing nothing) if the
+The same steps with no windows; it always starts HESMS again, and stops (changing nothing) if the
 backup before it fails. Check the result afterwards in the Server Manager (*Logs* › *Setup*).
 
 ### 2.4 After the update
@@ -143,16 +143,16 @@ backup before it fails. Check the result afterwards in the Server Manager (*Logs
 
 ---
 
-## 3. Versions of what HHESMS runs on
+## 3. Versions of what HESMS runs on
 
 Pinned in **`installer\versions.psd1`** — the exact version, download address and checksum of each.
 
 | | Update by | Notes |
 | --- | --- | --- |
-| **Node.js**, **Caddy** | changing their entries, then a new HHESMS release | They're bundled; the build downloads and checks them. Use the publisher's checksum list (named in the file). |
+| **Node.js**, **Caddy** | changing their entries, then a new HESMS release | They're bundled; the build downloads and checks them. Use the publisher's checksum list (named in the file). |
 | **MongoDB** bug fixes (8.0.x) | changing the `MongoDB` entry, then a new release | The setup applies a newer 8.0.x when it updates the server. |
 | **MongoDB Database Tools** (backups) | changing the `MongoTools` entry | Installed by the setup when the server has an older one. |
-| **MongoDB** major version (8.0 → 9.0) | **by hand**, deliberately — PRODUCTION.md 1.7 | One major version at a time, with a backup first. The setup never changes major versions. HHESMS works with MongoDB 4.4 to 9.0. |
+| **MongoDB** major version (8.0 → 9.0) | **by hand**, deliberately — PRODUCTION.md 1.7 | One major version at a time, with a backup first. The setup never changes major versions. HESMS works with MongoDB 4.4 to 9.0. |
 
 After changing `versions.psd1`, build and test the setup before using it on the server.
 
@@ -192,7 +192,7 @@ After changing `versions.psd1`, build and test the setup before using it on the 
 - [ ] Version raised in `backend\package.json` and `frontend\package.json`
 - [ ] `CHANGELOG.md` has the version's section
 - [ ] Committed; `installer\build.ps1` run; setup tested over an older version
-- [ ] `HHESMS-Setup-<version>.exe` kept with the other releases
+- [ ] `HESMS-Setup-<version>.exe` kept with the other releases
 
 **Server**
 

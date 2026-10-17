@@ -12,7 +12,7 @@ import { useMantineColorScheme } from '@mantine/core';
  *   setColorSchemeAuto(true);
  *   <AutoColorScheme />   // once, inside MantineProvider (App.jsx)
  */
-const STORAGE_KEY = 'hhesms.colorSchemeAuto';
+const STORAGE_KEY = 'hesms.colorSchemeAuto';
 export const DARK_FROM = 18;
 export const DARK_UNTIL = 6;
 const listeners = new Set();

@@ -3,9 +3,9 @@
  * APP_NAME here and replace public/brand/logo.svg (or point LOGO_URL at another file in public/),
  * then rebuild (`npm run build`).
  *
- * Settings > General's logo and label still brand the sidebar once someone is signed in.
+ * The logo and name set in the setup still brand the sidebar once someone is signed in.
  */
-export const APP_NAME = 'HHESMS';
+export const APP_NAME = 'HESMS';
 
 /** Served from public/ as is — a square image (SVG, PNG…). */
 export const LOGO_URL = '/brand/logo.svg';

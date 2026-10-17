@@ -1,13 +1,13 @@
 import mongoose from 'mongoose';
 
 /**
- * The installer's first database step (installer/setup/Install-HHESMS.ps1), on a MongoDB that
+ * The installer's first database step (installer/setup/Install-HESMS.ps1), on a MongoDB that
  * doesn't ask for passwords yet — straight after installing it, before password checks are
  * switched on. Creates the two accounts of PRODUCTION.md 1.4, or gives them these passwords if
  * they're already there:
  *
  *   dbadmin — administers MongoDB (root);
- *   hhesms  — what the app uses, only its own database (readWrite on it): DB_NAME, the name given on
+ *   hesms  — what the app uses, only its own database (readWrite on it): DB_NAME, the name given on
  *             the setup's Database page (required), the account kept in it.
  *
  * The passwords and the name come from the environment, never the command line:
@@ -44,7 +44,7 @@ try {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 });
   const client = mongoose.connection.getClient();
   await ensureUser(client.db('admin'), 'dbadmin', adminPassword, ['root']);
-  await ensureUser(client.db(dbName), 'hhesms', appPassword, [{ role: 'readWrite', db: dbName }]);
+  await ensureUser(client.db(dbName), 'hesms', appPassword, [{ role: 'readWrite', db: dbName }]);
 } catch (error) {
   if (error?.codeName === 'Unauthorized' || error?.code === 13) {
     console.error('MongoDB already asks for a password: it was set up before. Keep (or restore) the existing backend\\.env.');

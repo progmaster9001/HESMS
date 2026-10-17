@@ -10,7 +10,7 @@ import { MotionGlobalConfig } from 'framer-motion';
  *   const disabled = useAnimationsDisabled();
  *   setAnimationsDisabled(true);
  */
-const STORAGE_KEY = 'hhesms.disableAnimations';
+const STORAGE_KEY = 'hesms.disableAnimations';
 const listeners = new Set();
 
 function read() {

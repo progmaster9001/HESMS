@@ -1,4 +1,4 @@
-# HHESMS frontend
+# HESMS frontend
 
 The React + Vite app for the Hospital Employee Scheduling & Management System.
 

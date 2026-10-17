@@ -1,5 +1,5 @@
 <#
-  Run by HHESMS's uninstaller before it deletes the program files: removes the two HHESMS services,
+  Run by HESMS's uninstaller before it deletes the program files: removes the two HESMS services,
   their firewall rules, the weekly backup task and the web server's certificate from this PC's
   trusted list.
 
@@ -23,7 +23,7 @@ function Log([string]$Message) {
   try { Add-Content -LiteralPath $log -Value $line -Encoding UTF8 } catch { }
 }
 
-foreach ($name in 'HHESMS-Web', 'HHESMS-API') {
+foreach ($name in 'HESMS-Web', 'HESMS-API', 'HHESMS-Web', 'HHESMS-API') { # and as they were named before
   $service = Get-Service -Name $name -ErrorAction SilentlyContinue
   if ($service) {
     if ($service.Status -ne 'Stopped') { Stop-Service -Name $name -Force -ErrorAction SilentlyContinue }
@@ -32,17 +32,21 @@ foreach ($name in 'HHESMS-Web', 'HHESMS-API') {
   }
 }
 
+Get-NetFirewallRule -DisplayName 'HESMS *' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 Get-NetFirewallRule -DisplayName 'HHESMS *' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 Log 'Removed the firewall rules.'
 
-Unregister-ScheduledTask -TaskName 'HHESMS weekly backup' -Confirm:$false -ErrorAction SilentlyContinue
-Unregister-ScheduledTask -TaskName 'HHESMS Server Manager' -Confirm:$false -ErrorAction SilentlyContinue
-Unregister-ScheduledTask -TaskName 'HHESMS log cleanup' -Confirm:$false -ErrorAction SilentlyContinue
-Unregister-ScheduledTask -TaskName 'HHESMS Tailscale certificate' -Confirm:$false -ErrorAction SilentlyContinue
-Get-Process -Name 'HHESMS Manager' -ErrorAction SilentlyContinue | Stop-Process -Force
+Unregister-ScheduledTask -TaskName 'HESMS weekly backup' -Confirm:$false -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName 'HESMS Server Manager' -Confirm:$false -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName 'HESMS log cleanup' -Confirm:$false -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName 'HESMS Tailscale certificate' -Confirm:$false -ErrorAction SilentlyContinue
+foreach ($old in 'HHESMS weekly backup', 'HHESMS Server Manager', 'HHESMS log cleanup', 'HHESMS Tailscale certificate') {
+  Unregister-ScheduledTask -TaskName $old -Confirm:$false -ErrorAction SilentlyContinue
+}
+Get-Process -Name 'HESMS Manager', 'HHESMS Manager' -ErrorAction SilentlyContinue | Stop-Process -Force
 Log 'Removed the weekly backup task and the Server Manager sign-in task.'
 
-$cert = Join-Path $Root 'certificate\HHESMS-certificate.crt'
+$cert = Join-Path $Root 'certificate\HESMS-certificate.crt'
 if (Test-Path -LiteralPath $cert) {
   $thumbprint = (New-Object Security.Cryptography.X509Certificates.X509Certificate2 $cert).Thumbprint
   Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Thumbprint -eq $thumbprint } | Remove-Item

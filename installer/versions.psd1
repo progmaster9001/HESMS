@@ -1,6 +1,6 @@
-# The exact versions HHESMS-Setup.exe installs, each with the checksum its publisher lists for that
+# The exact versions HESMS-Setup.exe installs, each with the checksum its publisher lists for that
 # file. installer/build.ps1 downloads Node.js and Caddy (to bundle them) and checks them against
-# these; Install-HHESMS.ps1 checks the MongoDB installers the same way (bundled next to the setup,
+# these; Install-HESMS.ps1 checks the MongoDB installers the same way (bundled next to the setup,
 # or downloaded during setup), and also that they carry MongoDB's valid digital signature.
 #
 # To move to a newer version: change the version, file, address and checksum together - from the

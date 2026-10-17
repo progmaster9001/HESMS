@@ -24,8 +24,8 @@ const skipRowsOf = (req) => {
 
 export const importEmployees = async (req, res) =>
   res.json({ data: await imports.importEmployees(req.file, await departmentScope(req.user), { commit: true, skipRows: skipRowsOf(req) }) });
-export const employeeTemplate = async (_req, res) => sendTemplate(res, 'HHESMS employees import.xlsx', await imports.employeeTemplate());
+export const employeeTemplate = async (_req, res) => sendTemplate(res, 'HESMS employees import.xlsx', await imports.employeeTemplate());
 
 export const checkDoctors = async (req, res) => res.json({ data: await imports.importDoctors(req.file, { commit: false }) });
 export const importDoctors = async (req, res) => res.json({ data: await imports.importDoctors(req.file, { commit: true }) });
-export const doctorTemplate = async (_req, res) => sendTemplate(res, 'HHESMS doctors import.xlsx', await imports.doctorTemplate());
+export const doctorTemplate = async (_req, res) => sendTemplate(res, 'HESMS doctors import.xlsx', await imports.doctorTemplate());

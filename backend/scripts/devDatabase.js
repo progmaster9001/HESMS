@@ -9,7 +9,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
  *
  *   npm run db:dev     (leave it running; Ctrl+C to stop)
  *
- * Point MONGODB_URI at mongodb://127.0.0.1:27017/hhesms. For production use a real MongoDB server
+ * Point MONGODB_URI at mongodb://127.0.0.1:27017/hesms. For production use a real MongoDB server
  * (or Atlas) instead.
  */
 const port = Number(process.env.DEV_MONGO_PORT || 27017);

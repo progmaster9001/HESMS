@@ -1,21 +1,21 @@
-// HHESMS service host: runs one program (the API's node.exe, or Caddy) as a Windows service, the
+// HESMS service host: runs one program (the API's node.exe, or Caddy) as a Windows service, the
 // way NSSM did in the manual setup - restarting it if it stops on its own, writing what it prints
 // to a log file that starts afresh past 10 MB, and taking it down with the service.
 //
-// Registered by the installer (installer/setup/Install-HHESMS.ps1), one service per program:
+// Registered by the installer (installer/setup/Install-HESMS.ps1), one service per program:
 //
-//   sc.exe create HHESMS-API binPath= "\"C:\HHESMS\runtime\HHESMS.ServiceHost.exe\" \"C:\HHESMS\config\api.service\""
+//   sc.exe create HESMS-API binPath= "\"C:\HESMS\runtime\HESMS.ServiceHost.exe\" \"C:\HESMS\config\api.service\""
 //
 // The .service file is plain "key=value" lines:
 //
-//   Name=HHESMS-API
-//   Exe=C:\HHESMS\runtime\node\node.exe
+//   Name=HESMS-API
+//   Exe=C:\HESMS\runtime\node\node.exe
 //   Args=src\server.js
-//   WorkDir=C:\HHESMS\backend
-//   Log=C:\HHESMS\logs\api.log
-//   Env.XDG_DATA_HOME=C:\HHESMS\caddy\data      (any number of Env.<NAME>=<value> lines)
+//   WorkDir=C:\HESMS\backend
+//   Log=C:\HESMS\logs\api.log
+//   Env.XDG_DATA_HOME=C:\HESMS\caddy\data      (any number of Env.<NAME>=<value> lines)
 //
-// For trying it out without installing a service:  HHESMS.ServiceHost.exe <file.service> --console
+// For trying it out without installing a service:  HESMS.ServiceHost.exe <file.service> --console
 //
 // Built with the C# compiler that comes with Windows (.NET Framework 4.8, C# 5) - see
 // installer/build.ps1 - so the server needs nothing extra installed to run it.
@@ -29,11 +29,11 @@ using System.ServiceProcess;
 using System.Text;
 using System.Threading;
 
-namespace Hhesms.ServiceHost
+namespace Hesms.ServiceHost
 {
     class HostConfig
     {
-        public string Name = "HHESMS";
+        public string Name = "HESMS";
         public string Exe;
         public string Args = "";
         public string WorkDir;
@@ -339,7 +339,7 @@ namespace Hhesms.ServiceHost
         {
             if (args.Length == 0)
             {
-                Console.Error.WriteLine("Usage: HHESMS.ServiceHost.exe <file.service> [--console]");
+                Console.Error.WriteLine("Usage: HESMS.ServiceHost.exe <file.service> [--console]");
                 return 2;
             }
             HostConfig config;
@@ -347,7 +347,7 @@ namespace Hhesms.ServiceHost
             catch (Exception error)
             {
                 Console.Error.WriteLine(error.Message);
-                try { EventLog.WriteEntry("HHESMS", "Service host: " + error.Message, EventLogEntryType.Error); } catch { }
+                try { EventLog.WriteEntry("HESMS", "Service host: " + error.Message, EventLogEntryType.Error); } catch { }
                 return 1;
             }
 

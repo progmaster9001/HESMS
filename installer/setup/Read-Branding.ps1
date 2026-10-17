@@ -4,7 +4,7 @@
   set them, when they were kept in the database - from the running app. Written to -OutDir as
   name.txt (UTF-8) and logo.<ext>; nothing written when there's nothing to read.
 
-    powershell -File Read-Branding.ps1 -InstallDir C:\HHESMS -OutDir <folder>
+    powershell -File Read-Branding.ps1 -InstallDir C:\HESMS -OutDir <folder>
 #>
 param(
   [Parameter(Mandatory = $true)][string]$InstallDir,

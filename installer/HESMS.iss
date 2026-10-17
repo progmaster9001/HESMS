@@ -1,14 +1,16 @@
-; HHESMS-Setup.exe: sets up a Windows 10/11 (or Server 2016+) PC as the HHESMS server - what
+; HESMS-Setup.exe: sets up a Windows 10/11 (or Server 2016+) PC as the HESMS server - what
 ; PRODUCTION.md Parts 1-4 describe by hand. Built by installer\build.ps1 (with Inno Setup 6), which
 ; fills in the defines below; it isn't meant to be compiled on its own.
 ;
 ; The wizard asks for the server's address, the first Admin account, the database's name, where
 ; backups go and the
 ; sidebar's name and logo (asked again on an update, filled in with the current ones); copies
-; the app, Node.js, Caddy and the service host; then runs installer\setup\Install-HHESMS.ps1 once per
+; the app, Node.js, Caddy and the service host; then runs installer\setup\Install-HESMS.ps1 once per
 ; step (MongoDB is installed from the .msi next to this setup, or downloaded - see versions.psd1).
 ; Run again with a newer version, it updates in place: a backup first, then the new files, keeping
-; backend\.env and the data.
+; backend\.env and the data. An update from when the app was named HHESMS moves the install from a
+; folder of that name to one named HESMS (Move-Install.ps1) and replaces its HHESMS services, tasks
+; and shortcuts with HESMS ones.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -22,29 +24,36 @@
 
 [Setup]
 AppId={{112E3EC1-0A18-4EFD-82AF-D3F78219BE28}
-AppName=HHESMS
+AppName=HESMS
 AppVersion={#AppVersion}
-AppVerName=HHESMS {#AppVersion}
-AppPublisher=HHESMS
-DefaultDirName=C:\HHESMS
-DisableDirPage=auto
-UsePreviousAppDir=yes
+AppVerName=HESMS {#AppVersion}
+AppPublisher=HESMS
+AppComments=Hospital Employee and Scheduling Management System
+VersionInfoDescription=HESMS (Hospital Employee and Scheduling Management System) setup
+; New installs: C:\HESMS. Updates: where it is - unless that's a folder named HHESMS, then beside it as
+; HESMS (DefaultDir); the folder page only shows for a new install (ShouldSkipPage).
+DefaultDirName={code:DefaultDir}
+DisableDirPage=no
+UsePreviousAppDir=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir={#OutputDir}
-OutputBaseFilename=HHESMS-Setup-{#AppVersion}
-SetupIconFile={#Staging}\hhesms.ico
-UninstallDisplayIcon={app}\hhesms.ico
-UninstallDisplayName=HHESMS
+OutputBaseFilename=HESMS-Setup-{#AppVersion}
+SetupIconFile={#Staging}\hesms.ico
+UninstallDisplayIcon={app}\hesms.ico
+UninstallDisplayName=HESMS - Hospital Employee and Scheduling Management System
 WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=yes
 RestartApplications=no
 SetupLogging=yes
+
+[Messages]
+WelcomeLabel2=This will set up [name/ver], the Hospital Employee and Scheduling Management System, on this computer.%n%nIt is recommended that you close all other applications before continuing.
 
 [Tasks]
 Name: "desktopicon"; Description: "A Server Manager shortcut on the desktop"
@@ -57,9 +66,11 @@ Source: "{#Staging}\runtime\*"; DestDir: "{app}\runtime"; Flags: ignoreversion r
 Source: "{#Staging}\installer\*"; DestDir: "{app}\installer"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Staging}\manager\*"; DestDir: "{app}\manager"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; The app's own icon (the Server Manager has its own): for Windows' Apps list and the browser shortcut.
-Source: "{#Staging}\hhesms.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Staging}\hesms.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; The release notes (CHANGELOG.md, made plain by build.ps1), for the "What's new" page of an update.
 Source: "{#Staging}\whats-new.txt"; Flags: dontcopy
+; Moves an install from a folder named HHESMS (the app's name before) to one named HESMS.
+Source: "{#Staging}\installer\Move-Install.ps1"; Flags: dontcopy
 ; Reads the sidebar's current name and logo for the Sidebar page of an update.
 Source: "{#Staging}\installer\Read-Branding.ps1"; Flags: dontcopy
 
@@ -70,25 +81,33 @@ Type: filesandordirs; Name: "{app}\backend\scripts"
 Type: filesandordirs; Name: "{app}\backend\node_modules"
 Type: filesandordirs; Name: "{app}\frontend\dist"
 Type: filesandordirs; Name: "{app}\runtime"
+Type: filesandordirs; Name: "{app}\installer"
+Type: filesandordirs; Name: "{app}\manager"
+; From when the app was named HHESMS: its shortcuts and files (an update in the same folder).
+Type: files; Name: "{autoprograms}\HHESMS Server Manager.lnk"
+Type: files; Name: "{autoprograms}\HHESMS (open in the browser).lnk"
+Type: files; Name: "{autodesktop}\HHESMS Server Manager.lnk"
+Type: files; Name: "{app}\HHESMS.url"
+Type: files; Name: "{app}\hhesms.ico"
 
 [INI]
-Filename: "{app}\HHESMS.url"; Section: "InternetShortcut"; Key: "URL"; String: "https://{code:AppAddress}/"
+Filename: "{app}\HESMS.url"; Section: "InternetShortcut"; Key: "URL"; String: "https://{code:AppAddress}/"
 
 [Icons]
-Name: "{autoprograms}\HHESMS Server Manager"; Filename: "{app}\manager\HHESMS Manager.exe"
-Name: "{autoprograms}\HHESMS (open in the browser)"; Filename: "{app}\HHESMS.url"; IconFilename: "{app}\hhesms.ico"
-Name: "{autodesktop}\HHESMS Server Manager"; Filename: "{app}\manager\HHESMS Manager.exe"; Tasks: desktopicon
+Name: "{autoprograms}\HESMS Server Manager"; Filename: "{app}\manager\HESMS Manager.exe"
+Name: "{autoprograms}\HESMS (open in the browser)"; Filename: "{app}\HESMS.url"; IconFilename: "{app}\hesms.ico"
+Name: "{autodesktop}\HESMS Server Manager"; Filename: "{app}\manager\HESMS Manager.exe"; Tasks: desktopicon
 
 [Run]
 ; The last page's choices, in this order (NextButtonClick relies on it). The setup's steps leave the
-; app and web servers stopped; "Start HHESMS now" starts them (also in a silent update), otherwise
+; app and web servers stopped; "Start HESMS now" starts them (also in a silent update), otherwise
 ; they start with Windows next time. The browser opens as the signed-in user, not as administrator.
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\Start-HHESMS.ps1"""; Description: "Start HHESMS now (otherwise it starts by itself the next time Windows starts)"; StatusMsg: "Starting HHESMS..."; Flags: postinstall runhidden waituntilterminated; Check: SetupSucceeded
-Filename: "{app}\manager\HHESMS Manager.exe"; Description: "Open the HHESMS Server Manager"; Flags: postinstall nowait skipifsilent; Check: SetupSucceeded
-Filename: "{app}\HHESMS.url"; Description: "Open HHESMS in the browser"; Flags: postinstall shellexec nowait skipifsilent runasoriginaluser; Check: SetupSucceeded
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\Start-HESMS.ps1"""; Description: "Start HESMS now (otherwise it starts by itself the next time Windows starts)"; StatusMsg: "Starting HESMS..."; Flags: postinstall runhidden waituntilterminated; Check: SetupSucceeded
+Filename: "{app}\manager\HESMS Manager.exe"; Description: "Open the HESMS Server Manager"; Flags: postinstall nowait skipifsilent; Check: SetupSucceeded
+Filename: "{app}\HESMS.url"; Description: "Open HESMS in the browser"; Flags: postinstall shellexec nowait skipifsilent runasoriginaluser; Check: SetupSucceeded
 
 [UninstallRun]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\Uninstall-HHESMS.ps1"" -InstallDir ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveServices"
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\Uninstall-HESMS.ps1"" -InstallDir ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveServices"
 
 [Code]
 const
@@ -112,7 +131,7 @@ var
 begin
   Result := False;
   if (Dir = '') or not ForceDirectories(Dir) then exit;
-  Probe := AddBackslash(Dir) + 'hhesms-write-test.tmp';
+  Probe := AddBackslash(Dir) + 'hesms-write-test.tmp';
   if SaveStringToFile(Probe, 'test', False) then begin
     DeleteFile(Probe);
     Result := True;
@@ -146,7 +165,24 @@ var
 
 function PreviousIni(Key, Default: String): String;
 begin
-  Result := GetIniString('HHESMS', Key, Default, PreviousDir + '\hhesms.ini');
+  { An install from when the app was named HHESMS keeps its settings in hhesms.ini. }
+  if FileExists(PreviousDir + '\hesms.ini') then
+    Result := GetIniString('HESMS', Key, Default, PreviousDir + '\hesms.ini')
+  else
+    Result := GetIniString('HHESMS', Key, Default, PreviousDir + '\hhesms.ini');
+end;
+
+{ An update from a folder named HHESMS (the app's name before) moves to one named HESMS beside it. }
+function MovingFolder: Boolean;
+begin
+  Result := Upgrading and (CompareText(RemoveBackslashUnlessRoot(ExpandConstant('{app}')), PreviousDir) <> 0);
+end;
+
+function DefaultDir(Param: String): String;
+begin
+  if not Upgrading then Result := 'C:\HESMS'
+  else if CompareText(ExtractFileName(PreviousDir), 'HHESMS') = 0 then Result := ExtractFilePath(PreviousDir) + 'HESMS'
+  else Result := PreviousDir;
 end;
 
 { A JSON string: backslashes and quotes escaped (the values never hold control characters). }
@@ -303,12 +339,12 @@ begin
   Result := True;
   if not IsProcessorFeaturePresent(PF_AVX_INSTRUCTIONS_AVAILABLE) then begin
     MsgBox('This PC''s processor lacks AVX, which MongoDB (the database) needs.' + #13#10#13#10 +
-      'Use a newer PC as the HHESMS server - most from 2011 on have it.', mbCriticalError, MB_OK);
+      'Use a newer PC as the HESMS server - most from 2011 on have it.', mbCriticalError, MB_OK);
     Result := False;
     exit;
   end;
   Upgrading := RegQueryStringValue(HKLM64, UNINSTALL_KEY, 'InstallLocation', PreviousDir) and
-    FileExists(AddBackslash(PreviousDir) + 'hhesms.ini');
+    (FileExists(AddBackslash(PreviousDir) + 'hesms.ini') or FileExists(AddBackslash(PreviousDir) + 'hhesms.ini'));
   if Upgrading then PreviousDir := RemoveBackslashUnlessRoot(PreviousDir);
   if not RegQueryStringValue(HKLM64, UNINSTALL_KEY, 'DisplayVersion', InstalledVersion) then InstalledVersion := '';
 end;
@@ -371,7 +407,7 @@ var
 begin
   { An update's first page after the welcome: what changed since the installed version. }
   WhatsNewPage := CreateOutputMsgMemoPage(wpWelcome,
-    'What''s new', 'HHESMS {#AppVersion}',
+    'What''s new', 'HESMS {#AppVersion}',
     'Installed now: version ' + InstalledVersion + '. This update brings:', WhatsNewText);
 
   AddressPage := CreateInputQueryPage(wpSelectTasks,
@@ -394,8 +430,8 @@ begin
 
   { The database on this PC's MongoDB: a new install only (an update keeps its database). }
   DatabasePage := CreateInputQueryPage(AdminPage.ID,
-    'Database', 'Where HHESMS keeps its data on this PC',
-    'The name of HHESMS''s database in this PC''s MongoDB. Backups are named after it.');
+    'Database', 'Where HESMS keeps its data on this PC',
+    'The name of HESMS''s database in this PC''s MongoDB. Backups are named after it.');
   DatabasePage.Add('Database name:', False);
 
   BackupPage := CreateInputDirPage(DatabasePage.ID,
@@ -405,7 +441,7 @@ begin
     False, '');
   BackupPage.Add('Backups folder:');
   { D: only when it's a second hard drive (on many PCs, and most virtual machines, D: is the DVD drive). }
-  if GetDriveType('D:\') = DRIVE_FIXED then DefaultBackups := 'D:\HHESMS-backups' else DefaultBackups := 'C:\HHESMS-backups';
+  if GetDriveType('D:\') = DRIVE_FIXED then DefaultBackups := 'D:\HESMS-backups' else DefaultBackups := 'C:\HESMS-backups';
   BackupPage.Values[0] := DefaultBackups;
 
   { The second copy is a plain box of its own: a folder page's boxes must all be filled in, and this
@@ -416,7 +452,7 @@ begin
   CopyLabel.Width := BackupPage.SurfaceWidth;
   CopyLabel.WordWrap := True;
   CopyLabel.AutoSize := True;
-  CopyLabel.Caption := 'Second copy (optional - leave empty for none; another drive, or a shared folder like \\OTHER-PC\HHESMS-backups):';
+  CopyLabel.Caption := 'Second copy (optional - leave empty for none; another drive, or a shared folder like \\OTHER-PC\HESMS-backups):';
   CopyEdit := TNewEdit.Create(BackupPage);
   CopyEdit.Parent := BackupPage.Surface;
   CopyEdit.Top := CopyLabel.Top + CopyLabel.Height + ScaleY(4);
@@ -524,10 +560,12 @@ end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
-  { An update keeps what the install was set up with (hhesms.ini). }
+  { An update keeps what the install was set up with (hesms.ini). }
   Result := Upgrading and ((PageID = AddressPage.ID) or (PageID = AdminPage.ID) or (PageID = DatabasePage.ID) or (PageID = BackupPage.ID));
   { What's new: only for an update (a first install has nothing to compare with). }
   if PageID = WhatsNewPage.ID then Result := not Upgrading;
+  { The folder: chosen on a new install; an update stays where it is (DefaultDir). }
+  if PageID = wpSelectDir then Result := Upgrading;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -537,7 +575,7 @@ var
 begin
   Result := True;
   if CurPageID = wpFinished then begin
-    { Opening HHESMS only works when it's started: the browser choice follows "Start HHESMS now"
+    { Opening HESMS only works when it's started: the browser choice follows "Start HESMS now"
       ([Run]: start, Server Manager, browser - listed only when the setup succeeded). }
     if (WizardForm.RunList.Items.Count = 3) and not WizardForm.RunList.Checked[0] then
       WizardForm.RunList.Checked[2] := False;
@@ -598,7 +636,7 @@ begin
       MsgBox('The second copy must go somewhere else than the backups folder (or leave it empty).', mbError, MB_OK);
       Result := False;
     end else if (CopyEdit.Text <> '') and (Pos(':', CopyEdit.Text) <> 2) and (Pos('\\', CopyEdit.Text) <> 1) then begin
-      MsgBox('Enter the second copy''s folder as a full path, like E:\HHESMS-backups or \\OTHER-PC\HHESMS-backups (or leave it empty).', mbError, MB_OK);
+      MsgBox('Enter the second copy''s folder as a full path, like E:\HESMS-backups or \\OTHER-PC\HESMS-backups (or leave it empty).', mbError, MB_OK);
       Result := False;
     end else if not CanWriteTo(Trim(BackupPage.Values[0])) then begin
       MsgBox('Can''t write to ' + Trim(BackupPage.Values[0]) + '.' + #13#10#13#10 +
@@ -632,7 +670,7 @@ begin
   { A backup before anything changes; if it fails, nothing is changed. }
   Script := PreviousDir + '\backend\scripts\backup-database.ps1';
   if FileExists(Script) then begin
-    BackupDir := PreviousIni('BackupDir', 'C:\HHESMS-backups');
+    BackupDir := PreviousIni('BackupDir', 'C:\HESMS-backups');
     MongoDump := PreviousIni('MongoDump', '');
     Params := '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" -BackupDir "' + BackupDir + '"';
     if MongoDump <> '' then Params := Params + ' -MongoDump "' + MongoDump + '"';
@@ -649,12 +687,33 @@ begin
     end;
   end;
 
-  { The services hold their files open: stopped here, started again by the setup steps. }
-  Exec('powershell.exe', '-NoProfile -Command "Stop-Service HHESMS-Web, HHESMS-API -Force -ErrorAction SilentlyContinue"',
+  { The services and the Server Manager hold their files open: stopped here (the services started
+    again by the setup steps) - by their names now, and as they were named before (HHESMS). }
+  Exec('powershell.exe', '-NoProfile -Command "Stop-Service HESMS-Web, HESMS-API, HHESMS-Web, HHESMS-API -Force -ErrorAction SilentlyContinue; ' +
+    'Get-Process -Name ''HESMS Manager'', ''HHESMS Manager'' -ErrorAction SilentlyContinue | Stop-Process -Force"',
     '', SW_HIDE, ewWaitUntilTerminated, Code);
+
+  { From a folder named HHESMS: what the install keeps is copied to the new folder first (the old one
+    is removed by the last setup step). If that fails, nothing has changed: the services start again. }
+  if MovingFolder then begin
+    WizardForm.PreparingLabel.Caption := 'Moving HESMS to ' + ExpandConstant('{app}') + '...';
+    ExtractTemporaryFile('Move-Install.ps1');
+    if not Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\Move-Install.ps1') +
+        '" -From "' + PreviousDir + '" -To "' + ExpandConstant('{app}') + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then begin
+      Exec('powershell.exe', '-NoProfile -Command "Start-Service HHESMS-Web -ErrorAction SilentlyContinue"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+      Result := 'Couldn''t copy the install from ' + PreviousDir + ' to ' + ExpandConstant('{app}') + ', so nothing was changed.';
+      exit;
+    end;
+  end;
 end;
 
 { ---------- after the files are copied: the setup steps ---------- }
+
+{ The folder an update moved from (removed by the last setup step), or ''. }
+function OldInstallDir: String;
+begin
+  if MovingFolder then Result := PreviousDir else Result := '';
+end;
 
 { The Sidebar page's answers, in the settings for the setup steps. }
 function BrandingJson: String;
@@ -676,6 +735,7 @@ begin
       '"InstallDir":' + JsonStr(ExpandConstant('{app}')) + ',' +
       '"SourceDir":' + JsonStr(ExpandConstant('{src}')) + ',' +
       '"Upgrade":true,' +
+      '"OldInstallDir":' + JsonStr(OldInstallDir) + ',' +
       '"Address":' + JsonStr(PreviousIni('Address', '')) + ',' +
       '"TailscaleAddress":' + JsonStr(PreviousIni('TailscaleAddress', '')) + ',' +
       '"DeviceAddresses":' + JsonStr(PreviousIni('DeviceAddresses', '')) + ',' +
@@ -737,7 +797,7 @@ begin
   Steps[3] := 'database'; Labels[3] := 'Setting up the database and its passwords...';
   Steps[4] := 'services'; Labels[4] := 'Starting the app server and the web server...';
   Steps[5] := 'admin';    Labels[5] := 'Creating the first Admin account...';
-  Steps[6] := 'firewall'; Labels[6] := 'Opening the firewall for HHESMS...';
+  Steps[6] := 'firewall'; Labels[6] := 'Opening the firewall for HESMS...';
   Steps[7] := 'backup';   Labels[7] := 'Scheduling the weekly backup...';
   Steps[8] := 'finish';   Labels[8] := 'Finishing...';
 
@@ -751,7 +811,7 @@ begin
   for I := 0 to GetArrayLength(Steps) - 1 do begin
     WizardForm.StatusLabel.Caption := Labels[I];
     WizardForm.FilenameLabel.Caption := '';
-    Params := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\installer\Install-HHESMS.ps1') +
+    Params := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\installer\Install-HESMS.ps1') +
       '" -Settings "' + SettingsFile + '" -Step ' + Steps[I];
     if not Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then begin
       SetupFailed := True;
@@ -791,12 +851,12 @@ var
 begin
   if CurPageID <> wpFinished then exit;
   if SetupFailed then begin
-    WizardForm.FinishedHeadingLabel.Caption := 'HHESMS isn''t ready yet';
+    WizardForm.FinishedHeadingLabel.Caption := 'HESMS isn''t ready yet';
     WizardForm.FinishedLabel.Caption := 'Setup stopped at: ' + FailedStep + #13#10#13#10 +
       'The log ' + ExpandConstant('{app}\logs\install.log') + ' says why. Fix it, then run this setup again.';
     exit;
   end;
-  Text := 'HHESMS is set up at https://' + AppAddress('') + #13#10#13#10;
+  Text := 'HESMS is set up at https://' + AppAddress('') + #13#10#13#10;
   if not Upgrading then
     Text := Text + 'Sign in as ' + Trim(AdminPage.Values[0]) + '.' + #13#10#13#10 +
       'Other PCs and phones need the certificate in ' + ExpandConstant('{app}\certificate') +
@@ -813,7 +873,7 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
-    MsgBox('HHESMS was removed.' + #13#10#13#10 +
+    MsgBox('HESMS was removed.' + #13#10#13#10 +
       'Kept on purpose: MongoDB with all the data, the backups, and in ' + ExpandConstant('{app}') +
       ' the settings with the database passwords (backend\.env, config\). Remove MongoDB separately ' +
       '(Settings > Apps) only if the data is no longer needed.', mbInformation, MB_OK);

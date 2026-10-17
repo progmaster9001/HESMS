@@ -1,4 +1,4 @@
-# HHESMS — Hospital Employee Scheduling & Management System
+# HESMS — Hospital Employee Scheduling & Management System
 
 A web app for managing hospital staff and their half-month shift schedules: employees and their
 documents, departments, positions, shift codes, schedules with printing, users and permissions.
@@ -28,7 +28,7 @@ testing helpers** (dummy data, tests), and **building it for production**. For m
 
 ### Steps
 
-1. **Copy the project.** Either clone it with Git, or copy the `HHESMS` folder. When copying by hand,
+1. **Copy the project.** Either clone it with Git, or copy the `HESMS` folder. When copying by hand,
    leave out every `node_modules` folder (it's rebuilt in step 2). Leave out `backend/.mongo-data`
    too, unless you want to bring the data along (see "Moving the data" below).
 
@@ -81,7 +81,7 @@ On Windows this needs the Wi-Fi network set to **Private** and port 5173 allowed
 firewall. Run once, in PowerShell **as Administrator**:
 
 ```powershell
-New-NetFirewallRule -DisplayName "HHESMS dev (port 5173)" -Direction Inbound -Protocol TCP -LocalPort 5173 -Action Allow -Profile Private -RemoteAddress LocalSubnet
+New-NetFirewallRule -DisplayName "HESMS dev (port 5173)" -Direction Inbound -Protocol TCP -LocalPort 5173 -Action Allow -Profile Private -RemoteAddress LocalSubnet
 ```
 
 **Running it from anywhere (Tailscale).** [Tailscale](https://tailscale.com) gives each of your devices a
@@ -136,7 +136,7 @@ npm run seed -- --stress=50    # sample + 50 extra employees per department, for
 npm run simulate
 ```
 
-Builds a realistic hospital in a **separate database** (`hhesms_sim`), never your normal one: 13
+Builds a realistic hospital in a **separate database** (`hesms_sim`), never your normal one: 13
 departments, 250 employees with histories (hires, resignations, maternity leaves, transfers, PRC
 renewals, leave credits, contact details), schedules from 5 months back to the end of this month
 (May to October when run in October) with rotating shifts, holidays and leave, and fingerprint
@@ -150,7 +150,7 @@ npm run simulate -- --seed=7                      # a different, but repeatable,
 npm run dev:sim                                   # run the API on the simulation instead of npm run dev
 ```
 
-With `npm run dev:sim` the sidebar reads **HHESMS SIMULATION**, so you always know which database
+With `npm run dev:sim` the sidebar reads **HESMS SIMULATION**, so you always know which database
 you're using. Go back to your real data with `npm run dev`.
 
 ### Dummy sign-in accounts
@@ -185,8 +185,8 @@ In the sample data, Human Resource and User start with no privileges. Tick them 
 | `npm run build` | Builds the production version (see section 4) |
 
 To **look inside the database**, install [MongoDB Compass](https://www.mongodb.com/try/download/compass)
-and connect to `mongodb://127.0.0.1:27017` while `npm run db:dev` is running. Treat `hhesms` (real
-data) as look-only. Experiment in `hhesms_sim` instead.
+and connect to `mongodb://127.0.0.1:27017` while `npm run db:dev` is running. Treat `hesms` (real
+data) as look-only. Experiment in `hesms_sim` instead.
 
 ---
 
@@ -196,8 +196,8 @@ data) as look-only. Experiment in `hhesms_sim` instead.
 > [PRODUCTION.md](PRODUCTION.md): MongoDB, the API, the Caddy web server with HTTPS, and making them all
 > start by themselves, step by step. This section is the general overview.
 >
-> **Quickest:** `installer\build.ps1` makes `HHESMS-Setup-<version>.exe`, which does all of that on the
-> server in one go and adds the HHESMS Server Manager (PRODUCTION.md Part 0).
+> **Quickest:** `installer\build.ps1` makes `HESMS-Setup-<version>.exe`, which does all of that on the
+> server in one go and adds the HESMS Server Manager (PRODUCTION.md Part 0).
 
 Development mode (`npm run dev`) is for working on the app, not for real users. For production:
 
@@ -218,9 +218,9 @@ On the server, in `backend`:
    ```ini
    NODE_ENV=production
    PORT=5000
-   MONGODB_URI=mongodb://127.0.0.1:27017/hhesms   # or your Atlas connection string
+   MONGODB_URI=mongodb://127.0.0.1:27017/hesms   # or your Atlas connection string
    SESSION_SECRET=<a NEW long random value — never the development one>
-   CLIENT_URL=https://hhesms.yourhospital.ph      # the address people will open
+   CLIENT_URL=https://hesms.yourhospital.ph      # the address people will open
    TRUST_PROXY=1                                  # when behind a web server / reverse proxy
    ```
 
@@ -265,13 +265,13 @@ It also provides **HTTPS**. An nginx example:
 ```nginx
 server {
     listen 443 ssl;
-    server_name hhesms.yourhospital.ph;
+    server_name hesms.yourhospital.ph;
     ssl_certificate     /path/to/fullchain.pem;
     ssl_certificate_key /path/to/privkey.pem;
 
     client_max_body_size 12m;            # employee documents upload up to 10 MB
 
-    root /path/to/HHESMS/frontend/dist;
+    root /path/to/HESMS/frontend/dist;
 
     location /api/ {
         proxy_pass http://127.0.0.1:5000;
@@ -307,13 +307,13 @@ The full guide, with a checklist: **[UPDATING.md](UPDATING.md)**.
    (e.g. `1.1.0`), add its section to `CHANGELOG.md` (the update setup shows it on a "What's new"
    page), commit, and build the setup: `powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1`.
    Keep every setup you release — it's the way back.
-2. Copy `installer\out\HHESMS-Setup-1.1.0.exe` to the server (USB, a shared folder, or over Tailscale).
-3. Run it there. It asks nothing (the install's settings are in `C:\HHESMS\hhesms.ini`): it **backs up
+2. Copy `installer\out\HESMS-Setup-1.1.0.exe` to the server (USB, a shared folder, or over Tailscale).
+3. Run it there. It asks nothing (the install's settings are in `C:\HESMS\hesms.ini`): it **backs up
    the database first** (and changes nothing if that fails), stops the services, replaces the app,
    Node.js and Caddy — keeping `backend\.env`, the certificate and the data — and starts everything
    again. The app server converts stored data for the new version by itself on starting
-   (`backend/src/migrations`). Unattended: `HHESMS-Setup-1.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES`.
-4. People reload the page; they stay signed in. HHESMS is unavailable for a minute or two, so pick a
+   (`backend/src/migrations`). Unattended: `HESMS-Setup-1.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES`.
+4. People reload the page; they stay signed in. HESMS is unavailable for a minute or two, so pick a
    quiet time.
 
 Going back: run the previous version's setup, and if the new version had changed stored data, restore
@@ -327,4 +327,4 @@ server's `.env` (a new setting needs a default in `src/config/env.js`) and that 
 2. Bring in the new code (`git pull`, or copy the files over).
 3. `npm install` in both folders.
 4. `npm run build` in `frontend`.
-5. Restart the backend (e.g. `pm2 restart hhesms`).
+5. Restart the backend (e.g. `pm2 restart hesms`).

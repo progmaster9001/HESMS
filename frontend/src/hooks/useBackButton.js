@@ -23,9 +23,9 @@ import { useEffect, useRef } from 'react';
  * (see the replaceState wrapper below), and stepping off the guard first brings the entry under
  * it up to the latest address, so Back never undoes it.
  */
-const GUARD = 'hhesmsBackGuard';
+const GUARD = 'hesmsBackGuard';
 // On a guard: the router key of the entry under it (how stepping off it onto that entry is recognised).
-const GUARD_BASE = 'hhesmsBackGuardBase';
+const GUARD_BASE = 'hesmsBackGuardBase';
 
 // Active layers, in the order they started catching Back. The top one (highest priority, then
 // latest) handles the next Back.

@@ -70,7 +70,7 @@ export default function EmployeeList({ can }) {
 }
 
 /** Where the list's search, filters, sort and page are kept for this browser tab. */
-const LIST_STATE_KEY = 'hhesms.employeeList';
+const LIST_STATE_KEY = 'hesms.employeeList';
 
 /** The columns the list can be sorted by (GET /employees ?sortBy=). */
 const DEFAULT_SORT = 'dateHired';

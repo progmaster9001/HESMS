@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const STORAGE_KEY = 'hhesms.scheduleTable.columnWidths';
+const STORAGE_KEY = 'hesms.scheduleTable.columnWidths';
 /**
  * The table's own widths (ScheduleTable.module.css' --cell-w / --total-w), in px, and what's shown.
  * `name` (the Employee column's least width, --name-w) is null until dragged: the stylesheet's then

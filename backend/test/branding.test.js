@@ -9,7 +9,7 @@ let ctx;
 let dir;
 before(async () => {
   ctx = await startTestApp();
-  dir = mkdtempSync(path.join(tmpdir(), 'hhesms-branding-'));
+  dir = mkdtempSync(path.join(tmpdir(), 'hesms-branding-'));
 });
 after(async () => {
   delete process.env.BRANDING_DIR;

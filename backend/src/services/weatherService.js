@@ -5,7 +5,7 @@ import { Setting } from '../models/index.js';
 
 /**
  * Today's weather for Home, from Open-Meteo (open-meteo.com: free, no API key; its free tier is
- * for non-commercial use, up to 10,000 requests a day - HHESMS makes about 50). The server asks,
+ * for non-commercial use, up to 10,000 requests a day - HESMS makes about 50). The server asks,
  * not the browsers: their security rules only let them reach this server, PCs without internet
  * still get it, and one answer (kept CACHE_MINUTES) serves everyone.
  *

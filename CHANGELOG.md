@@ -1,4 +1,4 @@
-# HHESMS changes
+# HESMS changes
 
 What each version changes, newest first. The setup shows the versions newer than the one installed,
 on its "What's new" page, when it updates a server (`installer\build.ps1` reads this file).
@@ -9,6 +9,13 @@ stops if the version has none. One line per change, as the people using it would
 ## Unreleased
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
+
+- The app is now named HESMS (Hospital Employee and Scheduling Management System), everywhere: the
+  app, the setup (HESMS-Setup-<version>.exe), the Server Manager, the shortcuts, Windows' Apps list,
+  the services (HESMS-API, HESMS-Web) and scheduled tasks. Updating moves a server from C:\HHESMS to
+  C:\HESMS (settings, certificates, logs and the database connection come along; the database itself
+  is untouched) and replaces the HHESMS services, tasks and shortcuts. Everyone signs in again once
+  after the update; each browser's preferences carry over.
 
 ## 1.8.5 — 2026-10-16
 
