@@ -26,7 +26,9 @@ stops if the version has none. One line per change, as the people using it would
   was 15), their headings a little smaller so they take no more room.
 - Schedule, on screen and printed: Total Day / AM / PM / Night Shift are in italics.
 - Printed schedule: a holiday's day column is outlined in its kind's color, from its heading to the
-  totals, with no tint (the Holidays box marks each with a square outlined in that color).
+  totals, with no tint; the Holidays box marks each with a dot in that color.
+- Schedule: a holiday's day column is outlined in its kind's color, from its heading to the totals,
+  instead of its heading being tinted (its name still shows on hover).
 
 ## 1.8.5 — 2026-10-16
 

@@ -46,7 +46,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Holidays in the period (unless Print Settings leaves them off): listed in the box at the top,
-  // each with a swatch in its kind's color. Their day column is outlined in that color, heading to
+  // each marked with a dot in its kind's color. Their day column is outlined in that color, heading to
   // the last totals row; the cells themselves stay as they are.
   const holidayOn = holidaysByDate(settings.showHolidays === false ? [] : holidays, days);
   const periodHolidays = [...holidayOn.values()].sort((a, b) => a.date.localeCompare(b.date));
@@ -132,7 +132,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                 <div className={classes.infoTitle}>Holidays</div>
                 {periodHolidays.map((holiday) => (
                   <div key={holiday.date} className={classes.holidayLine}>
-                    <span className={classes.holidaySwatch} style={{ borderColor: HOLIDAY_PRINT_LINE[holiday.type] }} />
+                    <span className={classes.holidaySwatch} style={{ backgroundColor: HOLIDAY_PRINT_LINE[holiday.type] }} />
                     <span>
                       <b>{Number(holiday.date.slice(8))}</b> {holiday.name}{' '}
                       <span className={classes.holidayType}>({holidayType(holiday.type).short})</span>

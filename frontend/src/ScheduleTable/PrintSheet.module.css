@@ -126,10 +126,10 @@
 
 .holidaySwatch {
   flex: none;
-  width: 3mm;
-  height: 3mm;
-  margin-top: 0.2mm;
-  border: 0.4mm solid #888; /* in the holiday kind's color, like its day column's outline */
+  width: 2.6mm;
+  height: 2.6mm;
+  margin-top: 0.4mm;
+  border-radius: 50%; /* a dot, filled with the holiday kind's color (as its day column's outline) */
 }
 
 .holidayType {

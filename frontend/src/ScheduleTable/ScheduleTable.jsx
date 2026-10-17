@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Group, Paper, Table, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
@@ -265,8 +265,13 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     focusHandleOf.current = null;
   });
 
-  // Holidays in this period: their day headings are tinted by kind (Holidays page).
-  const holidayOn = holidaysByDate(useHolidays().data, days);
+  // Holidays in this period (Holidays page): each day carries its holiday (`holiday`), and its
+  // column — heading, day cells and totals — is outlined in the holiday kind's color.
+  const holidays = useHolidays().data;
+  const shownDays = useMemo(() => {
+    const holidayOn = holidaysByDate(holidays, days);
+    return days.map((day) => (holidayOn.has(day.key) ? { ...day, holiday: holidayOn.get(day.key) } : day));
+  }, [holidays, days]);
 
   // The shift codes used in this schedule (as it stands), in the shift code list's order, with their
   // times: shown in the toolbar.
@@ -551,13 +556,12 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
               </colgroup>
 
               <ScheduleHeader
-                days={days}
+                days={shownDays}
                 monthLabel={schedule.monthLabel}
                 columnHeaders={schedule.columnHeaders}
                 showMeta={showMeta}
                 showName={showName}
                 totalColumns={totalColumns}
-                holidayOn={holidayOn}
               />
 
               <Table.Tbody ref={tbodyRef}>
@@ -574,7 +578,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                     key={employee.id}
                     employee={employee}
                     line={lineOf(employee)}
-                    days={days}
+                    days={shownDays}
                     shifts={schedule.shifts[employee.id]}
                     totals={schedule.rowTotals[employee.id]}
                     showMeta={showMeta}
@@ -608,7 +612,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
               </Table.Tbody>
 
               <ScheduleFooter
-                days={days}
+                days={shownDays}
                 footerTotals={schedule.footerTotals}
                 columnTotals={schedule.columnTotals}
                 showMeta={showMeta}

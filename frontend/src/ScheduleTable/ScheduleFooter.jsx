@@ -39,6 +39,8 @@ export default function ScheduleFooter({ days, footerTotals, columnTotals, showM
                 className={classes.dayFoot}
                 data-weekend={day.isWeekend || undefined}
                 data-today={day.isToday || undefined}
+                data-holiday={day.holiday ? true : undefined}
+                style={day.holiday ? { '--holiday': `var(--mantine-color-${day.holiday.color}-6)` } : undefined}
               >
                 <span className={count === 0 ? classes.zero : undefined}>{formatCount(count)}</span>
                 {dayEdge(index, days.length) && <ResizeEdge edge={dayEdge(index, days.length)} />}
