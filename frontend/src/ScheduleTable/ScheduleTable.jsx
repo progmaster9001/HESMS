@@ -265,8 +265,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     focusHandleOf.current = null;
   });
 
-  // Holidays in this period (Holidays page): each day carries its holiday (`holiday`), and its
-  // column — heading, day cells and totals — is outlined in the holiday kind's color.
+  // Holidays in this period (Holidays page): each day carries its holiday (`holiday`); its day
+  // heading is outlined in the holiday kind's color.
   const holidays = useHolidays().data;
   const shownDays = useMemo(() => {
     const holidayOn = holidaysByDate(holidays, days);

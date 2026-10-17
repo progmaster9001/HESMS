@@ -273,21 +273,9 @@
   background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 7%, var(--row-bg, var(--surface)));
 }
 
-/* A holiday's day column — heading, day cells and totals — outlined in its kind's color (--holiday),
-   the cells themselves left as they are. */
-.table th.dayHead[data-holiday],
-.table td.dayCell[data-holiday],
-.table td.dayFoot[data-holiday] {
-  border-right: 2px solid var(--holiday);
-  border-left: 2px solid var(--holiday);
-}
-
+/* A holiday's day heading, outlined in its kind's color (--holiday). */
 .table th.dayHead[data-holiday] {
-  border-top: 2px solid var(--holiday);
-}
-
-.table tfoot tr:last-child td.dayFoot[data-holiday] {
-  border-bottom: 2px solid var(--holiday);
+  border: 2px solid var(--holiday);
 }
 
 /* ==================================================================

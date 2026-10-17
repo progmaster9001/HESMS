@@ -46,25 +46,13 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Holidays in the period (unless Print Settings leaves them off): listed in the box at the top,
-  // each marked with a dot in its kind's color. Their day column is outlined in that color, heading to
-  // the last totals row; the cells themselves stay as they are.
+  // each marked with a dot in its kind's color, and their day heading outlined in that color (wider
+  // than the grid lines, so it wins every shared edge).
   const holidayOn = holidaysByDate(settings.showHolidays === false ? [] : holidays, days);
   const periodHolidays = [...holidayOn.values()].sort((a, b) => a.date.localeCompare(b.date));
-  const holidayLine = (dateKey) => {
-    const holiday = dateKey && holidayOn.get(dateKey);
-    return holiday ? `0.4mm solid ${HOLIDAY_PRINT_LINE[holiday.type]}` : null;
-  };
-  // The borders of the cell in day column `index` (-1: the cell just before the days). A thin
-  // collapsed border shared with a cell of the same width goes to the one on the left, so the
-  // cell before a holiday colors its right border too.
-  const outline = (index, { top = false, bottom = false } = {}) => {
-    const own = holidayLine(days[index]?.key);
-    const next = holidayLine(days[index + 1]?.key);
-    if (!own && !next) return undefined;
-    return {
-      ...(own && { borderLeft: own, borderRight: own, ...(top && { borderTop: own }), ...(bottom && { borderBottom: own }) }),
-      ...(next && { borderRight: next }),
-    };
+  const outline = (dateKey) => {
+    const holiday = holidayOn.get(dateKey);
+    return holiday ? { border: `0.6mm solid ${HOLIDAY_PRINT_LINE[holiday.type]}` } : undefined;
   };
   const hasBox = periodHolidays.length > 0 || Boolean(notes);
 
@@ -176,17 +164,10 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
             <th rowSpan={2} className={classes.identityHead}>
               ID
             </th>
-            <th rowSpan={2} className={classes.identityHead} style={outline(-1)}>
+            <th rowSpan={2} className={classes.identityHead}>
               Name
             </th>
-            {/* With the first day a holiday, Name's right border (both header rows) is its color; the
-                month band keeps a black edge (a double border wins a tie, and shows as a single line
-                this thin). */}
-            <th
-              colSpan={days.length}
-              className={classes.monthHead}
-              style={holidayLine(days[0]?.key) ? { borderLeft: '0.25mm double #000' } : undefined}
-            >
+            <th colSpan={days.length} className={classes.monthHead}>
               {monthLabel}
             </th>
             <th colSpan={TOTAL_COLUMNS.length} className={classes.totalsHead}>
@@ -194,8 +175,8 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
             </th>
           </tr>
           <tr>
-            {days.map((day, dayIndex) => (
-              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined} style={outline(dayIndex, { top: true })}>
+            {days.map((day) => (
+              <th key={day.key} className={classes.dayHead} data-weekend={day.isWeekend || undefined} style={outline(day.key)}>
                 <span className={classes.weekday}>{day.weekday}</span>
                 <span>{day.day}</span>
               </th>
@@ -223,12 +204,12 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
             <tr key={employee.id}>
               <td className={classes.idCell}>{index + 1}</td>
               <td className={classes.idCell}>{line.idNo}</td>
-              <td className={classes.employeeCell} style={outline(-1)}>
+              <td className={classes.employeeCell}>
                 <span className={classes.employeeName}>{line.printName}</span>
                 {showPositions && <span className={classes.employeePosition}>{line.position}</span>}
               </td>
 
-              {days.map((day, dayIndex) => {
+              {days.map((day) => {
                 const code = shifts[employee.id]?.[day.key] ?? '';
                 const shift = shiftByCode[code];
                 return (
@@ -236,10 +217,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
                     key={day.key}
                     className={classes.codeCell}
                     data-weekend={day.isWeekend || undefined}
-                    style={{
-                      ...(shift && { backgroundColor: shift.background, color: shift.color }),
-                      ...outline(dayIndex, { bottom: footerRows.length === 0 && index === employees.length - 1 }),
-                    }}
+                    style={shift ? { backgroundColor: shift.background, color: shift.color } : undefined}
                   >
                     {code}
                   </td>
@@ -267,18 +245,13 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
         </tbody>
 
         <tfoot>
-          {footerRows.map((row, rowIndex) => (
+          {footerRows.map((row) => (
             <tr key={row.key} className={row.showColumnTotals ? classes.footerStrong : undefined}>
-              <th colSpan={3} scope="row" className={classes.footerLabel} style={outline(-1)}>
+              <th colSpan={3} scope="row" className={classes.footerLabel}>
                 {row.label}
               </th>
               {days.map((day, index) => (
-                <td
-                  key={day.key}
-                  className={classes.footerCell}
-                  data-weekend={day.isWeekend || undefined}
-                  style={outline(index, { bottom: rowIndex === footerRows.length - 1 })}
-                >
+                <td key={day.key} className={classes.footerCell} data-weekend={day.isWeekend || undefined}>
                   {formatCount(footerTotals[row.key][index])}
                 </td>
               ))}

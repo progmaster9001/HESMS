@@ -5,8 +5,8 @@ import { ResizeEdge } from './ShiftCell';
 import classes from './ScheduleTable.module.css';
 
 /**
- * The two header rows (sticky while the table scrolls). A holiday's day (`day.holiday`) starts its
- * column's outline in the holiday kind's color, its name on hover.
+ * The two header rows (sticky while the table scrolls). A holiday's day (`day.holiday`) is outlined
+ * in the holiday kind's color, its name on hover.
  */
 export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMeta, showName = true, totalColumns = TOTAL_COLUMNS }) {
   return (

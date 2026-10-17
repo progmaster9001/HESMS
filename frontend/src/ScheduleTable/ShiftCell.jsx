@@ -104,7 +104,7 @@ const inCell = (event) => event.currentTarget.contains(event.target);
 
 const CLEAR = '\u0000clear';
 
-function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, holidayColor, options, locked, edge, selected = false, active = false, editing = null, clip = null, clipEdges, handlers }) {
+function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, options, locked, edge, selected = false, active = false, editing = null, clip = null, clipEdges, handlers }) {
   const chip = (
     <div className={classes.chipSlot}>
       {shift ? (
@@ -124,8 +124,6 @@ function ShiftCell({ employeeId, dateKey, value, shift, isWeekend, isToday, holi
       className={classes.dayCell}
       data-weekend={isWeekend || undefined}
       data-today={isToday || undefined}
-      data-holiday={holidayColor ? true : undefined}
-      style={holidayColor ? { '--holiday': `var(--mantine-color-${holidayColor}-6)` } : undefined}
       data-day-cell
       data-cell={`${employeeId}|${dateKey}`}
       data-selected={selected || undefined}

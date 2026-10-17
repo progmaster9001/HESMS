@@ -105,7 +105,6 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
             shift={shiftByCode[value]}
             isWeekend={day.isWeekend}
             isToday={day.isToday}
-            holidayColor={day.holiday?.color}
             options={options}
             locked={locked}
             selected={cells.selected.has(key)}
