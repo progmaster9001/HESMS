@@ -4,10 +4,11 @@ import { MONTHS, buildYearOptions } from './scheduleConfig';
 import { buildPeriodScheduleRows, getDaysInMonth } from './scheduleUtils';
 
 /**
- * State for the schedule browser page (`/schedule`): which year/month is being viewed, and
- * each period's rows for it. Year and month live in the URL (?year=&month=), same idiom as
- * useSchedule.js's toolbar filters, so a particular month can be bookmarked or shared. Both
- * default to today's date when the URL doesn't say otherwise.
+ * State for the schedule browser page (`/schedule`): which year/month is being viewed, each
+ * period's rows for it, and which half is shown (`half`: 1 or 2). Year, month and half live in the
+ * URL (?year=&month=&half=), same idiom as useSchedule.js's toolbar filters, so a particular month
+ * can be bookmarked or shared. Year and month default to today's; the half to today's in the
+ * current month, else the 1st.
  */
 export default function useScheduleBrowser({
   departments = [],
@@ -46,6 +47,11 @@ export default function useScheduleBrowser({
       : today.getMonth();
   const setMonth = (value) => setParam('month', value);
 
+  const halfParam = Number(searchParams.get('half'));
+  const isThisMonth = year === today.getFullYear() && month === today.getMonth();
+  const half = halfParam === 1 || halfParam === 2 ? halfParam : isThisMonth && today.getDate() > 15 ? 2 : 1;
+  const setHalf = (value) => setParam('half', value);
+
   const daysInMonth = getDaysInMonth(year, month);
 
   // Two periods, always in this order, each with its own rows — one per schedule created for it.
@@ -62,7 +68,7 @@ export default function useScheduleBrowser({
   );
 
   return {
-    year, month, yearOptions, monthLabel: `${MONTHS[month]} ${year}`, periods,
-    setYear, setMonth,
+    year, month, half, yearOptions, monthLabel: `${MONTHS[month]} ${year}`, periods,
+    setYear, setMonth, setHalf,
   };
 }

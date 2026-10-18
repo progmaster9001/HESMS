@@ -56,6 +56,7 @@ export default function CreateScheduleForm({
   selectableIds = null,
   initialYear,
   initialMonth,
+  initialPeriod,
   onSave,
   onCancel,
 }) {
@@ -74,7 +75,8 @@ export default function CreateScheduleForm({
   // Fixed to the month being browsed (this form only mounts while the dialog is open).
   const year = initialYear;
   const month = initialMonth;
-  const [period, setPeriod] = useState(new Date().getDate() <= 15 ? 1 : 2);
+  // The half the browser shows (`initialPeriod`), or today's.
+  const [period, setPeriod] = useState(initialPeriod ?? (new Date().getDate() <= 15 ? 1 : 2));
   // The name typed (`nameTouched`), or else the one it starts with: the preset's or department's,
   // numbered when this half already has it ("Accounting 2").
   const [name, setName] = useState('');

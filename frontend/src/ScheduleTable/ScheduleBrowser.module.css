@@ -157,6 +157,27 @@
 }
 
 /* ---------- a period: a card with its heading, then its schedules' table ---------- */
+/* 1st Half / 2nd Half, above the half's card. */
+.halfSwitch {
+  margin-bottom: 14px;
+}
+
+.halfOption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.halfName {
+  font-weight: 700;
+}
+
+.halfMeta {
+  font-size: var(--mantine-font-size-xs);
+  opacity: 0.75;
+}
+
 .periodCard {
   overflow: hidden;
   border: 1px solid var(--mantine-color-default-border);

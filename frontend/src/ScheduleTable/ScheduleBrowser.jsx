@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ActionIcon, Badge, Button, Group, Table, Text, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, SegmentedControl, Table, Text, Title, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import { motion } from 'framer-motion';
 import { listContainerVariants, listItemVariants } from '../motion/motion';
@@ -223,7 +223,29 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
           </Group>
         </div>
 
-        {browser.periods.map(({ period, label, rows }) => (
+        {/* One half at a time: the switch shows each one's days and how many schedules it has. */}
+        <SegmentedControl
+          fullWidth
+          radius="md"
+          color="teal"
+          aria-label="Half"
+          className={classes.halfSwitch}
+          value={String(browser.half)}
+          onChange={(value) => browser.setHalf(Number(value))}
+          data={browser.periods.map(({ period, label, rows }) => ({
+            value: String(period),
+            label: (
+              <span className={classes.halfOption}>
+                <span className={classes.halfName}>{period === 1 ? '1st' : '2nd'} Half</span>
+                <span className={classes.halfMeta}>
+                  {label} · {rows.length} {rows.length === 1 ? 'schedule' : 'schedules'}
+                </span>
+              </span>
+            ),
+          }))}
+        />
+
+        {browser.periods.filter(({ period }) => period === browser.half).map(({ period, label, rows }) => (
           <section key={period} className={classes.periodCard}>
             <div className={classes.periodHead}>
               <div>
@@ -431,6 +453,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
             presets={scopedPresets}
             initialYear={browser.year}
             initialMonth={browser.month}
+            initialPeriod={browser.half}
             onSave={handleCreateSchedule}
             onCancel={() => setCreating(false)}
           />
