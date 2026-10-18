@@ -11,9 +11,10 @@ const SKETCH_ROWS = 6; // employee rows drawn in the sketch
 /**
  * The schedule page's Print: the options for this print, with a small sketch of the page (placeholders,
  * not the schedule itself) showing what they change, then the browser's print. The options:
- * positions under the names (starting as the schedule's own choice or Print Settings'), and only the
- * "Total manpower of the day" row instead of all the total rows (off to start with).
- * `onPrint({ showPositions, manpowerOnly })` prints with them.
+ * positions under the names (starting as the schedule's own choice or Print Settings'), only the
+ * "Total manpower of the day" row instead of all the total rows (off to start with), the legend
+ * (starting as Print Settings says) and the remarks & holidays box (on to start with).
+ * `onPrint({ showPositions, manpowerOnly, showLegend, showRemarks })` prints with them.
  *
  *   <PrintDialog opened={…} onClose={…} onPrint={(options) => …} settings={printSettings} defaultShowPositions={…} />
  */
@@ -29,6 +30,8 @@ export default function PrintDialog({ opened, onClose, ...props }) {
 function PrintForm({ settings, defaultShowPositions, onPrint, onClose }) {
   const [showPositions, setShowPositions] = useState(defaultShowPositions);
   const [manpowerOnly, setManpowerOnly] = useState(false);
+  const [showLegend, setShowLegend] = useState(Boolean(settings.showLegend));
+  const [showRemarks, setShowRemarks] = useState(true);
 
   return (
     <Stack gap="md">
@@ -45,15 +48,33 @@ function PrintForm({ settings, defaultShowPositions, onPrint, onClose }) {
           checked={manpowerOnly}
           onChange={(e) => setManpowerOnly(e.currentTarget.checked)}
         />
+        <Switch
+          label="Legend"
+          description="The shift codes used, with their times, above the schedule's name."
+          checked={showLegend}
+          onChange={(e) => setShowLegend(e.currentTarget.checked)}
+        />
+        <Switch
+          label="Remarks and holidays"
+          description="The box on the table's top right: the half's holidays and the schedule's notes."
+          checked={showRemarks}
+          onChange={(e) => setShowRemarks(e.currentTarget.checked)}
+        />
       </Stack>
 
-      <PrintSketch settings={settings} showPositions={showPositions} manpowerOnly={manpowerOnly} />
+      <PrintSketch
+        settings={settings}
+        showPositions={showPositions}
+        manpowerOnly={manpowerOnly}
+        showLegend={showLegend}
+        showRemarks={showRemarks}
+      />
 
       <Group justify="flex-end" gap="xs">
         <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
-        <Button leftSection={<PrinterIcon width={16} height={16} />} onClick={() => onPrint({ showPositions, manpowerOnly })} data-autofocus>
+        <Button leftSection={<PrinterIcon width={16} height={16} />} onClick={() => onPrint({ showPositions, manpowerOnly, showLegend, showRemarks })} data-autofocus>
           Print
         </Button>
       </Group>
@@ -63,11 +84,11 @@ function PrintForm({ settings, defaultShowPositions, onPrint, onClose }) {
 
 /**
  * The page in outline, on the paper set in Print Settings: the header and title (when shown), the
- * legend and the remarks & holidays box above the table, the table's rows (a position line under each
+ * legend and the remarks & holidays box above the table (`showLegend`, `showRemarks`), the table's rows (a position line under each
  * name with `showPositions`), its total rows (just the manpower one with `manpowerOnly`), the
  * signatures and the notes at the bottom corners (with the confidentiality note).
  */
-function PrintSketch({ settings, showPositions, manpowerOnly }) {
+function PrintSketch({ settings, showPositions, manpowerOnly, showLegend, showRemarks }) {
   const paper = getPaper(settings.paper);
   const totalRows = FOOTER_ROWS.filter((row) => !manpowerOnly || row.showColumnTotals);
 
@@ -81,10 +102,10 @@ function PrintSketch({ settings, showPositions, manpowerOnly }) {
 
         <div className={classes.above}>
           <div className={classes.aboveLeft}>
-            {settings.showLegend && <div className={classes.box}>Legend</div>}
+            {showLegend && <div className={classes.box}>Legend</div>}
             {settings.showTitle && <div className={classes.nameBar} />}
           </div>
-          <div className={classes.box}>Remarks and Holidays</div>
+          {showRemarks && <div className={classes.box}>Remarks and Holidays</div>}
         </div>
 
         <div className={classes.table}>

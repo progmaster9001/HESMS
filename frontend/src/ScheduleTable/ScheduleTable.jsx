@@ -56,7 +56,7 @@ const MIN_ROW_H = 32;
  * browser.
  *
  * The Print button opens the print options (PrintDialog.jsx, with a sketch of the page) — positions
- * under the names, only the total manpower row — and from there the browser's print dialog, using
+ * under the names, only the total manpower row, the legend, the remarks & holidays — and from there the browser's print dialog, using
  * whatever header image / signatories / paper size are currently set on the Print Settings page.
  */
 export default function ScheduleTable() {
@@ -151,7 +151,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const [printRequestId, setPrintRequestId] = useState(0);
   // Print opens the preview with its options first; its Print prints with the options chosen there.
   const [choosingPrint, setChoosingPrint] = useState(false);
-  const [printOptions, setPrintOptions] = useState({ showPositions: true, manpowerOnly: false });
+  const [printOptions, setPrintOptions] = useState({ showPositions: true, manpowerOnly: false, showLegend: true, showRemarks: true });
   // The name, signatories and notes are changed in Schedule details and saved straight away,
   // separately from the shifts (unsaved shift edits are kept).
   // Adding employees (the row under the table) and taking one off (the button at a row's left, asked
@@ -529,12 +529,13 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
           />
           <SchedulePrint
             schedule={schedule}
-            settings={settings}
+            settings={{ ...settings, showLegend: printOptions.showLegend }}
             signatories={signatories}
             positions={positions}
             notes={record?.notes ?? ''}
             showPositions={printOptions.showPositions}
             manpowerOnly={printOptions.manpowerOnly}
+            showRemarks={printOptions.showRemarks}
             requestId={printRequestId}
           />
 

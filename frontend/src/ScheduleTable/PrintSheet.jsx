@@ -52,7 +52,7 @@ const printedAt = (now) =>
  * real print (`forPrint`: SchedulePrint).
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
-export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, manpowerOnly = false, holidays = [], forPrint = false }) {
+export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, manpowerOnly = false, showRemarks = true, holidays = [], forPrint = false }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
     rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines, timesByCode, year, month, period,
@@ -95,6 +95,7 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
     legendCount: legend.length,
     notes,
     holidayCount: periodHolidays.length,
+    showRemarks,
     size,
     footerRowCount: footerRows.length,
   });
@@ -163,23 +164,26 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
             <div className={classes.scheduleName}>{schedule.name || `${department?.name ?? 'Department'} shift schedule`}</div>
           )}
         </div>
-        <div className={classes.infoWrap}>
-          <div className={classes.boxLabel}>Remarks and Holidays</div>
-          <div className={classes.infoBox}>
-            {(noteLines.length > 0 || periodHolidays.length > 0) && (
-              <ul className={classes.infoList}>
-                {periodHolidays.map((holiday) => (
-                  <li key={holiday.date}>
-                    {usDate(holiday.date)} - {holiday.name}
-                  </li>
-                ))}
-                {noteLines.map((line, index) => (
-                  <li key={`note-${index}`}>{line}</li>
-                ))}
-              </ul>
-            )}
+        {/* Left out with `showRemarks` off (the Print dialog). */}
+        {showRemarks && (
+          <div className={classes.infoWrap}>
+            <div className={classes.boxLabel}>Remarks and Holidays</div>
+            <div className={classes.infoBox}>
+              {(noteLines.length > 0 || periodHolidays.length > 0) && (
+                <ul className={classes.infoList}>
+                  {periodHolidays.map((holiday) => (
+                    <li key={holiday.date}>
+                      {usDate(holiday.date)} - {holiday.name}
+                    </li>
+                  ))}
+                  {noteLines.map((line, index) => (
+                    <li key={`note-${index}`}>{line}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <table className={classes.grid}>

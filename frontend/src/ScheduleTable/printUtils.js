@@ -33,7 +33,7 @@ export const signatoryBottom = (settings) => settings.signatoryBottom ?? DEFAULT
  * the bottom of the page — where signatoryBottom places them. Negative: the table is long, it flows
  * onto more pages and the signatories follow the table.
  */
-export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, notes = '', holidayCount = 0, size, footerRowCount = 5 }) {
+export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, notes = '', holidayCount = 0, showRemarks = true, size, footerRowCount = 5 }) {
   // The signatures share one row (they narrow to fit, PrintPage.module.css), however many there are.
   const SIGNATORY_HEIGHT = settings.showSignatoryLabels === false ? 26 : 30; // without labels, no label line
   const signatories = SIGNATORY_HEIGHT + 8; // and the gap above them
@@ -53,7 +53,7 @@ export function estimateSpareHeight({ settings, employeeCount, legendCount = 0, 
   // 65 characters of notes fit across it).
   const noteLines = notes ? notes.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 65)), 0) : 0;
   // One list (the holidays, then the notes), in a box at least 20mm tall, its label over it.
-  const box = 3.5 + Math.max(20, 3 + (holidayCount + noteLines) * 3);
+  const box = showRemarks ? 3.5 + Math.max(20, 3 + (holidayCount + noteLines) * 3) : 0;
   // Above the table: the header and title, then the name. The legend (over the name) and the box (on
   // the table's corner) grow upward over the header's sides, adding room only when taller than it.
   const top = Math.max(header + heading + name, (legend ? legend + 1.5 : 0) + name, box);
