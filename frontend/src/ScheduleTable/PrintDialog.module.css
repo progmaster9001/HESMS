@@ -1,0 +1,16 @@
+/* The print options on the left, Cancel / Print on the right; wrapping on a narrow window. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-xl);
+  margin-bottom: var(--mantine-spacing-md);
+  padding-bottom: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.options {
+  flex: 1 1 auto;
+  min-width: 0;
+}

@@ -135,7 +135,7 @@ export default function ScheduleToolbar({
           {canEdit && (
             <div className={classes.actionGroup}>
               <IconAction label="Clear shown shifts" reason={reason} icon={<EraserIcon />} onClick={onClearShifts} disabled={off} />
-              {/* Name, signatories, notes and positions on the printout; like the shifts, a locked month
+              {/* Name, signatories and notes; like the shifts, a locked month
                   can't change them. Its notes show in the tooltip (a dot when there are some). */}
               {onEditDetails && (
                 <IconAction

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Group, Stack, Switch, Text, TextInput, Textarea } from '@mantine/core';
+import { Alert, Button, Group, Stack, Text, TextInput, Textarea } from '@mantine/core';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { useSchedules } from '../hooks/useSchedules';
@@ -20,7 +20,7 @@ export const MAX_NOTES_LENGTH = 1000;
  *
  *   <AddEmployeesDialog opened={…} record={schedule} currentIds={roster} employees={…} departments={…} onConfirm={(ids) => …} onClose={…} />
  *   <ScheduleDetailsDialog opened={…} record={schedule} employees={…} departments={…} positions={…}
- *     printShowPositions={…} onSave={…} onClose={…} />
+ *     onSave={…} onClose={…} />
  */
 export function AddEmployeesDialog({ opened, onClose, ...props }) {
   return (
@@ -103,8 +103,8 @@ function EmployeesForm({ record, currentIds, employees, departments, onConfirm, 
 /**
  * The schedule's details, in one dialog (the toolbar's Schedule details): its name (unique in its
  * half), who signs it (as many of its department's employees as Print Settings leaves for each
- * schedule), its notes (printed in the box at the top right) and whether the printout shows each
- * employee's position (`printShowPositions`: Print Settings' default — choosing the same follows it).
+ * schedule) and its notes (printed in the box at the top right). Positions on the printout are
+ * chosen when printing (PrintDialog.jsx).
  * Save sends them together (`onSave(patch)`, rejecting with an ApiError, shown here); saved straight
  * away, apart from the shifts.
  */
@@ -117,12 +117,11 @@ export function ScheduleDetailsDialog({ opened, onClose, ...props }) {
   );
 }
 
-function DetailsForm({ record, employees, departments, positions, printShowPositions = true, onSave, onClose }) {
+function DetailsForm({ record, employees, departments, positions, onSave, onClose }) {
   const statuses = useStatuses();
   const [name, setName] = useState(record.name ?? '');
   const [signatoryIds, setSignatoryIds] = useState(record.signatoryIds ?? []);
   const [notes, setNotes] = useState(record.notes ?? '');
-  const [showPositions, setShowPositions] = useState(record.showPositions ?? printShowPositions);
   const save = useAsyncAction();
   const fields = getFieldErrors(save.error);
 
@@ -138,7 +137,6 @@ function DetailsForm({ record, employees, departments, positions, printShowPosit
         name: name.trim(),
         signatoryIds,
         notes: notes.trim(),
-        showPositions: showPositions === printShowPositions ? null : showPositions,
       })
     );
     if (!failure) onClose();
@@ -186,13 +184,6 @@ function DetailsForm({ record, employees, departments, positions, printShowPosit
           {notes.length}/{MAX_NOTES_LENGTH}
         </Text>
       </div>
-
-      <Switch
-        label="Positions on the printout"
-        description="Each employee's position under their name."
-        checked={showPositions}
-        onChange={(e) => setShowPositions(e.currentTarget.checked)}
-      />
 
       {other && (
         <Alert color="red" variant="light" radius="md" role="alert">

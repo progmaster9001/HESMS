@@ -52,7 +52,7 @@ const printedAt = (now) =>
  * real print (`forPrint`: SchedulePrint).
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
-export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, holidays = [], forPrint = false }) {
+export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, manpowerOnly = false, holidays = [], forPrint = false }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
     rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines, timesByCode, year, month, period,
@@ -72,8 +72,9 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
     : [];
 
   // Only the total rows worth showing (see visibleFooterRows): no empty ones, and just the manpower
-  // row when a single shift row would only repeat it.
-  const footerRows = visibleFooterRows(footerTotals);
+  // row when a single shift row would only repeat it. `manpowerOnly` (the Print dialog): just that row,
+  // without the Total Day / AM / PM / Night Shift ones.
+  const footerRows = visibleFooterRows(footerTotals).filter((row) => !manpowerOnly || row.showColumnTotals);
   const span = days.length > 0 ? `${days[0].day}–${days[days.length - 1].day}` : '';
 
   // Holidays in the period (unless Print Settings leaves them off): listed in the box at the top,

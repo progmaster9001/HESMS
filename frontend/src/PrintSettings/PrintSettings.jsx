@@ -645,7 +645,7 @@ function PrintSettingsForm({ saved }) {
               />
               <Checkbox
                 label="Show each employee's position"
-                description="Under their name. Each schedule can choose for itself (Positions on printout, on its page)."
+                description="Under their name. Can be switched for each print (Print, on a schedule's page)."
                 checked={settings.showPositions !== false}
                 onChange={(e) => update({ showPositions: e.currentTarget.checked })}
               />

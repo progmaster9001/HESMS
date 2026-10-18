@@ -28,10 +28,10 @@
 }
 
 /* The printed version, on screen: the paper on a grey desk. The browser's own pinch-zoom is off
-   here (touch-action) — a pinch zooms the paper instead (SchedulePrintView.jsx). */
+   here (touch-action) — a pinch zooms the paper instead (PrintPreview.jsx). */
 .frame {
   overflow: hidden;
-  padding: 16px; /* FRAME_PAD in SchedulePrintView.jsx */
+  padding: 16px; /* FRAME_PAD in PrintPreview.jsx */
   border-radius: var(--mantine-radius-md);
   background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-8));
   touch-action: pan-x pan-y;

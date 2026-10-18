@@ -11,12 +11,12 @@ import { useHolidays } from '../hooks/useHolidays';
  * immediately — no dialog. Mount it once and call `requestPrint()` (e.g. from
  * the toolbar's Print button); it disappears again as soon as printing ends.
  *
- * <SchedulePrint schedule={schedule} settings={print.settings} signatories={signatories} showPositions={…}
+ * <SchedulePrint schedule={schedule} settings={print.settings} signatories={signatories} showPositions={…} manpowerOnly={…}
  *                requestId={requestId} />
  * Bump `requestId` (e.g. a counter) each time you want it to print again. `holidays`: the ones to
  * print, instead of the Holidays page's (Print Settings' test print).
  */
-export default function SchedulePrint({ schedule, settings, signatories, positions, notes = '', showPositions = true, requestId, holidays: givenHolidays }) {
+export default function SchedulePrint({ schedule, settings, signatories, positions, notes = '', showPositions = true, manpowerOnly = false, requestId, holidays: givenHolidays }) {
   const loadedHolidays = useHolidays();
   const [printing, setPrinting] = useState(false);
 
@@ -63,6 +63,7 @@ export default function SchedulePrint({ schedule, settings, signatories, positio
         positions={positions}
         notes={notes}
         showPositions={showPositions}
+        manpowerOnly={manpowerOnly}
         holidays={givenHolidays ?? loadedHolidays.data}
       />
     </div>,

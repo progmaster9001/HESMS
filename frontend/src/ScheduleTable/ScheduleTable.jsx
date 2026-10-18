@@ -21,6 +21,7 @@ import ScheduleRow from './ScheduleRow';
 import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions, usePermissionsState } from '../Layout/PermissionsContext';
 import { AddEmployeesDialog, ScheduleDetailsDialog } from './ScheduleDetailsDialogs';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
+import PrintDialog from './PrintDialog';
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
@@ -54,8 +55,9 @@ const MIN_ROW_H = 32;
  * entirely — its shift data and its record (after confirming) — and returns to the schedule
  * browser.
  *
- * The Print button opens the browser's print dialog immediately, using whatever header
- * image / signatories / paper size are currently set on the Print Settings page.
+ * The Print button opens a preview of the printout (PrintDialog.jsx) with its options — positions
+ * under the names, only the total manpower row — and from there the browser's print dialog, using
+ * whatever header image / signatories / paper size are currently set on the Print Settings page.
  */
 export default function ScheduleTable() {
   const [searchParams] = useSearchParams();
@@ -147,8 +149,11 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // "Clear shown shifts" asks first; what it clears is still only the draft (Undo brings it back).
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [printRequestId, setPrintRequestId] = useState(0);
-  // The name, signatories, notes and positions on the printout are changed in Schedule details and
-  // saved straight away, separately from the shifts (unsaved shift edits are kept).
+  // Print opens the preview with its options first; its Print prints with the options chosen there.
+  const [choosingPrint, setChoosingPrint] = useState(false);
+  const [printOptions, setPrintOptions] = useState({ showPositions: true, manpowerOnly: false });
+  // The name, signatories and notes are changed in Schedule details and saved straight away,
+  // separately from the shifts (unsaved shift edits are kept).
   // Adding employees (the row under the table) and taking one off (the button at a row's left, asked
   // first): staged like the shifts, saved with Save, undone with Undo.
   const [addingEmployees, setAddingEmployees] = useState(false);
@@ -158,8 +163,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     updateSchedule(record.id, { signatoryIds: record.signatoryIds ?? [], notes: record.notes ?? '', ...patch });
   // A save/delete the API refused (or couldn't be reached for).
   const [actionError, setActionError] = useState('');
-  // Positions under the names on the printout: this schedule's own choice, or Print Settings'.
-  // Choosing the same as Print Settings goes back to following it (null).
+  // Positions under the names on the printout, to start with in the Print dialog: this schedule's
+  // own choice (from before it was chosen when printing), or Print Settings'.
   const showPositions = record?.showPositions ?? settings.showPositions ?? true;
 
   // Saves straight away — even when someone's over their leave credits (their balance just goes
@@ -391,7 +396,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         onUndo={schedule.undo}
         onSave={handleSave}
         onDelete={() => setConfirmingDelete(true)}
-        onPrint={() => setPrintRequestId((id) => id + 1)}
+        onPrint={() => setChoosingPrint(true)}
         onBack={goBackToBrowser}
         notes={record?.notes ?? ''}
         onEditDetails={() => setEditingDetails(true)}
@@ -414,7 +419,6 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             employees={employees}
             departments={departments}
             positions={positions}
-            printShowPositions={settings.showPositions ?? true}
             onSave={saveDetails}
             onClose={() => setEditingDetails(false)}
           />
@@ -512,13 +516,31 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         </div>
       ) : (
         <>
+          <PrintDialog
+            opened={choosingPrint}
+            onClose={() => setChoosingPrint(false)}
+            onPrint={(options) => {
+              setPrintOptions(options);
+              setChoosingPrint(false);
+              setPrintRequestId((id) => id + 1);
+            }}
+            title={record?.name || schedule.department?.name}
+            subtitle={rangeLabel}
+            schedule={schedule}
+            settings={settings}
+            signatories={signatories}
+            positions={positions}
+            notes={record?.notes ?? ''}
+            defaultShowPositions={showPositions}
+          />
           <SchedulePrint
             schedule={schedule}
             settings={settings}
             signatories={signatories}
             positions={positions}
             notes={record?.notes ?? ''}
-            showPositions={showPositions}
+            showPositions={printOptions.showPositions}
+            manpowerOnly={printOptions.manpowerOnly}
             requestId={printRequestId}
           />
 
