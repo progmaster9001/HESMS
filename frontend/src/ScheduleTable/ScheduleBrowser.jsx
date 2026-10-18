@@ -231,7 +231,6 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
               <SegmentedControl
                 fullWidth
                 radius="md"
-                color="teal"
                 aria-label="Half"
                 value={String(browser.half)}
                 onChange={(value) => browser.setHalf(Number(value))}
