@@ -1,74 +1,123 @@
 import { useState } from 'react';
-import { Button, Group, Switch, Text } from '@mantine/core';
+import { Button, Group, Stack, Switch, Text } from '@mantine/core';
 import Modal from '../components/Modal';
-import { useHolidays } from '../hooks/useHolidays';
 import { PrinterIcon } from '../ShiftCodeManager/Icons';
-import PrintPreview from './PrintPreview';
-import PrintSheet from './PrintSheet';
+import { FOOTER_ROWS } from './scheduleConfig';
+import { getPaper } from './printUtilsProperties';
 import classes from './PrintDialog.module.css';
 
+const SKETCH_ROWS = 6; // employee rows drawn in the sketch
+
 /**
- * The schedule page's Print: a preview of the printout with its options, then the browser's print.
- * The options are for this print: positions under the names (starting as the schedule's own choice
- * or Print Settings'), and only the "Total manpower of the day" row instead of all the total rows
- * (off to start with). `onPrint({ showPositions, manpowerOnly })` prints with them.
+ * The schedule page's Print: the options for this print, with a small sketch of the page (placeholders,
+ * not the schedule itself) showing what they change, then the browser's print. The options:
+ * positions under the names (starting as the schedule's own choice or Print Settings'), and only the
+ * "Total manpower of the day" row instead of all the total rows (off to start with).
+ * `onPrint({ showPositions, manpowerOnly })` prints with them.
  *
- *   <PrintDialog opened={…} onClose={…} onPrint={(options) => …} title="Accounting" subtitle="October 2026, days 16–31"
- *     schedule={schedule} settings={settings} signatories={…} positions={…} notes={…} defaultShowPositions={…} />
+ *   <PrintDialog opened={…} onClose={…} onPrint={(options) => …} settings={printSettings} defaultShowPositions={…} />
  */
 export default function PrintDialog({ opened, onClose, ...props }) {
   return (
-    <Modal opened={opened} onClose={onClose} title={<Text fw={600}>Print</Text>} size="min(1400px, 96vw)" radius="lg" centered>
+    <Modal opened={opened} onClose={onClose} title={<Text fw={600}>Print</Text>} size="lg" radius="lg" centered>
       {/* Mounted only while open, so each opening starts from the defaults. */}
       {opened && <PrintForm {...props} onClose={onClose} />}
     </Modal>
   );
 }
 
-function PrintForm({ title, subtitle, schedule, settings, signatories, positions, notes, defaultShowPositions, onPrint, onClose }) {
-  const holidays = useHolidays().data;
+function PrintForm({ settings, defaultShowPositions, onPrint, onClose }) {
   const [showPositions, setShowPositions] = useState(defaultShowPositions);
   const [manpowerOnly, setManpowerOnly] = useState(false);
 
   return (
-    <>
-      <div className={classes.bar}>
-        <Group gap="xl" className={classes.options}>
-          <Switch
-            label="Positions on the printout"
-            description="Each employee's position under their name."
-            checked={showPositions}
-            onChange={(e) => setShowPositions(e.currentTarget.checked)}
-          />
-          <Switch
-            label="Show only total manpower row"
-            description="Leaves out the Total Day, AM, PM and Night Shift rows."
-            checked={manpowerOnly}
-            onChange={(e) => setManpowerOnly(e.currentTarget.checked)}
-          />
-        </Group>
-        <Group gap="xs" wrap="nowrap">
-          <Button variant="default" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button leftSection={<PrinterIcon width={16} height={16} />} onClick={() => onPrint({ showPositions, manpowerOnly })} data-autofocus>
-            Print
-          </Button>
-        </Group>
-      </div>
-
-      <PrintPreview title={title} subtitle={subtitle} paperKey={settings.paper}>
-        <PrintSheet
-          schedule={schedule}
-          settings={settings}
-          signatories={signatories}
-          positions={positions}
-          notes={notes}
-          showPositions={showPositions}
-          manpowerOnly={manpowerOnly}
-          holidays={holidays}
+    <Stack gap="md">
+      <Stack gap="sm">
+        <Switch
+          label="Positions on the printout"
+          description="Each employee's position under their name."
+          checked={showPositions}
+          onChange={(e) => setShowPositions(e.currentTarget.checked)}
         />
-      </PrintPreview>
-    </>
+        <Switch
+          label="Show only total manpower row"
+          description="Leaves out the Total Day, AM, PM and Night Shift rows."
+          checked={manpowerOnly}
+          onChange={(e) => setManpowerOnly(e.currentTarget.checked)}
+        />
+      </Stack>
+
+      <PrintSketch settings={settings} showPositions={showPositions} manpowerOnly={manpowerOnly} />
+
+      <Group justify="flex-end" gap="xs">
+        <Button variant="default" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button leftSection={<PrinterIcon width={16} height={16} />} onClick={() => onPrint({ showPositions, manpowerOnly })} data-autofocus>
+          Print
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+
+/**
+ * The page in outline, on the paper set in Print Settings: the header and title (when shown), the
+ * legend and the remarks & holidays box above the table, the table's rows (a position line under each
+ * name with `showPositions`), its total rows (just the manpower one with `manpowerOnly`), the
+ * signatures and the notes at the bottom corners (with the confidentiality note).
+ */
+function PrintSketch({ settings, showPositions, manpowerOnly }) {
+  const paper = getPaper(settings.paper);
+  const totalRows = FOOTER_ROWS.filter((row) => !manpowerOnly || row.showColumnTotals);
+
+  return (
+    <div className={classes.desk}>
+      <div className={classes.page} style={{ aspectRatio: `${paper.width} / ${paper.height}` }} aria-label="Sketch of the printout">
+        <div className={classes.top}>
+          {settings.headerImage && <div className={classes.headerBlock} />}
+          {settings.showTitle && <div className={classes.titleBar} />}
+        </div>
+
+        <div className={classes.above}>
+          <div className={classes.aboveLeft}>
+            {settings.showLegend && <div className={classes.box}>Legend</div>}
+            {settings.showTitle && <div className={classes.nameBar} />}
+          </div>
+          <div className={classes.box}>Remarks and Holidays</div>
+        </div>
+
+        <div className={classes.table}>
+          <div className={classes.headRow} />
+          {Array.from({ length: SKETCH_ROWS }, (_, index) => (
+            <div key={index} className={classes.row} data-tall={showPositions || undefined}>
+              <div className={classes.nameCell}>
+                <span className={classes.nameLine} />
+                {showPositions && <span className={classes.positionLine} />}
+              </div>
+              <div className={classes.daysCell} />
+            </div>
+          ))}
+          {totalRows.map((row) => (
+            <div key={row.key} className={classes.totalRow}>
+              <span className={classes.totalLabel}>{row.label}</span>
+              <div className={classes.daysCell} />
+            </div>
+          ))}
+        </div>
+
+        <div className={classes.signatures}>
+          <span className={classes.signature} />
+          <span className={classes.signature} />
+        </div>
+
+        {settings.showConfidentialNote !== false && (
+          <div className={classes.footer}>
+            <span className={classes.footLine} />
+            <span className={classes.footLine} />
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

@@ -55,7 +55,7 @@ const MIN_ROW_H = 32;
  * entirely — its shift data and its record (after confirming) — and returns to the schedule
  * browser.
  *
- * The Print button opens a preview of the printout (PrintDialog.jsx) with its options — positions
+ * The Print button opens the print options (PrintDialog.jsx, with a sketch of the page) — positions
  * under the names, only the total manpower row — and from there the browser's print dialog, using
  * whatever header image / signatories / paper size are currently set on the Print Settings page.
  */
@@ -524,13 +524,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
               setChoosingPrint(false);
               setPrintRequestId((id) => id + 1);
             }}
-            title={record?.name || schedule.department?.name}
-            subtitle={rangeLabel}
-            schedule={schedule}
             settings={settings}
-            signatories={signatories}
-            positions={positions}
-            notes={record?.notes ?? ''}
             defaultShowPositions={showPositions}
           />
           <SchedulePrint
