@@ -223,42 +223,30 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
           </Group>
         </div>
 
-        {/* One half at a time: the switch shows each one's days and how many schedules it has. */}
-        <SegmentedControl
-          fullWidth
-          radius="md"
-          color="teal"
-          aria-label="Half"
-          className={classes.halfSwitch}
-          value={String(browser.half)}
-          onChange={(value) => browser.setHalf(Number(value))}
-          data={browser.periods.map(({ period, label, rows }) => ({
-            value: String(period),
-            label: (
-              <span className={classes.halfOption}>
-                <span className={classes.halfName}>{period === 1 ? '1st' : '2nd'} Half</span>
-                <span className={classes.halfMeta}>
-                  {label} · {rows.length} {rows.length === 1 ? 'schedule' : 'schedules'}
-                </span>
-              </span>
-            ),
-          }))}
-        />
-
-        {browser.periods.filter(({ period }) => period === browser.half).map(({ period, label, rows }) => (
+        {browser.periods.filter(({ period }) => period === browser.half).map(({ period, rows }) => (
           <section key={period} className={classes.periodCard}>
+            {/* One half at a time: the switch at the top of the list shows each half's days and how
+                many schedules it has. */}
             <div className={classes.periodHead}>
-              <div>
-                <Text fw={700} size="sm">
-                  {period === 1 ? '1st' : '2nd'} Half
-                </Text>
-                <Text size="xs" c="dimmed">
-                  Days {label}
-                </Text>
-              </div>
-              <Badge variant="light" color="gray" radius="sm" tt="none">
-                {rows.length} {rows.length === 1 ? 'schedule' : 'schedules'}
-              </Badge>
+              <SegmentedControl
+                fullWidth
+                radius="md"
+                color="teal"
+                aria-label="Half"
+                value={String(browser.half)}
+                onChange={(value) => browser.setHalf(Number(value))}
+                data={browser.periods.map((half) => ({
+                  value: String(half.period),
+                  label: (
+                    <span className={classes.halfOption}>
+                      <span className={classes.halfName}>{half.period === 1 ? '1st' : '2nd'} Half</span>
+                      <span className={classes.halfMeta}>
+                        {half.label} · {half.rows.length} {half.rows.length === 1 ? 'schedule' : 'schedules'}
+                      </span>
+                    </span>
+                  ),
+                }))}
+              />
             </div>
 
             {rows.length === 0 ? (
