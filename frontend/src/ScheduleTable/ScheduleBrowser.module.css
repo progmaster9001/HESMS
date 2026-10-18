@@ -156,7 +156,7 @@
   margin-bottom: 24px;
 }
 
-/* ---------- a period: a card with its heading, then its schedules' table ---------- */
+/* ---------- a period: the half switch, then its schedules' table ---------- */
 /* 1st Half / 2nd Half, at the top of the list. */
 .halfOption {
   display: flex;
@@ -174,20 +174,14 @@
   opacity: 0.75;
 }
 
+/* The half's schedules, straight on the page (no card): the switch, then the list, across the
+   content's full width. */
 .periodCard {
-  overflow: hidden;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-lg);
-  background-color: var(--mantine-color-body);
-  box-shadow: var(--mantine-shadow-xs);
-}
-
-.periodCard + .periodCard {
-  margin-top: 20px;
+  min-width: 0;
 }
 
 .periodHead {
-  padding: 12px 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
@@ -400,7 +394,7 @@
   }
 
   .periodHead {
-    padding: 12px 14px 10px;
+    padding-bottom: 10px;
   }
 }
 
