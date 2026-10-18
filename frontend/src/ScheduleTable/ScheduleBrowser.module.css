@@ -249,10 +249,16 @@
   vertical-align: bottom;
 }
 
+/* The green tint over the page's colour: solid, so rows scrolling under the pinned headings don't
+   show through. */
 .totalHead.totalHead {
   vertical-align: bottom;
   color: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-3));
-  background-color: light-dark(rgba(18, 184, 134, 0.1), rgba(18, 184, 134, 0.14));
+  background-color: var(--mantine-color-body);
+  background-image: linear-gradient(
+    light-dark(rgba(18, 184, 134, 0.1), rgba(18, 184, 134, 0.14)),
+    light-dark(rgba(18, 184, 134, 0.1), rgba(18, 184, 134, 0.14))
+  );
 }
 
 .actionsHead {
@@ -493,4 +499,64 @@
   width: 6px;
   height: 6px;
   margin-right: 3px;
+}
+
+/* ---------- wider screens: the page fits the window; the schedules' table scrolls instead ---------- */
+/* The page is the window's height; under the title and the half switch, only the table scrolls (both
+   ways), its two heading rows staying at the top and the schedule column at the left. Phones keep
+   scrolling the whole page (their cards, above). */
+@media (min-width: 48.0625em) {
+  .layout {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .pageHeader {
+    flex: none;
+  }
+
+  .periodCard {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .periodHead {
+    flex: none;
+  }
+
+  .tableScroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  /* "Shifts" / "Days" over the columns: a fixed height, so the row under it knows where to stick. */
+  .groupRow th {
+    height: 26px;
+  }
+
+  .table thead tr:not(.groupRow) th {
+    top: 26px;
+  }
+
+  /* The Schedule heading: over both the rows below and the columns that scroll under it. */
+  .table thead th:first-child {
+    z-index: 3;
+  }
 }
