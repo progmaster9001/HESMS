@@ -50,10 +50,12 @@
 }
 
 /* ---------- content: no card, just fills the remaining space ---------- */
+/* The page's own background (white, or dark), from the year/month panel's edge to the window's. */
 .content {
   flex: 1;
   min-width: 0;
   padding: 24px 28px 40px;
+  background-color: var(--mantine-color-body);
 }
 
 /* Below this, .nav's fixed 220px + 100vh (meant to sit beside .content, mirroring the app's own
