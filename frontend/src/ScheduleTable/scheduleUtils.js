@@ -36,6 +36,20 @@ export const pickedDepartmentIds = (record) =>
 export const coveredDepartmentIds = (departments, record) =>
   record?.subDepartmentIds?.length ? record.subDepartmentIds : record?.departmentId ? departmentScopeIds(departments, record.departmentId) : [];
 
+/**
+ * Positions shared by several departments, one of them among `scopeIds` (a schedule's or preset's
+ * departments): their holders, from any department, can be on it too (the API's schedulableMembers).
+ */
+export const sharedPositionNames = (positions, scopeIds) =>
+  new Set(
+    positions
+      .filter((p) => (p.departmentIds ?? []).length > 1 && p.departmentIds.some((id) => scopeIds.includes(id)))
+      .map((p) => p.name)
+  );
+
+/** Whether `employee` can be on a schedule/preset for `scopeIds`: in one of them, or holding a shared position. */
+export const inScheduleScope = (employee, scopeIds, shared) => scopeIds.includes(employee.departmentId) || shared.has(employee.position);
+
 /** DepartmentPicker's ids as the API takes them: { departmentId, subDepartmentIds }. */
 export function departmentFields(departments, ids) {
   if (ids.length <= 1) return { departmentId: ids[0] ?? null, subDepartmentIds: [] };

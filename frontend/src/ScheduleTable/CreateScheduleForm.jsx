@@ -17,7 +17,9 @@ import {
   departmentFields,
   departmentLabel,
   pickedDepartmentIds,
-  pickedDepartmentsName } from './scheduleUtils';
+  pickedDepartmentsName,
+  inScheduleScope,
+  sharedPositionNames } from './scheduleUtils';
 import { blankSignatoryPosition } from './printUtilsProperties';
 import classes from './CreateScheduleForm.module.css';
 
@@ -106,9 +108,11 @@ export default function CreateScheduleForm({
   const presetOptions = usablePresets.map((p) => ({ value: p.id, label: `${p.name} — ${departmentLabel(departments, p)}` }));
 
   // Everyone in the chosen department — and, for a main department ("whole department"), in any
-  // of its sub-departments too — or in the chosen sub-departments.
+  // of its sub-departments too — or in the chosen sub-departments; and, from any department, the
+  // holders of a position shared with them (Positions: several departments).
   const scopeIds = departmentIds.length === 1 ? departmentScopeIds(departments, departmentId) : departmentIds;
-  const departmentMembers = departmentId ? employees.filter((e) => scopeIds.includes(e.departmentId)) : [];
+  const shared = sharedPositionNames(positions, scopeIds);
+  const departmentMembers = departmentId ? employees.filter((e) => inScheduleScope(e, scopeIds, shared)) : [];
   const elsewhereIds = departmentId ? assignedElsewhereIds(schedules, year, month, period) : new Set();
   const availableMembers = departmentMembers.filter((e) => !elsewhereIds.has(e.id));
 
@@ -123,10 +127,15 @@ export default function CreateScheduleForm({
     })
     .sort((a, b) => Number(Boolean(a.lockedLabel)) - Number(Boolean(b.lockedLabel)));
 
-  // What gets pre-checked for a department: everyone available — or, when a preset is chosen,
-  // just the available ones in it.
+  // What gets pre-checked for a department: everyone available in it (another department's holders
+  // of a shared position are listed but left to tick) — or, when a preset is chosen, just the
+  // available ones in it.
   const defaultSelection = (members, forPreset) =>
-    new Set(members.filter((e) => !forPreset || forPreset.employeeIds.includes(e.id)).map((e) => e.id));
+    new Set(
+      members
+        .filter((e) => (forPreset ? forPreset.employeeIds.includes(e.id) : scopeIds.includes(e.departmentId)))
+        .map((e) => e.id)
+    );
 
   // Whenever the department or the period being targeted changes, the set of people who are
   // actually available changes too — re-sync the default selection (the "adjust state during
@@ -154,13 +163,14 @@ export default function CreateScheduleForm({
     setError('');
     // Same department as before doesn't change the selection key, so apply the preset directly too.
     const scope = coveredDepartmentIds(departments, chosen);
+    const sharedThere = sharedPositionNames(positions, scope);
     const elsewhere = assignedElsewhereIds(schedules, year, month, period);
-    const members = employees.filter((e) => scope.includes(e.departmentId) && !elsewhere.has(e.id));
+    const members = employees.filter((e) => inScheduleScope(e, scope, sharedThere) && !elsewhere.has(e.id));
     setSelectedIds(defaultSelection(members, chosen));
     // The preset's signatories, minus anyone no longer in this department (or no longer schedulable);
     // its blank names stay.
     const inScope = employees
-      .filter((e) => scope.includes(e.departmentId) && isSignatoryEligible(positions, e))
+      .filter((e) => inScheduleScope(e, scope, sharedThere) && isSignatoryEligible(positions, e))
       .map((e) => e.id);
     setSignatoryIds((chosen.signatoryIds ?? []).filter((id) => blankSignatoryPosition(id) !== null || inScope.includes(id)));
   };
