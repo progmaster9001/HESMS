@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.10.1 — 2026-10-19
+
 - Employee form: Scheduling departments. Their own department is always in it; add others to put
   them on those departments' schedules and presets too (listed there unticked, with their own
   department beside the name). It is for scheduling only: their department stays the same.
