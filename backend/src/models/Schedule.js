@@ -48,6 +48,7 @@ scheduleSchema.index({ year: 1, month: 1, period: 1, name: 1 }, { unique: true, 
 scheduleSchema.index({ departmentId: 1 });
 scheduleSchema.index({ subDepartmentIds: 1 });
 scheduleSchema.index({ employeeIds: 1 });
-scheduleSchema.plugin(apiJson, { blankRefs: ['departmentId'] });
+// createdAt / updatedAt are printed on it (Print Settings' showDates); updatedAt follows every save.
+scheduleSchema.plugin(apiJson, { blankRefs: ['departmentId'], timestamps: true });
 
 export const Schedule = mongoose.model('Schedule', scheduleSchema);

@@ -10,6 +10,13 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Schedule: Version history (toolbar): every save is kept — when, who and what changed ("3 shifts
+  changed", "Added …", "Notes changed"). Preview shows a version's printout; Restore puts its
+  employees and shifts back on the page, unsaved (Save keeps them, Undo takes them back).
+- Printed schedule: "Date created: …" and "Date updated: …" (date, then time) at the top right of
+  every page, in the confidentiality note's style; Print Settings › Show date created and updated
+  (on to start with).
+
 ## 1.9.6 — 2026-10-18
 
 - Schedule: Print first shows the options for that print, with a small sketch of the page:

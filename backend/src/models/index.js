@@ -10,6 +10,7 @@ export { Preset } from './Preset.js';
 export { Role } from './Role.js';
 export { SalaryClassification } from './SalaryClassification.js';
 export { Schedule } from './Schedule.js';
+export { ScheduleVersion } from './ScheduleVersion.js';
 export { Setting } from './Setting.js';
 export { Shift } from './Shift.js';
 export { ShiftCode } from './ShiftCode.js';

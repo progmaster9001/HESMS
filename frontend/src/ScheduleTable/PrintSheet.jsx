@@ -36,6 +36,21 @@ const pageFooterCss = (left, right) => {
 }`;
 };
 
+/**
+ * The schedule's dates at the top right of every printed page, in the page's top margin (a page-margin
+ * box, like the footer): light and italic, taking no room on the page.
+ */
+const pageHeaderCss = (lines) =>
+  `@page {
+  @top-right { content: ${cssString(lines)}; white-space: pre; font: italic 6.5pt/1.3 Inter, "Segoe UI", Roboto, sans-serif; color: #777; vertical-align: top; text-align: right; padding-top: 2mm; }
+}`;
+
+/** A saved moment as '10/19/2026 9:14 AM' (date, then time). */
+const dateTime = (iso) => {
+  const d = new Date(iso);
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()} ${d.getHours() % 12 || 12}:${pad(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+};
+
 /** When it's printed: '10:47 PM 10/17/2026'. */
 const printedAt = (now) =>
   `${now.getHours() % 12 || 12}:${pad(now.getMinutes())} ${now.getHours() < 12 ? 'AM' : 'PM'} ${pad(now.getMonth() + 1)}/${pad(now.getDate())}/${now.getFullYear()}`;
@@ -52,7 +67,7 @@ const printedAt = (now) =>
  * real print (`forPrint`: SchedulePrint).
  * No Mantine dependency on purpose, so it prints the same in any theme.
  */
-export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, manpowerOnly = false, showRemarks = true, holidays = [], forPrint = false }) {
+export default function PrintSheet({ schedule, settings, signatories, positions = [], notes = '', showPositions = true, manpowerOnly = false, showRemarks = true, holidays = [], createdAt = '', updatedAt = '', forPrint = false }) {
   const {
     department, monthLabel, days, employees, shifts, shiftByCode,
     rowTotals, footerTotals, columnTotals, columnHeaders, employeeLines, timesByCode, year, month, period,
@@ -116,6 +131,12 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
     : 0;
   const noteLeft = [confidential, 'Reproduction and Distribution of this form prohibited unless permitted by management.'];
   const noteRight = [`v.: ${APP_VERSION} Build Date: ${BUILD_DATE}`, `Date Time Printed: ${printedAt(new Date())}`];
+  // At the top right (Print Settings' "Show date created and updated"): when the schedule was made
+  // and last saved.
+  const dateLines =
+    settings.showDates !== false && createdAt
+      ? [`Date created: ${dateTime(createdAt)}`, `Date updated: ${dateTime(updatedAt || createdAt)}`]
+      : [];
 
   return (
     <div
@@ -127,6 +148,15 @@ export default function PrintSheet({ schedule, settings, signatories, positions 
           takes the rest of that room. */}
       {pinned && forPrint && <style>{`@page { margin-bottom: ${footerRoom}mm; }`}</style>}
       {forPrint && showNote && <style>{pageFooterCss(noteLeft, noteRight)}</style>}
+      {forPrint && dateLines.length > 0 && <style>{pageHeaderCss(dateLines)}</style>}
+      {/* On screen, the dates printed in every page's top margin. */}
+      {!forPrint && dateLines.length > 0 && (
+        <div className={classes.headNotes}>
+          {dateLines.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </div>
+      )}
       {/* The header image and the title, centered. */}
       <div className={classes.topMain}>
         <PrintHeader settings={settings} />

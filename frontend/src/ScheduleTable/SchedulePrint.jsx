@@ -16,7 +16,7 @@ import { useHolidays } from '../hooks/useHolidays';
  * Bump `requestId` (e.g. a counter) each time you want it to print again. `holidays`: the ones to
  * print, instead of the Holidays page's (Print Settings' test print).
  */
-export default function SchedulePrint({ schedule, settings, signatories, positions, notes = '', showPositions = true, manpowerOnly = false, showRemarks = true, requestId, holidays: givenHolidays }) {
+export default function SchedulePrint({ schedule, settings, signatories, positions, notes = '', showPositions = true, manpowerOnly = false, showRemarks = true, createdAt = '', updatedAt = '', requestId, holidays: givenHolidays }) {
   const loadedHolidays = useHolidays();
   const [printing, setPrinting] = useState(false);
 
@@ -65,6 +65,8 @@ export default function SchedulePrint({ schedule, settings, signatories, positio
         showPositions={showPositions}
         manpowerOnly={manpowerOnly}
         showRemarks={showRemarks}
+        createdAt={createdAt}
+        updatedAt={updatedAt}
         holidays={givenHolidays ?? loadedHolidays.data}
       />
     </div>,

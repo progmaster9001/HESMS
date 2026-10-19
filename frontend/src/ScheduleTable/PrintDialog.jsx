@@ -95,6 +95,12 @@ function PrintSketch({ settings, showPositions, manpowerOnly, showLegend, showRe
   return (
     <div className={classes.desk}>
       <div className={classes.page} style={{ aspectRatio: `${paper.width} / ${paper.height}` }} aria-label="Sketch of the printout">
+        {settings.showDates !== false && (
+          <div className={classes.dates}>
+            <span className={classes.footLine} />
+            <span className={classes.footLine} />
+          </div>
+        )}
         <div className={classes.top}>
           {settings.headerImage && <div className={classes.headerBlock} />}
           {settings.showTitle && <div className={classes.titleBar} />}

@@ -5,6 +5,7 @@ import {
   EraserIcon,
   PencilIcon,
   PrinterIcon,
+  HistoryIcon,
   RefreshIcon,
   TrashIcon,
   UndoIcon,
@@ -79,6 +80,7 @@ export default function ScheduleToolbar({
   onSave,
   onDelete,
   onPrint,
+  onShowHistory,
   onBack,
   notes = '',
   onEditDetails,
@@ -166,6 +168,8 @@ export default function ScheduleToolbar({
             onClick={onPrint}
             disabled={!isConfigured || !isSaved}
           />
+          {/* Every save is kept: who, when and what changed; a version can be previewed or put back. */}
+          {onShowHistory && <IconAction label="Version history" icon={<HistoryIcon />} onClick={onShowHistory} disabled={!isConfigured} />}
 
           {(canDelete || canEdit) && <Divider orientation="vertical" className={classes.actionDivider} />}
 

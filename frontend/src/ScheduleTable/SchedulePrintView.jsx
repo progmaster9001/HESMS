@@ -77,6 +77,8 @@ function PrintView({ record, departments, employees, positions, shiftCodes, save
         notes={record.notes ?? ''}
         showPositions={record.showPositions ?? settings.showPositions ?? true}
         holidays={holidays}
+        createdAt={record.createdAt}
+        updatedAt={record.updatedAt}
       />
     </PrintPreview>
   );

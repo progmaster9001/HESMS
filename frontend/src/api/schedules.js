@@ -28,5 +28,11 @@ export const updateSchedule = (id, { name, signatoryIds, notes, employeeIds, sho
 /** Replaces every shift of the schedule's roster within its period: shifts = [{ employeeId, date, code }]. */
 export const saveScheduleShifts = (id, shifts) => apiClient.put(`${path(id)}/shifts`, { shifts }).then(unwrap);
 
+/** Its version history, newest first: [{ id, number, at, by: { id, name }, action: 'created' | 'saved', changes: [text] }]. */
+export const getScheduleVersions = (id) => apiClient.get(`${path(id)}/versions`).then(unwrap);
+
+/** One version, with `snapshot`: { name, employeeIds, signatoryIds, notes, shifts: [{ employeeId, date, code }] }. */
+export const getScheduleVersion = (id, versionId) => apiClient.get(`${path(id)}/versions/${encodeURIComponent(versionId)}`).then(unwrap);
+
 /** Deletes the schedule and clears its roster's shifts within its period. */
 export const deleteSchedule = (id) => apiClient.delete(path(id));

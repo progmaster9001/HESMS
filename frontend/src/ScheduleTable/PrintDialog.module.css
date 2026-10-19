@@ -155,6 +155,15 @@
   border-top: 1px solid var(--line);
 }
 
+/* The dates at the top right (created, updated). */
+.dates {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-bottom: -2px;
+}
+
 /* The notes at the bottom corners (confidentiality note; version and print time). */
 .footer {
   display: flex;

@@ -169,6 +169,58 @@ describe('several sub-departments', () => {
   });
 });
 
+describe('version history', () => {
+  it('keeps a version per save, with who and what changed; one Save is one version; delete clears them', async () => {
+    const models = await import('../src/models/index.js');
+    const { recordScheduleVersion } = await import('../src/services/scheduleService.js');
+    const created = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data;
+    assert.ok(created.createdAt && created.updatedAt, 'a schedule says when it was created and saved');
+    const versionsOf = async () => (await admin.get(`/api/schedules/${created.id}/versions`).expect(200)).body.data;
+
+    let versions = await versionsOf();
+    assert.equal(versions.length, 1);
+    assert.equal(versions[0].action, 'created');
+    assert.ok(versions[0].by.name);
+    assert.equal(versions[0].snapshot, undefined, 'the list leaves the snapshots out');
+
+    const [a, b] = created.employeeIds;
+    const shifts = [
+      { employeeId: a, date: '2026-01-05', code: 'D' },
+      { employeeId: b, date: '2026-01-05', code: 'D' },
+    ];
+    await admin.put(`/api/schedules/${created.id}/shifts`).send({ shifts }).expect(200);
+    versions = await versionsOf();
+    assert.equal(versions.length, 2);
+    assert.deepEqual(versions[0].changes, ['2 shifts changed']);
+
+    // The same person saving again moments later: still one version, its changes from the one before.
+    await admin.put(`/api/schedules/${created.id}`).send({ signatoryIds: [], notes: 'Bring IDs', name: 'Day Crew A' }).expect(200);
+    versions = await versionsOf();
+    assert.equal(versions.length, 2);
+    assert.deepEqual(versions[0].changes, ['Renamed "Day Crew" to "Day Crew A"', '2 shifts changed', 'Notes changed']);
+
+    // Later on: a save with nothing changed adds no version; a change does.
+    const record = await models.Schedule.findById(created.id);
+    await recordScheduleVersion(record, null, 'saved', new Date(Date.now() + 60 * 1000));
+    assert.equal((await versionsOf()).length, 2);
+    await models.Shift.deleteMany({ employeeId: b });
+    await recordScheduleVersion(record, null, 'saved', new Date(Date.now() + 120 * 1000));
+    versions = await versionsOf();
+    assert.equal(versions.length, 3);
+    assert.deepEqual(versions[0].changes, ['1 shift changed']);
+
+    // One version, with the schedule as it then stood — and only through its own schedule.
+    const second = (await admin.get(`/api/schedules/${created.id}/versions/${versions[1].id}`).expect(200)).body.data;
+    assert.equal(second.snapshot.name, 'Day Crew A');
+    assert.equal(second.snapshot.shifts.length, 2);
+    const other = (await admin.post('/api/schedules').send(schedule({ name: 'Other', employeeIds: [members[2].id] })).expect(201)).body.data;
+    await admin.get(`/api/schedules/${other.id}/versions/${versions[1].id}`).expect(404);
+
+    await admin.delete(`/api/schedules/${created.id}`).expect(204);
+    assert.equal(await models.ScheduleVersion.countDocuments({ scheduleId: created.id }), 0);
+  });
+});
+
 describe('past months', () => {
   it('are locked unless the user may unlock past schedules (Admins always may); only Admins create there', async () => {
     await admin.put('/api/access-matrix').send({ matrix: { User: { schedule: { view: true, add: true, edit: true, delete: true } } } }).expect(200);

@@ -289,6 +289,27 @@ export default function useSchedule({
     setIsSaved(true);
   }, [isLocked, scheduleId]);
 
+  /**
+   * A version from the history back on the page (its roster and its shifts in this period), unsaved:
+   * Save keeps it, Undo takes it back. Its name, signatories and notes stay as they are.
+   */
+  const loadVersion = useCallback(({ employeeIds, shifts }) => {
+    if (isLocked || !schedule) return;
+    remember();
+    const saved = schedule.employeeIds;
+    const same = employeeIds.length === saved.length && employeeIds.every((id, index) => id === saved[index]);
+    setDraftRoster(same ? null : employeeIds);
+    const inPeriod = new Set(days.map((d) => d.key));
+    setDraft((prev) => {
+      const next = { ...prev };
+      for (const id of employeeIds) next[id] = Object.fromEntries(Object.entries(prev[id] ?? {}).filter(([key]) => !inPeriod.has(key)));
+      for (const { employeeId, date, code } of shifts) if (inPeriod.has(date) && next[employeeId]) next[employeeId][date] = code;
+      return next;
+    });
+    setIsSaved(false);
+    setIsDirty(true);
+  }, [isLocked, schedule, days, remember]);
+
   /** Overrides the past-month lock for this visit only — reverts as soon as a different schedule is opened. */
   const unlock = useCallback(() => setUnlocked(true), []);
 
@@ -303,7 +324,7 @@ export default function useSchedule({
     // locking
     isPastMonth, isLocked, unlock,
     // actions
-    setShift, setShifts, setRoster, clearShifts, save, deleteSchedule, refreshEmployeeRows,
+    setShift, setShifts, setRoster, clearShifts, save, deleteSchedule, refreshEmployeeRows, loadVersion,
     // undo / redo of the unsaved changes
     undo, redo, canUndo: !isLocked && past.length > 0, canRedo: !isLocked && future.length > 0,
   };

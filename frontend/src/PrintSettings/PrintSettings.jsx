@@ -667,6 +667,12 @@ function PrintSettingsForm({ saved }) {
                 checked={settings.showConfidentialNote !== false}
                 onChange={(e) => update({ showConfidentialNote: e.currentTarget.checked })}
               />
+              <Checkbox
+                label="Show date created and updated"
+                description="At the top right: when the schedule was created and when it was last saved."
+                checked={settings.showDates !== false}
+                onChange={(e) => update({ showDates: e.currentTarget.checked })}
+              />
             </Stack>
           </Section>
         </Stack>
@@ -706,6 +712,13 @@ function PrintSettingsForm({ saved }) {
                 placeholder
               />
               <div style={{ flex: 'none', height: `calc(${signatoryBottom} * var(--mm))` }} />
+              {settings.showDates !== false && (
+                <div className={classes.previewDates}>
+                  Date created: date time
+                  <br />
+                  Date updated: date time
+                </div>
+              )}
               {settings.showConfidentialNote !== false && (
                 <>
                   <div className={classes.previewConfidential}>*confidential* SCHEDULE MONTH YEAR_1ST HALF</div>

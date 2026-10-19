@@ -22,10 +22,13 @@ import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions, usePermi
 import { AddEmployeesDialog, ScheduleDetailsDialog } from './ScheduleDetailsDialogs';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import PrintDialog from './PrintDialog';
+import PrintPreview from './PrintPreview';
+import PrintSheet from './PrintSheet';
+import VersionHistoryDialog from './VersionHistoryDialog';
 import SchedulePrint from './SchedulePrint';
 import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { rosterLineOf, scheduleSignatories } from './scheduleUtils';
+import { buildScheduleView, rosterLineOf, scheduleSignatories } from './scheduleUtils';
 import useCellSelection from './useCellSelection';
 import useDayResize from './useDayResize';
 import useSchedule from './useSchedule';
@@ -149,6 +152,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // "Clear shown shifts" asks first; what it clears is still only the draft (Undo brings it back).
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [printRequestId, setPrintRequestId] = useState(0);
+  // The version history (every save kept by the server): previewed, or put back on the page.
+  const [showingHistory, setShowingHistory] = useState(false);
   // Print opens the preview with its options first; its Print prints with the options chosen there.
   const [choosingPrint, setChoosingPrint] = useState(false);
   const [printOptions, setPrintOptions] = useState({ showPositions: true, manpowerOnly: false, showLegend: true, showRemarks: true });
@@ -400,6 +405,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         onBack={goBackToBrowser}
         notes={record?.notes ?? ''}
         onEditDetails={() => setEditingDetails(true)}
+        onShowHistory={() => setShowingHistory(true)}
       />
 
       {record && (
@@ -516,6 +522,40 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
         </div>
       ) : (
         <>
+          <VersionHistoryDialog
+            opened={showingHistory}
+            onClose={() => setShowingHistory(false)}
+            scheduleId={record?.id}
+            locked={schedule.isLocked || !can.edit}
+            onRestore={schedule.loadVersion}
+            renderPreview={(snapshot, version) => {
+              // That version's printout: its roster, shifts, name and notes on this schedule.
+              const shiftMap = {};
+              for (const { employeeId, date, code } of snapshot.shifts) shiftMap[employeeId] = { ...shiftMap[employeeId], [date]: code };
+              const view = buildScheduleView({
+                schedule: { ...record, name: snapshot.name, employeeIds: snapshot.employeeIds, notes: snapshot.notes },
+                departments,
+                employees,
+                shiftCodes,
+                shifts: shiftMap,
+              });
+              return (
+                <PrintPreview title={snapshot.name || schedule.department?.name} subtitle={rangeLabel} paperKey={settings.paper}>
+                  <PrintSheet
+                    schedule={view}
+                    settings={settings}
+                    signatories={signatories}
+                    positions={positions}
+                    notes={snapshot.notes}
+                    showPositions={showPositions}
+                    holidays={holidays}
+                    createdAt={record?.createdAt}
+                    updatedAt={version.at}
+                  />
+                </PrintPreview>
+              );
+            }}
+          />
           <PrintDialog
             opened={choosingPrint}
             onClose={() => setChoosingPrint(false)}
@@ -536,6 +576,8 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             showPositions={printOptions.showPositions}
             manpowerOnly={printOptions.manpowerOnly}
             showRemarks={printOptions.showRemarks}
+            createdAt={record?.createdAt}
+            updatedAt={record?.updatedAt}
             requestId={printRequestId}
           />
 

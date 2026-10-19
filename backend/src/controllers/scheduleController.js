@@ -8,6 +8,11 @@ export const listSchedules = async (req, res) =>
 export const getSchedule = async (req, res) =>
   res.json({ data: await schedules.readSchedule(req.params.id, await departmentScope(req.user)) });
 
+export const listScheduleVersions = async (req, res) =>
+  res.json({ data: await schedules.listScheduleVersions(req.params.id, await departmentScope(req.user)) });
+export const getScheduleVersion = async (req, res) =>
+  res.json({ data: await schedules.readScheduleVersion(req.params.id, req.params.versionId, await departmentScope(req.user)) });
+
 export const createSchedule = async (req, res) =>
   res.status(201).json({ data: await schedules.createSchedule(req.body, await departmentScope(req.user), req.user) });
 

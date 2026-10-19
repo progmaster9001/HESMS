@@ -1,7 +1,7 @@
 import { ADMIN_ROLE, activeStanding, scheduleSignatorySlots } from '../lib/domain.js';
-import { badRequest, forbidden, validationError } from '../lib/httpErrors.js';
+import { badRequest, forbidden, notFound, validationError } from '../lib/httpErrors.js';
 import { Checker, isObjectId, isValidDate, toObjectId } from '../lib/validation.js';
-import { Department, Employee, Position, Preset, Schedule, Shift, ShiftCode, Status } from '../models/index.js';
+import { Department, Employee, Position, Preset, Schedule, ScheduleVersion, Shift, ShiftCode, Status } from '../models/index.js';
 import { assertInScope, findByIdOr404, isTaken } from './common.js';
 import { getSettings } from './settingsService.js';
 import { buildEmployeeLines, buildSignatoryLines } from '../lib/scheduleLines.js';
@@ -296,6 +296,7 @@ export async function createSchedule(body, scope, user) {
     await Shift.deleteMany({ employeeId: { $in: resettable }, date: { $gte: from, $lte: to } });
   }
   await fillWeekendShifts({ year, month, period }, employeeIds);
+  await recordScheduleVersion(schedule, user, 'created');
   return schedule;
 }
 
@@ -396,6 +397,9 @@ export async function saveScheduleShifts(id, body, scope, user) {
     date: { $gte: range.from, $lte: range.to },
     ...(keep.length > 0 && { $nor: keep }),
   });
+  // Saved now (the printout's "Date updated"), and kept in its version history.
+  await Schedule.updateOne({ _id: schedule._id }, { $set: { updatedAt: new Date() } }, { timestamps: false });
+  await recordScheduleVersion(schedule, user);
   return entries;
 }
 
@@ -469,6 +473,7 @@ export async function updateSchedule(id, body, scope, user) {
     const { from, to } = periodRange(schedule);
     await Shift.deleteMany({ employeeId: { $in: changed.map(toObjectId) }, date: { $gte: from, $lte: to } });
   }
+  await recordScheduleVersion(schedule, user);
   return schedule;
 }
 
@@ -479,7 +484,93 @@ export async function deleteSchedule(id, scope, user) {
   assertCanChangePeriod(schedule, user);
   const range = periodRange(periodKey(schedule));
   await Shift.deleteMany({ employeeId: { $in: schedule.employeeIds }, date: { $gte: range.from, $lte: range.to } });
+  await ScheduleVersion.deleteMany({ scheduleId: schedule._id });
   await schedule.deleteOne();
+}
+
+/* ---------- version history ---------- */
+
+// Saves by the same person this close together are one version: the page's Save sends a changed
+// roster, then the shifts.
+const VERSION_MERGE_MS = 30 * 1000;
+
+/** The schedule as it stands: name, roster, signatories, notes and its roster's shifts in its period. */
+async function scheduleSnapshot(schedule) {
+  const { from, to } = periodRange(periodKey(schedule));
+  const shifts = await Shift.find({ employeeId: { $in: schedule.employeeIds }, date: { $gte: from, $lte: to } }, { employeeId: 1, date: 1, code: 1 })
+    .sort({ employeeId: 1, date: 1 })
+    .lean();
+  return {
+    name: schedule.name ?? '',
+    employeeIds: schedule.employeeIds.map(String),
+    signatoryIds: (schedule.signatoryIds ?? []).map(String),
+    notes: schedule.notes ?? '',
+    shifts: shifts.map((s) => ({ employeeId: String(s.employeeId), date: s.date, code: s.code })),
+  };
+}
+
+/** What changed from one snapshot to the next, as short lines ("3 shifts changed", "Added Ana Reyes"). */
+async function describeChanges(before, after) {
+  if (!before) return [];
+  const lines = [];
+  if (before.name !== after.name) lines.push(`Renamed "${before.name}" to "${after.name}"`);
+  const added = after.employeeIds.filter((id) => !before.employeeIds.includes(id));
+  const removed = before.employeeIds.filter((id) => !after.employeeIds.includes(id));
+  if (added.length > 0 || removed.length > 0) {
+    const people = await Employee.find({ _id: { $in: [...added, ...removed].filter(isObjectId) } }, { firstName: 1, lastName: 1 }).lean();
+    const nameOf = new Map(people.map((e) => [String(e._id), `${e.firstName} ${e.lastName}`.trim()]));
+    const list = (ids) => ids.map((id) => nameOf.get(id) ?? 'a former employee').join(', ');
+    if (added.length > 0) lines.push(`Added ${list(added)}`);
+    if (removed.length > 0) lines.push(`Removed ${list(removed)}`);
+  } else if (before.employeeIds.join() !== after.employeeIds.join()) {
+    lines.push('Employees reordered');
+  }
+  const keyOf = (s) => `${s.employeeId}|${s.date}`;
+  const was = new Map(before.shifts.map((s) => [keyOf(s), s.code]));
+  const now = new Map(after.shifts.map((s) => [keyOf(s), s.code]));
+  let changed = 0;
+  for (const key of new Set([...was.keys(), ...now.keys()])) if (was.get(key) !== now.get(key)) changed += 1;
+  if (changed > 0) lines.push(`${changed} ${changed === 1 ? 'shift' : 'shifts'} changed`);
+  if (before.signatoryIds.join() !== after.signatoryIds.join()) lines.push('Signatories changed');
+  if (before.notes !== after.notes) lines.push('Notes changed');
+  return lines;
+}
+
+/**
+ * Keeps the schedule as it now stands in its version history: who saved it and what changed from
+ * the version before. A save that changed nothing adds none; one by the same person moments after
+ * their last (VERSION_MERGE_MS) updates that version instead.
+ */
+export async function recordScheduleVersion(schedule, user, action = 'saved', now = new Date()) {
+  const snapshot = await scheduleSnapshot(schedule);
+  const by = { id: user?._id ?? null, name: user?.name || user?.username || '' };
+  const [latest, previous] = await ScheduleVersion.find({ scheduleId: schedule._id }).sort({ number: -1 }).limit(2);
+  const sameAuthor = latest && String(latest.by?.id ?? '') === String(by.id ?? '');
+  if (action === 'saved' && latest?.action === 'saved' && sameAuthor && now - latest.at < VERSION_MERGE_MS) {
+    latest.set({ at: now, snapshot, changes: await describeChanges(previous?.toObject().snapshot ?? null, snapshot) });
+    return latest.save();
+  }
+  if (action === 'saved' && latest) {
+    const changes = await describeChanges(latest.toObject().snapshot, snapshot);
+    if (changes.length === 0) return latest;
+    return ScheduleVersion.create({ scheduleId: schedule._id, number: latest.number + 1, at: now, by, action, changes, snapshot });
+  }
+  // Created — or the first save of a schedule made before the history was kept.
+  return ScheduleVersion.create({ scheduleId: schedule._id, number: (latest?.number ?? 0) + 1, at: now, by, action, changes: [], snapshot });
+}
+
+/** GET /schedules/:id/versions — its versions, newest first, without their snapshots. */
+export async function listScheduleVersions(id, scope = null) {
+  const schedule = await readSchedule(id, scope);
+  return ScheduleVersion.find({ scheduleId: schedule._id }, { snapshot: 0 }).sort({ number: -1 });
+}
+
+/** GET /schedules/:id/versions/:versionId — one version, with the schedule as it then stood. */
+export async function readScheduleVersion(id, versionId, scope = null) {
+  const schedule = await readSchedule(id, scope);
+  const version = await findByIdOr404(ScheduleVersion, versionId, 'Version');
+  if (String(version.scheduleId) !== String(schedule._id)) throw notFound('Version');
+  return version;
 }
 
 /* ---------- presets ---------- */

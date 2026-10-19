@@ -5,8 +5,9 @@
  *   - the reference fields listed in `blankRefs` serialise as '' instead of null — the frontend
  *     contract uses '' for "no parent / no department" (e.g. a main department has parentId: '')
  *   - `hidden` fields (e.g. passwordHash) are dropped
+ *   - with `timestamps`, `createdAt` and `updatedAt` are kept (ISO strings)
  */
-export function apiJson(schema, { blankRefs = [], hidden = [] } = {}) {
+export function apiJson(schema, { blankRefs = [], hidden = [], timestamps = false } = {}) {
   schema.set('toJSON', {
     virtuals: false,
     versionKey: false,
@@ -18,6 +19,9 @@ export function apiJson(schema, { blankRefs = [], hidden = [] } = {}) {
       }
       for (const key of blankRefs) {
         out[key] = out[key] ? String(out[key]) : '';
+      }
+      if (timestamps) {
+        for (const key of ['createdAt', 'updatedAt']) if (ret[key]) out[key] = new Date(ret[key]).toISOString();
       }
       return out;
     },

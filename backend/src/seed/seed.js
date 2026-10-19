@@ -13,6 +13,7 @@ import {
   Role,
   SalaryClassification,
   Schedule,
+  ScheduleVersion,
   Setting,
   Shift,
   ShiftCode,
@@ -44,7 +45,7 @@ import { buildStressData } from './stressData.js';
  *   npm run seed -- --stress=50       # plus 50 extra employees per department (layout testing)
  */
 
-const MODELS = [AttendanceDevice, AttendanceLog, Department, Doctor, DoctorCredential, Employee, Holiday, Position, Preset, Role, SalaryClassification, Schedule, Setting, Shift, ShiftCode, Status, User];
+const MODELS = [AttendanceDevice, AttendanceLog, Department, Doctor, DoctorCredential, Employee, Holiday, Position, Preset, Role, SalaryClassification, Schedule, ScheduleVersion, Setting, Shift, ShiftCode, Status, User];
 
 export async function databaseHasData() {
   const counts = await Promise.all(MODELS.map((Model) => Model.estimatedDocumentCount()));
