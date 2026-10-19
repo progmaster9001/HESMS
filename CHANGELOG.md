@@ -10,6 +10,13 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.10.0 — 2026-10-19
+
+- Create Schedule, Presets and a schedule's Add employee: a position shared by several departments
+  (Positions) brings its holders from those other departments too, tagged with their department and
+  left unticked — tick the ones to add. Only a department the schedule covers itself counts (a
+  sub-department schedule takes a position shared with that sub-department).
+
 ## 1.9.9 — 2026-10-19
 
 - Positions: a position can belong to several departments (Departments, in its dialog); each of them
