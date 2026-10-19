@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.9.7 — 2026-10-19
+
 - Schedule: Version history (toolbar): every save is kept — when, who and what changed ("3 shifts
   changed", "Added …", "Notes changed"). Preview shows a version's printout; Restore puts its
   employees and shifts back on the page, unsaved (Save keeps them, Undo takes them back).
