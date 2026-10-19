@@ -148,10 +148,11 @@ describe('employee import from Excel', () => {
     const departments = (await admin.get('/api/departments').expect(200)).body.data;
     const positions = (await admin.get('/api/positions').expect(200)).body.data;
     const licensed = positions.find((p) => p.requiresLicense);
-    const unlicensed = positions.find((p) => !p.requiresLicense && p.departmentId === licensed.departmentId);
-    const elsewhere = positions.find((p) => p.departmentId !== licensed.departmentId);
-    const home = departments.find((d) => d.id === licensed.departmentId).name;
-    const owner = departments.find((d) => d.id === elsewhere.departmentId).name;
+    const [homeId] = licensed.departmentIds;
+    const unlicensed = positions.find((p) => !p.requiresLicense && p.departmentIds.includes(homeId));
+    const elsewhere = positions.find((p) => !p.departmentIds.includes(homeId));
+    const home = departments.find((d) => d.id === homeId).name;
+    const owner = departments.find((d) => d.id === elsewhere.departmentIds[0]).name;
 
     const file = await workbook(
       ['ID No.', 'First Name', 'Last Name', 'Status', 'Department', 'Position', 'License No.', 'License Valid Until'],

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, MultiSelect, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
@@ -9,10 +9,10 @@ import { AUTHORITY_LEVELS, departmentSelectData, salaryLabel } from './employeeU
 import layout from './ManagerLayout.module.css';
 import { StatStrip } from './ManagerParts';
 
-const emptyDraft = (departments) => ({
+const emptyDraft = () => ({
   name: '',
   suffix: '',
-  departmentId: departments[0]?.id ?? '',
+  departmentIds: [],
   salaryClassificationId: '',
   requiresLicense: false,
   canSign: false,
@@ -24,7 +24,7 @@ const emptyDraft = (departments) => ({
 const WEEKEND_LABELS = { sat: 'Sat', sun: 'Sun' };
 
 /**
- * Job titles: each belongs to one department — so the employee form only
+ * Job titles: each belongs to one or more departments — so the employee form only
  * offers positions from the department already chosen there — and to one
  * salary classification, picked from whatever's set up in the Salaries tab
  * (that's where the actual amount lives, not here). The suffix set here is
@@ -49,7 +49,7 @@ export default function PositionManager({
   allowDelete = true,
 }) {
   const [editing, setEditing] = useState(null); // null | { id: null } (add) | { id } (edit)
-  const [draft, setDraft] = useState(emptyDraft(departments));
+  const [draft, setDraft] = useState(emptyDraft());
   const [error, setError] = useState('');
   const [weekendError, setWeekendError] = useState('');
   // Shifts that can fill weekends: any that doesn't use leave credits.
@@ -75,7 +75,7 @@ export default function PositionManager({
 
   const openAdd = () => {
     setEditing({ id: null });
-    setDraft(emptyDraft(departments));
+    setDraft(emptyDraft());
     setError('');
     setWeekendError('');
   };
@@ -85,7 +85,7 @@ export default function PositionManager({
     setDraft({
       name: position.name,
       suffix: position.suffix ?? '',
-      departmentId: position.departmentId ?? departments[0]?.id ?? '',
+      departmentIds: (position.departmentIds ?? []).filter((id) => departmentById[id]),
       salaryClassificationId: position.salaryClassificationId ?? '',
       requiresLicense: position.requiresLicense ?? false,
       canSign: position.canSign ?? false,
@@ -110,8 +110,8 @@ export default function PositionManager({
       setError('That position already exists.');
       return;
     }
-    if (!draft.departmentId) {
-      setError('Choose a department.');
+    if (draft.departmentIds.length === 0) {
+      setError('Choose at least one department.');
       return;
     }
     if (draft.weekendDays.length > 0 && !draft.weekendShiftCodeId) {
@@ -127,8 +127,8 @@ export default function PositionManager({
     const suffix = draft.suffix.trim();
     const failure = await save.run(() =>
       editing.id === null
-        ? onAdd(name, suffix, draft.requiresLicense, draft.departmentId, draft.salaryClassificationId, draft.canSign, weekend)
-        : onSave(editing.id, name, suffix, draft.requiresLicense, draft.departmentId, draft.salaryClassificationId, draft.canSign, weekend)
+        ? onAdd(name, suffix, draft.requiresLicense, draft.departmentIds, draft.salaryClassificationId, draft.canSign, weekend)
+        : onSave(editing.id, name, suffix, draft.requiresLicense, draft.departmentIds, draft.salaryClassificationId, draft.canSign, weekend)
     );
     const weekendFailure = failure && getFieldErrors(failure).weekendShiftCodeId;
     const levelFailure = failure && getFieldErrors(failure).authorityLevel;
@@ -138,11 +138,16 @@ export default function PositionManager({
     else setEditing(null);
   };
 
-  // One card per department (in the departments' own order), its positions inside.
+  // One card per department (in the departments' own order), its positions inside — a position in
+  // several departments is listed under each.
   const groups = departmentOptions
-    .map((option) => ({ id: option.value, name: departmentById[option.value]?.name ?? option.label, items: positions.filter((p) => p.departmentId === option.value) }))
+    .map((option) => ({
+      id: option.value,
+      name: departmentById[option.value]?.name ?? option.label,
+      items: positions.filter((p) => (p.departmentIds ?? []).includes(option.value)),
+    }))
     .filter((group) => group.items.length > 0);
-  const homeless = positions.filter((p) => !departmentById[p.departmentId]);
+  const homeless = positions.filter((p) => !(p.departmentIds ?? []).some((id) => departmentById[id]));
   if (homeless.length > 0) groups.push({ id: 'none', name: 'No department', items: homeless });
 
   const counts = new Map(positions.map((p) => [p.id, usageCount(p)]));
@@ -224,8 +229,8 @@ export default function PositionManager({
       )}
       <div className={layout.header}>
         <Text size="xs" c="dimmed" className={layout.headerText}>
-          Each belongs to one department and one salary classification — set what a classification pays from the
-          Salaries tab.
+          Each belongs to one or more departments and one salary classification — set what a classification pays
+          from the Salaries tab.
         </Text>
 
         {allowAdd && (
@@ -309,14 +314,16 @@ export default function PositionManager({
               onChange={(value) => value !== null && setDraft((d) => ({ ...d, authorityLevel: value }))}
               allowDeselect={false}
             />
-            <Select
-              label="Department"
-              placeholder="Choose a department"
+            <MultiSelect
+              label="Departments"
+              description="Offered to these departments' employees (and their sub-departments')."
+              placeholder={draft.departmentIds.length === 0 ? 'Choose departments' : undefined}
               variant="filled"
               data={departmentOptions}
-              value={draft.departmentId || null}
-              onChange={(value) => value !== null && setDraft((d) => ({ ...d, departmentId: value }))}
-              allowDeselect={false}
+              value={draft.departmentIds}
+              onChange={(value) => setDraft((d) => ({ ...d, departmentIds: value }))}
+              searchable
+              hidePickedOptions
             />
             <Select
               label="Salary classification"

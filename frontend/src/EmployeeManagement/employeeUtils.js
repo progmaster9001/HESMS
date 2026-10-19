@@ -207,15 +207,15 @@ export function formatLeaveCredits(amount) {
 }
 
 /**
- * Positions assigned to a department — every position, when departmentId is
- * falsy. A position assigned to a main department also stays available to
- * that department's sub-departments (e.g. a "Nursing" position can still be
- * picked for "ICU"), but not the other way around.
+ * Positions assigned to a department (a position can be in several) — every position, when
+ * departmentId is falsy. A position assigned to a main department also stays available to that
+ * department's sub-departments (e.g. a "Nursing" position can still be picked for "ICU"), but not
+ * the other way around.
  */
 export function positionsForDepartment(positions, departmentId, departments = []) {
   if (!departmentId) return positions;
   const parentId = departments.find((d) => d.id === departmentId)?.parentId || '';
-  return positions.filter((p) => p.departmentId === departmentId || (parentId && p.departmentId === parentId));
+  return positions.filter((p) => (p.departmentIds ?? []).some((id) => id === departmentId || (parentId && id === parentId)));
 }
 
 /** A department's own name, indented with "— " when it's a sub-department. */

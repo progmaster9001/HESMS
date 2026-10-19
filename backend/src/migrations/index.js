@@ -23,6 +23,7 @@ export async function runMigrations() {
   await shiftCodesForDepartments();
   await shiftCodeGroups();
   await positionAuthorityLevels();
+  await positionDepartments();
 }
 
 /**
@@ -41,6 +42,21 @@ async function positionAuthorityLevels() {
     old.map((p) => ({ updateOne: { filter: { _id: p._id }, update: { $set: { authorityLevel: levelOf(p.authorityLevel) } } } }))
   );
   logger.info(`Migration: ${old.length} position(s) now have a designation level of Head, Unit Head, Level II or Level I.`);
+}
+
+/**
+ * A position belonged to one department (`departmentId`); now to any number (`departmentIds`).
+ * Each keeps the one it had. Done once: while any position still has `departmentId`.
+ */
+async function positionDepartments() {
+  const old = await Position.collection.find({ departmentId: { $exists: true } }, { projection: { departmentId: 1 } }).toArray();
+  if (old.length === 0) return;
+  await Position.collection.bulkWrite(
+    old.map((p) => ({
+      updateOne: { filter: { _id: p._id }, update: { $set: { departmentIds: p.departmentId ? [p.departmentId] : [] }, $unset: { departmentId: '' } } },
+    }))
+  );
+  logger.info(`Migration: ${old.length} position(s) can now belong to several departments.`);
 }
 
 /**

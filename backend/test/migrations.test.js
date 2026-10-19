@@ -211,3 +211,18 @@ describe('migration: position authority levels', () => {
     assert.equal(await levelOf(c), 'head', 'a level of the new kind is left as it is');
   });
 });
+
+describe('migration: positions in several departments', () => {
+  it('turns a position\'s one department into a list of one, once', async () => {
+    const { Position } = await import('../src/models/index.js');
+    const [a] = await Position.find().limit(1).lean();
+    const departmentId = a.departmentIds[0];
+    await Position.collection.updateOne({ _id: a._id }, { $set: { departmentId }, $unset: { departmentIds: '' } });
+
+    await runMigrations();
+
+    const after = await Position.collection.findOne({ _id: a._id });
+    assert.deepEqual(after.departmentIds.map(String), [String(departmentId)]);
+    assert.equal(after.departmentId, undefined);
+  });
+});
