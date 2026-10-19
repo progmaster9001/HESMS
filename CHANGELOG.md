@@ -10,6 +10,14 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.9.9 — 2026-10-19
+
+- Positions: a position can belong to several departments (Departments, in its dialog); each of them
+  (and their sub-departments) offers it on the employee form and in imports, and the Positions page
+  lists it under each. Existing positions keep their one department. A department can be deleted
+  while a position also belongs elsewhere (it just leaves that position), not while it is a
+  position's only one.
+
 ## 1.9.8 — 2026-10-19
 
 - Create Schedule, Presets and Schedule details: a signatory can be a blank name with just a position
