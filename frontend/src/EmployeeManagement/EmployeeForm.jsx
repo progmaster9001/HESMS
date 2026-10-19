@@ -9,6 +9,7 @@ import {
   Divider,
   FileButton,
   Group,
+  MultiSelect,
   NumberInput,
   Paper,
   Progress,
@@ -619,6 +620,16 @@ export default function EmployeeForm({
     .filter(Boolean)
     .join(' · ');
 
+  // Other departments to schedule them in, added or taken off.
+  const schedulingWas = (employee?.scheduleDepartmentIds ?? []).filter((id) => id !== draft.departmentId);
+  const schedulingNow = (draft.scheduleDepartmentIds ?? []).filter((id) => id !== draft.departmentId);
+  const schedulingChange = [
+    schedulingNow.some((id) => !schedulingWas.includes(id)) && `Added ${schedulingNow.filter((id) => !schedulingWas.includes(id)).map(departmentName).join(', ')}`,
+    schedulingWas.some((id) => !schedulingNow.includes(id)) && `Removed ${schedulingWas.filter((id) => !schedulingNow.includes(id)).map(departmentName).join(', ')}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const changeSummary = !employee
     ? []
     : [
@@ -675,6 +686,7 @@ export default function EmployeeForm({
             .join(' · '),
         },
         shiftsChange && { label: 'Shifts', detail: shiftsChange },
+        schedulingChange && { label: 'Scheduling departments', detail: schedulingChange },
         complianceDone !== complianceAttachedBefore && {
           label: 'Compliance documents',
           detail: `${complianceAttachedBefore}/${COMPLIANCE_DOCS.length} → ${complianceDone}/${COMPLIANCE_DOCS.length} attached`,
@@ -726,6 +738,12 @@ export default function EmployeeForm({
     setReviewOpen(false);
     setPendingSave(null);
   };
+
+  // The departments they can be scheduled in: their own first (always), then the others added.
+  const schedulingIds = [
+    ...(draft.departmentId ? [draft.departmentId] : []),
+    ...(draft.scheduleDepartmentIds ?? []).filter((id) => id !== draft.departmentId),
+  ];
 
   // Department is rendered twice: in the lower block beside Position (desktop) and in the basic-info
   // row beside ID number (phone, where the field pairs are first/middle, last/sex, birth/age,
@@ -1047,6 +1065,21 @@ export default function EmployeeForm({
             </div>
           </Group>
         )}
+
+        {/* For scheduling only: the departments whose schedules (and presets) they can be put on —
+            always their own (it can't be taken off), and any others added here. */}
+        <MultiSelect
+          label="Scheduling departments"
+          description="Departments whose schedules they can be put on: always their own, and any added here (for scheduling only)."
+          placeholder={schedulingIds.length === 0 ? 'Choose departments' : undefined}
+          variant="filled"
+          data={departmentSelectData(departments)}
+          value={schedulingIds}
+          onChange={(value) => set({ scheduleDepartmentIds: value.filter((id) => id !== draft.departmentId) })}
+          error={errors.scheduleDepartmentIds}
+          searchable
+          hidePickedOptions
+        />
 
         {draft.positionHistory?.length > 0 && (
           <Paper withBorder radius="md" p="lg">

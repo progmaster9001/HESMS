@@ -193,6 +193,17 @@ export async function validateEmployee(body, current) {
   // A licensed position's license number and validity are optional (they can be filled in later).
 
   // The shift codes this employee can be given; not sent = unchanged (none for a new employee).
+  // Other departments to schedule them in (not their own, which always counts); not sent = unchanged.
+  fields.scheduleDepartmentIds =
+    body.scheduleDepartmentIds === undefined
+      ? (current?.scheduleDepartmentIds ?? []).map(String)
+      : [...new Set(check.ids(body.scheduleDepartmentIds, 'scheduleDepartmentIds'))];
+  fields.scheduleDepartmentIds = fields.scheduleDepartmentIds.filter((id) => id !== String(fields.departmentId ?? ''));
+  if (fields.scheduleDepartmentIds.length > 0) {
+    const known = await existingIds(Department, fields.scheduleDepartmentIds);
+    if (known.size !== fields.scheduleDepartmentIds.length) check.error('scheduleDepartmentIds', 'Some of those departments no longer exist.');
+  }
+
   if (body.shiftCodeIds === undefined) {
     fields.shiftCodeIds = current?.shiftCodeIds ?? [];
   } else {

@@ -75,6 +75,9 @@ const employeeSchema = new Schema(
     idPicture: { type: fileSchema, default: null },
     complianceDocs: { type: complianceDocsSchema, default: () => ({}) },
     otherAttachments: { type: [otherAttachmentSchema], default: [] },
+    // Other departments whose schedules (and presets) this employee can also be put on — for
+    // scheduling only; their department stays `departmentId`, which always counts too.
+    scheduleDepartmentIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Department' }], default: [] },
     // The shift codes this employee can be given in a schedule (the Shifts button on their form)...
     shiftCodeIds: [{ type: Schema.Types.ObjectId, ref: 'ShiftCode' }],
     // ...and, for codes with time ranges, which of those ranges are theirs (one or several per code;
@@ -89,6 +92,7 @@ const employeeSchema = new Schema(
 
 employeeSchema.index({ idNo: 1 }, { unique: true, collation: CASE_INSENSITIVE });
 employeeSchema.index({ departmentId: 1 });
+employeeSchema.index({ scheduleDepartmentIds: 1 });
 employeeSchema.index({ status: 1 });
 employeeSchema.index({ position: 1 });
 employeeSchema.index({ createdAt: 1, _id: 1 });

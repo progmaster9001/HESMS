@@ -221,6 +221,34 @@ describe('version history', () => {
   });
 });
 
+describe('scheduling departments', () => {
+  it("put an employee on another department's schedules and presets too; deleting it takes it off", async () => {
+    const departments = (await admin.get('/api/departments')).body.data;
+    const offices = departments.find((d) => d.name === 'Offices');
+    const [clerk, other] = (await admin.get(`/api/employees?department=${offices.id}`)).body.data.filter((e) => e.status === 'Active');
+
+    // Only their own department yet.
+    await admin.post('/api/schedules').send(schedule({ employeeIds: [clerk.id] })).expect(422);
+
+    const full = (await admin.get(`/api/employees/${clerk.id}`)).body.data;
+    const saved = (await admin.put(`/api/employees/${clerk.id}`).send({ ...full, scheduleDepartmentIds: [accounting.id, offices.id] }).expect(200)).body.data;
+    assert.deepEqual(saved.scheduleDepartmentIds, [accounting.id], 'their own department is never listed — it always counts');
+    assert.equal(saved.departmentId, offices.id, 'their department stays');
+
+    const created = (await admin.post('/api/schedules').send(schedule({ employeeIds: [members[0].id, clerk.id] })).expect(201)).body.data;
+    assert.deepEqual(created.employeeIds, [members[0].id, clerk.id]);
+    await admin.post('/api/presets').send({ name: 'Mixed', departmentId: accounting.id, employeeIds: [clerk.id] }).expect(201);
+    // Others of Offices still can't.
+    await admin.post('/api/schedules').send(schedule({ name: 'Other', period: 2, employeeIds: [other.id] })).expect(422);
+
+    // A deleted department leaves their list.
+    const spare = (await admin.post('/api/departments').send({ name: 'Spare', parentId: '' }).expect(201)).body.data;
+    await admin.put(`/api/employees/${clerk.id}`).send({ ...saved, scheduleDepartmentIds: [accounting.id, spare.id] }).expect(200);
+    await admin.delete(`/api/departments/${spare.id}`).expect(204);
+    assert.deepEqual((await admin.get(`/api/employees/${clerk.id}`)).body.data.scheduleDepartmentIds, [accounting.id]);
+  });
+});
+
 describe('past months', () => {
   it('are locked unless the user may unlock past schedules (Admins always may); only Admins create there', async () => {
     await admin.put('/api/access-matrix').send({ matrix: { User: { schedule: { view: true, add: true, edit: true, delete: true } } } }).expect(200);

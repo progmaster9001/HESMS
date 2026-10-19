@@ -8,7 +8,7 @@ import EmployeePicker from './EmployeePicker';
 import classes from './ScheduleDetailsDialogs.module.css';
 import { getErrorMessage, getFieldErrors, getSingleFieldError } from '../utils/apiErrors';
 import SignatoryPicker from './SignatoryPicker';
-import { coveredDepartmentIds, scheduleContaining } from './scheduleUtils';
+import { coveredDepartmentIds, inScheduleScope, scheduleContaining } from './scheduleUtils';
 
 export const MAX_NOTES_LENGTH = 1000;
 
@@ -50,7 +50,7 @@ function EmployeesForm({ record, currentIds, employees, departments, onConfirm, 
   const departmentName = (id) => departments.find((d) => d.id === id)?.name;
   // The ones available first, then the ones another schedule has.
   const candidates = employees
-    .filter((e) => !current.has(e.id) && (savedOn.has(e.id) || (scope.includes(e.departmentId) && !excluded.has(e.status))))
+    .filter((e) => !current.has(e.id) && (savedOn.has(e.id) || (inScheduleScope(e, scope) && !excluded.has(e.status))))
     .map((employee) => {
       const elsewhere = scheduleContaining(others, record.year, record.month, record.period, employee.id);
       return { employee, lockedLabel: elsewhere ? `In "${elsewhere.name}"` : undefined };
@@ -129,7 +129,7 @@ function DetailsForm({ record, employees, departments, positions, onSave, onClos
   // schedules (e.g. Resigned) — the same people the API accepts as signatories.
   const scope = coveredDepartmentIds(departments, record);
   const excluded = new Set(statuses.data.filter((st) => st.includedInScheduling === false).map((st) => st.name));
-  const members = employees.filter((e) => scope.includes(e.departmentId) && !excluded.has(e.status));
+  const members = employees.filter((e) => inScheduleScope(e, scope) && !excluded.has(e.status));
 
   const handleSave = async () => {
     const failure = await save.run(() =>

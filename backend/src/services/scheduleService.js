@@ -220,12 +220,16 @@ export async function readSchedule(id, scope = null) {
   return schedule;
 }
 
-/** Members of the departments a schedule/preset covers who may be scheduled (their status allows it). */
+/**
+ * Who may be on a schedule/preset (and sign it): the employees of the departments it covers, and
+ * those of other departments set to be scheduled in one of them too (their form's Scheduling
+ * departments). Only statuses included in scheduling.
+ */
 async function schedulableMembers(record) {
   const family = await coveredDepartments(record);
   const excludedStatuses = (await Status.find({ includedInScheduling: false }, { name: 1 }).lean()).map((s) => s.name);
   const members = await Employee.find(
-    { departmentId: { $in: family }, status: { $nin: excludedStatuses } },
+    { $or: [{ departmentId: { $in: family } }, { scheduleDepartmentIds: { $in: family } }], status: { $nin: excludedStatuses } },
     { _id: 1, name: 1, position: 1 }
   ).lean();
   return new Map(members.map((e) => [String(e._id), e]));

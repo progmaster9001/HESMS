@@ -36,6 +36,13 @@ export const pickedDepartmentIds = (record) =>
 export const coveredDepartmentIds = (departments, record) =>
   record?.subDepartmentIds?.length ? record.subDepartmentIds : record?.departmentId ? departmentScopeIds(departments, record.departmentId) : [];
 
+/**
+ * Whether `employee` can be on a schedule/preset covering `scopeIds`: in one of those departments,
+ * or set to be scheduled in one (their form's Scheduling departments — the API's schedulableMembers).
+ */
+export const inScheduleScope = (employee, scopeIds) =>
+  scopeIds.includes(employee.departmentId) || (employee.scheduleDepartmentIds ?? []).some((id) => scopeIds.includes(id));
+
 /** DepartmentPicker's ids as the API takes them: { departmentId, subDepartmentIds }. */
 export function departmentFields(departments, ids) {
   if (ids.length <= 1) return { departmentId: ids[0] ?? null, subDepartmentIds: [] };

@@ -10,6 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Employee form: Scheduling departments. Their own department is always in it; add others to put
+  them on those departments' schedules and presets too (listed there unticked, with their own
+  department beside the name). It is for scheduling only: their department stays the same.
+- A position belongs to one department again (positions that were given several keep the first).
+
 ## 1.9.8 — 2026-10-19
 
 - Create Schedule, Presets and Schedule details: a signatory can be a blank name with just a position
