@@ -212,17 +212,17 @@ describe('migration: position authority levels', () => {
   });
 });
 
-describe('migration: positions in several departments', () => {
-  it('turns a position\'s one department into a list of one, once', async () => {
+describe('migration: positions back to one department', () => {
+  it('takes the first of a position\'s department list as its department, once', async () => {
     const { Position } = await import('../src/models/index.js');
     const [a] = await Position.find().limit(1).lean();
-    const departmentId = a.departmentIds[0];
-    await Position.collection.updateOne({ _id: a._id }, { $set: { departmentId }, $unset: { departmentIds: '' } });
+    const other = (await Department.findOne({ _id: { $ne: a.departmentId } }).lean())._id;
+    await Position.collection.updateOne({ _id: a._id }, { $set: { departmentIds: [a.departmentId, other] }, $unset: { departmentId: '' } });
 
     await runMigrations();
 
     const after = await Position.collection.findOne({ _id: a._id });
-    assert.deepEqual(after.departmentIds.map(String), [String(departmentId)]);
-    assert.equal(after.departmentId, undefined);
+    assert.equal(String(after.departmentId), String(a.departmentId));
+    assert.equal(after.departmentIds, undefined);
   });
 });

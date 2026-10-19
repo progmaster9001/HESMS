@@ -221,28 +221,6 @@ describe('version history', () => {
   });
 });
 
-describe('positions shared by several departments', () => {
-  it("let their holders from another department onto the department's schedules and presets", async () => {
-    const departments = (await admin.get('/api/departments')).body.data;
-    const offices = departments.find((d) => d.name === 'Offices');
-    const officeStaff = (await admin.get(`/api/employees?department=${offices.id}`)).body.data.filter((e) => e.status === 'Active');
-    const [holder, other] = officeStaff.filter((e, i, all) => all.findIndex((x) => x.position === e.position) === i);
-    const positions = (await admin.get('/api/positions')).body.data;
-    const shared = positions.find((p) => p.name === holder.position);
-
-    // Not shared yet: not on Accounting's schedule.
-    await admin.post('/api/schedules').send(schedule({ employeeIds: [holder.id] })).expect(422);
-
-    await admin.put(`/api/positions/${shared.id}`).send({ ...shared, departmentIds: [...shared.departmentIds, accounting.id] }).expect(200);
-    const created = (await admin.post('/api/schedules').send(schedule({ employeeIds: [members[0].id, holder.id] })).expect(201)).body.data;
-    assert.deepEqual(created.employeeIds, [members[0].id, holder.id]);
-    // Someone of Offices without that position still can't.
-    await admin.post('/api/schedules').send(schedule({ name: 'Other', period: 2, employeeIds: [other.id] })).expect(422);
-    // A preset too.
-    await admin.post('/api/presets').send({ name: 'Mixed', departmentId: accounting.id, employeeIds: [holder.id] }).expect(201);
-  });
-});
-
 describe('past months', () => {
   it('are locked unless the user may unlock past schedules (Admins always may); only Admins create there', async () => {
     await admin.put('/api/access-matrix').send({ matrix: { User: { schedule: { view: true, add: true, edit: true, delete: true } } } }).expect(200);

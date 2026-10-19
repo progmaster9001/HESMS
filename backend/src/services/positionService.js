@@ -14,13 +14,7 @@ async function validate(body, current) {
     requiresLicense: check.boolean(body.requiresLicense, 'requiresLicense'),
     canSign: check.boolean(body.canSign, 'canSign'),
     authorityLevel: check.oneOf(body.authorityLevel, 'authorityLevel', AUTHORITY_LEVELS, { fallback: 'level1', message: 'Choose Head, Unit Head, Level II or Level I.' }),
-    // Its departments (`departmentIds`); a single `departmentId`, as before, is taken as one.
-    departmentIds:
-      body.departmentIds !== undefined
-        ? [...new Set(check.ids(body.departmentIds, 'departmentIds'))]
-        : body.departmentId
-          ? [check.id(body.departmentId, 'departmentId')].filter(Boolean)
-          : [],
+    departmentId: check.id(body.departmentId, 'departmentId', { required: true, requiredMessage: 'Choose a department.' }),
     salaryClassificationId: check.id(body.salaryClassificationId, 'salaryClassificationId'),
     // Weekend days (Saturday and/or Sunday) and the shift holders get on them in a new schedule.
     weekendDays: WEEKEND_DAYS.filter((day) => check.array(body.weekendDays, 'weekendDays', { max: 2 }).includes(day)),
@@ -36,10 +30,7 @@ async function validate(body, current) {
   }
 
   if (await isTaken(Position, 'name', fields.name, { excludeId: current?._id })) check.error('name', 'That position already exists.');
-  if (fields.departmentIds.length === 0) check.error('departmentIds', 'Choose at least one department.');
-  else if ((await Department.countDocuments({ _id: { $in: fields.departmentIds } })) !== fields.departmentIds.length) {
-    check.error('departmentIds', 'Choose departments from the list.');
-  }
+  if (!(await Department.exists({ _id: fields.departmentId }))) check.error('departmentId', 'Choose a department.');
   if (fields.salaryClassificationId && !(await SalaryClassification.exists({ _id: fields.salaryClassificationId }))) {
     check.error('salaryClassificationId', 'That salary classification no longer exists.');
   }

@@ -9,15 +9,7 @@ import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import DepartmentPicker from './DepartmentPicker';
 import EmployeePicker from './EmployeePicker';
 import SignatoryPicker from './SignatoryPicker';
-import {
-  coveredDepartmentIds,
-  departmentFields,
-  departmentLabel,
-  inScheduleScope,
-  isSignatoryEligible,
-  pickedDepartmentIds,
-  sharedPositionNames,
-} from './scheduleUtils';
+import { coveredDepartmentIds, departmentFields, departmentLabel, isSignatoryEligible, pickedDepartmentIds } from './scheduleUtils';
 import { blankSignatoryPosition } from './printUtilsProperties';
 import classes from './CreateScheduleForm.module.css';
 import browserClasses from './ScheduleBrowser.module.css';
@@ -66,11 +58,9 @@ export default function PresetsDialog({
   // Same rule as Create Schedule: statuses set to not be included in scheduling are never offered.
   const employees = allEmployees.filter((e) => isStatusSchedulable(statuses, e.status));
   const departmentName = (id) => departments.find((d) => d.id === id)?.name;
-  // The departments' employees, and holders of a position shared with them (as Create Schedule).
   const membersOf = (ids) => {
     const scope = coveredDepartmentIds(departments, departmentFields(departments, ids));
-    const shared = sharedPositionNames(positions, scope);
-    return employees.filter((e) => inScheduleScope(e, scope, shared));
+    return employees.filter((e) => scope.includes(e.departmentId));
   };
 
   const list = Object.values(presets);
@@ -97,10 +87,8 @@ export default function PresetsDialog({
 
   const chooseDepartment = (value) => {
     setDepartmentIds(value);
-    // A fresh department starts with everyone in it checked (uncheck who isn't in this group);
-    // another department's holders of a shared position are listed but left to tick.
-    const scope = coveredDepartmentIds(departments, departmentFields(departments, value));
-    setSelectedIds(new Set(membersOf(value).filter((e) => scope.includes(e.departmentId)).map((e) => e.id)));
+    // A fresh department starts with everyone in it checked (uncheck who isn't in this group).
+    setSelectedIds(new Set(membersOf(value).map((e) => e.id)));
     setSignatoryIds([]); // picked from the department, so a new one starts clean
   };
 

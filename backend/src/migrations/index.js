@@ -23,7 +23,7 @@ export async function runMigrations() {
   await shiftCodesForDepartments();
   await shiftCodeGroups();
   await positionAuthorityLevels();
-  await positionDepartments();
+  await positionOneDepartment();
 }
 
 /**
@@ -45,18 +45,24 @@ async function positionAuthorityLevels() {
 }
 
 /**
- * A position belonged to one department (`departmentId`); now to any number (`departmentIds`).
- * Each keeps the one it had. Done once: while any position still has `departmentId`.
+ * Versions 1.9.9 and 1.10.0 let a position belong to several departments (`departmentIds`); that was
+ * taken back, so a position has one department (`departmentId`) again: the first of its list. Done
+ * once: while any position has `departmentIds` and no `departmentId`.
  */
-async function positionDepartments() {
-  const old = await Position.collection.find({ departmentId: { $exists: true } }, { projection: { departmentId: 1 } }).toArray();
-  if (old.length === 0) return;
+async function positionOneDepartment() {
+  const listed = await Position.collection
+    .find({ departmentIds: { $exists: true } }, { projection: { departmentId: 1, departmentIds: 1 } })
+    .toArray();
+  if (listed.length === 0) return;
   await Position.collection.bulkWrite(
-    old.map((p) => ({
-      updateOne: { filter: { _id: p._id }, update: { $set: { departmentIds: p.departmentId ? [p.departmentId] : [] }, $unset: { departmentId: '' } } },
+    listed.map((p) => ({
+      updateOne: {
+        filter: { _id: p._id },
+        update: { $set: { departmentId: p.departmentId ?? p.departmentIds?.[0] ?? null }, $unset: { departmentIds: '' } },
+      },
     }))
   );
-  logger.info(`Migration: ${old.length} position(s) can now belong to several departments.`);
+  logger.info(`Migration: ${listed.length} position(s) belong to one department again.`);
 }
 
 /**

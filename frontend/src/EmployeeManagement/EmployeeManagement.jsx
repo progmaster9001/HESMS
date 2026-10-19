@@ -95,12 +95,12 @@ function PositionsView({ can }) {
   const salaryClassifications = useSalaryClassifications();
   const employees = useEmployeeDirectory();
   const shiftCodes = useShiftCodes();
-  const toPosition = (name, suffix, requiresLicense, departmentIds, salaryClassificationId, canSign, weekend = {}) => ({
+  const toPosition = (name, suffix, requiresLicense, departmentId, salaryClassificationId, canSign, weekend = {}) => ({
     name,
     suffix,
     requiresLicense,
     canSign,
-    departmentIds,
+    departmentId,
     salaryClassificationId,
     ...weekend,
   });

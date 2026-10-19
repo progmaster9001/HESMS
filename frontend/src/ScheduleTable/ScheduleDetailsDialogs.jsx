@@ -8,8 +8,7 @@ import EmployeePicker from './EmployeePicker';
 import classes from './ScheduleDetailsDialogs.module.css';
 import { getErrorMessage, getFieldErrors, getSingleFieldError } from '../utils/apiErrors';
 import SignatoryPicker from './SignatoryPicker';
-import { usePositions } from '../hooks/usePositions';
-import { coveredDepartmentIds, inScheduleScope, scheduleContaining, sharedPositionNames } from './scheduleUtils';
+import { coveredDepartmentIds, scheduleContaining } from './scheduleUtils';
 
 export const MAX_NOTES_LENGTH = 1000;
 
@@ -41,12 +40,9 @@ export function AddEmployeesDialog({ opened, onClose, ...props }) {
 function EmployeesForm({ record, currentIds, employees, departments, onConfirm, onClose }) {
   const statuses = useStatuses();
   const schedules = useSchedules();
-  const positions = usePositions();
   const [selectedIds, setSelectedIds] = useState(() => new Set());
 
-  // Its departments' employees, and holders of a position shared with them.
   const scope = coveredDepartmentIds(departments, record);
-  const shared = sharedPositionNames(positions.data ?? [], scope);
   const excluded = new Set(statuses.data.filter((s) => s.includedInScheduling === false).map((s) => s.name));
   const current = new Set(currentIds);
   const savedOn = new Set(record.employeeIds);
@@ -54,7 +50,7 @@ function EmployeesForm({ record, currentIds, employees, departments, onConfirm, 
   const departmentName = (id) => departments.find((d) => d.id === id)?.name;
   // The ones available first, then the ones another schedule has.
   const candidates = employees
-    .filter((e) => !current.has(e.id) && (savedOn.has(e.id) || (inScheduleScope(e, scope, shared) && !excluded.has(e.status))))
+    .filter((e) => !current.has(e.id) && (savedOn.has(e.id) || (scope.includes(e.departmentId) && !excluded.has(e.status))))
     .map((employee) => {
       const elsewhere = scheduleContaining(others, record.year, record.month, record.period, employee.id);
       return { employee, lockedLabel: elsewhere ? `In "${elsewhere.name}"` : undefined };
@@ -132,9 +128,8 @@ function DetailsForm({ record, employees, departments, positions, onSave, onClos
   // The schedule's department (with its sub-departments) or sub-departments, minus anyone whose status keeps them off
   // schedules (e.g. Resigned) — the same people the API accepts as signatories.
   const scope = coveredDepartmentIds(departments, record);
-  const shared = sharedPositionNames(positions, scope);
   const excluded = new Set(statuses.data.filter((st) => st.includedInScheduling === false).map((st) => st.name));
-  const members = employees.filter((e) => inScheduleScope(e, scope, shared) && !excluded.has(e.status));
+  const members = employees.filter((e) => scope.includes(e.departmentId) && !excluded.has(e.status));
 
   const handleSave = async () => {
     const failure = await save.run(() =>

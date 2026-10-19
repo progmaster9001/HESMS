@@ -202,23 +202,3 @@ describe('shift codes', () => {
     assert.deepEqual(after.shiftRanges, [{ shiftCodeId: am.id, rangeId: am.ranges[0].id }]);
   });
 });
-
-describe('positions in several departments', () => {
-  it('belong to each, are offered there, and lose a deleted one unless it was their only one', async () => {
-    const departments = (await admin.get('/api/departments')).body.data;
-    const [a, b] = departments.filter((d) => !d.parentId);
-    const both = (await admin.post('/api/positions').send({ name: 'Clerk', departmentIds: [a.id, b.id] }).expect(201)).body.data;
-    assert.deepEqual(both.departmentIds, [a.id, b.id]);
-    assert.ok((await admin.post('/api/positions').send({ name: 'Nobody', departmentIds: [] }).expect(422)).body.error.fields.departmentIds);
-
-    // A spare department to delete: a position only there keeps it; one also elsewhere just loses it.
-    const spare = (await admin.post('/api/departments').send({ name: 'Spare', parentId: '' }).expect(201)).body.data;
-    const only = (await admin.post('/api/positions').send({ name: 'Spare only', departmentIds: [spare.id] }).expect(201)).body.data;
-    await admin.put(`/api/positions/${both.id}`).send({ ...both, departmentIds: [a.id, b.id, spare.id] }).expect(200);
-    await admin.delete(`/api/departments/${spare.id}`).expect(409);
-    await admin.delete(`/api/positions/${only.id}`).expect(204);
-    await admin.delete(`/api/departments/${spare.id}`).expect(204);
-    const kept = (await admin.get('/api/positions')).body.data.find((p) => p.id === both.id);
-    assert.deepEqual(kept.departmentIds, [a.id, b.id]);
-  });
-});

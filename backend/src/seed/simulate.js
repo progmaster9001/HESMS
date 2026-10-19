@@ -54,7 +54,7 @@ export async function simulateDatabase(options = {}) {
     data.positions.map(({ id, departmentId, salaryClassificationId, ...p }) => ({
       _id: idFor(id),
       ...p,
-      departmentIds: departmentId ? [idFor(departmentId)] : [],
+      departmentId: idFor(departmentId),
       salaryClassificationId: idFor(salaryClassificationId),
     }))
   );

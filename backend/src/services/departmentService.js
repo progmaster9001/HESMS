@@ -64,10 +64,7 @@ export async function deleteDepartment(id, scope) {
 
   if (await Employee.exists({ departmentId: department._id })) throw conflict('Move its employees to another department first.');
   if (await Department.exists({ parentId: department._id })) throw conflict('Delete its sub-departments first.');
-  // A position only here keeps it; one also elsewhere just loses it (below).
-  if (await Position.exists({ departmentIds: { $size: 1, $all: [department._id] } })) {
-    throw conflict('Positions belong only to this department — give them another department or delete them first.');
-  }
+  if (await Position.exists({ departmentId: department._id })) throw conflict('Positions still belong to this department — move or delete them first.');
   if (await Schedule.exists({ $or: [{ departmentId: department._id }, { subDepartmentIds: department._id }] })) {
     throw conflict('Schedules exist for this department, so it is kept for the record.');
   }
@@ -78,6 +75,5 @@ export async function deleteDepartment(id, scope) {
   await ShiftCode.updateMany({ 'ranges.departmentIds': department._id }, { $pull: { 'ranges.$[].departmentIds': department._id } });
   await Preset.deleteMany({ departmentId: department._id });
   await Preset.updateMany({ subDepartmentIds: department._id }, { $pull: { subDepartmentIds: department._id } });
-  await Position.updateMany({ departmentIds: department._id }, { $pull: { departmentIds: department._id } });
   await department.deleteOne();
 }

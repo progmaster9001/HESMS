@@ -159,7 +159,7 @@ export async function importEmployees(file, scope, { commit, skipRows = [] }) {
   const departmentName = (id) => departmentById.get(String(id ?? ''))?.name ?? '';
   // Position names are unique, capitals aside.
   const positionsNamed = new Map(
-    (await Position.find({}, { name: 1, departmentIds: 1, requiresLicense: 1 }).lean()).map((p) => [p.name.trim().toLowerCase(), p])
+    (await Position.find({}, { name: 1, departmentId: 1, requiresLicense: 1 }).lean()).map((p) => [p.name.trim().toLowerCase(), p])
   );
   // Status names, capitals aside; each says whether its holders need a department and position.
   const statusesNamed = new Map(
@@ -227,10 +227,8 @@ export async function importEmployees(file, scope, { commit, skipRows = [] }) {
     if (position && finalDepartmentId) {
       const department = departmentById.get(finalDepartmentId);
       const allowed = department ? [String(department._id), String(department.parentId ?? '')] : [];
-      const own = (position.departmentIds ?? []).map(String);
-      if (department && !own.some((id) => allowed.includes(id))) {
-        const names = own.map(departmentName).filter(Boolean).join(', ');
-        messages.push(`Position: ${position.name} belongs to ${names || 'another department'}, not ${department.name}`);
+      if (department && !allowed.includes(String(position.departmentId))) {
+        messages.push(`Position: ${position.name} belongs to ${departmentName(position.departmentId) || 'another department'}, not ${department.name}`);
       }
     }
 
