@@ -1,7 +1,7 @@
 import { nameWithMiddleInitial } from '../EmployeeManagement/employeeUtils';
 import { employeeHasShiftCode, inAnyGroup, scheduleRanges } from '../ShiftCodeManager/shiftCodeUtils';
 import { FOOTER_ROWS, MONTHS, TOTAL_COLUMNS } from './scheduleConfig';
-import { activeStanding, approverSignatory, caseText, printName, scheduleSignatorySlots, signatoryLabel } from './printUtilsProperties';
+import { activeStanding, approverSignatory, blankSignatoryPosition, caseText, printName, scheduleSignatorySlots, signatoryLabel } from './printUtilsProperties';
 
 /* ---------- small helpers ---------- */
 
@@ -420,12 +420,20 @@ export function scheduleSignatories(record, employees, asOfDateKey, positions = 
 
 export function buildSignatories(employees, signatoryIds = [], asOfDateKey, positions = [], printSettings) {
   const standingIds = new Set(activeStanding(printSettings).filter((s) => !s.custom).map((s) => s.employeeId));
+  // People, and blank-name signatories (an empty name line over the position).
   const chosen = signatoryIds
     .filter((id) => !standingIds.has(id))
-    .map((id) => employees.find((e) => e.id === id))
+    .map((id) => {
+      const position = blankSignatoryPosition(id);
+      return position !== null ? { blank: position, id } : employees.find((e) => e.id === id);
+    })
     .filter(Boolean)
     .slice(0, scheduleSignatorySlots(printSettings))
-    .map((employee, index) => signatoryLine(employee, signatoryLabel(printSettings, index), asOfDateKey, positions, printSettings));
+    .map((entry, index) =>
+      entry.blank !== undefined
+        ? { id: `blank-${index}`, label: signatoryLabel(printSettings, index), name: '', title: entry.blank }
+        : signatoryLine(entry, signatoryLabel(printSettings, index), asOfDateKey, positions, printSettings)
+    );
   return [...chosen, ...standingSignatoryLines(employees, asOfDateKey, positions, printSettings), approverSignatory(printSettings)];
 }
 

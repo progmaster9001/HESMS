@@ -116,3 +116,35 @@ describe('signatories: up to five lines', () => {
     assert.deepEqual(refreshed[1], { label: 'Approved by:', name: 'SOMEONE ELSE', title: 'Director' });
   });
 });
+
+describe('signatories: a blank name with a position', () => {
+  it('keeps its place, prints an empty name over the position, and can be filled in later', async () => {
+    const { signer } = await signerAndNot();
+    const signerRecord = await Employee.findById(signer).lean();
+    const position = signerRecord.position;
+    const members = (await admin.get(`/api/employees?department=${signerRecord.departmentId}&limit=50`)).body.data.filter((e) => e.status === 'Active');
+    const roster = members.slice(0, 2).map((e) => e.id);
+    const base = { departmentId: String(signerRecord.departmentId), year: 2026, month: 0, period: 1, name: 'Blank signer', employeeIds: roster };
+
+    const created = (await admin.post('/api/schedules').send({ ...base, signatoryIds: [`position:${position}`] }).expect(201)).body.data;
+    assert.deepEqual(created.signatoryIds, [`position:${position}`]);
+    assert.equal(created.signatories[0].name, '');
+    assert.equal(created.signatories[0].title, position);
+    assert.ok(created.signatories[0].label);
+
+    // Only a position that can sign; and only well-formed entries.
+    const notSigning = (await Position.findOne({ canSign: false }).lean()).name;
+    const refused = await admin.post('/api/schedules').send({ ...base, period: 2, signatoryIds: [`position:${notSigning}`] }).expect(422);
+    assert.match(refused.body.error.fields.signatoryIds, /position that can sign/);
+    await admin.post('/api/schedules').send({ ...base, period: 2, signatoryIds: ['someone'] }).expect(422);
+
+    // Filled in later: the person in its place.
+    const filled = (await admin.put(`/api/schedules/${created.id}`).send({ signatoryIds: [signer], notes: '' }).expect(200)).body.data;
+    assert.deepEqual(filled.signatoryIds, [signer]);
+    assert.notEqual(filled.signatories[0].name, '');
+
+    // A preset keeps one too.
+    const preset = (await admin.post('/api/presets').send({ name: 'With blank', departmentId: base.departmentId, employeeIds: roster, signatoryIds: [signer, `position:${position}`] }).expect(201)).body.data;
+    assert.deepEqual(preset.signatoryIds, [signer, `position:${position}`]);
+  });
+});

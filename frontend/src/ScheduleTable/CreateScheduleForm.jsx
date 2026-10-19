@@ -18,6 +18,7 @@ import {
   departmentLabel,
   pickedDepartmentIds,
   pickedDepartmentsName } from './scheduleUtils';
+import { blankSignatoryPosition } from './printUtilsProperties';
 import classes from './CreateScheduleForm.module.css';
 
 /**
@@ -156,11 +157,12 @@ export default function CreateScheduleForm({
     const elsewhere = assignedElsewhereIds(schedules, year, month, period);
     const members = employees.filter((e) => scope.includes(e.departmentId) && !elsewhere.has(e.id));
     setSelectedIds(defaultSelection(members, chosen));
-    // The preset's signatories, minus anyone no longer in this department (or no longer schedulable).
+    // The preset's signatories, minus anyone no longer in this department (or no longer schedulable);
+    // its blank names stay.
     const inScope = employees
       .filter((e) => scope.includes(e.departmentId) && isSignatoryEligible(positions, e))
       .map((e) => e.id);
-    setSignatoryIds((chosen.signatoryIds ?? []).filter((id) => inScope.includes(id)));
+    setSignatoryIds((chosen.signatoryIds ?? []).filter((id) => blankSignatoryPosition(id) !== null || inScope.includes(id)));
   };
 
   // A name is unique within its period (same year, month and half-month), case and spacing aside —
@@ -221,8 +223,8 @@ export default function CreateScheduleForm({
       // The roster starts in the list's order: designation level (Head, Unit Head, Level II, Level I), then
       // department, then position, then ID number.
       employeeIds: byAuthority(availableMembers.filter((e) => selectedIds.has(e.id)), positions, departments).map((e) => e.id),
-      signatoryIds: signatoryIds.filter((id) =>
-        departmentMembers.some((e) => e.id === id && isSignatoryEligible(positions, e))
+      signatoryIds: signatoryIds.filter(
+        (id) => blankSignatoryPosition(id) !== null || departmentMembers.some((e) => e.id === id && isSignatoryEligible(positions, e))
       ),
       // Every available candidate considered, not just the chosen ones — the API clears this
       // department/period's pre-existing shift data for all of them, so someone deliberately

@@ -10,6 +10,7 @@ import DepartmentPicker from './DepartmentPicker';
 import EmployeePicker from './EmployeePicker';
 import SignatoryPicker from './SignatoryPicker';
 import { coveredDepartmentIds, departmentFields, departmentLabel, isSignatoryEligible, pickedDepartmentIds } from './scheduleUtils';
+import { blankSignatoryPosition } from './printUtilsProperties';
 import classes from './CreateScheduleForm.module.css';
 import browserClasses from './ScheduleBrowser.module.css';
 
@@ -107,7 +108,9 @@ export default function PresetsDialog({
         name: name.trim(),
         ...departmentFields(departments, departmentIds),
         employeeIds: members.filter((e) => selectedIds.has(e.id)).map((e) => e.id),
-        signatoryIds: signatoryIds.filter((sid) => members.some((e) => e.id === sid && isSignatoryEligible(positions, e))),
+        signatoryIds: signatoryIds.filter(
+          (sid) => blankSignatoryPosition(sid) !== null || members.some((e) => e.id === sid && isSignatoryEligible(positions, e))
+        ),
       })
     );
     if (failure) setError(getSingleFieldError(failure, 'name'));

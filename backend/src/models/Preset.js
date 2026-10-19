@@ -12,7 +12,9 @@ const presetSchema = new Schema(
     // staff. Empty: `departmentId` as it is (a main department with all its sub-departments).
     subDepartmentIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Department' }], default: [] },
     employeeIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
-    signatoryIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
+    // In order: employees (ObjectIds) and blank-name signatories ("position:<name>" strings — see
+    // lib/domain.js BLANK_SIGNATORY_PREFIX).
+    signatoryIds: { type: [Schema.Types.Mixed], default: [] },
   },
   { timestamps: true }
 );

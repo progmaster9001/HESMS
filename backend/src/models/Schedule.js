@@ -20,7 +20,9 @@ const scheduleSchema = new Schema(
     period: { type: Number, required: true, enum: [1, 2] },
     name: { type: String, required: true, trim: true, maxlength: 120 },
     employeeIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
-    signatoryIds: [{ type: Schema.Types.ObjectId, ref: 'Employee' }],
+    // In order: employees (ObjectIds) and blank-name signatories ("position:<name>" strings — see
+    // lib/domain.js BLANK_SIGNATORY_PREFIX).
+    signatoryIds: { type: [Schema.Types.Mixed], default: [] },
     // The signature lines as they print, kept from when the schedule was made (or its Signatories
     // were last saved): later changes to names, positions or Print Settings don't rewrite them.
     signatories: {

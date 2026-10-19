@@ -1,4 +1,4 @@
-import { ADMIN_ROLE, activeStanding, scheduleSignatorySlots } from '../lib/domain.js';
+import { ADMIN_ROLE, BLANK_SIGNATORY_PREFIX, activeStanding, blankSignatoryPosition, scheduleSignatorySlots } from '../lib/domain.js';
 import { badRequest, forbidden, notFound, validationError } from '../lib/httpErrors.js';
 import { Checker, isObjectId, isValidDate, toObjectId } from '../lib/validation.js';
 import { Department, Employee, Position, Preset, Schedule, ScheduleVersion, Shift, ShiftCode, Status } from '../models/index.js';
@@ -236,16 +236,50 @@ async function schedulableMembers(record) {
  * Print Settings' standing signatories and the approver — and none of the standing ones (they
  * already sign every schedule).
  */
+/**
+ * A schedule's or preset's signatories as sent (`body.signatoryIds`): employee ids and blank-name
+ * entries ("position:<name>", BLANK_SIGNATORY_PREFIX), in order. Shape only — checkSignatories
+ * checks who and which positions.
+ */
+function signatoryEntries(check, value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) {
+    check.error('signatoryIds', 'Must be a list.');
+    return [];
+  }
+  const entries = [];
+  for (const raw of value) {
+    const position = blankSignatoryPosition(raw);
+    if (position !== null && position.trim()) entries.push(BLANK_SIGNATORY_PREFIX + position.trim());
+    else if (isObjectId(raw)) entries.push(String(raw));
+    else {
+      check.error('signatoryIds', 'Choose the signatories from the list.');
+      return [];
+    }
+  }
+  return entries;
+}
+
+/** As stored: people as ObjectIds (so an employee's removal finds them), blanks as their strings. */
+const storedSignatories = (entries) => entries.map((entry) => (blankSignatoryPosition(entry) !== null ? entry : toObjectId(entry)));
+
 async function checkSignatories(check, signatoryIds, members) {
   const print = await getSettings('print');
   const slots = scheduleSignatorySlots(print);
   if (signatoryIds.length > slots) return check.error('signatoryIds', `Choose at most ${slots} signatories.`);
+  const people = signatoryIds.filter((id) => blankSignatoryPosition(id) === null);
+  if (new Set(people).size !== people.length) return check.error('signatoryIds', 'Someone is chosen twice.');
   const standing = new Set(activeStanding(print).filter((s) => !s.custom).map((s) => s.employeeId));
-  if (signatoryIds.some((id) => standing.has(id))) {
+  if (people.some((id) => standing.has(id))) {
     return check.error('signatoryIds', 'Someone chosen already signs every schedule (Print Settings).');
   }
   const signing = new Set((await Position.find({ canSign: true }, { name: 1 }).lean()).map((p) => p.name));
   for (const id of signatoryIds) {
+    const position = blankSignatoryPosition(id);
+    if (position !== null) {
+      if (!signing.has(position)) return check.error('signatoryIds', 'A blank signatory needs a position that can sign.');
+      continue;
+    }
     const member = members.get(id);
     if (!member || !signing.has(member.position)) {
       return check.error('signatoryIds', 'Signatories must be from this department and in a position that can sign.');
@@ -260,7 +294,7 @@ export async function createSchedule(body, scope, user) {
   const period = check.oneOf(body.period, 'period', [1, 2], { fallback: 1, message: 'Choose period 1 or 2.' });
   let name = check.string(body.name, 'name', { max: 120 });
   const employeeIds = check.ids(body.employeeIds, 'employeeIds');
-  const signatoryIds = check.ids(body.signatoryIds, 'signatoryIds');
+  const signatoryIds = signatoryEntries(check, body.signatoryIds);
   const resetShiftsFor = check.ids(body.resetShiftsFor, 'resetShiftsFor');
   check.done('Unable to create schedule.');
 
@@ -285,7 +319,9 @@ export async function createSchedule(body, scope, user) {
 
   const signatories = await signatoryLinesFor({ year, month, period }, signatoryIds);
   const employeeLines = await employeeLinesFor({ year, month, period }, employeeIds);
-  const schedule = await Schedule.create({ departmentId, subDepartmentIds, year, month, period, name, employeeIds, signatoryIds, signatories, employeeLines });
+  const schedule = await Schedule.create({
+    departmentId, subDepartmentIds, year, month, period, name, employeeIds, signatoryIds: storedSignatories(signatoryIds), signatories, employeeLines,
+  });
 
   // A new schedule starts blank: clear the period's leftover shifts for every candidate the
   // dialog considered — but only this department's members who aren't on another schedule
@@ -420,7 +456,7 @@ export async function updateSchedule(id, body, scope, user) {
   assertCanChangePeriod(schedule, user);
 
   const check = new Checker();
-  const signatoryIds = check.ids(body.signatoryIds, 'signatoryIds');
+  const signatoryIds = signatoryEntries(check, body.signatoryIds);
   const notes = check.string(body.notes, 'notes', { max: 1000 });
   const name = body.name === undefined ? null : check.string(body.name, 'name', { required: true, max: 120, requiredMessage: 'Enter a name.' });
   const employeeIds = body.employeeIds === undefined ? null : check.ids(body.employeeIds, 'employeeIds');
@@ -462,7 +498,7 @@ export async function updateSchedule(id, body, scope, user) {
   }
   check.done('Unable to save schedule.');
 
-  schedule.set({ signatoryIds, notes, showPositions, ...(name && { name }), ...(employeeIds && { employeeIds }) });
+  schedule.set({ signatoryIds: storedSignatories(signatoryIds), notes, showPositions, ...(name && { name }), ...(employeeIds && { employeeIds }) });
   // "Update names & positions" takes the signatories' names and positions again too.
   if (signatoriesChanged || refreshRows || !schedule.signatories) schedule.signatories = await signatoryLinesFor(schedule, signatoryIds);
   if (refreshRows) schedule.employeeLines = await employeeLinesFor(schedule, schedule.employeeIds.map(String));
@@ -586,7 +622,7 @@ async function validatePreset(body, scope) {
   const fields = {
     name: check.string(body.name, 'name', { required: true, max: 120, requiredMessage: 'Enter a preset name.' }),
     employeeIds: check.ids(body.employeeIds, 'employeeIds'),
-    signatoryIds: check.ids(body.signatoryIds, 'signatoryIds'),
+    signatoryIds: signatoryEntries(check, body.signatoryIds),
   };
   check.done('Unable to save preset.');
   const { departmentId, subDepartmentIds, department } = await checkDepartments(check, body, 'Choose a department.');
@@ -600,7 +636,7 @@ async function validatePreset(body, scope) {
   else if (fields.employeeIds.some((id) => !members.has(id))) check.error('employeeIds', "Only this department's schedulable employees can be in its preset.");
   await checkSignatories(check, fields.signatoryIds, members);
   check.done('Unable to save preset.');
-  return fields;
+  return { ...fields, signatoryIds: storedSignatories(fields.signatoryIds) };
 }
 
 export async function createPreset(body, scope) {

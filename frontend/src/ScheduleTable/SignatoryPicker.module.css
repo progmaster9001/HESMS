@@ -1,0 +1,24 @@
+/* One signature line: its label, who (or a blank name), and remove. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.label {
+  flex: none;
+  width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A blank name: shown in italics, to be filled in later. */
+.blankInput {
+  font-style: italic;
+}

@@ -66,6 +66,17 @@ export const DEFAULT_PRINT_SETTINGS = {
 };
 
 /** The standing signatories switched on with someone chosen (or a name typed in). */
+/**
+ * A signatory with a blank name, just a position ("position:Head Nurse"): kept among a schedule's or
+ * preset's signatoryIds in its place, printed as an empty name line over the position, filled in
+ * later by picking someone in its place. Mirrors the API's lib/domain.js.
+ */
+export const BLANK_SIGNATORY_PREFIX = 'position:';
+
+/** The position of a blank signatory entry, or null for a person (an employee id). */
+export const blankSignatoryPosition = (entry) =>
+  typeof entry === 'string' && entry.startsWith(BLANK_SIGNATORY_PREFIX) ? entry.slice(BLANK_SIGNATORY_PREFIX.length) : null;
+
 export const activeStanding = (settings) =>
   (settings?.standingSignatories ?? []).filter((s) => s.enabled && (s.custom ? s.name : s.employeeId));
 

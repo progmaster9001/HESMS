@@ -1,4 +1,4 @@
-import { APPROVER_LABEL, activeStanding, scheduleSignatorySlots } from './domain.js';
+import { APPROVER_LABEL, activeStanding, blankSignatoryPosition, scheduleSignatorySlots } from './domain.js';
 
 /**
  * What a schedule prints, worked out once and kept on it so later changes elsewhere never rewrite a
@@ -91,13 +91,21 @@ export function buildSignatoryLines({ signatoryIds = [], employees, positions, p
   const standingIds = new Set(standing.filter((s) => !s.custom).map((s) => String(s.employeeId)));
   const labels = print.signatoryLabels ?? [];
 
+  // People, and blank-name signatories (just a position: an empty name line to write on).
   const chosen = signatoryIds
     .map(String)
     .filter((id) => !standingIds.has(id))
-    .map((id) => byId.get(id))
+    .map((id) => {
+      const position = blankSignatoryPosition(id);
+      return position !== null ? { blank: position } : byId.get(id);
+    })
     .filter(Boolean)
     .slice(0, scheduleSignatorySlots(print))
-    .map((employee, index) => employeeLine(employee, labels[index] ?? '', asOfDateKey, suffixes, print));
+    .map((entry, index) =>
+      entry.blank !== undefined
+        ? { label: labels[index] ?? '', name: '', title: entry.blank }
+        : employeeLine(entry, labels[index] ?? '', asOfDateKey, suffixes, print)
+    );
   const standingLines = standing
     .map((s) => {
       if (s.custom) return { label: s.label, name: printName(s.name, print.signatoryNameCase), title: s.title ?? '' };

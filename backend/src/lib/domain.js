@@ -99,6 +99,19 @@ export const APPROVER_LABEL = 'Approved by:';
 export const STANDING_SIGNATORIES = 2;
 export const MAX_SIGNATORY_LABEL = 40;
 
+/**
+ * A signatory with a blank name: just a position ("position:Head Nurse"), kept in a schedule's or
+ * preset's signatoryIds in its place among the people (employee ids), so the labels follow the
+ * order. It prints the label and the position under an empty name line (written in by hand), and
+ * can be filled in later by picking someone in its place. Mirrored in the frontend's
+ * printUtilsProperties.js.
+ */
+export const BLANK_SIGNATORY_PREFIX = 'position:';
+
+/** The position of a blank signatory entry, or null for a person (an employee id). */
+export const blankSignatoryPosition = (entry) =>
+  typeof entry === 'string' && entry.startsWith(BLANK_SIGNATORY_PREFIX) ? entry.slice(BLANK_SIGNATORY_PREFIX.length) : null;
+
 export const DEFAULT_PRINT_SETTINGS = {
   headerImage: '',
   headerAlign: 'center',
