@@ -35,10 +35,11 @@ stops if the version has none. One line per change, as the people using it would
   scheduled days went (in place of the separate donut); the day-by-day, late/undertime and six-month
   charts beside the shift summary and arrival chart on a wide screen; the punch list full width,
   its heading pinned and scrolling sideways on a phone.
-- Home: the most pressing first — Duties today with This half and Team in a wide column, Needs
-  attention, Leave credits exceeded, Holidays and Birthdays beside it; one column in that order on a
-  narrower screen. Weather gets a card only when there's weather to show (otherwise a line in the
-  greeting), and the shift counts under Duties today sit two by two on a phone.
+- Home, laid out by what matters most: a plain heading (the greeting, the date and the weather now —
+  click it for the forecast — with Open schedules as the main button), then Duties today and This half
+  on the left, and on the right Needs attention (now with Leave credits exceeded in it), Holidays and
+  birthdays (one card, a tab each) and Team. One column in that order on a narrower screen. The sky
+  band over Duties today is shorter, and its shift counts sit two by two on a phone.
 
 ## 1.10.1 — 2026-10-19
 

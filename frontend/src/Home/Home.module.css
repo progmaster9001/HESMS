@@ -5,47 +5,64 @@
   padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-content-padding-bottom);
 }
 
-/* The greeting, on a green banner. */
+/* The page's heading: the greeting, the date (and the weather) under it, the everyday jumps at the
+   right — plain, like any page's title row, so the cards below carry the emphasis. */
 .header {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px 24px;
-  padding: 20px 24px;
-  color: var(--mantine-primary-color-contrast);
-  border-radius: var(--mantine-radius-lg);
-  background-color: var(--mantine-primary-color-filled);
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
 }
 
-.greeting.greeting {
-  color: #fff;
-  letter-spacing: -0.01em;
+.headerText {
+  min-width: 0;
 }
 
-.headerNote {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-/* "Set a weather location" in the greeting: white on the green, underlined so it reads as a link. */
-.headerLink.headerLink {
-  color: inherit;
-  text-decoration: underline;
+.headerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2xs) var(--mantine-spacing-md);
+  margin-top: var(--app-space-2xs);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
 }
 
-/* The cards, by what they're for (Home.jsx): a main column (today's staffing and its trends) and a
-   narrower side one (what needs acting on, then the calendar), each its own stack so neither row
-   of cards stretches to match the other. Sized by the space Home actually has (a container query).
-   Narrower than that, the columns dissolve (display: contents) into one stack, the cards in their
-   `order` — the most pressing first. */
+/* The weather now, in the heading; a click opens the forecast. */
+.weatherReading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--app-text-muted);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.weatherReading:hover {
+  background-color: var(--app-hover);
+}
+
+.weatherTemp {
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+/* The cards, by what they're for (Home.jsx): a main column (today's staffing, then this half) and a
+   narrower side one (what needs acting on, then the dates), each its own stack so neither row of
+   cards stretches to match the other; the team breakdown last in the side one. Sized by the space Home
+   actually has (a container query). Narrower than that, the columns dissolve (display: contents)
+   into one stack, the cards in their `order` — the most pressing first. */
 .layout {
   container: home / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
 }
 
 .grid {
@@ -334,12 +351,14 @@
   gap: 16px 24px;
 }
 
+/* At most ~26rem wide, so a count stays near its name when the team breakdown spans the page. */
 .legendList {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 6px;
   min-width: 140px;
+  max-width: 26rem;
 }
 
 .legendItem {
@@ -411,18 +430,7 @@
   --viz-muted: #6a6963;
 }
 
-/* ---------- Holidays card: a month calendar beside that month's list ---------- */
-/* Holidays and Birthdays side by side at the top of the right column, each only as tall as its
-   content; one above the other on a phone. */
-/* Holidays and Birthdays: side by side where there's room for both (the single column of a narrower
-   window), stacked in the side column. */
-.pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: var(--mantine-spacing-md);
-  align-items: start;
-}
-
+/* ---------- Holidays and birthdays (DatesCard): the holidays' month calendar ---------- */
 /* The calendar fills the card, up to a comfortable size, centred. */
 .holidayCalendar {
   width: 100%;
@@ -456,11 +464,14 @@
   color: var(--mantine-color-red-6);
 }
 
+/* A 2rem circle in the middle of its column, so the weeks stay short however wide the calendar is. */
 .calendarDay {
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 1;
+  justify-self: center;
+  width: 2rem;
+  height: 2rem;
   font-size: 12px;
   border-radius: 50%;
 }

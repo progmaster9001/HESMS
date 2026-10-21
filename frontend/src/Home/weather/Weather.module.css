@@ -58,13 +58,12 @@
   overflow: hidden;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-lg);
-  background-color: var(--mantine-color-body);
-  box-shadow: var(--mantine-shadow-xs);
+  background-color: var(--app-surface);
 }
 
 .sky {
   position: relative;
-  height: 138px;
+  height: 112px; /* the sky band: a short heading strip over Duties today */
   overflow: hidden;
 }
 
@@ -81,7 +80,7 @@
   top: 0;
   right: 0;
   left: 0;
-  height: 138px;
+  height: 112px; /* the sky band: a short heading strip over Duties today */
 }
 
 .arc {
@@ -182,7 +181,7 @@
   justify-content: space-between;
   gap: 12px;
   height: 100%;
-  padding: 16px 20px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 .sky[data-phase='morning']:not([data-weather]) .skyText,
@@ -386,4 +385,12 @@
 .source {
   font-size: 11px;
   color: var(--mantine-color-dimmed);
+}
+
+/* The forecast in Home's header popover (WeatherCard `bare`). */
+.bare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
 }

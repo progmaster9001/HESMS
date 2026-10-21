@@ -25,11 +25,13 @@ function rainOutlook(hours, nowKey) {
  * Today's weather at the place set in Settings › General (from Open-Meteo, through the server):
  * now, today's high/low, rain and sun times, and hour by hour to tomorrow morning.
  *
- *   <WeatherCard weather={weather} now={now} canSetUp={settingsCan.edit} />
+ *   <WeatherCard weather={weather} now={now} canSetUp={settingsCan.edit} [bare] />
  *
- * `weather` is null while loading; see api/weather.js for its shape.
+ * `weather` is null while loading; see api/weather.js for its shape. `bare`: without the card (Home's
+ * header shows it in a popover), the place on top.
  */
-export default function WeatherCard({ weather, now, canSetUp }) {
+export default function WeatherCard({ weather, now, canSetUp, bare = false }) {
+  const Shell = bare ? BareShell : HomeCard;
   const stripRef = useRef(null);
   const nowKey = hourKeyOf(now);
 
@@ -42,16 +44,16 @@ export default function WeatherCard({ weather, now, canSetUp }) {
 
   if (!weather) {
     return (
-      <HomeCard title="Weather">
+      <Shell title="Weather">
         <Skeleton height={56} radius="md" />
         <Skeleton height={72} radius="md" />
-      </HomeCard>
+      </Shell>
     );
   }
 
   if (!weather.configured) {
     return (
-      <HomeCard title="Weather">
+      <Shell title="Weather">
         <EmptyNote>
           No location set.{' '}
           {canSetUp && (
@@ -60,15 +62,15 @@ export default function WeatherCard({ weather, now, canSetUp }) {
             </Anchor>
           )}
         </EmptyNote>
-      </HomeCard>
+      </Shell>
     );
   }
 
   if (weather.unavailable) {
     return (
-      <HomeCard title="Weather" subtitle={weather.place}>
+      <Shell title="Weather" subtitle={weather.place}>
         <EmptyNote>Weather unavailable: {weather.reason}</EmptyNote>
-      </HomeCard>
+      </Shell>
     );
   }
 
@@ -78,7 +80,7 @@ export default function WeatherCard({ weather, now, canSetUp }) {
   const updated = new Date(weather.fetchedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
   return (
-    <HomeCard title="Weather" subtitle={weather.place}>
+    <Shell title="Weather" subtitle={weather.place}>
       <div className={classes.now}>
         <div className={classes.nowMain}>
           <WeatherIcon code={current.code} isDay={current.isDay} size={56} />
@@ -131,6 +133,20 @@ export default function WeatherCard({ weather, now, canSetUp }) {
         · updated {updated}
         {weather.stale && ' · offline, showing the last forecast'}
       </Text>
-    </HomeCard>
+    </Shell>
+  );
+}
+
+/** The forecast without its card: the place, then the rest. */
+function BareShell({ subtitle, children }) {
+  return (
+    <div className={classes.bare}>
+      {subtitle && (
+        <Text size="sm" fw={600}>
+          {subtitle}
+        </Text>
+      )}
+      {children}
+    </div>
   );
 }

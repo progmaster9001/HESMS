@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Anchor, Button, Text, Title } from '@mantine/core';
+import { Anchor, Button, Popover, Text, Title, UnstyledButton } from '@mantine/core';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { getClockTimes } from '../api/attendance';
@@ -19,11 +19,11 @@ import { useDepartmentScope, usePermissions } from '../Layout/PermissionsContext
 import { pickedDepartmentIds, positionAsOf, suffixOf, withSuffix } from '../ScheduleTable/scheduleUtils';
 import { getLeaveCreditOverages } from '../EmployeeManagement/employeeScheduleUtils';
 import AttentionCard from './AttentionCard';
-import LeaveCreditsCard from './LeaveCreditsCard';
-import BirthdaysCard from './BirthdaysCard';
-import HolidaysCard from './HolidaysCard';
+import DatesCard from './DatesCard';
 import TodayCard from './TodayCard';
 import WeatherCard from './WeatherCard';
+import WeatherIcon from './weather/WeatherIcon';
+import { describeWeather } from './weather/weatherCodes';
 import { ChartSkeleton } from './charts/ChartParts';
 import {
   ageBands,
@@ -218,22 +218,29 @@ function HomeView({
   const chart = (node, height) => <Suspense fallback={<ChartSkeleton height={height} />}>{node}</Suspense>;
   const hasPeriod = periodCounts.some((c) => c.assigned > 0);
 
-  // The weather gets a card only when there's weather to show; otherwise (no place set, or Open-Meteo
-  // out of reach) a short line in the greeting says so, rather than a card holding one sentence.
+  // The weather is a reading in the header (its forecast a click away) when there is some; otherwise a
+  // short line there says why — no card for it either way.
   const weatherReady = Boolean(weather?.configured && !weather.unavailable && weather.current);
-  const weatherNote = !weather
-    ? null
-    : !weather.configured
-      ? settingsCan.edit && (
-          <Anchor component={Link} to="/settings" size="sm" className={classes.headerLink}>
-            Set a weather location
-          </Anchor>
-        )
-      : weather.unavailable && <span>Weather unavailable</span>;
+  const weatherLine = !show.weather || !weather ? null : weatherReady ? (
+    <WeatherReading weather={weather} now={today} canSetUp={settingsCan.edit} />
+  ) : !weather.configured ? (
+    settingsCan.edit && (
+      <Anchor component={Link} to="/settings" size="sm">
+        Set a weather location
+      </Anchor>
+    )
+  ) : (
+    <Text span size="sm" c="dimmed">
+      Weather unavailable
+    </Text>
+  );
 
-  // The cards by what they're for. `column`: the main one (today's staffing and its trends) or the
-  // side one (what needs acting on, then the calendar); `order`: where each falls when the two
-  // columns become one on a narrower screen — the most pressing first.
+  // What Home shows, by how much it matters:
+  //   primary   — who is on duty today (main column) and what needs acting on (side column);
+  //   secondary — this half's staffing (main) and the dates to plan around (side);
+  //   tertiary  — how the team breaks down, last in the side column.
+  // `order` is where each falls when the two columns become one on a narrower screen.
+  const showAttention = show.attention || show.leaveCredits;
   const allCards = [
     {
       key: 'today',
@@ -258,14 +265,16 @@ function HomeView({
     },
     {
       key: 'attention',
-      shown: show.attention,
+      shown: showAttention,
       column: 'side',
       order: 2,
+      // Each kind only for a role that may see it (Users › Access matrix › Home).
       node: (
         <AttentionCard
-          licenses={licenses}
-          overtime={overtime}
-          emptySchedules={emptyOnes}
+          licenses={show.attention ? licenses : []}
+          overtime={show.attention ? overtime : []}
+          emptySchedules={show.attention ? emptyOnes : []}
+          leaveOverages={show.leaveCredits ? leaveOverages : []}
           labelOf={labelOf}
           departmentName={departmentName}
           canViewEmployees={employeesCan.view}
@@ -276,51 +285,34 @@ function HomeView({
       ),
     },
     {
-      key: 'leaveCredits',
-      shown: show.leaveCredits,
-      column: 'side',
-      order: 3,
-      node: <LeaveCreditsCard overages={leaveOverages} labelOf={labelOf} canViewEmployees={employeesCan.view} />,
-    },
-    {
       key: 'trend',
       shown: show.period,
       column: 'main',
-      order: 4,
+      order: 3,
       node: chart(<PeriodTrendCard days={periodDays} counts={periodCounts} todayKey={todayKey} />, hasPeriod ? 390 : 120),
     },
     {
-      key: 'holidaysBirthdays',
+      key: 'dates',
       shown: show.holidays || show.birthdays,
       column: 'side',
-      order: 5,
-      // Side by side when there's room (a narrow window's single column), stacked in the side column.
+      order: 4,
       node: (
-        <div className={classes.pair}>
-          {show.holidays && <HolidaysCard holidays={holidays} today={today} />}
-          {show.birthdays && (
-            <BirthdaysCard
-              birthdays={birthdays}
-              labelOf={labelOf}
-              canViewEmployees={employeesCan.view}
-              monthIndex={today.getMonth()}
-            />
-          )}
-        </div>
+        <DatesCard
+          holidays={holidays}
+          birthdays={birthdays}
+          today={today}
+          labelOf={labelOf}
+          canViewEmployees={employeesCan.view}
+          showHolidays={show.holidays}
+          showBirthdays={show.birthdays}
+        />
       ),
-    },
-    {
-      key: 'weather',
-      shown: show.weather && weatherReady,
-      column: 'side',
-      order: 6,
-      node: <WeatherCard weather={weather} now={today} canSetUp={settingsCan.edit} />,
     },
     {
       key: 'team',
       shown: show.team,
-      column: 'main',
-      order: 7,
+      column: 'side',
+      order: 5,
       node: chart(
         <TeamCard statuses={statusData} profile={profileData} positions={positionData} licenses={licenseData} leave={leaveData} />,
         400
@@ -332,22 +324,25 @@ function HomeView({
 
   return (
     <div className={classes.page}>
-      <div className={classes.header}>
-        <div>
-          <Title order={2} className={classes.greeting}>
+      <header className={classes.header}>
+        <div className={classes.headerText}>
+          <Title order={2}>
             {greetingFor(today.getHours())}
             {firstName ? `, ${firstName}` : ''}
           </Title>
-          <Text size="sm" mt={2} className={classes.headerNote}>
-            {dateLabel}
-            {scope.limited && ` · Showing ${limitedTo.join(', ') || 'no departments'} only`}
-            {show.weather && weatherNote && <> · {weatherNote}</>}
-          </Text>
+          <div className={classes.headerMeta}>
+            <Text span size="sm" c="dimmed">
+              {dateLabel}
+              {scope.limited && ` · Showing ${limitedTo.join(', ') || 'no departments'} only`}
+            </Text>
+            {weatherLine}
+          </div>
         </div>
 
+        {/* The everyday jumps: the schedules first (the app's main work), then the employee list. */}
         <div className={classes.actions}>
           {scheduleCan.view && (
-            <Button component={Link} to="/schedule" variant="default">
+            <Button component={Link} to="/schedule">
               Open schedules
             </Button>
           )}
@@ -357,7 +352,7 @@ function HomeView({
             </Button>
           )}
         </div>
-      </div>
+      </header>
 
       {cards.length === 0 && (
         <Text size="sm" c="dimmed">
@@ -365,21 +360,47 @@ function HomeView({
         </Text>
       )}
 
-      {/* Two columns of different widths on a wide screen; one column (by `order`) on a narrower one. */}
+      {/* Two columns of different widths on a wide screen, one (by `order`) on a narrower one. */}
       <div className={classes.layout}>
-        <div className={classes.grid} data-columns={columns.length}>
-          {columns.map((column) => (
-            <div key={column[0].column} className={classes.column} data-column={column[0].column}>
-              {column.map((card) => (
-                <div key={card.key} className={classes.slot} style={{ order: card.order }}>
-                  {card.node}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
+        {cards.length > 0 && (
+          <div className={classes.grid} data-columns={columns.length}>
+            {columns.map((column) => (
+              <div key={column[0].column} className={classes.column}>
+                {column.map((card) => (
+                  <div key={card.key} className={classes.slot} style={{ order: card.order }}>
+                    {card.node}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+/**
+ * The header's weather: now (icon, temperature, condition), opening the full forecast — today's
+ * high and low, rain, sun times and the hours ahead (WeatherCard, without its card) — on a click.
+ */
+function WeatherReading({ weather, now, canSetUp }) {
+  const { current } = weather;
+  const { label } = describeWeather(current.code);
+  const temperature = Math.round(current.temperature);
+  return (
+    <Popover width={380} position="bottom-start" shadow="md" radius="md">
+      <Popover.Target>
+        <UnstyledButton className={classes.weatherReading} aria-label={`Weather: ${temperature}°, ${label}. Show the forecast`}>
+          <WeatherIcon code={current.code} isDay={current.isDay} size={18} />
+          <span className={classes.weatherTemp}>{temperature}°</span>
+          <span>{label}</span>
+        </UnstyledButton>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <WeatherCard weather={weather} now={now} canSetUp={canSetUp} bare />
+      </Popover.Dropdown>
+    </Popover>
   );
 }
 

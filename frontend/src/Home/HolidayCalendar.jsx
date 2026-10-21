@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ActionIcon, Group, Text, Tooltip } from '@mantine/core';
 import { HOLIDAY_TYPES, holidayType, holidaysInYear } from '../constants/holidays';
 import { MONTHS } from '../ScheduleTable/scheduleConfig';
-import HomeCard from './HomeCard';
 import classes from './Home.module.css';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -12,12 +11,12 @@ const keyOf = (year, month, day) => `${year}-${pad(month + 1)}-${pad(day)}`;
 const RANK = { regular: 0, specialNonWorking: 1, specialWorking: 2 };
 
 /**
- * Home's holiday card: a month calendar with each holiday's date marked in its kind's color;
+ * Home's holiday calendar (in DatesCard.jsx): a month with each holiday's date marked in its kind's color;
  * hovering (or tapping) a marked day shows what it is. Starts on the current month; the arrows step
  * through months. `holidays` is every holiday ([{ id, name, date, type, repeatsYearly, active }]):
  * yearly ones show on their day in every year, and switched-off ones don't show at all.
  */
-export default function HolidaysCard({ holidays, today }) {
+export default function HolidayCalendar({ holidays, today }) {
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const { year, month } = cursor;
   const step = (delta) =>
@@ -39,8 +38,7 @@ export default function HolidaysCard({ holidays, today }) {
   const isCurrentMonth = year === today.getFullYear() && month === today.getMonth();
 
   return (
-    <HomeCard title="Holidays" subtitle={`${MONTHS[month]} ${year}`} badge={inMonth.length}>
-      <div className={classes.holidayCalendar}>
+    <div className={classes.holidayCalendar}>
         <Group justify="space-between" wrap="nowrap" mb={6}>
           <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Previous month" onClick={() => step(-1)}>
             ‹
@@ -124,8 +122,7 @@ export default function HolidaysCard({ holidays, today }) {
             </span>
           ))}
         </div>
-      </div>
-    </HomeCard>
+    </div>
   );
 }
 
