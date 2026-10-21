@@ -45,6 +45,10 @@
     border-bottom: 0;
   }
 
+  .departmentColumn.departmentColumn .deptScroll {
+    flex: 1 1 auto;
+  }
+
   .employeeColumn {
     display: flex;
     flex: 1;
@@ -178,16 +182,13 @@
   min-width: 0;
 }
 
-/* Department picker (DepartmentPicker in CreateScheduleForm.jsx): a bordered tree — each main
-   department a bold row, its sub-departments nested beneath on a connecting rail. */
+/* Department picker (DepartmentPicker.jsx): a tree filling its section (no box of its own) — each
+   main department a bold row, its sub-departments nested beneath on a connecting rail. A checkbox
+   shows what's picked. */
 .deptTree {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
-  background-color: var(--mantine-color-body);
 }
 
 .deptGroup {
@@ -224,12 +225,6 @@
 .deptRowMain:hover,
 .deptRowSub:hover {
   background-color: color-mix(in srgb, var(--mantine-color-gray-6) 12%, transparent);
-}
-
-.deptRowMain[data-selected],
-.deptRowSub[data-selected] {
-  background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 14%, transparent);
-  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
 }
 
 .deptRowMain:focus-visible,

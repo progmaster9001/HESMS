@@ -17,6 +17,8 @@ stops if the version has none. One line per change, as the people using it would
   on the right, each part set apart by a rule. Signatories are always shown, on one line: click it
   to choose who signs. Clearing the preset clears what it filled in (department, people,
   signatories).
+- Create Schedule and Presets: the department tree fills its section, with no box around it, and a
+  picked department shows only its checkmark (no green highlight).
 
 ## 1.10.1 — 2026-10-19
 
