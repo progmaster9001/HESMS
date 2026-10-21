@@ -82,7 +82,7 @@ export const HOLIDAY_TYPES = ['regular', 'specialNonWorking', 'specialWorking'];
 export const WEEKEND_DAYS = ['sat', 'sun'];
 
 /** A position's designation level (`authorityLevel`), highest first: it orders a new schedule's employees. */
-export const AUTHORITY_LEVELS = ['head', 'unitHead', 'level2', 'level1'];
+export const AUTHORITY_LEVELS = ['head', 'unitHead', 'level3', 'level2', 'level1'];
 
 /** Print settings choices (ScheduleTable/printUtilsProperties.js). */
 export const PAPER_KEYS = ['a4', 'letter', 'folio', 'f4', 'legal'];

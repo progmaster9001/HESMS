@@ -10,6 +10,9 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Positions: a designation level of Level III (Advanced), between Unit Head and Level II. A new
+  schedule lists them in that order.
+
 ## 1.10.1 — 2026-10-19
 
 - Employee form: Scheduling departments. Their own department is always in it; add others to put

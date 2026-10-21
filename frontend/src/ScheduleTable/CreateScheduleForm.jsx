@@ -227,7 +227,7 @@ export default function CreateScheduleForm({
       month,
       period,
       name: effectiveName,
-      // The roster starts in the list's order: designation level (Head, Unit Head, Level II, Level I), then
+      // The roster starts in the list's order: designation level (Head, Unit Head, Level III, Level II, Level I), then
       // department, then position, then ID number.
       employeeIds: byAuthority(availableMembers.filter((e) => selectedIds.has(e.id)), positions, departments).map((e) => e.id),
       signatoryIds: signatoryIds.filter(

@@ -11,7 +11,8 @@ const { Schema } = mongoose;
  * schedules. `weekendDays` ('sat' / 'sun') and `weekendShiftCodeId`: when a schedule is made, holders
  * get that shift on those days (if it's one of their own shift codes), e.g. OFF every weekend.
  * `authorityLevel` — its designation level, highest first: 'head' (Head), 'unitHead' (Unit Head),
- * 'level2' (Level II, Elevated) or 'level1' (Level I, Baseline) — orders a new schedule's employees.
+ * 'level3' (Level III, Advanced), 'level2' (Level II, Elevated) or 'level1' (Level I, Baseline) —
+ * orders a new schedule's employees.
  */
 const positionSchema = new Schema(
   {

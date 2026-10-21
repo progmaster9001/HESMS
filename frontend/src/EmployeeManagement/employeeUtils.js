@@ -234,6 +234,7 @@ export function departmentDisplayName(department) {
 export const AUTHORITY_LEVELS = [
   { value: 'head', label: 'Head' },
   { value: 'unitHead', label: 'Unit Head' },
+  { value: 'level3', label: 'Level III (Advanced)' },
   { value: 'level2', label: 'Level II (Elevated)' },
   { value: 'level1', label: 'Level I (Baseline)' },
 ];

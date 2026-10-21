@@ -267,10 +267,10 @@ export function weekendShiftsFor(employee, positions = [], shiftCodes = [], days
   );
 }
 
-const AUTHORITY_RANK = { head: 0, unitHead: 1, level2: 2, level1: 3 };
+const AUTHORITY_RANK = { head: 0, unitHead: 1, level3: 2, level2: 3, level1: 4 };
 
 /**
- * `employees` by their position's designation level (`authorityLevel`: Head, Unit Head, Level II,
+ * `employees` by their position's designation level (`authorityLevel`: Head, Unit Head, Level III, Level II,
  * then Level I), then by department (in `departments`' order, a main department before its
  * sub-departments), then by position (in `positions`' order, as the Positions page lists them), then
  * by ID number.
