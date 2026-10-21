@@ -4,7 +4,7 @@ import { isStatusSchedulable } from '../EmployeeManagement/employeeUtils';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import DepartmentPicker from './DepartmentPicker';
 import EmployeePicker from './EmployeePicker';
-import SignatoryPicker from './SignatoryPicker';
+import { SignatoryField } from './SignatoryPicker';
 import { MONTHS } from './scheduleConfig';
 import {
   assignedElsewhereIds,
@@ -65,11 +65,12 @@ export default function CreateScheduleForm({
   // The departments picked (see DepartmentPicker.jsx): one, or several sub-departments of one.
   // A user limited to one department (Users page) starts with it chosen. Their reach is that
   // department plus its sub-departments: the one they can pick whose parent they can't.
-  const [departmentIds, setDepartmentIds] = useState(() => {
+  const startingDepartmentIds = () => {
     if (!selectableIds) return [];
     const roots = departments.filter((d) => selectableIds.has(d.id) && !(d.parentId && selectableIds.has(d.parentId)));
     return roots.length === 1 ? [roots[0].id] : [];
-  });
+  };
+  const [departmentIds, setDepartmentIds] = useState(startingDepartmentIds);
   const { departmentId } = departmentFields(departments, departmentIds);
   const [presetId, setPresetId] = useState(null);
   // The employees (ids, in the order picked) who sign the printout — see SignatoryPicker.jsx.
@@ -156,7 +157,17 @@ export default function CreateScheduleForm({
   const choosePreset = (value) => {
     const chosen = value ? presets[value] : null;
     setPresetId(value);
-    if (!chosen) return;
+    if (!chosen) {
+      // Cleared: what it filled in goes too — back to the department this form starts with (none,
+      // or a limited user's own) with everyone available in it ticked, and no signatories.
+      const start = startingDepartmentIds();
+      setDepartmentIds(start);
+      setSignatoryIds([]);
+      setError('');
+      // The same departments don't change the selection key, so reset the ticks directly.
+      if (start.join(',') === departmentIds.join(',')) setSelectedIds(defaultSelection(availableMembers, null));
+      return;
+    }
     setDepartmentIds(pickedDepartmentIds(chosen));
     setError('');
     // Same department as before doesn't change the selection key, so apply the preset directly too.
@@ -247,15 +258,7 @@ export default function CreateScheduleForm({
         <div className={classes.topFields}>
           {/* The month/year are whichever is being browsed; only the half of it is chosen here.
               It comes first because who's available (and so who's locked out) depends on it. */}
-          <div className={classes.periodBox}>
-            <div>
-              <Text size="xs" fw={700} tt="uppercase" c="teal.8" className={classes.periodLabel}>
-                Half
-              </Text>
-              <Text fw={700} size="md">
-                {MONTHS[month]} {year}
-              </Text>
-            </div>
+          <Input.Wrapper label={`Half · ${MONTHS[month]} ${year}`} className={classes.periodField}>
             <SegmentedControl
               size="sm"
               radius="md"
@@ -264,9 +267,10 @@ export default function CreateScheduleForm({
               data={periodOptions}
               value={String(period)}
               onChange={(value) => setPeriod(Number(value))}
-              className={classes.periodSwitch}
+              fullWidth
+              classNames={{ root: classes.periodSwitch, label: classes.periodSwitchLabel }}
             />
-          </div>
+          </Input.Wrapper>
 
           <TextInput
             label="Schedule name"
@@ -287,7 +291,6 @@ export default function CreateScheduleForm({
             <Select
               label="Preset"
               placeholder="Start from a saved preset"
-              description="Optional — fills in the department and who's in it."
               variant="filled"
               data={presetOptions}
               value={presetId}
@@ -297,11 +300,14 @@ export default function CreateScheduleForm({
             />
           )}
 
-          {departmentId && departmentMembers.length > 0 && (
-            <div className={classes.signatoryField}>
-              <SignatoryPicker members={departmentMembers} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
-            </div>
-          )}
+          <SignatoryField
+            members={departmentMembers}
+            positions={positions}
+            value={signatoryIds}
+            onChange={setSignatoryIds}
+            disabled={!departmentId}
+            className={classes.signatoryField}
+          />
         </div>
 
         <div className={classes.columns}>

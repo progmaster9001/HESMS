@@ -12,8 +12,11 @@ stops if the version has none. One line per change, as the people using it would
 
 - Positions: a designation level of Level III (Advanced), between Unit Head and Level II. A new
   schedule lists them in that order.
-- Create Schedule and Presets: the half, name, preset and signatories in one row across the top;
-  below it the department tree on the left and the employee list (in columns) on the right.
+- Create Schedule and Presets: the half, name, preset and signatories in one row across the top,
+  all the same height; below it the department tree on the left and the employee list (in columns)
+  on the right, each part set apart by a rule. Signatories are always shown, on one line: click it
+  to choose who signs. Clearing the preset clears what it filled in (department, people,
+  signatories).
 
 ## 1.10.1 — 2026-10-19
 

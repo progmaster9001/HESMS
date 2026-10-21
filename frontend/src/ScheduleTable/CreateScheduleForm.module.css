@@ -30,14 +30,19 @@
     min-height: 0;
   }
 
-  /* The tree (DepartmentPicker's scroll area) runs down the column, scrolling past its height. */
+  /* The tree (DepartmentPicker's scroll area) runs down the column, scrolling past its height;
+     a rule on its right sets it apart from the list. */
   .departmentColumn.departmentColumn {
     --dept-tree-max: none;
 
     display: flex;
-    flex: 0 0 300px;
+    flex: 0 0 320px;
     flex-direction: column;
     min-height: 0;
+    padding-right: var(--mantine-spacing-xl);
+    padding-bottom: 0;
+    border-right: 1px solid var(--mantine-color-default-border);
+    border-bottom: 0;
   }
 
   .employeeColumn {
@@ -54,44 +59,35 @@
   }
 }
 
-/* The period (which half of the month) — set apart, since who's available depends on it. */
-.periodBox {
+/* The period (which half of the month): a switch the height of an input, like the rest of the
+   top row. */
+.periodSwitch {
+  height: calc(2.25rem * var(--mantine-scale)); /* Mantine's sm input height */
+  padding: 3px;
+}
+
+.periodSwitchLabel {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 10px 12px;
-  border: 1px solid var(--mantine-color-teal-3);
-  border-left-width: 4px;
-  border-radius: var(--mantine-radius-md);
-  background: rgba(18, 184, 134, 0.07);
-}
-
-.periodLabel {
-  letter-spacing: 0.06em;
-}
-
-.periodSwitch {
-  min-width: 170px;
-}
-
-[data-mantine-color-scheme='dark'] .periodBox {
-  border-color: var(--mantine-color-teal-8);
-  background: rgba(18, 184, 134, 0.12);
+  justify-content: center;
+  height: 100%;
+  padding-block: 0;
 }
 
 /* The top row: the half, the name, the preset and the signatories, side by side (wrapping on a
-   narrow screen). The signatories get the most room, for their label + person rows. */
+   narrow screen), each a label over a control of the same height; a rule below sets it apart. */
 .topFields {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
+  padding-bottom: var(--mantine-spacing-lg);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
-.topFields > .periodBox {
-  flex: 0 1 auto;
+.periodField {
+  flex: 0 1 300px;
+  min-width: 0;
 }
 
 .nameField {
@@ -105,7 +101,7 @@
 }
 
 .signatoryField {
-  flex: 2 1 320px;
+  flex: 2 1 280px;
   min-width: 0;
 }
 
@@ -116,8 +112,11 @@
   gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
 }
 
+/* Stacked, a rule below the department tree sets it apart from the list. */
 .departmentColumn {
   min-width: 0;
+  padding-bottom: var(--mantine-spacing-lg);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 .employeeColumn {

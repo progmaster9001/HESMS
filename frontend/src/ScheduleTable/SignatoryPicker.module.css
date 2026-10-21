@@ -22,3 +22,11 @@
 .blankInput {
   font-style: italic;
 }
+
+/* SignatoryField: who signs, on one line. */
+.summary {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

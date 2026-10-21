@@ -8,7 +8,7 @@ import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import DepartmentPicker from './DepartmentPicker';
 import EmployeePicker from './EmployeePicker';
-import SignatoryPicker from './SignatoryPicker';
+import { SignatoryField } from './SignatoryPicker';
 import { coveredDepartmentIds, departmentFields, departmentLabel, inScheduleScope, isSignatoryEligible, pickedDepartmentIds } from './scheduleUtils';
 import { blankSignatoryPosition } from './printUtilsProperties';
 import classes from './CreateScheduleForm.module.css';
@@ -159,11 +159,14 @@ export default function PresetsDialog({
                   }}
                   className={classes.nameField}
                 />
-                {departmentIds.length > 0 && members.length > 0 && (
-                  <div className={classes.signatoryField}>
-                    <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
-                  </div>
-                )}
+                <SignatoryField
+                  members={members}
+                  positions={positions}
+                  value={signatoryIds}
+                  onChange={setSignatoryIds}
+                  disabled={departmentIds.length === 0}
+                  className={classes.signatoryField}
+                />
               </div>
 
               <div className={classes.columns}>

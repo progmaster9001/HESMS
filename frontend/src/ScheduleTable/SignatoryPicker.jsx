@@ -1,4 +1,4 @@
-import { ActionIcon, Input, Select, Stack, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Combobox, Input, InputBase, Popover, Select, Stack, Text, Tooltip } from '@mantine/core';
 import { usePrintSettings } from '../hooks/useSettings';
 import { XIcon } from '../ShiftCodeManager/Icons';
 import { isSignatoryEligible } from './scheduleUtils';
@@ -21,7 +21,7 @@ import classes from './SignatoryPicker.module.css';
  *
  *   <SignatoryPicker members={employees} positions={positions} value={signatoryIds} onChange={setSignatoryIds} [hideLabel] />
  */
-export default function SignatoryPicker({ members, positions, value, onChange, hideLabel = false }) {
+export default function SignatoryPicker({ members, positions, value, onChange, hideLabel = false, withinPortal = true }) {
   const { settings } = usePrintSettings();
   const slots = scheduleSignatorySlots(settings);
   const standingIds = new Set(
@@ -87,6 +87,7 @@ export default function SignatoryPicker({ members, positions, value, onChange, h
               nothingFoundMessage="Nobody found"
               className={classes.select}
               classNames={blankSignatoryPosition(entry) !== null ? { input: classes.blankInput } : undefined}
+              comboboxProps={{ withinPortal }}
             />
             <Tooltip label="Remove" withArrow>
               <ActionIcon variant="subtle" color="gray" aria-label={`Remove signatory ${index + 1}`} onClick={() => remove(index)}>
@@ -108,9 +109,54 @@ export default function SignatoryPicker({ members, positions, value, onChange, h
             onChange={(next) => next && onChange([...entries, next])}
             searchable
             nothingFoundMessage="Nobody found"
+            comboboxProps={{ withinPortal }}
           />
         )}
       </Stack>
     </Input.Wrapper>
+  );
+}
+
+/**
+ * The signatories as one field, the height of an input (for a row of fields, as Create Schedule's
+ * and the preset editor's top row): who signs, in order, and a click opens SignatoryPicker in a
+ * popover to choose them. `disabled` (no department chosen yet) says to pick one first.
+ *
+ *   <SignatoryField members={employees} positions={positions} value={signatoryIds} onChange={setSignatoryIds} disabled={!departmentId} />
+ */
+export function SignatoryField({ members, positions, value, onChange, disabled = false, className }) {
+  const names = value
+    .map((entry) => {
+      const position = blankSignatoryPosition(entry);
+      return position !== null ? `Blank — ${position}` : members.find((e) => e.id === entry)?.name;
+    })
+    .filter(Boolean);
+
+  return (
+    <Popover disabled={disabled} position="bottom-start" width={440} shadow="md" radius="md" trapFocus>
+      <Popover.Target>
+        <InputBase
+          component="button"
+          type="button"
+          label="Signatories"
+          variant="filled"
+          pointer
+          disabled={disabled}
+          rightSection={<Combobox.Chevron />}
+          rightSectionPointerEvents="none"
+          className={className}
+        >
+          {names.length > 0 ? (
+            <span className={classes.summary}>{names.join(', ')}</span>
+          ) : (
+            <Input.Placeholder>{disabled ? 'Select a department first' : 'Choose who signs'}</Input.Placeholder>
+          )}
+        </InputBase>
+      </Popover.Target>
+      <Popover.Dropdown>
+        {/* Its selects' lists stay inside the popover, so picking from them doesn't close it. */}
+        <SignatoryPicker members={members} positions={positions} value={value} onChange={onChange} hideLabel withinPortal={false} />
+      </Popover.Dropdown>
+    </Popover>
   );
 }
