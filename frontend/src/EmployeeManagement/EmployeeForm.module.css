@@ -1,6 +1,7 @@
 /* A fieldset used only to disable a whole block of fields at once (e.g.
    while an employee is Resigned) — display: contents strips its default
-   box so it doesn't disturb the surrounding Stack's layout. */
+   box so it doesn't disturb the surrounding layout (its fields still sit in
+   the grid around it). */
 .unstyledFieldset {
   border: 0;
   margin: 0;
@@ -8,91 +9,230 @@
   display: contents;
 }
 
-/* Basic-info fields sit in a flex-wrap row (not a fixed-column grid) so the number of
-   fields per line follows the form's own rendered width — wider in the full-width employee
-   detail page, narrower in the "Add employee" modal — rather than a viewport breakpoint.
-   No flex-grow: these are short, fixed-content fields (a name, an ID, an age) that don't
-   benefit from stretching wide, so more of them fit per row instead — any leftover space
-   at the end of a row is just left blank, same as a normal wrapped word. */
-.flexField {
-  flex: 0 1 200px;
+/* ==================================================================
+   Layout — the record (.main) and, for an existing employee, a side
+   column (.aside: leave credits and documents). Sized by the space the
+   form actually has (container queries), not the window: the employee
+   page is wide, the Add employee dialog narrower. Without container
+   query support (Safari 15) it simply stays one column.
+=================================================================== */
+.layout {
+  container: employee-form / inline-size;
 }
 
-.flexFieldNarrow {
-  flex: 0 1 120px;
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-xl);
+  align-items: start;
 }
 
-/* The main card (personal info, employment status, workload, leave credits) sits next to the
-   compliance documents card in a flex-wrap row (same container-width convention as .flexField
-   above) — it grows to fill the space, while .complianceColumn keeps a fixed width and wraps
-   below it once the container (the "Add employee" modal, or a narrow/mobile viewport) is too
-   narrow for both side by side. */
-.mainCard {
-  flex: 1 1 700px;
+.main {
+  container: employee-main / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
   min-width: 0;
 }
 
-/* Inside .mainCard: the form and the workload/leave-credits panel keep their own independent
-   reflow, same convention — .formColumn grows to fill the space, .scheduleColumn keeps a
-   fixed-ish width and wraps below it once .mainCard itself is too narrow for both. */
-.formColumn {
-  flex: 1 1 480px;
+/* Below the record: a rule above it, like a section. */
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
   min-width: 0;
+  padding-top: var(--mantine-spacing-lg);
+  border-top: 1px solid var(--app-border);
 }
 
-/* Fixed narrow sidebar while it shares a row with .formColumn (no flex-grow there, same reasoning
-   as .complianceColumn below) — but that means it would otherwise stay pinned at 320px even once
-   it wraps onto a full-width row of its own, wasting the space beside it that .formColumn no
-   longer needs. The breakpoint below is where that inner wrap actually happens (found by testing,
-   same caveat as .complianceColumn's — flex-wrap has no "wrapped alone" selector, so this is a
-   plain width guess, not derived from the flex values above). */
-.scheduleColumn {
-  flex: 0 1 320px;
-  min-width: 0;
-}
+/* Wide enough: the side column beside the record, set apart by a rule. */
+@container employee-form (min-width: 60rem) {
+  .profile[data-aside] {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+  }
 
-@media (max-width: 1400px) {
-  .scheduleColumn {
-    flex: 1 1 320px;
+  .profile[data-aside] .aside {
+    padding-top: 0;
+    padding-left: var(--mantine-spacing-xl);
+    border-top: 0;
+    border-left: 1px solid var(--app-border);
   }
 }
 
-/* Workload and Leave credits, inside .scheduleColumn: the same container-width convention again,
-   one level deeper — while .scheduleColumn is a narrow sidebar (sharing a row with .formColumn),
-   only one fits per row, so they stack; once .scheduleColumn itself widens (wrapped onto a
-   full-width row of its own, see the breakpoint above), there's room for both side by side, so
-   they do instead of leaving that width sitting empty above one another. */
-.scheduleRowItem {
-  flex: 1 1 260px;
+/* ---------- sections: a heading, then fields; a rule between them ---------- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
   min-width: 0;
 }
 
-/* Compliance documents' own card — a fixed width while it shares a row with .mainCard (no
-   flex-grow there, so it doesn't stretch just because the window happens to have a little extra
-   room). Flexbox alone can't tell "sharing a row" and "wrapped onto one alone" apart — flex-grow
-   is a static value, not conditional on how many siblings end up on the same line — so the switch
-   below is a plain width breakpoint, picked to match where .mainCard's own basis (700px) plus
-   this card's (360px) stop fitting side by side on the employee page. Past that point flex-grow
-   fills the now-solo row, so the document list (below) actually gets to lay out across the
-   newly available width instead of staying a single cramped column. */
-.complianceColumn {
-  flex: 0 1 360px;
+.section + .section {
+  padding-top: var(--mantine-spacing-lg);
+  border-top: 1px solid var(--app-border);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  /* The height of its action buttons, so headings with and without actions line up. */
+  min-height: 30px;
+}
+
+.sectionTitle {
   min-width: 0;
 }
 
-@media (max-width: 1150px) {
-  .complianceColumn {
-    flex: 1 1 360px;
+.sectionActions {
+  margin-left: auto;
+}
+
+/* ---------- fields: 1, 2 or 3 equal columns by the record's width ---------- */
+/* The fallback (no container queries): as many 12rem columns as fit. */
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  grid-auto-flow: row dense;
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+
+@container employee-main (min-width: 0) {
+  .fieldGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* The compliance document rows: equal columns of at least 240px, as many as fit, each stretched to
-   share the width — one full-width column in the sidebar, several when the column has a row of its
-   own. Rows are uniform in width; a long label wraps (AttachmentField) instead of being cut. */
+@container employee-main (min-width: 20rem) {
+  .fieldGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Two columns (a phone, a narrow window): short fields pair up; the phone, email and address
+     and the scheduling departments take a row each, so a long value isn't squeezed. */
+  .contactField,
+  .wideField {
+    grid-column: span 2;
+  }
+}
+
+@container employee-main (min-width: 44rem) {
+  .fieldGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Three columns: phone, email and address side by side; the scheduling departments take two,
+     beside the shift codes. */
+  .contactField {
+    grid-column: auto;
+  }
+}
+
+/* Department and Position of an existing employee: not edited here (Transfer changes them), but
+   read at full contrast rather than faded like a disabled field. */
+.lockedInput.lockedInput:disabled {
+  color: var(--app-text);
+  opacity: 1;
+  cursor: default;
+}
+
+/* ---------- Personal information: the ID picture beside the fields ---------- */
+.personal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+
+.idPicture {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.idPictureText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2xs);
+}
+
+@container employee-main (min-width: 34rem) {
+  .personal {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--mantine-spacing-lg);
+  }
+
+  .idPicture {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 7.5rem;
+  }
+}
+
+/* The ID picture thumbnail opens a larger view (see the "ID picture" dialog). */
+.idPictureButton {
+  flex: none;
+  border-radius: var(--mantine-radius-md);
+  cursor: zoom-in;
+}
+
+.idPictureButton:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+/* ---------- Employment: the status, on one line ---------- */
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--app-surface-subtle);
+}
+
+.statusButton {
+  margin-left: auto;
+}
+
+/* ---------- History: the timelines side by side where there's room ---------- */
+.historyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.historyBlock {
+  min-width: 0;
+}
+
+/* ---------- Leave credits ---------- */
+.leaveBalance {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mantine-spacing-xs);
+}
+
+.leaveNumber {
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Compliance documents ---------- */
+/* Equal columns of at least 15rem, as many as fit: one in the side column, several once it sits below
+   the record at full width. A long label wraps (AttachmentField) instead of being cut. */
 .complianceGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--mantine-spacing-xs);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
 }
 
 /* min-width: 0 lets a long filename truncate instead of widening its column. */
@@ -100,9 +240,13 @@
   min-width: 0;
 }
 
+.addDocument {
+  align-self: flex-start;
+}
+
 /* ==================================================================
-   Status timeline — a vertical rail with a dot per entry, colored by
-   the status it changed to, newest at top.
+   Timelines (transfers, status changes, renewals, added leave credits) —
+   a vertical rail with a dot per entry, newest at top.
 =================================================================== */
 .timeline {
   position: relative;
@@ -116,7 +260,7 @@
 }
 
 .timelineItem:hover {
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 6%, transparent);
+  background-color: var(--app-hover);
 }
 
 .timelineItem:last-child {
@@ -145,29 +289,12 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--mantine-color-body);
+  background: var(--app-surface);
   border: 2.5px solid var(--dot-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot-color) 16%, transparent);
 }
 
 .timelineItem.current .timelineDot {
   background: var(--dot-color);
-}
-
-/* ==================================================================
-   Employment status — set apart from the plain fields around it so it
-   reads as the important one: a colored rail plus a tinted background,
-   both keyed to the chosen status (neutral gray until one is picked).
-=================================================================== */
-.statusCard {
-  --status-color: var(--mantine-color-gray-5);
-
-  border: 1px solid color-mix(in srgb, var(--status-color) 35%, var(--mantine-color-default-border));
-  border-left: 4px solid var(--status-color);
-  background-color: color-mix(in srgb, var(--status-color) 6%, var(--mantine-color-body));
-  transition:
-    border-color var(--motion-duration-base) var(--motion-ease-standard),
-    background-color var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 /* Consumed leave-credit dates (oldest first) — a plain scannable list of rows rather than the
@@ -188,7 +315,7 @@
 }
 
 .consumedRow:nth-child(odd) {
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 5%, transparent);
+  background-color: var(--app-surface-subtle);
 }
 
 .consumedDot {
@@ -234,7 +361,6 @@
   color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-1));
 }
 
-
 /* Cancel / Save changes stay pinned to the bottom of the screen (or of the dialog) while a long form
    scrolls, so they never need hunting for. */
 .actions {
@@ -242,8 +368,8 @@
   bottom: 0;
   z-index: 5;
   padding: 12px 0;
-  background-color: var(--mantine-color-body);
-  border-top: 1px solid var(--mantine-color-default-border);
+  background-color: var(--app-surface);
+  border-top: 1px solid var(--app-border);
 }
 
 /* The buttons keep their full size; the note beside them gives way (cut short) on a narrow screen. */
@@ -260,49 +386,7 @@
   white-space: nowrap;
 }
 
-/* The phone-only Department copy in the basic-info row stays hidden on larger screens (the
-   desktop one sits beside Position, lower down) — see renderDepartmentField in EmployeeForm. */
-.departmentMobile {
-  display: none;
-}
-
-/* On a phone the form's two big containers (the main fields, and the compliance documents) stop
-   being bordered cards: no border or rounded corners, and no side padding of their own (the page
-   already has a gutter), so the fields use the full width and the form reads as the page. The
-   smaller panels inside them (status, shift summary, leave credits...) keep their own look.
-   The padding needs !important because Mantine applies it inline from the p="lg" prop. */
 @media (max-width: 48em) {
-  .mainCard.mainCard,
-  .complianceCard.complianceCard {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-  }
-
-  /* Basic-info fields go two to a row: first + middle name, last name + sex, birth date + age, then
-     ID number + department (ID and the phone Department copy are pushed after the others with
-     `order`, since in the markup ID sits before Sex). Half the row minus half the 16px gap. */
-  .flexField,
-  .flexFieldNarrow {
-    flex: 0 0 calc(50% - 8px);
-    min-width: 0;
-  }
-
-  .idField,
-  .departmentMobile {
-    order: 1;
-  }
-
-  .departmentMobile {
-    display: block;
-  }
-
-  .departmentDesktop {
-    display: none;
-  }
-
   /* Cancel / Save changes (at the end of the form): equal-width buttons across the whole bar make
      an easy touch target, with the note (e.g. "Changes saved.") on its own line above them. */
   .actions {
@@ -323,41 +407,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  /* Each compliance document takes the full width, so the label has room and the Upload button
-     sits at the far end of the row. */
-  .complianceGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* The ID picture thumbnail opens a larger view (see the "ID picture" dialog). */
-.idPictureButton {
-  flex: none;
-  border-radius: var(--mantine-radius-md);
-  cursor: zoom-in;
-}
-
-.idPictureButton:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
-}
-
-/* ---------- ID number + Shifts button (one slot in the basic-info row) ---------- */
-.idWithShifts {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.idInput {
-  flex: 1;
-  min-width: 0;
-}
-
-.shiftsButton {
-  flex: none;
-  padding-inline: 10px;
 }
 
 /* ---------- the Shifts dialog's checklist ---------- */

@@ -25,6 +25,12 @@ stops if the version has none. One line per change, as the people using it would
   one type scale, a 4px spacing scale and smaller corners throughout.
 - Home: Birthdays, Needs attention and Leave credits exceeded have their "View all" button at the
   top right (Needs attention: beside each list's heading), in a neutral colour.
+- An employee's Basic info, laid out again: the record in sections (Personal information, Contact,
+  Employment, PRC license, History) with its fields across the full width, and leave credits and
+  documents in a column beside it (below it on a narrower screen). The status is one line with
+  Update status; Transfer, Renew and the leave credit buttons sit at their section's heading; the
+  transfer, status and renewal timelines sit side by side under History. Age shows under the date of
+  birth. In Add employee, the Shift codes button now opens its dialog.
 
 ## 1.10.1 — 2026-10-19
 

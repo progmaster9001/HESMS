@@ -9,6 +9,7 @@ import {
   Divider,
   FileButton,
   Group,
+  Input,
   MultiSelect,
   NumberInput,
   Paper,
@@ -18,6 +19,7 @@ import {
   Text,
   Textarea,
   TextInput,
+  Title,
 } from '@mantine/core';
 import Modal from '../components/Modal';
 import { ArrowDownIcon, ArrowRightIcon, CheckCircleIcon, ClockIcon, PaperclipIcon, PlusIcon, SwapIcon, XIcon } from '../ShiftCodeManager/Icons';
@@ -65,6 +67,7 @@ import {
   validateEmployee,
   validateLicenseRenewal,
 } from './employeeUtils';
+import { STATUS_COLORS } from '../theme/status';
 import classes from './EmployeeForm.module.css';
 
 /**
@@ -500,7 +503,8 @@ export default function EmployeeForm({
     return Math.round((done / COMPLIANCE_DOCS.length) * 100);
   }, [draft.complianceDocs]);
   const complianceDone = Math.round((compliancePercent / 100) * COMPLIANCE_DOCS.length);
-  const complianceColor = compliancePercent === 100 ? 'green' : compliancePercent >= 50 ? 'yellow' : 'red';
+  // Every document is optional, so an incomplete set is neutral, not a warning; a full one is a success.
+  const complianceColor = compliancePercent === 100 ? STATUS_COLORS.success : STATUS_COLORS.neutral;
 
   // The final object handleSubmit would send to onSave — built once so both the "Review changes"
   // dialog (for an existing employee) and the actual save use the exact same computation, rather
@@ -745,16 +749,18 @@ export default function EmployeeForm({
     ...(draft.scheduleDepartmentIds ?? []).filter((id) => id !== draft.departmentId),
   ];
 
-  // Department is rendered twice: in the lower block beside Position (desktop) and in the basic-info
-  // row beside ID number (phone, where the field pairs are first/middle, last/sex, birth/age,
-  // ID/department). CSS shows one of the two, so the field itself is defined in one place.
+  // Department: read-only for an existing employee (changed through Transfer), picked for a new one.
   const renderDepartmentField = (extra) =>
     employee ? (
       <TextInput
         label="Department"
         variant="filled"
         value={departmentName(draft.departmentId) || '—'}
+        description={departmentNote}
+        inputWrapperOrder={NOTE_BELOW}
+        error={errors.departmentId}
         disabled
+        classNames={{ input: classes.lockedInput }}
         {...extra}
       />
     ) : (
@@ -768,16 +774,38 @@ export default function EmployeeForm({
         onChange={handleDepartmentChange}
         allowDeselect={false}
         disabled={departments.length === 0 || !positionDepartmentApplicable}
+        description={departmentNote}
+        inputWrapperOrder={NOTE_BELOW}
         {...extra}
       />
     );
 
+  // The parts of History that have something to show (see the History section).
+  const showLicense = Boolean(selectedPosition?.requiresLicense);
+  const hasHistory =
+    (draft.positionHistory?.length ?? 0) > 0 ||
+    (draft.statusHistory?.length ?? 0) > 0 ||
+    (showLicense && (draft.licenseHistory?.length ?? 0) > 0);
+  const shiftCodeCount = shiftCodes.filter((s) => employeeHasShiftCode(draft, s, departments)).length;
+  // Under Department / Position: why they're off for this status, or the position's suffix and salary.
+  const departmentNote = positionDepartmentApplicable ? undefined : `Not applicable for the "${draft.status}" status.`;
+  const positionNote = !positionDepartmentApplicable
+    ? undefined
+    : !employee && positionOptions.length === 0
+      ? 'Add one in the Positions tab first.'
+      : selectedPosition
+        ? `Suffix: ${selectedPosition.suffix || 'none'} · ${salaryClassification ? salaryLabel(salaryClassification) : 'Salary not set'}`
+        : undefined;
+  // A field's note goes under its box, so the boxes in a row stay level.
+  const NOTE_BELOW = ['label', 'input', 'description', 'error'];
+
   return (
     <form onSubmit={handleSubmit} noValidate>
       {/* `readOnly` (no Edit privilege on this page) locks every field at once, the same way the
-          Resigned lock below does for its own subset. */}
+          Resigned lock (`isResigned`) does for its own subset: everything but the status, the
+          date hired and the status history. */}
       <fieldset disabled={readOnly} className={classes.unstyledFieldset}>
-      <Stack gap="md">
+      <Stack gap="lg">
         {isResigned && (
           <Alert color="gray" variant="light" radius="md">
             This employee is marked Resigned — their details are locked. Change the status below to unlock the rest of
@@ -785,470 +813,541 @@ export default function EmployeeForm({
           </Alert>
         )}
 
-        {/* Same flex-wrap-by-container-width convention as .flexField (line ~276): the leave
-            credits panel sits beside the main form on a wide container and wraps below it
-            on a narrow one (the "Add employee" modal, or mobile), rather than reacting to the
-            viewport directly. */}
-        <Group align="flex-start" gap="lg" wrap="wrap">
-        <Paper withBorder radius="md" p="lg" className={classes.mainCard}>
-        <Group align="flex-start" gap="lg" wrap="wrap">
-        <div className={classes.formColumn}>
-        <Stack gap="md">
-
-        <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
-        <Group align="center" gap="md">
-          {/* A div, not a button, so it still opens while the fieldset is disabled (a resigned employee). */}
-          {idPictureUrl ? (
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label="View ID picture"
-              className={classes.idPictureButton}
-              onClick={() => setViewingIdPicture(true)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter' && event.key !== ' ') return;
-                event.preventDefault();
-                setViewingIdPicture(true);
-              }}
-            >
-              <Avatar src={idPictureUrl} size={64} radius="md" variant="light" />
-            </div>
-          ) : (
-            <Avatar src={null} size={64} radius="md" variant="light" />
-          )}
-          <Stack gap={2}>
-            <Text size="sm" fw={600}>
-              ID picture
-            </Text>
-            <Group gap={8}>
-              <FileButton onChange={(file) => set({ idPicture: file })} accept="image/*">
-                {(props) => (
-                  <Button {...props} variant="default" size="compact-xs" leftSection={<PaperclipIcon width={13} height={13} />}>
-                    {draft.idPicture ? 'Replace' : 'Upload'}
-                  </Button>
-                )}
-              </FileButton>
-              {draft.idPicture && (
-                <Button variant="subtle" color="red" size="compact-xs" onClick={() => setRemovingIdPicture(true)}>
-                  Remove
-                </Button>
-              )}
-            </Group>
-            <Text size="xs" c="dimmed">
-              Optional
-            </Text>
-          </Stack>
-        </Group>
-
-        <DocumentViewerModal
-          file={draft.idPicture}
-          title="ID picture"
-          opened={viewingIdPicture}
-          onClose={() => setViewingIdPicture(false)}
-        />
-        <ConfirmDeleteModal
-          opened={removingIdPicture}
-          title="Remove the ID picture?"
-          description="It's removed from this employee when you save the form."
-          confirmLabel="Remove"
-          onCancel={() => setRemovingIdPicture(false)}
-          onConfirm={() => {
-            set({ idPicture: null });
-            setRemovingIdPicture(false);
-          }}
-        />
-
-        {/* A flex-wrap row (not a fixed grid) so it reflows by the form's actual rendered
-            width — as many fields fit per row as there's room for, whether this is shown in
-            the narrower "Add employee" modal or the full-width employee detail page. */}
-        <Group align="flex-start" gap="md" wrap="wrap">
-          <TextInput
-            label="First name"
-            placeholder="e.g. Ana"
-            variant="filled"
-            data-autofocus
-            value={draft.firstName}
-            error={errors.firstName}
-            onChange={(e) => set({ firstName: e.currentTarget.value })}
-            className={classes.flexField}
-          />
-          <TextInput
-            label="Middle name"
-            placeholder="Optional"
-            variant="filled"
-            value={draft.middleName}
-            onChange={(e) => set({ middleName: e.currentTarget.value })}
-            className={classes.flexField}
-          />
-          <TextInput
-            label="Last name"
-            placeholder="e.g. Reyes"
-            variant="filled"
-            value={draft.lastName}
-            error={errors.lastName}
-            onChange={(e) => set({ lastName: e.currentTarget.value })}
-            className={classes.flexField}
-          />
-          {/* The ID number with the Shifts button beside it, kept together in one slot. */}
-          <div className={`${classes.flexField} ${classes.idField} ${classes.idWithShifts}`}>
-            <TextInput
-              label="ID number"
-              placeholder="e.g. 15"
-              inputMode="numeric"
-              variant="filled"
-              value={draft.idNo}
-              error={errors.idNo}
-              // A whole number from 1: only digits are taken.
-              onChange={(e) => set({ idNo: e.currentTarget.value.replace(/\D/g, '') })}
-              className={classes.idInput}
-            />
-            <Button
-              variant="light"
-              className={classes.shiftsButton}
-              title="The shift codes this employee can be given in a schedule"
-              onClick={() => setEditingShifts(true)}
-            >
-              Shifts · {shiftCodes.filter((s) => employeeHasShiftCode(draft, s, departments)).length}
-            </Button>
-          </div>
-          <Select
-            label="Sex"
-            placeholder="Choose"
-            variant="filled"
-            data={SEX_OPTIONS}
-            value={draft.sex || null}
-            onChange={(value) => set({ sex: value ?? '' })}
-            clearable
-            className={classes.flexFieldNarrow}
-          />
-          <TextInput
-            label="Date of birth"
-            type="date"
-            variant="filled"
-            value={draft.dateOfBirth}
-            error={errors.dateOfBirth}
-            onChange={(e) => set({ dateOfBirth: e.currentTarget.value })}
-            className={classes.flexField}
-          />
-          <TextInput
-            label="Age"
-            variant="filled"
-            value={age === null ? '' : String(age)}
-            disabled
-            placeholder="—"
-            className={classes.flexFieldNarrow}
-          />
-          {renderDepartmentField({ className: `${classes.flexField} ${classes.departmentMobile}` })}
-        </Group>
-
-        <Textarea
-          label="Address"
-          placeholder="Street, city, province"
-          variant="filled"
-          autosize
-          minRows={1}
-          maxRows={3}
-          value={draft.address}
-          onChange={(e) => set({ address: e.currentTarget.value })}
-        />
-
-        {/* Optional contact details, side by side where there's room. */}
-        <Group align="flex-start" gap="md" wrap="wrap">
-          <TextInput
-            label="Gmail"
-            type="email"
-            inputMode="email"
-            autoComplete="off"
-            placeholder="e.g. juan.delacruz@gmail.com"
-            variant="filled"
-            value={draft.email ?? ''}
-            error={errors.email}
-            onChange={(e) => set({ email: e.currentTarget.value })}
-            style={{ flex: '1 1 220px' }}
-          />
-          <TextInput
-            label="Mobile number"
-            type="tel"
-            inputMode="tel"
-            autoComplete="off"
-            placeholder="e.g. 0917 123 4567"
-            variant="filled"
-            value={draft.mobileNumber ? formatMobileNumber(draft.mobileNumber) : ''}
-            error={errors.mobileNumber}
-            onChange={(e) => set({ mobileNumber: e.currentTarget.value })}
-            style={{ flex: '1 1 180px' }}
-          />
-        </Group>
-
-        {employee ? (
-          <div>
-            <Group align="flex-end" gap="md" wrap="wrap">
-              {renderDepartmentField({ style: { flex: '1 1 200px' }, className: classes.departmentDesktop })}
-              <TextInput
-                label="Position"
-                variant="filled"
-                value={draft.position || '—'}
-                disabled
-                style={{ flex: '1 1 200px' }}
-              />
-              <Button variant="light" onClick={openTransfer} disabled={!positionDepartmentApplicable}>
-                Transfer
-              </Button>
-            </Group>
-            {errors.departmentId && (
-              <Text size="xs" c="red" mt={4}>
-                {errors.departmentId}
-              </Text>
-            )}
-            {!positionDepartmentApplicable ? (
-              <Text size="xs" c="dimmed" mt={4}>
-                Not applicable for the "{draft.status}" status.
-              </Text>
-            ) : (
-              selectedPosition && (
-                <Group gap={8} align="center" mt={6}>
-                  <Text size="xs" c="dimmed">
-                    Suffix: {selectedPosition?.suffix || 'none'}
-                  </Text>
-                  <Badge variant="light" color="teal" size="sm" radius="sm" tt="none" fw={700}>
-                    {salaryClassification
-                      ? salaryLabel(salaryClassification)
-                      : 'Salary not set'}
-                  </Badge>
-                </Group>
-              )
-            )}
-          </div>
-        ) : (
-          <Group align="flex-start" grow>
-            <div className={classes.departmentDesktop}>
-              {renderDepartmentField()}
-              {!positionDepartmentApplicable && (
-                <Text size="xs" c="dimmed" mt={4}>
-                  Not applicable for the "{draft.status}" status.
-                </Text>
-              )}
-            </div>
-
-            <div>
-              <Select
-                label="Position"
-                placeholder={positionOptions.length ? 'Choose a position' : 'No positions for this department yet'}
-                variant="filled"
-                data={positionOptions.map((p) => ({ value: p.name, label: p.suffix ? `${p.name} (${p.suffix})` : p.name }))}
-                value={draft.position || null}
-                onChange={(value) => set({ position: value ?? '' })}
-                disabled={positionOptions.length === 0 || !positionDepartmentApplicable}
-                searchable
-                clearable
-              />
-              {!positionDepartmentApplicable ? (
-                <Text size="xs" c="dimmed" mt={4}>
-                  Not applicable for the "{draft.status}" status.
-                </Text>
-              ) : positionOptions.length === 0 ? (
-                <Text size="xs" c="dimmed" mt={4}>
-                  Add one in the Positions tab first.
-                </Text>
-              ) : (
-                <Group gap={8} align="center" mt={6}>
-                  <Text size="xs" c="dimmed">
-                    Suffix: {selectedPosition?.suffix || 'none'}
-                  </Text>
-                  <Badge variant="light" color="teal" size="sm" radius="sm" tt="none" fw={700}>
-                    {salaryClassification
-                      ? salaryLabel(salaryClassification)
-                      : 'Salary not set'}
-                  </Badge>
-                </Group>
-              )}
-            </div>
-          </Group>
-        )}
-
-        {/* For scheduling only: the departments whose schedules (and presets) they can be put on —
-            always their own (it can't be taken off), and any others added here. */}
-        <MultiSelect
-          label="Scheduling departments"
-          description="Departments whose schedules they can be put on: always their own, and any added here (for scheduling only)."
-          placeholder={schedulingIds.length === 0 ? 'Choose departments' : undefined}
-          variant="filled"
-          data={departmentSelectData(departments)}
-          value={schedulingIds}
-          onChange={(value) => set({ scheduleDepartmentIds: value.filter((id) => id !== draft.departmentId) })}
-          error={errors.scheduleDepartmentIds}
-          searchable
-          hidePickedOptions
-        />
-
-        {draft.positionHistory?.length > 0 && (
-          <Paper withBorder radius="md" p="lg">
-          <Stack gap={8}>
-            <Group gap={6} align="center">
-              <ClockIcon width={14} height={14} />
-              <Text size="sm" fw={600}>
-                Transfer timeline
-              </Text>
-              <Badge variant="light" color="gray" size="xs" radius="sm" tt="none">
-                {draft.positionHistory.length}
-              </Badge>
-            </Group>
-
-            <div className={classes.timeline}>
-              {[...draft.positionHistory]
-                .reverse()
-                .map((entry, index) => {
-                  const positionRowChanged = entry.fromPosition !== entry.toPosition;
-                  const departmentRowChanged =
-                    Boolean(entry.fromDepartment || entry.toDepartment) && entry.fromDepartment !== entry.toDepartment;
-
-                  return (
+        {/* The record (left) and, for an existing employee, their leave credits and documents
+            (a side column on a wide screen, below on a narrower one) — see EmployeeForm.module.css. */}
+        <div className={classes.layout}>
+        <div className={classes.profile} data-aside={employee ? true : undefined}>
+          <div className={classes.main}>
+            <FormSection title="Personal information">
+              <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
+              <div className={classes.personal}>
+                <div className={classes.idPicture}>
+                  {/* A div, not a button, so it still opens while the fieldset is disabled (a resigned employee). */}
+                  {idPictureUrl ? (
                     <div
-                      key={entry.id}
-                      className={`${classes.timelineItem} ${index === 0 ? classes.current : ''}`}
-                      style={{ '--dot-color': 'var(--mantine-color-indigo-6)' }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label="View ID picture"
+                      className={classes.idPictureButton}
+                      onClick={() => setViewingIdPicture(true)}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        setViewingIdPicture(true);
+                      }}
                     >
-                      <span className={classes.timelineDot} />
-                      <Group gap={8} justify="space-between" wrap="wrap" align="flex-start">
-                        <Stack gap={4}>
-                          {positionRowChanged && (
-                            <Group gap={6} wrap="wrap" align="center">
-                              {entry.fromPosition && (
-                                <>
-                                  <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
-                                    {entry.fromPosition}
-                                  </Badge>
-                                  <Text size="xs" c="dimmed">
-                                    →
-                                  </Text>
-                                </>
-                              )}
-                              <Badge variant="light" color="indigo" size="sm" radius="sm" tt="none">
-                                {entry.toPosition || 'none'}
-                              </Badge>
-                            </Group>
-                          )}
-                          {departmentRowChanged && (
-                            <Group gap={6} wrap="wrap" align="center">
-                              {entry.fromDepartment && (
-                                <>
-                                  <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
-                                    {entry.fromDepartment}
-                                  </Badge>
-                                  <Text size="xs" c="dimmed">
-                                    →
-                                  </Text>
-                                </>
-                              )}
-                              <Badge variant="light" color="teal" size="sm" radius="sm" tt="none">
-                                {entry.toDepartment || 'none'}
-                              </Badge>
-                            </Group>
-                          )}
-                          {index === 0 && (
-                            <Badge variant="dot" color="indigo" size="sm" radius="sm" tt="none" style={{ width: 'fit-content' }}>
-                              Current
-                            </Badge>
-                          )}
-                        </Stack>
-                        <Group gap={4} wrap="nowrap">
-                          <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
-                            {formatDate(entry.date)}
-                          </Text>
-                          {index === 0 && (
-                            <ActionIcon
-                              variant="subtle"
-                              color="red"
-                              size="sm"
-                              aria-label="Revert this position/department change"
-                              title="Revert this change"
-                              onClick={askUndoTransfer}
-                            >
-                              <XIcon width={12} height={12} />
-                            </ActionIcon>
-                          )}
-                        </Group>
-                      </Group>
-                      {entry.remarks && (
-                        <Text size="xs" c="dimmed" mt={4}>
-                          {entry.remarks}
-                        </Text>
-                      )}
+                      <Avatar src={idPictureUrl} size={80} radius="md" variant="light" />
                     </div>
-                  );
-                })}
-            </div>
-          </Stack>
-          </Paper>
-        )}
+                  ) : (
+                    <Avatar src={null} size={80} radius="md" variant="light" aria-label="No ID picture" />
+                  )}
+                  <div className={classes.idPictureText}>
+                    <Text size="xs" c="dimmed">
+                      ID picture (optional)
+                    </Text>
+                    <Group gap={6} wrap="nowrap">
+                      <FileButton onChange={(file) => set({ idPicture: file })} accept="image/*">
+                        {(props) => (
+                          <Button {...props} variant="default" size="compact-xs" leftSection={<PaperclipIcon width={13} height={13} />}>
+                            {draft.idPicture ? 'Replace' : 'Upload'}
+                          </Button>
+                        )}
+                      </FileButton>
+                      {draft.idPicture && (
+                        <Button variant="subtle" color="red" size="compact-xs" onClick={() => setRemovingIdPicture(true)}>
+                          Remove
+                        </Button>
+                      )}
+                    </Group>
+                  </div>
+                </div>
 
-        {selectedPosition?.requiresLicense && (
-          <Stack gap="xs">
-            <Group justify="space-between" align="center">
-              <Text size="sm" fw={600}>
-                PRC license
-              </Text>
-              <Group gap={8} wrap="nowrap">
-                {licenseStatus && (
-                  <Badge variant="light" color={licenseStatus.color} size="sm" radius="sm" tt="none">
-                    {licenseStatus.label}
-                  </Badge>
-                )}
-                {/* Renewing is for a license that's already on record, so only when editing someone. */}
-                {employee && (
+                <div className={classes.fieldGrid}>
+                  <TextInput
+                    label="First name"
+                    placeholder="e.g. Ana"
+                    variant="filled"
+                    data-autofocus
+                    value={draft.firstName}
+                    error={errors.firstName}
+                    onChange={(e) => set({ firstName: e.currentTarget.value })}
+                  />
+                  <TextInput
+                    label="Middle name"
+                    placeholder="Optional"
+                    variant="filled"
+                    value={draft.middleName}
+                    onChange={(e) => set({ middleName: e.currentTarget.value })}
+                  />
+                  <TextInput
+                    label="Last name"
+                    placeholder="e.g. Reyes"
+                    variant="filled"
+                    value={draft.lastName}
+                    error={errors.lastName}
+                    onChange={(e) => set({ lastName: e.currentTarget.value })}
+                  />
+                  <Select
+                    label="Sex"
+                    placeholder="Choose"
+                    variant="filled"
+                    data={SEX_OPTIONS}
+                    value={draft.sex || null}
+                    onChange={(value) => set({ sex: value ?? '' })}
+                    clearable
+                  />
+                  {/* Age is worked out from the date of birth, so it's shown under it rather than as a field. */}
+                  <TextInput
+                    label="Date of birth"
+                    type="date"
+                    variant="filled"
+                    description={age === null ? undefined : `${age} years old`}
+                    inputWrapperOrder={NOTE_BELOW}
+                    value={draft.dateOfBirth}
+                    error={errors.dateOfBirth}
+                    onChange={(e) => set({ dateOfBirth: e.currentTarget.value })}
+                  />
+                  <TextInput
+                    label="ID number"
+                    placeholder="e.g. 15"
+                    inputMode="numeric"
+                    variant="filled"
+                    value={draft.idNo}
+                    error={errors.idNo}
+                    // A whole number from 1: only digits are taken.
+                    onChange={(e) => set({ idNo: e.currentTarget.value.replace(/\D/g, '') })}
+                  />
+                </div>
+              </div>
+              </fieldset>
+            </FormSection>
+
+            <FormSection title="Contact">
+              <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
+              <div className={classes.fieldGrid}>
+                <TextInput
+                  label="Mobile number"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="off"
+                  placeholder="e.g. 0917 123 4567"
+                  variant="filled"
+                  value={draft.mobileNumber ? formatMobileNumber(draft.mobileNumber) : ''}
+                  error={errors.mobileNumber}
+                  onChange={(e) => set({ mobileNumber: e.currentTarget.value })}
+                  className={classes.contactField}
+                />
+                <TextInput
+                  label="Gmail"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  placeholder="e.g. juan.delacruz@gmail.com"
+                  variant="filled"
+                  value={draft.email ?? ''}
+                  error={errors.email}
+                  onChange={(e) => set({ email: e.currentTarget.value })}
+                  className={classes.contactField}
+                />
+                <Textarea
+                  label="Address"
+                  placeholder="Street, city, province"
+                  variant="filled"
+                  autosize
+                  minRows={1}
+                  maxRows={3}
+                  value={draft.address}
+                  onChange={(e) => set({ address: e.currentTarget.value })}
+                  className={classes.contactField}
+                />
+              </div>
+              </fieldset>
+            </FormSection>
+
+            <FormSection
+              title="Employment"
+              actions={
+                employee && (
                   <Button
-                    size="compact-sm"
-                    variant="light"
+                    variant="default"
+                    size="xs"
                     leftSection={<SwapIcon width={13} height={13} />}
-                    onClick={openRenewal}
-                    disabled={!draft.licenseNumber.trim()}
-                    title={draft.licenseNumber.trim() ? 'Record a renewal of this license' : 'Add the license number first'}
+                    onClick={openTransfer}
+                    disabled={isResigned || !positionDepartmentApplicable}
                   >
-                    Renew
+                    Transfer
                   </Button>
-                )}
-              </Group>
-            </Group>
+                )
+              }
+            >
+              {employee ? (
+                <div className={classes.statusRow}>
+                  <Text size="sm" c="dimmed">
+                    Status
+                  </Text>
+                  {draft.status ? (
+                    <Badge variant="light" color={getStatusColor(statuses, draft.status)} size="md" radius="sm" tt="none">
+                      {draft.status}
+                    </Badge>
+                  ) : (
+                    <Text size="sm" fw={500}>
+                      None
+                    </Text>
+                  )}
+                  {draft.statusDate && (
+                    <Text size="sm" c="dimmed">
+                      Effective {formatDate(draft.statusDate)}
+                    </Text>
+                  )}
+                  <Button variant="default" size="xs" onClick={openStatusUpdate} className={classes.statusButton}>
+                    Update status
+                  </Button>
+                </div>
+              ) : (
+                // Chips rather than a dropdown: on a phone this sits low in a long form, right above the
+                // pinned Save bar, where a dropdown has no room to open. Tapping the picked status again
+                // clears it.
+                <Input.Wrapper label="Status">
+                  <Group gap={8} mt={4}>
+                    {statuses.map((s) => (
+                      <Chip
+                        key={s.id ?? s.name}
+                        checked={draft.status === s.name}
+                        color={getStatusColor(statuses, s.name)}
+                        variant="light"
+                        size="sm"
+                        onChange={() => {
+                          const nextStatus = draft.status === s.name ? '' : s.name;
+                          set({
+                            status: nextStatus,
+                            // A status that isn't assignable (e.g. Trainee) clears whatever Department
+                            // and Position were set, rather than leaving stale values behind that no
+                            // longer apply.
+                            ...(isStatusAssignable(statuses, nextStatus) ? {} : { departmentId: '', position: '' }),
+                          });
+                        }}
+                      >
+                        {s.name}
+                      </Chip>
+                    ))}
+                  </Group>
+                  {statuses.length === 0 && (
+                    <Text size="xs" c="dimmed" mt={4}>
+                      No statuses yet. Add one in the Status tab first.
+                    </Text>
+                  )}
+                </Input.Wrapper>
+              )}
 
-            <Group align="flex-start" grow>
-              <TextInput
-                label="License number"
-                placeholder="e.g. 0123456"
-                variant="filled"
-                value={draft.licenseNumber}
-                error={errors.licenseNumber}
-                onChange={(e) => set({ licenseNumber: e.currentTarget.value })}
-              />
+              <div className={classes.fieldGrid}>
+                <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
+                  {renderDepartmentField()}
+                  {employee ? (
+                    <TextInput
+                      label="Position"
+                      variant="filled"
+                      value={draft.position || '—'}
+                      description={positionNote}
+                      inputWrapperOrder={NOTE_BELOW}
+                      disabled
+                      classNames={{ input: classes.lockedInput }}
+                    />
+                  ) : (
+                    <Select
+                      label="Position"
+                      placeholder={positionOptions.length ? 'Choose a position' : 'No positions for this department yet'}
+                      variant="filled"
+                      data={positionOptions.map((p) => ({ value: p.name, label: p.suffix ? `${p.name} (${p.suffix})` : p.name }))}
+                      value={draft.position || null}
+                      onChange={(value) => set({ position: value ?? '' })}
+                      disabled={positionOptions.length === 0 || !positionDepartmentApplicable}
+                      description={positionNote}
+                      inputWrapperOrder={NOTE_BELOW}
+                      searchable
+                      clearable
+                    />
+                  )}
+                </fieldset>
 
-              <TextInput
-                label="Valid until"
-                type="date"
-                variant="filled"
-                value={draft.licenseValidUntil}
-                error={errors.licenseValidUntil}
-                onChange={(e) => set({ licenseValidUntil: e.currentTarget.value })}
-              />
-            </Group>
+                {/* Can stay blank until it's found out: it then shows "Not set" in the list, and neither
+                    Probationary nor Regular. Not locked while Resigned, like the status. */}
+                <TextInput
+                  label="Date hired"
+                  type="date"
+                  variant="filled"
+                  description={
+                    employee
+                      ? draft.dateHired
+                        ? `${empType ?? ''}${empType ? ' · ' : ''}${lengthOfService(draft.dateHired)}`
+                        : "Not set yet — enter it once it's known"
+                      : "Their status takes effect on this date too. Leave blank if it isn't known yet."
+                  }
+                  inputWrapperOrder={NOTE_BELOW}
+                  value={draft.dateHired ?? ''}
+                  error={errors.dateHired ?? (dateFollowsHire ? errors.statusDate : undefined)}
+                  onChange={(e) => {
+                    const dateHired = e.currentTarget.value;
+                    set({ dateHired, ...(dateFollowsHire ? { statusDate: dateHired } : {}) });
+                  }}
+                />
 
-            {draft.licenseValidUntil && (
-              <Text size="xs" c="dimmed">
-                Next renewal {licenseDueText(draft.licenseValidUntil)} · {formatDate(draft.licenseValidUntil)}
-              </Text>
+                <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
+                  {/* For scheduling only: the departments whose schedules (and presets) they can be put
+                      on — always their own (it can't be taken off), and any others added here. */}
+                  <MultiSelect
+                    label="Scheduling departments"
+                    description="Always their own; add others whose schedules they can be put on."
+                    inputWrapperOrder={NOTE_BELOW}
+                    placeholder={schedulingIds.length === 0 ? 'Choose departments' : undefined}
+                    variant="filled"
+                    data={departmentSelectData(departments)}
+                    value={schedulingIds}
+                    onChange={(value) => set({ scheduleDepartmentIds: value.filter((id) => id !== draft.departmentId) })}
+                    error={errors.scheduleDepartmentIds}
+                    searchable
+                    hidePickedOptions
+                    className={classes.wideField}
+                  />
+                  <Input.Wrapper
+                    label="Shift codes"
+                    description="The codes they can be given in a schedule."
+                    inputWrapperOrder={NOTE_BELOW}
+                  >
+                    <Button
+                      variant="default"
+                      fullWidth
+                      justify="space-between"
+                      rightSection={
+                        <Text span size="xs" c="dimmed">
+                          Edit
+                        </Text>
+                      }
+                      onClick={() => setEditingShifts(true)}
+                    >
+                      {shiftCodeCount} {shiftCodeCount === 1 ? 'code' : 'codes'}
+                    </Button>
+                  </Input.Wrapper>
+                </fieldset>
+              </div>
+            </FormSection>
+
+            {showLicense && (
+              <FormSection
+                title="PRC license"
+                badge={
+                  licenseStatus && (
+                    <Badge variant="light" color={licenseStatus.color} size="sm" radius="sm" tt="none">
+                      {licenseStatus.label}
+                    </Badge>
+                  )
+                }
+                actions={
+                  // Renewing is for a license that's already on record, so only when editing someone.
+                  employee && (
+                    <Button
+                      variant="default"
+                      size="xs"
+                      leftSection={<SwapIcon width={13} height={13} />}
+                      onClick={openRenewal}
+                      disabled={isResigned || !draft.licenseNumber.trim()}
+                      title={draft.licenseNumber.trim() ? 'Record a renewal of this license' : 'Add the license number first'}
+                    >
+                      Renew
+                    </Button>
+                  )
+                }
+              >
+                <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
+                <div className={classes.fieldGrid}>
+                  <TextInput
+                    label="License number"
+                    placeholder="e.g. 0123456"
+                    variant="filled"
+                    value={draft.licenseNumber}
+                    error={errors.licenseNumber}
+                    onChange={(e) => set({ licenseNumber: e.currentTarget.value })}
+                  />
+                  <TextInput
+                    label="Valid until"
+                    type="date"
+                    variant="filled"
+                    description={
+                      draft.licenseValidUntil
+                        ? `Next renewal ${licenseDueText(draft.licenseValidUntil)} · ${formatDate(draft.licenseValidUntil)}`
+                        : undefined
+                    }
+                    inputWrapperOrder={NOTE_BELOW}
+                    value={draft.licenseValidUntil}
+                    error={errors.licenseValidUntil}
+                    onChange={(e) => set({ licenseValidUntil: e.currentTarget.value })}
+                  />
+                </div>
+                </fieldset>
+              </FormSection>
             )}
 
-            {(draft.licenseHistory?.length ?? 0) > 0 && (
-              <Paper withBorder radius="md" p="md">
-                <Stack gap={8}>
-                  <Group gap={6} align="center">
-                    <ClockIcon width={14} height={14} />
-                    <Text size="sm" fw={600}>
-                      Renewal timeline
-                    </Text>
-                    <Badge variant="light" color="gray" size="xs" radius="sm" tt="none">
-                      {draft.licenseHistory.length}
-                    </Badge>
-                  </Group>
+            {hasHistory && (
+              <FormSection title="History">
+                <div className={classes.historyGrid}>
+                  {draft.positionHistory?.length > 0 && (
+                    <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
+                    <HistoryBlock title="Transfers" count={draft.positionHistory.length}>
+                  <div className={classes.timeline}>
+                    {[...draft.positionHistory]
+                      .reverse()
+                      .map((entry, index) => {
+                        const positionRowChanged = entry.fromPosition !== entry.toPosition;
+                        const departmentRowChanged =
+                          Boolean(entry.fromDepartment || entry.toDepartment) && entry.fromDepartment !== entry.toDepartment;
 
+                        return (
+                          <div
+                            key={entry.id}
+                            className={`${classes.timelineItem} ${index === 0 ? classes.current : ''}`}
+                            style={{ '--dot-color': 'var(--mantine-color-indigo-6)' }}
+                          >
+                            <span className={classes.timelineDot} />
+                            <Group gap={8} justify="space-between" wrap="wrap" align="flex-start">
+                              <Stack gap={4}>
+                                {positionRowChanged && (
+                                  <Group gap={6} wrap="wrap" align="center">
+                                    {entry.fromPosition && (
+                                      <>
+                                        <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
+                                          {entry.fromPosition}
+                                        </Badge>
+                                        <Text size="xs" c="dimmed">
+                                          →
+                                        </Text>
+                                      </>
+                                    )}
+                                    <Badge variant="light" color="indigo" size="sm" radius="sm" tt="none">
+                                      {entry.toPosition || 'none'}
+                                    </Badge>
+                                  </Group>
+                                )}
+                                {departmentRowChanged && (
+                                  <Group gap={6} wrap="wrap" align="center">
+                                    {entry.fromDepartment && (
+                                      <>
+                                        <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
+                                          {entry.fromDepartment}
+                                        </Badge>
+                                        <Text size="xs" c="dimmed">
+                                          →
+                                        </Text>
+                                      </>
+                                    )}
+                                    <Badge variant="light" color="teal" size="sm" radius="sm" tt="none">
+                                      {entry.toDepartment || 'none'}
+                                    </Badge>
+                                  </Group>
+                                )}
+                                {index === 0 && (
+                                  <Badge variant="dot" color="indigo" size="sm" radius="sm" tt="none" style={{ width: 'fit-content' }}>
+                                    Current
+                                  </Badge>
+                                )}
+                              </Stack>
+                              <Group gap={4} wrap="nowrap">
+                                <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+                                  {formatDate(entry.date)}
+                                </Text>
+                                {index === 0 && (
+                                  <ActionIcon
+                                    variant="subtle"
+                                    color="red"
+                                    size="sm"
+                                    aria-label="Revert this position/department change"
+                                    title="Revert this change"
+                                    onClick={askUndoTransfer}
+                                  >
+                                    <XIcon width={12} height={12} />
+                                  </ActionIcon>
+                                )}
+                              </Group>
+                            </Group>
+                            {entry.remarks && (
+                              <Text size="xs" c="dimmed" mt={4}>
+                                {entry.remarks}
+                              </Text>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                    </HistoryBlock>
+                    </fieldset>
+                  )}
+
+                  {draft.statusHistory?.length > 0 && (
+                    <HistoryBlock title="Status changes" count={draft.statusHistory.length}>
+                  <div className={classes.timeline}>
+                    {[...draft.statusHistory]
+                      .reverse()
+                      .map((entry, index) => {
+                        const color = getStatusColor(statuses, entry.toStatus);
+                        return (
+                          <div
+                            key={entry.id}
+                            className={`${classes.timelineItem} ${index === 0 ? classes.current : ''}`}
+                            style={{ '--dot-color': `var(--mantine-color-${color}-6)` }}
+                          >
+                            <span className={classes.timelineDot} />
+                            <Group gap={8} justify="space-between" wrap="wrap" align="flex-start">
+                              <Group gap={6} wrap="wrap" align="center">
+                                {entry.fromStatus && (
+                                  <>
+                                    <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
+                                      {entry.fromStatus}
+                                    </Badge>
+                                    <Text size="xs" c="dimmed">
+                                      →
+                                    </Text>
+                                  </>
+                                )}
+                                <Badge variant="light" color={color} size="sm" radius="sm" tt="none">
+                                  {entry.toStatus || 'none'}
+                                </Badge>
+                                {index === 0 && (
+                                  <Badge variant="dot" color={color} size="sm" radius="sm" tt="none">
+                                    Current
+                                  </Badge>
+                                )}
+                              </Group>
+                              <Group gap={4} wrap="nowrap">
+                                <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+                                  {formatDate(entry.date)}
+                                </Text>
+                                {index === 0 && (
+                                  <ActionIcon
+                                    variant="subtle"
+                                    color="red"
+                                    size="sm"
+                                    aria-label="Revert this status change"
+                                    title="Revert this change"
+                                    onClick={askUndoStatus}
+                                  >
+                                    <XIcon width={12} height={12} />
+                                  </ActionIcon>
+                                )}
+                              </Group>
+                            </Group>
+                            {entry.remarks && (
+                              <Text size="xs" c="dimmed" mt={4}>
+                                {entry.remarks}
+                              </Text>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                    </HistoryBlock>
+                  )}
+
+                  {showLicense && (draft.licenseHistory?.length ?? 0) > 0 && (
+                    <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
+                    <HistoryBlock title="License renewals" count={draft.licenseHistory.length}>
                   <div className={classes.timeline}>
                     {[...draft.licenseHistory].reverse().map((entry, index) => (
                       <div
@@ -1303,243 +1402,136 @@ export default function EmployeeForm({
                       </div>
                     ))}
                   </div>
-                </Stack>
-              </Paper>
-            )}
-          </Stack>
-        )}
-
-        </fieldset>
-
-        <Divider />
-
-        <Paper
-          radius="md"
-          p="lg"
-          className={classes.statusCard}
-          style={draft.status ? { '--status-color': `var(--mantine-color-${getStatusColor(statuses, draft.status)}-6)` } : undefined}
-        >
-          <Stack gap="sm">
-            <Group justify="space-between" align="center">
-              <Text size="sm" fw={700}>
-                Employment status
-              </Text>
-              {draft.status && (
-                <Badge variant="filled" color={getStatusColor(statuses, draft.status)} size="sm" radius="sm" tt="none">
-                  {draft.status}
-                </Badge>
-              )}
-            </Group>
-
-            {employee ? (
-              <Group justify="space-between" align="center" wrap="wrap" gap="md">
-                <div>
-                  <Text size="xs" c="dimmed">
-                    Current status
-                  </Text>
-                  <Text size="sm" fw={500}>
-                    {draft.status || 'None'}
-                  </Text>
-                  {draft.statusDate && (
-                    <Text size="xs" c="dimmed" mt={2}>
-                      Effective {formatDate(draft.statusDate)}
-                    </Text>
+                    </HistoryBlock>
+                    </fieldset>
                   )}
                 </div>
-                <Button variant="light" onClick={openStatusUpdate}>
-                  Update status
-                </Button>
-              </Group>
-            ) : (
-              <Stack gap="sm">
-                <div>
-                  {/* Chips rather than a dropdown: this sits at the bottom of a long form, right above
-                      the pinned Save bar, where a dropdown has no room to open on a phone. Tapping the
-                      picked status again clears it. */}
-                  <Text size="sm" fw={500} mb={6}>
-                    Status
-                  </Text>
-                  <Group gap={8}>
-                    {statuses.map((s) => (
-                      <Chip
-                        key={s.id ?? s.name}
-                        checked={draft.status === s.name}
-                        color={getStatusColor(statuses, s.name)}
-                        variant="light"
-                        size="sm"
-                        onChange={() => {
-                          const nextStatus = draft.status === s.name ? '' : s.name;
-                          set({
-                            status: nextStatus,
-                            // A status that isn't assignable (e.g. Trainee) clears whatever Department
-                            // and Position were set, rather than leaving stale values behind that no
-                            // longer apply.
-                            ...(isStatusAssignable(statuses, nextStatus) ? {} : { departmentId: '', position: '' }),
-                          });
-                        }}
-                      >
-                        {s.name}
-                      </Chip>
-                    ))}
-                  </Group>
-                  {statuses.length === 0 && (
-                    <Text size="xs" c="dimmed">
-                      No statuses yet. Add one in the Status tab first.
-                    </Text>
-                  )}
-                </div>
-
-              </Stack>
+              </FormSection>
             )}
-
-            {/* Can stay blank until it's found out: it then shows "Not set" in the list, and neither
-                Probationary nor Regular. */}
-            <TextInput
-              label="Date hired"
-              type="date"
-              variant="filled"
-              description={
-                employee
-                  ? draft.dateHired
-                    ? `${empType ?? ''}${empType ? ' · ' : ''}${lengthOfService(draft.dateHired)}`
-                    : "Not set yet — enter it once it's known"
-                  : "Their status takes effect on this date too. Leave blank if it isn't known yet."
-              }
-              value={draft.dateHired ?? ''}
-              error={errors.dateHired ?? (dateFollowsHire ? errors.statusDate : undefined)}
-              onChange={(e) => {
-                const dateHired = e.currentTarget.value;
-                set({ dateHired, ...(dateFollowsHire ? { statusDate: dateHired } : {}) });
-              }}
-            />
-          </Stack>
-        </Paper>
-
-        {draft.statusHistory?.length > 0 && (
-          <Paper withBorder radius="md" p="lg">
-          <Stack gap={8}>
-            <Group gap={6} align="center">
-              <ClockIcon width={14} height={14} />
-              <Text size="sm" fw={600}>
-                Status timeline
-              </Text>
-              <Badge variant="light" color="gray" size="xs" radius="sm" tt="none">
-                {draft.statusHistory.length}
-              </Badge>
-            </Group>
-
-            <div className={classes.timeline}>
-              {[...draft.statusHistory]
-                .reverse()
-                .map((entry, index) => {
-                  const color = getStatusColor(statuses, entry.toStatus);
-                  return (
-                    <div
-                      key={entry.id}
-                      className={`${classes.timelineItem} ${index === 0 ? classes.current : ''}`}
-                      style={{ '--dot-color': `var(--mantine-color-${color}-6)` }}
-                    >
-                      <span className={classes.timelineDot} />
-                      <Group gap={8} justify="space-between" wrap="wrap" align="flex-start">
-                        <Group gap={6} wrap="wrap" align="center">
-                          {entry.fromStatus && (
-                            <>
-                              <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
-                                {entry.fromStatus}
-                              </Badge>
-                              <Text size="xs" c="dimmed">
-                                →
-                              </Text>
-                            </>
-                          )}
-                          <Badge variant="light" color={color} size="sm" radius="sm" tt="none">
-                            {entry.toStatus || 'none'}
-                          </Badge>
-                          {index === 0 && (
-                            <Badge variant="dot" color={color} size="sm" radius="sm" tt="none">
-                              Current
-                            </Badge>
-                          )}
-                        </Group>
-                        <Group gap={4} wrap="nowrap">
-                          <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
-                            {formatDate(entry.date)}
-                          </Text>
-                          {index === 0 && (
-                            <ActionIcon
-                              variant="subtle"
-                              color="red"
-                              size="sm"
-                              aria-label="Revert this status change"
-                              title="Revert this change"
-                              onClick={askUndoStatus}
-                            >
-                              <XIcon width={12} height={12} />
-                            </ActionIcon>
-                          )}
-                        </Group>
-                      </Group>
-                      {entry.remarks && (
-                        <Text size="xs" c="dimmed" mt={4}>
-                          {entry.remarks}
-                        </Text>
-                      )}
-                    </div>
-                  );
-                })}
-            </div>
-          </Stack>
-          </Paper>
-        )}
-        </Stack>
-        </div>
-
-        {employee && (
-        <div className={classes.scheduleColumn}>
-        <Group align="flex-start" gap="md" wrap="wrap">
-          <div className={classes.scheduleRowItem}>
-          <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
-        <Paper withBorder radius="md" p="lg">
-          <Stack gap="md">
-            <Group justify="space-between" align="center">
-              <Group gap={8} align="center">
-                <Text size="sm" fw={600}>
-                  Leave credits
-                </Text>
-                {empType && (
-                  <Badge variant="light" color={empType === 'Regular' ? 'blue' : 'orange'} size="xs" radius="sm" tt="none">
-                    {empType}
-                  </Badge>
-                )}
-              </Group>
-              <Badge variant="filled" color={remainingLeaveCredits > 0 ? 'teal' : 'gray'} size="lg" radius="sm" tt="none">
-                {formatLeaveCredits(remainingLeaveCredits)}
-              </Badge>
-            </Group>
-
-            <Text size="xs" c="dimmed">
-              Regular employees accrue {formatLeaveCredits(baseLeaveCredits)} a year (set from the Status tab).
-              A credit is deducted automatically whenever a leave-consuming shift is scheduled (set from the Shift
-              Codes tab).
-            </Text>
-
-            <Group gap="xs">
-              <Button variant="light" onClick={() => setLeaveHistoryOpen(true)}>
-                History
-              </Button>
-              <Button variant="light" onClick={openAddLeaveCredit}>
-                Add
-              </Button>
-            </Group>
-          </Stack>
-        </Paper>
-        </fieldset>
           </div>
-        </Group>
+
+          {employee && (
+            <aside className={classes.aside}>
+              <FormSection
+                title="Leave credits"
+                actions={
+                  <>
+                    <Button variant="default" size="xs" onClick={() => setLeaveHistoryOpen(true)} disabled={isResigned}>
+                      History
+                    </Button>
+                    <Button variant="default" size="xs" onClick={openAddLeaveCredit} disabled={isResigned}>
+                      Add
+                    </Button>
+                  </>
+                }
+              >
+                <div className={classes.leaveBalance}>
+                  <Text className={classes.leaveNumber} c={remainingLeaveCredits > 0 ? undefined : 'dimmed'}>
+                    {formatLeaveCredits(remainingLeaveCredits)}
+                  </Text>
+                  <Text size="sm" c="dimmed">
+                    remaining
+                  </Text>
+                  {empType && (
+                    <Badge variant="light" color={empType === 'Regular' ? 'blue' : 'orange'} size="sm" radius="sm" tt="none">
+                      {empType}
+                    </Badge>
+                  )}
+                </div>
+                <Text size="xs" c="dimmed">
+                  Regular employees accrue {formatLeaveCredits(baseLeaveCredits)} a year (set from the Status tab). A
+                  credit is deducted automatically whenever a leave-consuming shift is scheduled (set from the Shift Codes
+                  tab).
+                </Text>
+              </FormSection>
+
+              <FormSection
+                title="Compliance documents"
+                badge={
+                  <Badge
+                    variant="light"
+                    color={complianceColor}
+                    size="sm"
+                    radius="sm"
+                    tt="none"
+                    leftSection={compliancePercent === 100 ? <CheckCircleIcon width={12} height={12} /> : null}
+                  >
+                    {complianceDone}/{COMPLIANCE_DOCS.length} attached
+                  </Badge>
+                }
+              >
+                <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
+                <Stack gap={6}>
+                  <Progress value={compliancePercent} color={complianceColor} size="sm" radius="xl" />
+                  <Text size="xs" c="dimmed">
+                    {compliancePercent === 100
+                      ? 'All set — every document on the checklist is on file.'
+                      : "All optional — attach what's on hand now, add the rest later."}
+                  </Text>
+                </Stack>
+
+                {/* One column in the side column, several once it sits below the record at full width
+                    (see .complianceGrid). */}
+                <div className={classes.complianceGrid}>
+                  {COMPLIANCE_DOCS.map((doc) => (
+                    <div key={doc.key} className={classes.complianceField}>
+                      <AttachmentField
+                        label={doc.label}
+                        value={draft.complianceDocs[doc.key]}
+                        onChange={(file) => setComplianceDoc(doc.key, file)}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <Stack gap={8}>
+                  <Divider label="Additional documents" labelPosition="left" />
+                  <Text size="xs" c="dimmed">
+                    Anything else worth keeping on file. Each one is named when it's added.
+                  </Text>
+                  {draft.otherAttachments.map((attachment) => (
+                    <CustomAttachmentRow
+                      key={attachment.id}
+                      label={attachment.label}
+                      file={attachment.file}
+                      onFileChange={(file) => setOtherAttachmentFile(attachment.id, file)}
+                      onRemove={() => setRemovingDocument(attachment)}
+                    />
+                  ))}
+                  <Button
+                    variant="default"
+                    size="compact-sm"
+                    leftSection={<PlusIcon width={14} height={14} />}
+                    onClick={() => setAddingDocument(true)}
+                    className={classes.addDocument}
+                  >
+                    Add document
+                  </Button>
+                </Stack>
+                </fieldset>
+              </FormSection>
+            </aside>
+          )}
         </div>
-        )}
-        </Group>
-        </Paper>
+        </div>
+
+        <DocumentViewerModal
+          file={draft.idPicture}
+          title="ID picture"
+          opened={viewingIdPicture}
+          onClose={() => setViewingIdPicture(false)}
+        />
+        <ConfirmDeleteModal
+          opened={removingIdPicture}
+          title="Remove the ID picture?"
+          description="It's removed from this employee when you save the form."
+          confirmLabel="Remove"
+          onCancel={() => setRemovingIdPicture(false)}
+          onConfirm={() => {
+            set({ idPicture: null });
+            setRemovingIdPicture(false);
+          }}
+        />
 
         <Modal
           opened={transferOpen}
@@ -1980,110 +1972,35 @@ export default function EmployeeForm({
           </Group>
         </Modal>
 
+        <EmployeeShiftsDialog
+          opened={editingShifts}
+          shiftCodes={shiftCodes}
+          departmentId={draft.departmentId}
+          departments={departments}
+          value={{ shiftCodeIds: draft.shiftCodeIds, shiftRanges: draft.shiftRanges }}
+          onApply={({ shiftCodeIds, shiftRanges }) => set({ shiftCodeIds, shiftRanges })}
+          onClose={() => setEditingShifts(false)}
+        />
         {employee && (
-        <div className={classes.complianceColumn}>
-        <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
-        <Paper withBorder radius="md" p="lg" className={classes.complianceCard}>
-          <Stack gap="md">
-            <Stack gap={6}>
-              <Group justify="space-between" align="center">
-                <Text size="sm" fw={600}>
-                  Compliance documents
-                </Text>
-                <Badge
-                  variant="light"
-                  color={complianceColor}
-                  size="sm"
-                  radius="sm"
-                  tt="none"
-                  leftSection={compliancePercent === 100 ? <CheckCircleIcon width={12} height={12} /> : null}
-                >
-                  {complianceDone}/{COMPLIANCE_DOCS.length} attached
-                </Badge>
-              </Group>
-              <Progress value={compliancePercent} color={complianceColor} size="sm" radius="xl" />
-              <Text size="xs" c="dimmed">
-                {compliancePercent === 100
-                  ? "All set — every document on the checklist is on file."
-                  : "All optional — attach what's on hand now, add the rest later."}
-              </Text>
-            </Stack>
-
-            {/* This column is sometimes a narrow ~360px sidebar (sharing a row with the other two
-                columns) and sometimes the full page width (wrapped onto a row of its own) — so as
-                many equal-width rows per line as the rendered width allows, each stretched to fill
-                it (see .complianceGrid). */}
-            <div className={classes.complianceGrid}>
-              {COMPLIANCE_DOCS.map((doc) => (
-                <div key={doc.key} className={classes.complianceField}>
-                  <AttachmentField
-                    label={doc.label}
-                    value={draft.complianceDocs[doc.key]}
-                    onChange={(file) => setComplianceDoc(doc.key, file)}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <Divider label="Additional documents" labelPosition="left" />
-
-            <Stack gap={8}>
-              <Text size="xs" c="dimmed" mt={-6}>
-                Anything else worth keeping on file. Each one is named when it's added.
-              </Text>
-
-              {draft.otherAttachments.map((attachment) => (
-                <CustomAttachmentRow
-                  key={attachment.id}
-                  label={attachment.label}
-                  file={attachment.file}
-                  onFileChange={(file) => setOtherAttachmentFile(attachment.id, file)}
-                  onRemove={() => setRemovingDocument(attachment)}
-                />
-              ))}
-
-              <Button
-                variant="default"
-                size="compact-sm"
-                leftSection={<PlusIcon width={14} height={14} />}
-                onClick={() => setAddingDocument(true)}
-                style={{ alignSelf: 'flex-start' }}
-              >
-                Add document
-              </Button>
-
-              <EmployeeShiftsDialog
-                opened={editingShifts}
-                shiftCodes={shiftCodes}
-                departmentId={draft.departmentId}
-                departments={departments}
-                value={{ shiftCodeIds: draft.shiftCodeIds, shiftRanges: draft.shiftRanges }}
-                onApply={({ shiftCodeIds, shiftRanges }) => set({ shiftCodeIds, shiftRanges })}
-                onClose={() => setEditingShifts(false)}
-              />
-              <AddDocumentModal
-                opened={addingDocument}
-                existingNames={draft.otherAttachments.map((a) => a.label)}
-                onAdd={addOtherAttachment}
-                onClose={() => setAddingDocument(false)}
-              />
-              <ConfirmDeleteModal
-                opened={removingDocument !== null}
-                title={`Delete ${removingDocument?.label.trim() || 'this document'}?`}
-                description="It's removed from this employee when you save the form."
-                onCancel={() => setRemovingDocument(null)}
-                onConfirm={() => {
-                  removeOtherAttachment(removingDocument.id);
-                  setRemovingDocument(null);
-                }}
-              />
-            </Stack>
-          </Stack>
-        </Paper>
-        </fieldset>
-        </div>
+          <>
+            <AddDocumentModal
+              opened={addingDocument}
+              existingNames={draft.otherAttachments.map((a) => a.label)}
+              onAdd={addOtherAttachment}
+              onClose={() => setAddingDocument(false)}
+            />
+            <ConfirmDeleteModal
+              opened={removingDocument !== null}
+              title={`Delete ${removingDocument?.label.trim() || 'this document'}?`}
+              description="It's removed from this employee when you save the form."
+              onCancel={() => setRemovingDocument(null)}
+              onConfirm={() => {
+                removeOtherAttachment(removingDocument.id);
+                setRemovingDocument(null);
+              }}
+            />
+          </>
         )}
-        </Group>
 
         {formError && (
           <Alert color="red" variant="light" radius="md" role="alert">
@@ -2123,5 +2040,49 @@ export default function EmployeeForm({
       </Stack>
       </fieldset>
     </form>
+  );
+}
+
+/**
+ * One section of the form: a heading (with an optional `badge` beside it and `actions` at the right),
+ * then its fields. Sections are set apart by a rule above each one (EmployeeForm.module.css), not
+ * boxed in cards.
+ */
+function FormSection({ title, badge, actions, children }) {
+  return (
+    <section className={classes.section}>
+      <div className={classes.sectionHead}>
+        <Group gap={8} wrap="nowrap" className={classes.sectionTitle}>
+          <Title order={3} size="h5">
+            {title}
+          </Title>
+          {badge}
+        </Group>
+        {actions && (
+          <Group gap="xs" wrap="nowrap" className={classes.sectionActions}>
+            {actions}
+          </Group>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** One timeline in the History section: a small heading with its count, then the entries. */
+function HistoryBlock({ title, count, children }) {
+  return (
+    <div className={classes.historyBlock}>
+      <Group gap={6} align="center" mb={6}>
+        <ClockIcon width={14} height={14} />
+        <Text size="sm" fw={600}>
+          {title}
+        </Text>
+        <Badge variant="light" color="gray" size="xs" radius="sm" tt="none">
+          {count}
+        </Badge>
+      </Group>
+      {children}
+    </div>
   );
 }

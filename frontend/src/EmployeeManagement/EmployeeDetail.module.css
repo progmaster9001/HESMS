@@ -61,9 +61,8 @@
 }
 
 .body {
-  /* Wide enough for the form's three columns (personal info, workload + leave credits,
-     compliance documents) to sit comfortably side by side instead of the third one
-     immediately wrapping to its own row. */
+  /* Wide enough for the record and its side column (leave credits, documents) side by side;
+     past this the lines of fields would just get longer, not more useful. */
   max-width: 1400px;
   padding: var(--app-form-content-padding-top) var(--app-form-content-padding-x) var(--app-form-content-padding-bottom);
 }
