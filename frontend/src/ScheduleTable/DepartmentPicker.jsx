@@ -73,7 +73,9 @@ export default function DepartmentPicker({ departments, employees, value, onChan
   };
 
   return (
-    <ScrollArea.Autosize mah={260} mt={4} offsetScrollbars type="auto">
+    // Scrolls past 260px — or, beside the employee list on a wide screen, past the column's height
+    // (--dept-tree-max, set in CreateScheduleForm.module.css).
+    <ScrollArea.Autosize mah="var(--dept-tree-max, 260px)" mt={4} offsetScrollbars type="auto">
       <div role="group" aria-label="Department" className={classes.deptTree}>
         {mainDepartments.map((main) => {
           const subs = subsOf(main.id);

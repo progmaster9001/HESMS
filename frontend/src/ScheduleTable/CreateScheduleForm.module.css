@@ -1,7 +1,7 @@
 /* On a wide screen the dialog gets a fixed height (see .tallContent in ScheduleBrowser.module.css)
-   and the form fills it, so the employee list (below the fields) stretches to the rest of the
-   dialog's height instead of stopping at a fixed number of rows. Below that width the dialog just
-   scrolls, so the list falls back to its own capped height (.candidateScroll's default). */
+   and the form fills it, so the department tree and the employee list (below the top row) stretch
+   to the rest of the dialog's height instead of stopping at a fixed number of rows. Below that
+   width they stack and the dialog just scrolls, so each falls back to its own capped height. */
 .candidateScroll {
   max-height: 320px;
   margin-top: 4px;
@@ -20,6 +20,24 @@
 
   .topFields {
     flex: none;
+  }
+
+  /* The department tree (left) and the employee list (right), side by side. Doubled selectors to
+     beat the stacked layout's rules further down. */
+  .columns.columns {
+    flex: 1;
+    flex-direction: row;
+    min-height: 0;
+  }
+
+  /* The tree (DepartmentPicker's scroll area) runs down the column, scrolling past its height. */
+  .departmentColumn.departmentColumn {
+    --dept-tree-max: none;
+
+    display: flex;
+    flex: 0 0 300px;
+    flex-direction: column;
+    min-height: 0;
   }
 
   .employeeColumn {
@@ -63,23 +81,47 @@
   background: rgba(18, 184, 134, 0.12);
 }
 
-/* The fields across the top of the dialog, side by side as the width allows (one per row on a
-   narrow screen): the half/name/preset, the department, the signatories. */
+/* The top row: the half, the name, the preset and the signatories, side by side (wrapping on a
+   narrow screen). The signatories get the most room, for their label + person rows. */
 .topFields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
 }
 
-/* Up there the department tree scrolls past a few rows, so it doesn't push the list down. */
-.topFields .deptTree {
-  max-height: 232px;
-  overflow-y: auto;
+.topFields > .periodBox {
+  flex: 0 1 auto;
 }
 
-/* The employee picker, below the fields: the dialog's whole width. */
+.nameField {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.presetField {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.signatoryField {
+  flex: 2 1 320px;
+  min-width: 0;
+}
+
+/* Below the top row: the department tree, then the employee list (side by side on a wide screen). */
+.columns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
+}
+
+.departmentColumn {
+  min-width: 0;
+}
+
 .employeeColumn {
+  flex: 1;
   min-width: 0;
 }
 

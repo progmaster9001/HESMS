@@ -242,63 +242,70 @@ export default function CreateScheduleForm({
   return (
     <form onSubmit={handleSubmit} noValidate className={classes.form}>
       <Stack gap="lg" className={classes.formStack}>
-        {/* The fields across the top (the half, name and preset; the department; the signatories),
-            so the employee list below gets the dialog's whole width. */}
+        {/* One row across the top: the half, the name, the preset and the signatories. Below it the
+            department tree on the left and the employee list on the right. */}
         <div className={classes.topFields}>
-          <Stack gap="md">
-            {/* The month/year are whichever is being browsed; only the half of it is chosen here.
-                It comes first because who's available (and so who's locked out) depends on it. */}
-            <div className={classes.periodBox}>
-              <div>
-                <Text size="xs" fw={700} tt="uppercase" c="teal.8" className={classes.periodLabel}>
-                  Half
-                </Text>
-                <Text fw={700} size="md">
-                  {MONTHS[month]} {year}
-                </Text>
-              </div>
-              <SegmentedControl
-                size="sm"
-                radius="md"
-                color="teal"
-                aria-label="Half"
-                data={periodOptions}
-                value={String(period)}
-                onChange={(value) => setPeriod(Number(value))}
-                className={classes.periodSwitch}
-              />
+          {/* The month/year are whichever is being browsed; only the half of it is chosen here.
+              It comes first because who's available (and so who's locked out) depends on it. */}
+          <div className={classes.periodBox}>
+            <div>
+              <Text size="xs" fw={700} tt="uppercase" c="teal.8" className={classes.periodLabel}>
+                Half
+              </Text>
+              <Text fw={700} size="md">
+                {MONTHS[month]} {year}
+              </Text>
             </div>
-
-            <TextInput
-              label="Schedule name"
-              placeholder={preset?.name || departmentsName || 'Defaults to the department name'}
-              variant="filled"
-              data-autofocus
-              error={serverErrors.name}
-              value={shownName}
-              onChange={(e) => {
-                setName(e.currentTarget.value);
-                setNameTouched(true);
-              }}
-              onBlur={finishName}
+            <SegmentedControl
+              size="sm"
+              radius="md"
+              color="teal"
+              aria-label="Half"
+              data={periodOptions}
+              value={String(period)}
+              onChange={(value) => setPeriod(Number(value))}
+              className={classes.periodSwitch}
             />
+          </div>
 
-            {usablePresets.length > 0 && (
-              <Select
-                label="Preset"
-                placeholder="Start from a saved preset"
-                description="Optional — fills in the department and who's in it."
-                variant="filled"
-                data={presetOptions}
-                value={presetId}
-                onChange={choosePreset}
-                clearable
-              />
-            )}
+          <TextInput
+            label="Schedule name"
+            placeholder={preset?.name || departmentsName || 'Defaults to the department name'}
+            variant="filled"
+            data-autofocus
+            error={serverErrors.name}
+            value={shownName}
+            onChange={(e) => {
+              setName(e.currentTarget.value);
+              setNameTouched(true);
+            }}
+            onBlur={finishName}
+            className={classes.nameField}
+          />
 
-          </Stack>
+          {usablePresets.length > 0 && (
+            <Select
+              label="Preset"
+              placeholder="Start from a saved preset"
+              description="Optional — fills in the department and who's in it."
+              variant="filled"
+              data={presetOptions}
+              value={presetId}
+              onChange={choosePreset}
+              clearable
+              className={classes.presetField}
+            />
+          )}
 
-          <Input.Wrapper label="Department" error={error}>
+          {departmentId && departmentMembers.length > 0 && (
+            <div className={classes.signatoryField}>
+              <SignatoryPicker members={departmentMembers} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
+            </div>
+          )}
+        </div>
+
+        <div className={classes.columns}>
+          <Input.Wrapper label="Department" error={error} className={classes.departmentColumn}>
             <DepartmentPicker
               departments={departments}
               employees={employees}
@@ -308,37 +315,33 @@ export default function CreateScheduleForm({
             />
           </Input.Wrapper>
 
-          {departmentId && departmentMembers.length > 0 && (
-            <SignatoryPicker members={departmentMembers} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
-          )}
+          {/* Always shown (the dialog opens at full size); until a department is chosen it says so. */}
+          <Input.Wrapper label="Who's in this schedule" className={classes.employeeColumn}>
+            {!departmentId ? (
+              <div className={classes.employeePlaceholder}>
+                <Text size="sm" fw={600}>
+                  Select a department first
+                </Text>
+                <Text size="xs" c="dimmed">
+                  Its employees are listed here to choose from.
+                </Text>
+              </div>
+            ) : departmentMembers.length === 0 ? (
+              <Text size="sm" c="dimmed" mt={4}>
+                Nobody's assigned to this department yet.
+              </Text>
+            ) : (
+              <EmployeePicker
+                key={departmentIds.join(',')}
+                candidates={candidates}
+                selectedIds={selectedIds}
+                onSelectedIdsChange={setSelectedIds}
+                departmentId={departmentId}
+                departmentName={departmentName}
+              />
+            )}
+          </Input.Wrapper>
         </div>
-
-        {/* Always shown (the dialog opens at full size); until a department is chosen it says so. */}
-        <Input.Wrapper label="Who's in this schedule" className={classes.employeeColumn}>
-          {!departmentId ? (
-            <div className={classes.employeePlaceholder}>
-              <Text size="sm" fw={600}>
-                Select a department first
-              </Text>
-              <Text size="xs" c="dimmed">
-                Its employees are listed here to choose from.
-              </Text>
-            </div>
-          ) : departmentMembers.length === 0 ? (
-            <Text size="sm" c="dimmed" mt={4}>
-              Nobody's assigned to this department yet.
-            </Text>
-          ) : (
-            <EmployeePicker
-              key={departmentIds.join(',')}
-              candidates={candidates}
-              selectedIds={selectedIds}
-              onSelectedIdsChange={setSelectedIds}
-              departmentId={departmentId}
-              departmentName={departmentName}
-            />
-          )}
-        </Input.Wrapper>
 
         {submitError && (
           <Alert color="red" variant="light" radius="md" role="alert">

@@ -143,54 +143,61 @@ export default function PresetsDialog({
         {editing ? (
           <form onSubmit={handleSave} noValidate className={classes.form}>
             <Stack gap="lg" className={classes.formStack}>
-              {/* The fields across the top, so the employee list below gets the whole width. */}
+              {/* As Create Schedule: the name and the signatories across the top; below, the
+                  department tree on the left and the employee list on the right. */}
               <div className={classes.topFields}>
                 <TextInput
-                    label="Preset name"
-                    placeholder="e.g. Nursing day group"
-                    variant="filled"
-                    data-autofocus
-                    value={name}
-                    error={error || undefined}
-                    onChange={(e) => {
-                      setName(e.currentTarget.value);
-                      if (error) setError('');
-                    }}
-                  />
-                <Input.Wrapper label="Department">
-                  <DepartmentPicker departments={departments} employees={employees} value={departmentIds} onChange={chooseDepartment} selectableIds={selectableIds} />
-                </Input.Wrapper>
+                  label="Preset name"
+                  placeholder="e.g. Nursing day group"
+                  variant="filled"
+                  data-autofocus
+                  value={name}
+                  error={error || undefined}
+                  onChange={(e) => {
+                    setName(e.currentTarget.value);
+                    if (error) setError('');
+                  }}
+                  className={classes.nameField}
+                />
                 {departmentIds.length > 0 && members.length > 0 && (
-                  <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
+                  <div className={classes.signatoryField}>
+                    <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
+                  </div>
                 )}
               </div>
 
-              {/* Always shown, like Create Schedule's; until a department is chosen it says so. */}
-              <Input.Wrapper label="Who's in this preset" className={classes.employeeColumn}>
-                {departmentIds.length === 0 ? (
-                  <div className={classes.employeePlaceholder}>
-                    <Text size="sm" fw={600}>
-                      Select a department first
+              <div className={classes.columns}>
+                <Input.Wrapper label="Department" className={classes.departmentColumn}>
+                  <DepartmentPicker departments={departments} employees={employees} value={departmentIds} onChange={chooseDepartment} selectableIds={selectableIds} />
+                </Input.Wrapper>
+
+                {/* Always shown, like Create Schedule's; until a department is chosen it says so. */}
+                <Input.Wrapper label="Who's in this preset" className={classes.employeeColumn}>
+                  {departmentIds.length === 0 ? (
+                    <div className={classes.employeePlaceholder}>
+                      <Text size="sm" fw={600}>
+                        Select a department first
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        Its employees are listed here to choose from.
+                      </Text>
+                    </div>
+                  ) : members.length === 0 ? (
+                    <Text size="sm" c="dimmed" mt={4}>
+                      Nobody's assigned to this department yet.
                     </Text>
-                    <Text size="xs" c="dimmed">
-                      Its employees are listed here to choose from.
-                    </Text>
-                  </div>
-                ) : members.length === 0 ? (
-                  <Text size="sm" c="dimmed" mt={4}>
-                    Nobody's assigned to this department yet.
-                  </Text>
-                ) : (
-                  <EmployeePicker
-                    key={departmentIds.join(',')}
-                    candidates={candidates}
-                    selectedIds={selectedIds}
-                    onSelectedIdsChange={setSelectedIds}
-                    departmentId={departmentId}
-                    departmentName={departmentName}
-                  />
-                )}
-              </Input.Wrapper>
+                  ) : (
+                    <EmployeePicker
+                      key={departmentIds.join(',')}
+                      candidates={candidates}
+                      selectedIds={selectedIds}
+                      onSelectedIdsChange={setSelectedIds}
+                      departmentId={departmentId}
+                      departmentName={departmentName}
+                    />
+                  )}
+                </Input.Wrapper>
+              </div>
 
               <Group justify="flex-end">
                 <Button variant="default" onClick={closeEditor}>
