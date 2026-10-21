@@ -621,3 +621,8 @@
 .clockState[data-state='none'] {
   color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
 }
+
+/* A Home card's count badge and its action (View all), at the top right. */
+.cardActions {
+  flex: none;
+}

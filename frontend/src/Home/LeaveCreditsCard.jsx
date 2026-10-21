@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Badge } from '@mantine/core';
-import CappedList from './CappedList';
+import CappedList, { ViewAllButton } from './CappedList';
+import { hasMore } from './homeUtils';
 import HomeCard, { EmptyNote, PersonRow } from './HomeCard';
 
 const SHOWN = 5;
@@ -13,14 +15,22 @@ const SHOWN = 5;
 export default function LeaveCreditsCard({ overages, labelOf, canViewEmployees }) {
   const link = (employee) => (canViewEmployees ? `/employees/${employee.id}?tab=attendance` : undefined);
   const credits = (n) => `${n} ${n === 1 ? 'credit' : 'credits'}`;
+  const [allOpen, setAllOpen] = useState(false);
 
   return (
-    <HomeCard title="Leave credits exceeded" subtitle="More leave-consuming shifts than credits" badge={overages.length}>
+    <HomeCard
+      title="Leave credits exceeded"
+      subtitle="More leave-consuming shifts than credits"
+      badge={overages.length}
+      action={hasMore(overages, SHOWN) && <ViewAllButton onClick={() => setAllOpen(true)} />}
+    >
       {overages.length === 0 ? (
         <EmptyNote>Nobody is over their leave credits.</EmptyNote>
       ) : (
         <CappedList
           items={overages}
+          opened={allOpen}
+          onClose={() => setAllOpen(false)}
           limit={SHOWN}
           title="Leave credits exceeded"
           subtitle="More leave-consuming shifts than credits, most over first"

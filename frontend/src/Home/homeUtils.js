@@ -6,6 +6,7 @@ import {
   summarizeEmployeeWorkload,
 } from '../EmployeeManagement/employeeScheduleUtils';
 import { DEFAULT_LICENSE_EXPIRY_WARNING_DAYS } from '../constants/policy';
+import { HOME_LIST_LIMIT } from './homeConfig';
 import { calculateAge, employmentType, getLicenseStatus, tallyByStatus } from '../EmployeeManagement/employeeUtils';
 import {
   buildDays,
@@ -295,3 +296,6 @@ export function leaveBreakdown({ employees, shifts, shiftCodes, today }) {
   });
   return { bins, takenThisPeriod };
 }
+
+/** Whether a Home list has more than its card shows (so it needs a View all button — CappedList.jsx). */
+export const hasMore = (items, limit = HOME_LIST_LIMIT) => items.length > limit;

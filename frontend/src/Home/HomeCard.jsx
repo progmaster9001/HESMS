@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
-import { Badge, Paper, Text } from '@mantine/core';
+import { Badge, Group, Paper, Text } from '@mantine/core';
 import classes from './Home.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
 
 /**
  * The shell every Home card shares: a bordered card with a title, optional subtitle and count badge,
- * and optionally a small graphic (`icon`) beside the title.
+ * optionally a small graphic (`icon`) beside the title, and an `action` (CappedList's
+ * ViewAllButton) at the top right.
  */
-export default function HomeCard({ title, subtitle, badge, icon, children }) {
+export default function HomeCard({ title, subtitle, badge, icon, action, children }) {
   return (
     <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
       <div className={classes.cardHead}>
@@ -24,11 +25,14 @@ export default function HomeCard({ title, subtitle, badge, icon, children }) {
             )}
           </div>
         </div>
-        {badge !== undefined && badge !== null && (
-          <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
-            {badge}
-          </Badge>
-        )}
+        <Group gap="xs" wrap="nowrap" className={classes.cardActions}>
+          {badge !== undefined && badge !== null && (
+            <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
+              {badge}
+            </Badge>
+          )}
+          {action}
+        </Group>
       </div>
       {children}
     </Paper>

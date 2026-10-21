@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Text } from '@mantine/core';
 import { MONTHS } from '../ScheduleTable/scheduleConfig';
 import BirthdayCake from './BirthdayCake';
-import CappedList from './CappedList';
+import CappedList, { ViewAllButton } from './CappedList';
+import { hasMore } from './homeUtils';
 import HomeCard, { EmptyNote, PersonRow } from './HomeCard';
 
 const SHOWN = 5;
@@ -14,14 +16,23 @@ const SHOWN = 5;
 export default function BirthdaysCard({ birthdays, labelOf, canViewEmployees, monthIndex }) {
   const month = MONTHS[monthIndex];
   const link = (employee) => (canViewEmployees ? `/employees/${employee.id}` : undefined);
+  const [allOpen, setAllOpen] = useState(false);
 
   return (
-    <HomeCard title="Birthdays" subtitle={`Celebrating in ${month}`} badge={birthdays.length} icon={<BirthdayCake />}>
+    <HomeCard
+      title="Birthdays"
+      subtitle={`Celebrating in ${month}`}
+      badge={birthdays.length}
+      icon={<BirthdayCake />}
+      action={hasMore(birthdays, SHOWN) && <ViewAllButton onClick={() => setAllOpen(true)} />}
+    >
       {birthdays.length === 0 ? (
         <EmptyNote>No birthdays this month.</EmptyNote>
       ) : (
         <CappedList
           items={birthdays}
+          opened={allOpen}
+          onClose={() => setAllOpen(false)}
           limit={SHOWN}
           title={`Birthdays in ${month}`}
           searchOf={({ employee }) => `${employee.name} ${employee.position}`}

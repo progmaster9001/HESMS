@@ -23,6 +23,8 @@ stops if the version has none. One line per change, as the people using it would
   employee's name bar, the sidebar, Employee Management's numbers) and no sheen on buttons; the green
   stays as the accent. Text is in Inter (served by the app, so it shows without internet), with
   one type scale, a 4px spacing scale and smaller corners throughout.
+- Home: Birthdays, Needs attention and Leave credits exceeded have their "View all" button at the
+  top right (Needs attention: beside each list's heading), in a neutral colour.
 
 ## 1.10.1 — 2026-10-19
 
