@@ -12,6 +12,8 @@ stops if the version has none. One line per change, as the people using it would
 
 - Positions: a designation level of Level III (Advanced), between Unit Head and Level II. A new
   schedule lists them in that order.
+- Create Schedule and Presets: the fields are across the top, and the employee list below takes the
+  dialog's whole width (in columns).
 
 ## 1.10.1 — 2026-10-19
 

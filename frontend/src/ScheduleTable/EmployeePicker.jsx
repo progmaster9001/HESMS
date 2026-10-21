@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Button, Checkbox, Group, Stack, Text, TextInput } from '@mantine/core';
+import { Badge, Button, Checkbox, Group, Text, TextInput } from '@mantine/core';
 import { SearchIcon } from '../ShiftCodeManager/Icons';
 import classes from './CreateScheduleForm.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
@@ -62,7 +62,7 @@ export default function EmployeePicker({ candidates, selectedIds, onSelectedIdsC
         </Text>
       )}
       <div className={classes.candidateScroll}>
-        <Stack gap={4}>
+        <div className={classes.candidateGrid}>
           {visible.map(({ employee, lockedLabel }) => (
             <label key={employee.id} className={classes.candidateRow} data-disabled={lockedLabel ? true : undefined}>
               <Checkbox
@@ -88,7 +88,7 @@ export default function EmployeePicker({ candidates, selectedIds, onSelectedIdsC
               )}
             </label>
           ))}
-        </Stack>
+        </div>
       </div>
     </>
   );

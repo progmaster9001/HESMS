@@ -1,6 +1,6 @@
 /* On a wide screen the dialog gets a fixed height (see .tallContent in ScheduleBrowser.module.css)
-   and the form fills it, so the employee list stretches to the dialog's full height instead of
-   stopping at a fixed number of rows. Below that width the columns wrap and the dialog just
+   and the form fills it, so the employee list (below the fields) stretches to the rest of the
+   dialog's height instead of stopping at a fixed number of rows. Below that width the dialog just
    scrolls, so the list falls back to its own capped height (.candidateScroll's default). */
 .candidateScroll {
   max-height: 320px;
@@ -18,28 +18,20 @@
     min-height: 0;
   }
 
-  /* Single non-wrapping row here, so the columns take exactly the dialog's remaining height (a
-     wrapping row instead sizes itself to its tallest column, which would push the list past the
-     dialog's bottom when the window is short). Doubled selector to beat Mantine's Group wrap. */
-  .columns.columns {
-    flex: 1;
-    flex-wrap: nowrap;
-    min-height: 0;
-  }
-
-  .formColumn {
-    overflow-y: auto;
+  .topFields {
+    flex: none;
   }
 
   .employeeColumn {
     display: flex;
+    flex: 1;
     flex-direction: column;
     min-height: 0;
   }
 
   .candidateScroll {
     flex: 1;
-    min-height: 0;
+    min-height: 160px;
     max-height: none;
   }
 }
@@ -71,21 +63,31 @@
   background: rgba(18, 184, 134, 0.12);
 }
 
-/* Left column (department/name/month/year/period) — a fixed-ish width while it shares a row
-   with .employeeColumn, same flex-wrap-by-container-width convention as EmployeeForm.module.css,
-   so a very wide dialog doesn't just stretch a handful of short inputs edge to edge. */
-.formColumn {
-  flex: 1 1 320px;
-  max-width: 420px;
+/* The fields across the top of the dialog, side by side as the width allows (one per row on a
+   narrow screen): the half/name/preset, the department, the signatories. */
+.topFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  align-items: start;
+  gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
+}
+
+/* Up there the department tree scrolls past a few rows, so it doesn't push the list down. */
+.topFields .deptTree {
+  max-height: 232px;
+  overflow-y: auto;
+}
+
+/* The employee picker, below the fields: the dialog's whole width. */
+.employeeColumn {
   min-width: 0;
 }
 
-/* Right column (the employee picker) — grows to fill whatever width the dialog actually has,
-   which is the point of widening it: more room to read each candidate's name/position/status
-   without truncating, not just empty space beside a narrow form. */
-.employeeColumn {
-  flex: 2 1 380px;
-  min-width: 0;
+/* Its rows, in as many columns as the width fits (in order across, then down). */
+.candidateGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 4px 12px;
 }
 
 /* Before a department is chosen: where the employees will be, and what to do first. */

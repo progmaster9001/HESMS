@@ -143,9 +143,9 @@ export default function PresetsDialog({
         {editing ? (
           <form onSubmit={handleSave} noValidate className={classes.form}>
             <Stack gap="lg" className={classes.formStack}>
-              <Group align="stretch" gap="xl" wrap="wrap" className={classes.columns}>
-                <Stack gap="md" className={classes.formColumn}>
-                  <TextInput
+              {/* The fields across the top, so the employee list below gets the whole width. */}
+              <div className={classes.topFields}>
+                <TextInput
                     label="Preset name"
                     placeholder="e.g. Nursing day group"
                     variant="filled"
@@ -157,41 +157,40 @@ export default function PresetsDialog({
                       if (error) setError('');
                     }}
                   />
-                  <Input.Wrapper label="Department">
-                    <DepartmentPicker departments={departments} employees={employees} value={departmentIds} onChange={chooseDepartment} selectableIds={selectableIds} />
-                  </Input.Wrapper>
-                  {departmentIds.length > 0 && members.length > 0 && (
-                    <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
-                  )}
-                </Stack>
-
-                {/* Always shown, like Create Schedule's; until a department is chosen it says so. */}
-                <Input.Wrapper label="Who's in this preset" className={classes.employeeColumn}>
-                  {departmentIds.length === 0 ? (
-                    <div className={classes.employeePlaceholder}>
-                      <Text size="sm" fw={600}>
-                        Select a department first
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        Its employees are listed here to choose from.
-                      </Text>
-                    </div>
-                  ) : members.length === 0 ? (
-                    <Text size="sm" c="dimmed" mt={4}>
-                      Nobody's assigned to this department yet.
-                    </Text>
-                  ) : (
-                    <EmployeePicker
-                      key={departmentIds.join(',')}
-                      candidates={candidates}
-                      selectedIds={selectedIds}
-                      onSelectedIdsChange={setSelectedIds}
-                      departmentId={departmentId}
-                      departmentName={departmentName}
-                    />
-                  )}
+                <Input.Wrapper label="Department">
+                  <DepartmentPicker departments={departments} employees={employees} value={departmentIds} onChange={chooseDepartment} selectableIds={selectableIds} />
                 </Input.Wrapper>
-              </Group>
+                {departmentIds.length > 0 && members.length > 0 && (
+                  <SignatoryPicker members={members} positions={positions} value={signatoryIds} onChange={setSignatoryIds} />
+                )}
+              </div>
+
+              {/* Always shown, like Create Schedule's; until a department is chosen it says so. */}
+              <Input.Wrapper label="Who's in this preset" className={classes.employeeColumn}>
+                {departmentIds.length === 0 ? (
+                  <div className={classes.employeePlaceholder}>
+                    <Text size="sm" fw={600}>
+                      Select a department first
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      Its employees are listed here to choose from.
+                    </Text>
+                  </div>
+                ) : members.length === 0 ? (
+                  <Text size="sm" c="dimmed" mt={4}>
+                    Nobody's assigned to this department yet.
+                  </Text>
+                ) : (
+                  <EmployeePicker
+                    key={departmentIds.join(',')}
+                    candidates={candidates}
+                    selectedIds={selectedIds}
+                    onSelectedIdsChange={setSelectedIds}
+                    departmentId={departmentId}
+                    departmentName={departmentName}
+                  />
+                )}
+              </Input.Wrapper>
 
               <Group justify="flex-end">
                 <Button variant="default" onClick={closeEditor}>
