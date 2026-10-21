@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.11.1 — 2026-10-22
+
 - Schedule (browse): the 1st Half / 2nd Half switch is one line, only as wide as it needs to be, at
   the left (on a phone without the schedule count);
   the schedule list sits right against the Browse schedules panel, with no gap between them.
