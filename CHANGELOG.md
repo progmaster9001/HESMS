@@ -10,6 +10,9 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Schedule (browse): the 1st Half / 2nd Half switch is only as wide as it needs to be, at the left;
+  the schedule list sits right against the Browse schedules panel, with no gap between them.
+
 ## 1.11.0 — 2026-10-22
 
 - Positions: a designation level of Level III (Advanced), between Unit Head and Level II. A new

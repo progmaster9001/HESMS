@@ -58,6 +58,24 @@
   background-color: var(--mantine-color-body);
 }
 
+/* Beside the Browse schedules panel the list starts right at its edge (no gutter between them); the
+   heading, the half switch and the schedule names keep a small inset so their text lines up. */
+@media (min-width: 48em) {
+  .content {
+    padding-left: 0;
+  }
+
+  .pageHeader,
+  .periodHead {
+    padding-left: var(--mantine-spacing-md);
+  }
+
+  .table th:first-child,
+  .table td:first-child {
+    padding-left: var(--mantine-spacing-md);
+  }
+}
+
 /* Below this, .nav's fixed 220px + 100vh (meant to sit beside .content, mirroring the app's own
    Sidebar) would instead just crowd .content into a sliver and eat the whole screen height doing
    it — .layout stacks the two instead, and .nav drops back into normal flow at full width. The

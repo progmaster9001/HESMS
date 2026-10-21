@@ -229,7 +229,6 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                 many schedules it has. */}
             <div className={classes.periodHead}>
               <SegmentedControl
-                fullWidth
                 radius="md"
                 aria-label="Half"
                 value={String(browser.half)}
