@@ -178,11 +178,12 @@
 
 /* ---------- a period: the half switch, then its schedules' table ---------- */
 /* 1st Half / 2nd Half, at the top of the list. */
+/* One line per option: the half, then its days and how many schedules it has. */
 .halfOption {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.25;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .halfName {
@@ -192,6 +193,13 @@
 .halfMeta {
   font-size: var(--mantine-font-size-xs);
   opacity: 0.75;
+}
+
+/* A phone keeps the days and drops the count, so both halves fit side by side. */
+@media (max-width: 30em) {
+  .halfCount {
+    display: none;
+  }
 }
 
 /* The half's schedules, straight on the page (no card): the switch, then the list, across the

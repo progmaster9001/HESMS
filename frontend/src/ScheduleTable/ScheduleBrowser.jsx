@@ -239,7 +239,11 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                     <span className={classes.halfOption}>
                       <span className={classes.halfName}>{half.period === 1 ? '1st' : '2nd'} Half</span>
                       <span className={classes.halfMeta}>
-                        {half.label} · {half.rows.length} {half.rows.length === 1 ? 'schedule' : 'schedules'}
+                        {half.label}
+                        <span className={classes.halfCount}>
+                          {' '}
+                          · {half.rows.length} {half.rows.length === 1 ? 'schedule' : 'schedules'}
+                        </span>
                       </span>
                     </span>
                   ),
