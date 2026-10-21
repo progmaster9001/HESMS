@@ -2,43 +2,21 @@
   background-color: var(--mantine-color-body);
 }
 
-/* The name bar and the folder tabs under it stay at the top while the page scrolls — on a green
-   gradient (tokens.css' --app-green-gradient, like Home's greeting), in white, with a soft shape in
-   its corner. The tabs keep their own colours, so they read as folders resting on it. */
+/* The name bar and the folder tabs under it stay at the top while the page scrolls — on green (like
+   Home's greeting), in white. The tabs keep their own colours, so they read as folders resting on it. */
 .header {
   position: sticky;
   top: 0;
   z-index: 10;
   overflow: hidden;
-  color: #fff;
+  color: var(--mantine-primary-color-contrast);
   background-color: var(--mantine-primary-color-filled);
-  background-image:
-    radial-gradient(70% 180% at 100% 0%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 60%),
-    var(--app-green-gradient);
   border-top-left-radius: var(--mantine-radius-lg);
   border-top-right-radius: var(--mantine-radius-lg);
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
-.header::before {
-  position: absolute;
-  top: -90px;
-  right: 180px;
-  width: 200px;
-  height: 200px;
-  content: '';
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 32px;
-  background: rgba(255, 255, 255, 0.06);
-  transform: rotate(20deg);
-  pointer-events: none;
-}
 
-/* Above the shape. */
-.header > * {
-  position: relative;
-  z-index: 1;
-}
 
 .title.title {
   color: #fff;

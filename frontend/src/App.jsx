@@ -1,14 +1,16 @@
 import { useMemo } from 'react';
-import { MantineProvider, createTheme } from '@mantine/core';
+import { MantineProvider } from '@mantine/core';
 import { MotionConfig } from 'framer-motion';
 import { Navigate, Route, RouterProvider, Routes, createBrowserRouter } from 'react-router-dom';
+import '@fontsource-variable/inter';
 import '@mantine/core/styles.css';
 import '@mantine/charts/styles.css';
 import './motion/motion.css';
 import './theme/tokens.css';
-import { defaultTransition, drawerTransitionProps, menuTransitionProps, modalTransitionProps } from './motion/motion';
+import { defaultTransition } from './motion/motion';
 import { useAnimationsDisabled } from './motion/animationPreference';
 import { AutoColorScheme } from './theme/colorSchemeAuto';
+import { buildTheme } from './theme/theme';
 import AttendanceSnackbar from './components/AttendanceSnackbar';
 import DataState from './components/DataState';
 import { combineResources } from './hooks/resourceStore';
@@ -36,26 +38,7 @@ import Login from './Login/Login';
 import Settings from './Settings/Settings';
 import UserManagement from './Settings/UserManagement';
 
-// One place for the look of the whole app: teal accent, softer corners, system UI font.
-// Modal/Drawer/Menu transitions are centralized here too (see src/motion/motion.js) — every
-// existing modal in the app picks these up automatically, with no per-component changes. With
-// "Disable animations" on (Settings › General, per browser) they open and close instantly.
-const NO_TRANSITION = { duration: 0, exitDuration: 0 };
-const buildTheme = (still) =>
-  createTheme({
-    primaryColor: 'teal',
-    defaultRadius: 'md',
-    fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
-    headings: {
-      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
-      fontWeight: '600',
-    },
-    components: {
-      Modal: { defaultProps: { transitionProps: still ? NO_TRANSITION : modalTransitionProps } },
-      Drawer: { defaultProps: { transitionProps: still ? NO_TRANSITION : drawerTransitionProps } },
-      Menu: { defaultProps: { transitionProps: still ? NO_TRANSITION : menuTransitionProps } },
-    },
-  });
+// The look of the whole app (src/theme/theme.js; docs/DESIGN_SYSTEM.md).
 const theme = buildTheme(false);
 const stillTheme = buildTheme(true);
 

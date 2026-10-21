@@ -1,18 +1,19 @@
 /*
- * Global layout tokens for the app's recurring "page card" — the pattern every top-level page
- * (Employees, Schedule Table, Shift Codes, Print Settings, an employee's own page) uses: a
- * Paper with a sticky toolbar (title + actions) above a scrollable body. Before these existed,
- * each page's CSS module hardcoded its own slightly-different padding (22px/24px/18px in one,
- * 20px/24px in another, a couple missing the sticky treatment entirely) — small drifts that
- * added up to the app feeling slightly inconsistent from page to page. Any page's CSS module
- * should reference these instead of hardcoding its own numbers.
+ * The app's own design tokens, beside the Mantine theme (src/theme/theme.js) — see
+ * docs/DESIGN_SYSTEM.md. Type, spacing, corners and shadows come from the theme as Mantine's
+ * variables (--mantine-font-size-*, --mantine-spacing-*, --mantine-radius-*, --mantine-shadow-*);
+ * these add the page chrome and the colour roles that CSS modules use instead of their own colours.
  *
- * Spacing inside individual components (cards, form fields, button groups) already goes through
- * Mantine's own spacing props (`p="md"`, `gap="sm"`, etc.) and its generated
- * `--mantine-spacing-*` variables — these tokens are specifically for the page-chrome shell,
- * which sits a layer above that and was never part of the theme.
+ * Colours here are Mantine palette variables (and Mantine's own rgba "light" variants), never
+ * color-mix() or light-dark() inside a custom property, so they show exactly the same in Windows 7's
+ * Chrome / Edge 109. Dark mode redefines the few that differ, under [data-mantine-color-scheme].
  */
 :root {
+  /* ---- Spacing: the 4px step below Mantine's xs (8px). ---- */
+  --app-space-2xs: 0.25rem;
+
+  /* ---- Page chrome: every top-level page's card (a sticky toolbar of title + actions above a
+     scrollable body) uses these, rather than padding of its own. ---- */
   --app-page-padding-x: 24px;
   --app-page-padding-top: 22px;
   --app-page-padding-bottom: 18px;
@@ -20,43 +21,55 @@
   --app-content-padding-top: 4px;
   --app-content-padding-bottom: 28px;
 
-  /* A more generous variant of the content padding above, specifically for the pages whose
-     content IS a form/list rather than a dense table (an employee's own page, and the
-     Departments/Positions/Salaries/Status/Configuration views) — these read better with a bit
-     more breathing room around their fields and cards than the tighter table-adjacent default. */
+  /* A roomier variant for the pages whose content is a form or list rather than a dense table (an
+     employee's own page; Departments, Positions, Salaries, Status, Configuration). */
   --app-form-content-padding-x: 32px;
   --app-form-content-padding-top: 20px;
   --app-form-content-padding-bottom: 32px;
 
-  /* The app shell's own canvas, a shade off-white so a page's white Paper cards read as
-     distinct surfaces sitting on top of it rather than blending into the background. */
-  --app-shell-bg: #f4f6f7;
+  /* ---- Surfaces ---- */
+  /* The canvas behind the pages, a shade off-white so their white cards read as surfaces on it. */
+  --app-shell-bg: var(--mantine-color-gray-1);
+  /* Cards, dialogs, the sidebar. */
+  --app-surface: var(--mantine-color-body);
+  /* A quieter area inside a surface: table headings, a selected-but-not-active row, wells. */
+  --app-surface-subtle: var(--mantine-color-gray-0);
+  /* A row or item under the pointer. */
+  --app-hover: var(--mantine-color-gray-0);
+  /* A chosen item (the open nav entry, a selected row). */
+  --app-selected: var(--mantine-primary-color-light);
+  --app-border: var(--mantine-color-default-border);
 
-  /* The app's green accents (teal-6 is rgb(18, 184, 134)). Plain gradients and rgba() rather than
-     color-mix(), so they look the same in Windows 7's Chrome / Edge 109. */
-  --app-green-gradient: linear-gradient(135deg, var(--mantine-color-teal-5), var(--mantine-color-teal-8));
-  /* A faint green glow at the top of the canvas, behind every page. */
-  --app-shell-glow:
-    radial-gradient(1100px 520px at 100% -8%, rgba(18, 184, 134, 0.12), rgba(18, 184, 134, 0) 70%),
-    radial-gradient(800px 420px at 0% 0%, rgba(18, 184, 134, 0.07), rgba(18, 184, 134, 0) 70%);
-  /* The sidebar's fade toward green at its foot. */
-  --app-sidebar-tint: linear-gradient(180deg, rgba(18, 184, 134, 0) 45%, rgba(18, 184, 134, 0.08));
+  /* ---- Text ---- */
+  --app-text: var(--mantine-color-text);
+  /* Secondary text and metadata. */
+  --app-text-muted: var(--mantine-color-dimmed);
+
+  /* ---- Status: one colour per meaning, everywhere (a badge, an alert, a dot) — always with a word
+     or icon too, never the colour alone. Text colour + its soft background, from Mantine's light
+     variants (theme-aware already). In JS, the same meanings are the Mantine colours teal / orange
+     / red / blue / gray (STATUS_COLORS in src/theme/status.js). ---- */
+  --app-success: var(--mantine-color-teal-light-color);
+  --app-success-bg: var(--mantine-color-teal-light);
+  --app-warning: var(--mantine-color-orange-light-color);
+  --app-warning-bg: var(--mantine-color-orange-light);
+  --app-danger: var(--mantine-color-red-light-color);
+  --app-danger-bg: var(--mantine-color-red-light);
+  --app-info: var(--mantine-color-blue-light-color);
+  --app-info-bg: var(--mantine-color-blue-light);
+  --app-neutral: var(--mantine-color-gray-light-color);
+  --app-neutral-bg: var(--mantine-color-gray-light);
 }
 
-/* Dark mode swaps the same token. (Declared per scheme rather than with light-dark() because a
-   light-dark() inside a custom property can resolve before the scheme is known and get stuck on
-   its light value.) */
+/* Dark mode swaps the same tokens. (Declared per scheme rather than with light-dark(): a
+   light-dark() inside a custom property can resolve before the scheme is known and stick.) */
 :root[data-mantine-color-scheme='dark'] {
   --app-shell-bg: var(--mantine-color-dark-8);
-  --app-shell-glow:
-    radial-gradient(1100px 520px at 100% -8%, rgba(18, 184, 134, 0.1), rgba(18, 184, 134, 0) 70%),
-    radial-gradient(800px 420px at 0% 0%, rgba(18, 184, 134, 0.05), rgba(18, 184, 134, 0) 70%);
-  --app-sidebar-tint: linear-gradient(180deg, rgba(18, 184, 134, 0) 45%, rgba(18, 184, 134, 0.07));
+  --app-surface-subtle: var(--mantine-color-dark-6);
+  --app-hover: var(--mantine-color-dark-5);
 }
 
-/* Every filled button gets a soft sheen over its own colour — the primary (Save, Sign in…) reads
-   as a green gradient, a red one stays red. Disabled buttons stay flat. (Mantine leaves
-   data-variant off a button in its default "filled" variant.) */
-.mantine-Button-root:is(:not([data-variant]), [data-variant='filled']):not(:disabled):not([data-disabled]) {
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.1));
+/* Counts, amounts and times line up in columns. */
+.mantine-Table-table {
+  font-variant-numeric: tabular-nums;
 }

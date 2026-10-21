@@ -16,8 +16,7 @@
   box-sizing: border-box;
   width: var(--sidebar-w);
   height: 100%;
-  background-color: var(--mantine-color-body);
-  background-image: var(--app-sidebar-tint); /* tokens.css: a fade toward green at the foot */
+  background-color: var(--app-surface);
   border-right: 1px solid var(--mantine-color-default-border);
   transition: width var(--motion-duration-base) var(--motion-ease-standard);
 }
@@ -94,7 +93,6 @@
 .logo[data-default] {
   color: var(--mantine-primary-color-contrast);
   background-color: var(--mantine-primary-color-filled);
-  background-image: var(--app-green-gradient);
 }
 
 .logoImage {
@@ -217,8 +215,6 @@
   z-index: 0;
   border-radius: var(--mantine-radius-md);
   background-color: var(--mantine-primary-color-filled);
-  background-image: var(--app-green-gradient);
-  box-shadow: 0 4px 12px -4px rgba(18, 184, 134, 0.55);
 }
 
 .subList {
@@ -267,7 +263,7 @@
   inset: 0;
   z-index: 0;
   border-radius: var(--mantine-radius-sm);
-  background-image: linear-gradient(90deg, rgba(18, 184, 134, 0.18), rgba(18, 184, 134, 0.04));
+  background-color: var(--app-selected);
 }
 
 /* ---------- account footer ---------- */

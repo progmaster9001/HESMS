@@ -5,56 +5,17 @@
   padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-content-padding-bottom);
 }
 
-/* The greeting, on a green gradient banner (tokens.css' --app-green-gradient) with two soft shapes
-   in its corner, like the sign-in page's showcase. */
+/* The greeting, on a green banner. */
 .header {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
   padding: 20px 24px;
-  overflow: hidden;
-  color: #fff;
+  color: var(--mantine-primary-color-contrast);
   border-radius: var(--mantine-radius-lg);
   background-color: var(--mantine-primary-color-filled);
-  background-image:
-    radial-gradient(90% 140% at 100% 0%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 60%),
-    var(--app-green-gradient);
-  box-shadow: 0 10px 24px -14px rgba(8, 127, 91, 0.7);
-}
-
-.header::before,
-.header::after {
-  position: absolute;
-  content: '';
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.06);
-  pointer-events: none;
-}
-
-.header::before {
-  top: -70px;
-  right: 120px;
-  width: 160px;
-  height: 160px;
-  transform: rotate(20deg);
-}
-
-.header::after {
-  right: -40px;
-  bottom: -90px;
-  width: 200px;
-  height: 200px;
-  transform: rotate(-14deg);
-}
-
-/* Above the shapes. */
-.header > * {
-  position: relative;
-  z-index: 1;
 }
 
 .greeting.greeting {
@@ -112,18 +73,14 @@
   }
 }
 
-/* A thin green gradient along the top edge of every Home card (a background, so it follows the
-   rounded corners without clipping what's inside). */
+/* Every Home card. */
 .card {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   padding: 18px 20px;
-  background-color: var(--mantine-color-body);
-  background-image: linear-gradient(90deg, var(--mantine-color-teal-5), rgba(18, 184, 134, 0.15) 70%, rgba(18, 184, 134, 0));
-  background-repeat: no-repeat;
-  background-size: 100% 3px;
+  background-color: var(--app-surface);
 }
 
 /* Duties today's body, under its sky band (weather/SkyCard.jsx). */

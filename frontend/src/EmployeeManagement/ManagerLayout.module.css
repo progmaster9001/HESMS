@@ -44,11 +44,7 @@
   padding: 14px 16px;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--stat-color, var(--mantine-primary-color-filled)) 9%, var(--mantine-color-body)),
-    var(--mantine-color-body) 70%
-  );
+  background-color: var(--app-surface);
 }
 
 .statLabel {

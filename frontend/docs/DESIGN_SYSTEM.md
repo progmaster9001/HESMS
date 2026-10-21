@@ -1,0 +1,133 @@
+# HESMS design system
+
+How the app looks, and where each decision lives. The look is a flat, restrained enterprise style:
+neutral surfaces, one green accent, no gradients, glows or decorative shapes, soft shadows only on
+things that float.
+
+Sources of truth, and nothing else:
+
+| What | Where |
+| --- | --- |
+| Type, spacing, corners, shadows, component defaults | `src/theme/theme.js` (Mantine theme) |
+| Colour roles, page chrome, the 4px step | `src/theme/tokens.css` |
+| Status meanings in JS (`color` props) | `src/theme/status.js` |
+| Font files | `@fontsource-variable/inter`, imported in `src/App.jsx` |
+
+CSS modules use the variables these generate. A raw number or colour in a CSS module needs a reason
+(see Exceptions).
+
+## Browsers
+
+Windows 7 machines run at most Chrome / Edge 109 (and Firefox 115 ESR); the build targets those
+(`vite.config.js`). So:
+
+- No `color-mix()` in new CSS. (Old CSS still has some; `postcss/colorMixFallback.cjs` gives Chrome
+  109 a plain colour instead, usually a stronger one than the real mix.) Use a palette variable or one
+  of Mantine's `--mantine-color-<name>-light` rgba variants.
+- `light-dark()` is fine in a declaration (`postcss-preset-mantine` turns it into per-scheme rules),
+  but not inside a custom property; define those per scheme instead, as tokens.css does.
+- No CSS nesting, `:has()` only where its absence is harmless.
+
+## Typography
+
+Inter (variable, self-hosted), falling back to the system UI font.
+
+| Use | Size | Mantine |
+| --- | --- | --- |
+| Supporting text, metadata, table captions | 12px | `size="xs"` / `--mantine-font-size-xs` |
+| Body, form labels and controls, navigation, table cells | 14px | `size="sm"` / `--mantine-font-size-sm` |
+| Emphasised body | 16px | `size="md"` |
+| Subsection heading | 18px | `<Title order={4}>` |
+| Section heading | 20px | `<Title order={3}>` |
+| Page title (in a page's toolbar) | 24px | `<Title order={2}>` |
+| Standalone page title (sign-in) | 28px | `<Title order={1}>` |
+
+- Weights: 400 body, 500 labels and navigation, 600 headings and emphasis, 700 key numbers only.
+- Line height 1.45–1.55 for text (the theme's `lineHeights`); headings 1.25–1.4.
+- No letter-spacing, except uppercase micro-labels (+0.04em).
+- Numbers in tables use tabular figures (set globally on `.mantine-Table-table`); use
+  `font-variant-numeric: tabular-nums` for other aligned numbers.
+- Never size or colour alone to carry meaning.
+
+## Spacing
+
+A 4px grid. Mantine's scale plus one smaller step:
+
+| Token | Size | Typical use |
+| --- | --- | --- |
+| `--app-space-2xs` | 4px | icon to text, chip padding |
+| `xs` | 8px | compact gaps, button groups |
+| `sm` | 12px | gaps inside a card, between related fields |
+| `md` | 16px | standard gap, card padding, form field rows |
+| `lg` | 24px | between sections, page padding |
+| `xl` | 32px | major separation |
+
+Page chrome (page padding, toolbar gaps) uses tokens.css' `--app-page-*` / `--app-form-content-*`.
+
+## Corners and elevation
+
+- Radius: `md` (6px) for controls, cards and table containers — the default; `lg` (8px) for dialogs,
+  popovers and large panels; `sm` (4px) for badges and small chips; `50%` for avatars and dots.
+- Cards are flat: a 1px `--app-border` on `--app-surface`, no shadow.
+- Shadows (`--mantine-shadow-*`) only on what floats above the page: menus, popovers, dialogs, toasts.
+
+## Colour roles
+
+Use the role, not a palette colour, in CSS modules:
+
+| Role | Token |
+| --- | --- |
+| Page canvas | `--app-shell-bg` |
+| Card, dialog, sidebar | `--app-surface` |
+| Quieter area in a card (table head, well) | `--app-surface-subtle` |
+| Hovered row or item | `--app-hover` |
+| Selected item | `--app-selected` |
+| Borders, dividers | `--app-border` |
+| Text / secondary text | `--app-text` / `--app-text-muted` |
+| Primary actions, the open nav item, key accents | Mantine primary (`teal`): `--mantine-primary-color-filled` |
+
+Green is the accent, not a background: primary buttons, the active nav item, focus rings, the Home
+greeting and an employee's name bar. Everything else is neutral.
+
+### Status
+
+One colour per meaning across every module, always with a word or icon:
+
+| Meaning | JS (`STATUS_COLORS`) | CSS |
+| --- | --- | --- |
+| Success, active, done | `teal` | `--app-success` / `--app-success-bg` |
+| Warning, expiring, needs attention | `orange` | `--app-warning` / `--app-warning-bg` |
+| Error, expired, destructive | `red` | `--app-danger` / `--app-danger-bg` |
+| Information | `blue` | `--app-info` / `--app-info-bg` |
+| Neutral, inactive, other | `gray` | `--app-neutral` / `--app-neutral-bg` |
+
+Badges use `variant="light"` with these colours. Indigo and grape are reserved for shift periods
+and other categories that are not a status.
+
+## Components
+
+Mantine first. Variants are few and purposeful:
+
+- Buttons: `filled` (the one primary action of a view), `default` (secondary), `subtle` / `light`
+  (tertiary, toolbars), `color="red"` (destructive, usually after a confirm).
+- Controls: `size="sm"` (36px) standard; `size="xs"` only in dense toolbars and table cells.
+- Inputs in dialogs and forms: `variant="filled"`.
+- Dialogs: `src/components/Modal.jsx` (closes on Back), `radius="lg"`, `padding="xl"`, centered.
+
+## Exceptions (raw values on purpose)
+
+- The printed schedule and its previews (`PrintSheet`, `PrintPage`, `PrintPreview`, the print
+  dialog's sketch): millimetres and points, black on white, for paper.
+- A shift code's own colours (`ShiftBadge`, schedule cells): chosen per code by the user.
+- The weather card's sky and sun: an illustration.
+- The sign-in page and the Home greeting are green in either colour scheme.
+
+## Migration status
+
+Done: the theme and tokens (this file); the glow, gradients and button sheen removed (shell,
+sidebar, Home, an employee's page, Employee Management's numbers, sign-in).
+
+Next, one group at a time, each checked in light and dark mode: Settings and Users → Employee
+Management → Schedules → Home, Holidays and the Doctors directory. In each: CSS modules onto the
+roles and scales above (no raw colours or sizes outside the exceptions), page headers onto one
+`PageHeader`, statuses onto `STATUS_COLORS`, inline styles out where a class is clearer.

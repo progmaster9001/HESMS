@@ -19,6 +19,10 @@ stops if the version has none. One line per change, as the people using it would
   signatories).
 - Create Schedule and Presets: the department tree fills its section, with no box around it, and a
   picked department shows only its checkmark (no green highlight).
+- A flatter look: no green glow behind the pages, no gradients (sign-in, Home greeting, an
+  employee's name bar, the sidebar, Employee Management's numbers) and no sheen on buttons; the green
+  stays as the accent. Text is in Inter (served by the app, so it shows without internet), with
+  one type scale, a 4px spacing scale and smaller corners throughout.
 
 ## 1.10.1 — 2026-10-19
 

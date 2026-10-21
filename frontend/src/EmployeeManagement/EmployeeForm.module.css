@@ -131,11 +131,7 @@
   top: 20px;
   bottom: 0;
   width: 2px;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--dot-color) 45%, transparent),
-    color-mix(in srgb, var(--dot-color) 10%, transparent)
-  );
+  background-color: var(--app-border);
 }
 
 .timelineItem:last-child::before {

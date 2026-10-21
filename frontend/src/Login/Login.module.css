@@ -1,6 +1,5 @@
-/* The sign-in page: a card in the middle of a green gradient page with soft shapes in its corners.
-   The page stays green in either color scheme; the card follows the scheme like the app. Plain
-   gradients and rgba(), no color-mix(), so Windows 7's Chrome / Edge 109 show it the same. */
+/* The sign-in page: a card in the middle of a green page. The page stays green in either color
+   scheme; the card follows the scheme like the app. */
 .page {
   position: relative;
   display: flex;
@@ -10,35 +9,6 @@
   padding: 24px 16px;
   overflow: hidden;
   background-color: var(--mantine-color-teal-7);
-  background-image:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%),
-    linear-gradient(150deg, var(--mantine-color-teal-6), var(--mantine-color-teal-9));
-}
-
-.page::before,
-.page::after {
-  position: absolute;
-  content: '';
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 56px;
-  background: rgba(255, 255, 255, 0.05);
-  pointer-events: none;
-}
-
-.page::before {
-  top: -140px;
-  right: -110px;
-  width: 420px;
-  height: 420px;
-  transform: rotate(18deg);
-}
-
-.page::after {
-  bottom: -180px;
-  left: -140px;
-  width: 480px;
-  height: 480px;
-  transform: rotate(-12deg);
 }
 
 .card {
@@ -47,10 +17,8 @@
   width: 100%;
   max-width: 400px;
   padding: 32px 28px 28px;
-  background-color: var(--mantine-color-body);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 28px 56px -16px rgba(0, 0, 0, 0.4);
+  background-color: var(--app-surface);
+  box-shadow: var(--mantine-shadow-xl);
 }
 
 .themeToggle {
