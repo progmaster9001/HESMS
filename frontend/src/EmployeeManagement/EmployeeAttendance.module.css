@@ -13,9 +13,11 @@
   --viz-muted-soft-strong: rgba(179, 177, 168, 0.5);
   --viz-critical-soft: rgba(208, 59, 59, 0.3);
 
+  /* Laid out by the tab's own width (container queries), not the window's. */
+  container: attendance / inline-size;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--mantine-spacing-md);
   min-width: 0;
 }
 
@@ -37,69 +39,132 @@
   text-align: center;
 }
 
-/* Six totals: as many per row as fit, stretched to fill it. */
-.tiles {
+/* ---------- the totals: one strip, ruled into cells (the 1px gap shows the border colour) ---------- */
+.stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--app-border);
 }
 
-.tile {
+@container attendance (min-width: 30rem) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container attendance (min-width: 56rem) {
+  .stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.stat {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 10px 14px;
-  border-left: 4px solid var(--mantine-color-default-border);
+  min-width: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  background-color: var(--app-surface);
 }
 
-.tile[data-tone='warn'] {
-  border-left-color: var(--viz-orange);
+.statValue.statValue {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
 
-.tile[data-tone='bad'] {
-  border-left-color: var(--viz-critical);
+/* A total worth a look: its figure in the status colour (its label says what it is). */
+.stat[data-tone='warn'] .statValue {
+  color: var(--app-warning);
 }
 
-.tileValue {
-  font-size: 20px;
-  line-height: 1.25;
+.stat[data-tone='bad'] .statValue {
+  color: var(--app-danger);
 }
 
-/* Wide charts take two of three columns; on narrower screens every card takes the whole row. */
-.grid {
+/* ---------- how the scheduled days went: one bar split by outcome ---------- */
+.outcomes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-2xs) var(--mantine-spacing-md);
+  align-items: center;
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 16px 18px;
-  background-color: var(--mantine-color-body);
-}
-
-.wide {
-  grid-column: span 2;
-}
-
-.full {
-  grid-column: 1 / -1;
-}
-
-.gridItem {
-  min-width: 0;
-}
-
-@media (max-width: 1100px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
+@container attendance (min-width: 40rem) {
+  .outcomes {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .wide {
-    grid-column: auto;
+  .outcomeKey {
+    grid-column: 2;
+  }
+}
+
+.outcomesLabel {
+  white-space: nowrap;
+}
+
+.outcomeBar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--app-surface-subtle);
+}
+
+.outcomeBar > span {
+  min-width: 4px;
+}
+
+.outcomeKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2xs) var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--app-text-muted);
+}
+
+.outcomeItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.outcomeItem b {
+  color: var(--app-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.outcomeDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* ---------- the charts: two columns on a wide tab (detail | workload and arrival), else one ---------- */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+
+@container attendance (min-width: 62rem) {
+  .columns {
+    grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
   }
 }
 
@@ -299,13 +364,6 @@
   height: 7px;
 }
 
-.donutRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 24px;
-}
-
 /* The selected day, under the daily chart; a fixed height so picking a day doesn't move the page. */
 .dayDetails {
   display: flex;
@@ -318,10 +376,14 @@
   background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
 }
 
+/* The punch log keeps one line per punch; on a narrow screen it scrolls sideways (its scroll area)
+   rather than squeezing the columns. */
 .log {
+  min-width: 40rem;
   white-space: nowrap;
 }
 
+/* While the punches load, the workload panel on its own. */
 .workload {
   max-width: 460px;
 }
@@ -329,9 +391,5 @@
 @media (max-width: 48em) {
   .workload {
     max-width: none;
-  }
-
-  .card {
-    padding: 14px;
   }
 }

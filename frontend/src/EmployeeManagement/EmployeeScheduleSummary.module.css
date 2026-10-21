@@ -1,16 +1,5 @@
-/* Own border (no Mantine `withBorder`) so the left edge can carry a colored accent — same
-   pattern as .statusCard in EmployeeForm.module.css — that flips from teal to orange the moment
-   either period of the month goes over its working-day limit, so the card itself signals "look here" before
-   anyone reads a single number. */
-.card {
-  border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--mantine-color-default-border));
-  border-left: 4px solid var(--accent-color);
-  background-color: var(--mantine-color-body);
-  transition: border-color var(--motion-duration-base, 200ms) var(--motion-ease-standard, ease);
-}
-
 .headerIcon {
-  color: var(--accent-color);
+  color: var(--app-text-muted);
   flex-shrink: 0;
 }
 

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BarChart, DonutChart } from '@mantine/charts';
-import { ActionIcon, Alert, Badge, Button, Group, Loader, Paper, Radio, ScrollArea, SegmentedControl, Stack, Table, Text, TextInput, Textarea } from '@mantine/core';
+import { BarChart } from '@mantine/charts';
+import { ActionIcon, Alert, Badge, Button, Group, Loader, Radio, ScrollArea, SegmentedControl, Stack, Table, Text, TextInput, Textarea, Title } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { ChartBox, ChartKey, LegendList } from '../Home/charts/ChartParts';
+import { ChartBox, ChartKey } from '../Home/charts/ChartParts';
 import { COUNT_AXIS, SLIM_BARS } from '../Home/charts/chartConfig';
 import { fixPunch, undoFix } from '../api/attendance';
 import Modal from '../components/Modal';
+import Panel from '../components/Panel';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { useEmployeeAttendance } from '../hooks/useAttendance';
 import { useDepartments } from '../hooks/useDepartments';
@@ -118,7 +119,9 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
     <div className={classes.page}>
       <div className={classes.header}>
         <div>
-          <Text fw={700}>Attendance</Text>
+          <Title order={3} size="h5">
+            Attendance
+          </Title>
           <Text size="xs" c="dimmed">
             Fingerprint and face clock-ins and clock-outs, read against their schedule and the rules on Configuration.
           </Text>
@@ -237,42 +240,42 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period,
         )
       )}
 
-      <Text size="sm" fw={600}>
-        {spanLabel(shown, period)} {shown.year}
-      </Text>
+      {/* The period's totals and how its scheduled days went — the figures everything below explains. */}
+      <Panel title={`${spanLabel(shown, period)} ${shown.year}`} subtitle="Totals for the days shown">
+        <StatStrip summary={summary} span={span} />
+        <PunctualityBar summary={summary} span={span} />
+      </Panel>
 
-      <StatTiles summary={summary} span={span} />
-
-      <div className={classes.grid}>
-        <Card title="Clock-in and clock-out" subtitle="Their scheduled time each day, and when they actually clocked in and out" wide>
-          <DailyTimesChart days={days} span={span} onFix={canFix ? (row, type) => setFixing({ row, type }) : undefined} />
-        </Card>
-        <Card title="Punctuality" subtitle="How each scheduled day went">
-          <PunctualityDonut summary={summary} span={span} />
-        </Card>
-        <Card title="Late and undertime" subtitle="Minutes past the start, or short of the end, per day" wide>
-          <LateUndertimeChart days={days} span={span} />
-        </Card>
-        <Card title="Arrival" subtitle="Clock-ins compared with the shift's start">
-          <ArrivalChart days={days} grace={policy.lateGraceMinutes} span={span} />
-        </Card>
-        <Card title={`Last ${TREND_MONTHS} months`} subtitle="Scheduled days by how they went" wide>
-          <TrendChart trend={trend} />
-        </Card>
-        <div className={classes.gridItem}>{workload}</div>
-        <Card
-          title="Punches"
-          subtitle={`All ${monthPunches.length} ${span}, newest first`}
-          full
-        >
-          {undo.error && (
-            <Alert color="red" variant="light" radius="md" mb="sm" role="alert">
-              Not undone: {getErrorMessage(undo.error)}
-            </Alert>
-          )}
-          <PunchLog punches={monthPunches} readings={readings} span={span} onUndo={canFix ? handleUndo : undefined} />
-        </Card>
+      {/* Two columns on a wide screen: day-by-day detail on the left, the month's workload and the
+          arrival pattern beside it; one column (in that order) on a narrower one. */}
+      <div className={classes.columns}>
+        <div className={classes.column}>
+          <Panel title="Clock-in and clock-out" subtitle="Their scheduled time each day, and when they actually clocked in and out">
+            <DailyTimesChart days={days} span={span} onFix={canFix ? (row, type) => setFixing({ row, type }) : undefined} />
+          </Panel>
+          <Panel title="Late and undertime" subtitle="Minutes past the start, or short of the end, per day">
+            <LateUndertimeChart days={days} span={span} />
+          </Panel>
+          <Panel title={`Last ${TREND_MONTHS} months`} subtitle="Scheduled days by how they went">
+            <TrendChart trend={trend} />
+          </Panel>
+        </div>
+        <div className={classes.column}>
+          {workload}
+          <Panel title="Arrival" subtitle="Clock-ins compared with the shift's start">
+            <ArrivalChart days={days} grace={policy.lateGraceMinutes} span={span} />
+          </Panel>
+        </div>
       </div>
+
+      <Panel title="Punches" subtitle={`All ${monthPunches.length} ${span}, newest first`}>
+        {undo.error && (
+          <Alert color="red" variant="light" radius="md" role="alert">
+            Not undone: {getErrorMessage(undo.error)}
+          </Alert>
+        )}
+        <PunchLog punches={monthPunches} readings={readings} span={span} onUndo={canFix ? handleUndo : undefined} />
+      </Panel>
 
       <FixPunchDialog
         fixing={fixing}
@@ -402,25 +405,8 @@ function FixPunchForm({ row, type, employee, punches, readings, onClose, onDone 
   );
 }
 
-function Card({ title, subtitle, wide, full, children }) {
-  return (
-    <Paper withBorder radius="lg" className={[classes.card, wide && classes.wide, full && classes.full].filter(Boolean).join(' ')}>
-      <div>
-        <Text fw={700} size="sm">
-          {title}
-        </Text>
-        {subtitle && (
-          <Text size="xs" c="dimmed">
-            {subtitle}
-          </Text>
-        )}
-      </div>
-      {children}
-    </Paper>
-  );
-}
-
-function StatTiles({ summary, span }) {
+/** The period's six totals in one strip, ruled into cells (6, 3 or 2 to a row by the tab's width). */
+function StatStrip({ summary, span }) {
   const arrival = summary.averageArrival;
   const tiles = [
     {
@@ -444,21 +430,59 @@ function StatTiles({ summary, span }) {
     },
   ];
   return (
-    <div className={classes.tiles}>
+    <div className={classes.stats}>
       {tiles.map((tile) => (
-        <Paper key={tile.label} withBorder radius="md" className={classes.tile} data-tone={tile.tone}>
+        <div key={tile.label} className={classes.stat} data-tone={tile.tone}>
           <Text size="xs" c="dimmed" fw={500}>
             {tile.label}
           </Text>
-          <Text fw={700} className={classes.tileValue}>
-            {tile.value}
-          </Text>
+          <Text className={classes.statValue}>{tile.value}</Text>
           <Text size="xs" c="dimmed">
             {tile.note}
           </Text>
-        </Paper>
+        </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * How the scheduled days went, as one bar split by outcome with its counts beside each name — in
+ * place of a separate donut card, since the totals strip above already gives the headline numbers.
+ */
+function PunctualityBar({ summary, span }) {
+  if (summary.scheduled === 0) {
+    return (
+      <Text size="sm" c="dimmed">
+        No scheduled days to judge {span}.
+      </Text>
+    );
+  }
+  const slices = COUNTED.map((s) => ({ key: s, name: DAY_STATUSES[s].label, value: summary.byStatus[s], color: DAY_STATUSES[s].color }));
+  return (
+    <ChartBox label={`${summary.scheduled} scheduled days: ${slices.map((s) => `${s.value} ${s.name.toLowerCase()}`).join(', ')}.`}>
+      <div className={classes.outcomes}>
+        <Text size="xs" c="dimmed" className={classes.outcomesLabel}>
+          {summary.scheduled} scheduled {summary.scheduled === 1 ? 'day' : 'days'}
+        </Text>
+        <div className={classes.outcomeBar}>
+          {slices
+            .filter((s) => s.value > 0)
+            .map((s) => (
+              <span key={s.key} style={{ flexGrow: s.value, backgroundColor: s.color }} title={`${s.name}: ${s.value}`} />
+            ))}
+        </div>
+        <div className={classes.outcomeKey}>
+          {slices.map((s) => (
+            <span key={s.key} className={classes.outcomeItem}>
+              <span className={classes.outcomeDot} style={{ backgroundColor: s.color }} />
+              {s.name}
+              <b>{s.value}</b>
+            </span>
+          ))}
+        </div>
+      </div>
+    </ChartBox>
   );
 }
 
@@ -648,26 +672,6 @@ function DayDetails({ row, phone, onFix, pinned = false }) {
 
 /* ---------- the other charts ---------- */
 
-function PunctualityDonut({ summary, span }) {
-  const slices = COUNTED.map((s) => ({ key: s, name: DAY_STATUSES[s].label, value: summary.byStatus[s], color: DAY_STATUSES[s].color }));
-  if (summary.scheduled === 0) return <Text size="sm" c="dimmed">No scheduled days to judge {span}.</Text>;
-  return (
-    <ChartBox label={`Scheduled days: ${slices.map((s) => `${s.value} ${s.name.toLowerCase()}`).join(', ')}.`}>
-      <div className={classes.donutRow}>
-        <DonutChart
-          data={slices.filter((s) => s.value > 0)}
-          size={140}
-          thickness={22}
-          paddingAngle={2}
-          chartLabel={summary.scheduled}
-          tooltipDataSource="segment"
-        />
-        <LegendList items={slices.map((s) => ({ label: s.name, value: s.value, color: s.color }))} />
-      </div>
-    </ChartBox>
-  );
-}
-
 function LateUndertimeChart({ days, span }) {
   const rows = days.map((d) => ({ day: String(d.day), Late: d.lateMinutes, Undertime: d.undertimeMinutes }));
   const series = [
@@ -717,11 +721,12 @@ function ArrivalChart({ days, grace, span }) {
         strokeDasharray="0"
         tickLine="none"
         yAxisProps={COUNT_AXIS}
-        xAxisProps={{ interval: 0, tick: { fontSize: 10 } }}
+        // Short labels ("30+", "15–30"…) so they fit a narrow column; the note below says they're minutes early.
+        xAxisProps={{ interval: 0, tick: { fontSize: 10 }, tickFormatter: (bucket) => bucket.replace(' early', '') }}
         barProps={SLIM_BARS}
       />
       <Text size="xs" c="dimmed">
-        Grace = within the {grace}-minute late allowance.
+        Minutes before the start. Grace = within the {grace}-minute late allowance.
       </Text>
     </ChartBox>
   );
@@ -748,8 +753,8 @@ const ROLE_BADGE = {
 function PunchLog({ punches, readings, span, onUndo }) {
   if (punches.length === 0) return <Text size="sm" c="dimmed">No punches {span}.</Text>;
   return (
-    <ScrollArea.Autosize mah={360} type="auto">
-      <Table striped highlightOnHover verticalSpacing={6} fz="sm" className={classes.log}>
+    <ScrollArea.Autosize mah={420} type="auto" offsetScrollbars>
+      <Table striped highlightOnHover stickyHeader verticalSpacing={6} fz="sm" className={classes.log}>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Date</Table.Th>

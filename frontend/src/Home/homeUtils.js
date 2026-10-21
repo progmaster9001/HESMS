@@ -146,33 +146,6 @@ export function emptySchedules({ schedules, shifts, today }) {
   );
 }
 
-/**
- * Splits cards into two columns of about equal height. With only a handful of cards it's cheap to
- * try every possible split and keep the most even one — a greedy "tallest first" fit can leave one
- * column well short. `items` are `{ key, order, height }` where `height` is an estimate in px (good
- * enough to avoid a big hole under one column, not pixel-exact); each column comes back in the
- * cards' natural `order`, with the first card always in the left column. A card with `column`
- * (0 left, 1 right) always goes in that column.
- */
-export function balanceColumns(items) {
-  const GAP = 16;
-  const columnHeight = (list) => list.reduce((sum, item) => sum + item.height, 0) + Math.max(0, list.length - 1) * GAP;
-
-  let best = null;
-  for (let mask = 0; mask < 1 << items.length; mask += 1) {
-    const left = [];
-    const right = [];
-    items.forEach((item, index) => ((mask >> index) & 1 ? right : left).push(item));
-    if (items.some((item, index) => item.column !== undefined && item.column !== ((mask >> index) & 1))) continue;
-    const difference = Math.abs(columnHeight(left) - columnHeight(right));
-    if (!best || difference < best.difference) best = { difference, columns: [left, right] };
-  }
-
-  const first = [...items].sort((x, y) => x.order - y.order)[0];
-  const columns = best.columns[0].includes(first) ? best.columns : [best.columns[1], best.columns[0]];
-  return columns.map((column) => [...column].sort((x, y) => x.order - y.order));
-}
-
 /** Employees with a birthday in `today`'s month, soonest day first: `{ employee, day }[]`. */
 export function birthdaysThisMonth(employees, today) {
   const month = today.getMonth() + 1;

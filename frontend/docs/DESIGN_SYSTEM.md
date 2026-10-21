@@ -113,6 +113,11 @@ Mantine first. Variants are few and purposeful:
 - Controls: `size="sm"` (36px) standard; `size="xs"` only in dense toolbars and table cells.
 - Inputs in dialogs and forms: `variant="filled"`.
 - Dialogs: `src/components/Modal.jsx` (closes on Back), `radius="lg"`, `padding="xl"`, centered.
+- Content panels: `src/components/Panel.jsx` — a flat bordered surface with a heading (`title`,
+  `subtitle`, `icon`, `aside` for a count badge or buttons). Home's cards (`HomeCard`) and an employee's
+  Attendance & shifts tab are built from it; use it for any new card-like block.
+- Forms laid out in sections (an employee's Basic info): headings and rules, not nested cards; fields
+  on a 1–3 column grid sized by the form's own width (container queries).
 
 ## Exceptions (raw values on purpose)
 
@@ -126,6 +131,8 @@ Mantine first. Variants are few and purposeful:
 
 Done: the theme and tokens (this file); the glow, gradients and button sheen removed (shell,
 sidebar, Home, an employee's page, Employee Management's numbers, sign-in).
+
+Also done: an employee's Basic info and Attendance & shifts tabs, and Home (both on `Panel`).
 
 Next, one group at a time, each checked in light and dark mode: Settings and Users → Employee
 Management → Schedules → Home, Holidays and the Doctors directory. In each: CSS modules onto the

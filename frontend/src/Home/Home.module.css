@@ -1,7 +1,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--mantine-spacing-md);
   padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-content-padding-bottom);
 }
 
@@ -27,43 +27,53 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
+/* "Set a weather location" in the greeting: white on the green, underlined so it reads as a link. */
+.headerLink.headerLink {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-/* Two balanced columns that sit snug against each other (see Home.jsx's balanceColumns): cards are
-   dealt into whichever column is currently shorter, so neither ends with a big empty patch under
-   it. Below ~990px the columns dissolve (display: contents) into one stack, with the cards in
-   their natural order (each slot's inline `order`). */
+/* The cards, by what they're for (Home.jsx): a main column (today's staffing and its trends) and a
+   narrower side one (what needs acting on, then the calendar), each its own stack so neither row
+   of cards stretches to match the other. Sized by the space Home actually has (a container query).
+   Narrower than that, the columns dissolve (display: contents) into one stack, the cards in their
+   `order` — the most pressing first. */
+.layout {
+  container: home / inline-size;
+}
+
 .grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
 }
 
 .column {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+  display: contents;
 }
 
 .slot {
   min-width: 0;
 }
 
-@media (max-width: 62em) {
-  .grid {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch; /* every card full width — the two-column grid's \`start\` would shrink them */
+@container home (min-width: 60rem) {
+  .grid[data-columns='2'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(20rem, 1fr);
+    align-items: start;
   }
 
-  .column {
-    display: contents;
+  .grid[data-columns='2'] .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-md);
+    min-width: 0;
   }
 }
 
@@ -71,16 +81,6 @@
   .page {
     padding: 4px 2px 20px;
   }
-}
-
-/* Every Home card. */
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 18px 20px;
-  background-color: var(--app-surface);
 }
 
 /* Duties today's body, under its sky band (weather/SkyCard.jsx). */
@@ -162,13 +162,6 @@
   }
 }
 
-.cardHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .list {
   display: flex;
   flex-direction: column;
@@ -232,10 +225,17 @@
   padding: 8px 0;
 }
 
+/* AM / Day / PM / Night: four across, or two by two where four don't fit (never three and one). */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+}
+
+@media (max-width: 30em) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .tile {
@@ -414,17 +414,13 @@
 /* ---------- Holidays card: a month calendar beside that month's list ---------- */
 /* Holidays and Birthdays side by side at the top of the right column, each only as tall as its
    content; one above the other on a phone. */
+/* Holidays and Birthdays: side by side where there's room for both (the single column of a narrower
+   window), stacked in the side column. */
 .pair {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--mantine-spacing-md);
   align-items: start;
-}
-
-@media (max-width: 48em) {
-  .pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* The calendar fills the card, up to a comfortable size, centred. */
@@ -580,12 +576,6 @@
 }
 
 /* The header graphic (e.g. the Birthdays card's cake) beside a card's title. */
-.cardTitle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
 
 /* Today › On duty: a person's shift time, alone at the right of their row. */
 .shiftTime {
@@ -622,7 +612,3 @@
   color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
 }
 
-/* A Home card's count badge and its action (View all), at the top right. */
-.cardActions {
-  flex: none;
-}

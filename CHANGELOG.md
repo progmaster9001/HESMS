@@ -31,6 +31,14 @@ stops if the version has none. One line per change, as the people using it would
   Update status; Transfer, Renew and the leave credit buttons sit at their section's heading; the
   transfer, status and renewal timelines sit side by side under History. Age shows under the date of
   birth. In Add employee, the Shift codes button now opens its dialog.
+- An employee's Attendance & shifts: the period's totals in one strip with a bar of how the
+  scheduled days went (in place of the separate donut); the day-by-day, late/undertime and six-month
+  charts beside the shift summary and arrival chart on a wide screen; the punch list full width,
+  its heading pinned and scrolling sideways on a phone.
+- Home: the most pressing first — Duties today with This half and Team in a wide column, Needs
+  attention, Leave credits exceeded, Holidays and Birthdays beside it; one column in that order on a
+  narrower screen. Weather gets a card only when there's weather to show (otherwise a line in the
+  greeting), and the shift counts under Duties today sit two by two on a phone.
 
 ## 1.10.1 — 2026-10-19
 

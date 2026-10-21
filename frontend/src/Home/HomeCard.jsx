@@ -1,41 +1,36 @@
 import { Link } from 'react-router-dom';
-import { Badge, Group, Paper, Text } from '@mantine/core';
+import { Badge, Text } from '@mantine/core';
 import classes from './Home.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
+import Panel from '../components/Panel';
 
 /**
- * The shell every Home card shares: a bordered card with a title, optional subtitle and count badge,
- * optionally a small graphic (`icon`) beside the title, and an `action` (CappedList's
- * ViewAllButton) at the top right.
+ * The shell every Home card shares — the app's Panel (components/Panel.jsx): a title, optional
+ * subtitle and count badge, optionally a small graphic (`icon`) beside the title, and an `action`
+ * (CappedList's ViewAllButton) at the top right.
  */
 export default function HomeCard({ title, subtitle, badge, icon, action, children }) {
+  const hasBadge = badge !== undefined && badge !== null;
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
-      <div className={classes.cardHead}>
-        <div className={classes.cardTitle}>
-          {icon}
-          <div>
-            <Text fw={700} size="sm">
-              {title}
-            </Text>
-            {subtitle && (
-              <Text size="xs" c="dimmed">
-                {subtitle}
-              </Text>
+    <Panel
+      title={title}
+      subtitle={subtitle}
+      icon={icon}
+      aside={
+        (hasBadge || action) && (
+          <>
+            {hasBadge && (
+              <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
+                {badge}
+              </Badge>
             )}
-          </div>
-        </div>
-        <Group gap="xs" wrap="nowrap" className={classes.cardActions}>
-          {badge !== undefined && badge !== null && (
-            <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
-              {badge}
-            </Badge>
-          )}
-          {action}
-        </Group>
-      </div>
+            {action}
+          </>
+        )
+      }
+    >
       {children}
-    </Paper>
+    </Panel>
   );
 }
 

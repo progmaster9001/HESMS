@@ -1,4 +1,5 @@
-import { Group, Paper, Stack, Text } from '@mantine/core';
+import { Badge, Group, Stack, Text } from '@mantine/core';
+import Panel from '../components/Panel';
 import { ActivityIcon, MoonIcon, SunIcon, SunriseIcon, SunsetIcon } from '../ShiftCodeManager/Icons';
 import { buildDays } from '../ScheduleTable/scheduleUtils';
 import { evaluateOvertime, getEmployeeShiftMap, summarizeEmployeeWorkload } from './employeeScheduleUtils';
@@ -146,25 +147,20 @@ export default function EmployeeScheduleSummary({ employee, shifts, shiftCodes, 
   });
   const over = halves.filter((h) => h.overtime.isOvertime);
 
-  // The card's own accent — teal by default, orange when either period is over the limit, so the
-  // card itself signals "look here" before anyone reads a single number.
-  const accentColor = over.length ? 'orange' : 'teal';
-
   return (
-    <Paper radius="md" p="lg" className={classes.card} style={{ '--accent-color': `var(--mantine-color-${accentColor}-6)` }}>
+    <Panel
+      title="Shift summary"
+      subtitle={`${formatWeight(monthSummary.totalWorkingDays)} working days in ${MONTH_SHORT[month]} ${year}, by half`}
+      icon={<ActivityIcon width={16} height={16} className={classes.headerIcon} />}
+      aside={
+        monthSummary.assignedDays > 0 && (
+          <Badge variant="light" color={over.length ? 'orange' : 'teal'} size="sm" radius="sm" tt="none">
+            {over.length ? 'Over the limit' : 'Within the limit'}
+          </Badge>
+        )
+      }
+    >
       <Stack gap="md">
-        <div>
-          <Group gap={6} align="center">
-            <ActivityIcon width={15} height={15} className={classes.headerIcon} />
-            <Text size="sm" fw={700}>
-              Shift summary
-            </Text>
-          </Group>
-          <Text size="xs" c="dimmed">
-            {formatWeight(monthSummary.totalWorkingDays)} working days in {MONTH_SHORT[month]} {year}, by half
-          </Text>
-        </div>
-
         {monthSummary.assignedDays === 0 ? (
           <Text size="sm" c="dimmed">
             No shifts scheduled this month.
@@ -204,6 +200,6 @@ export default function EmployeeScheduleSummary({ employee, shifts, shiftCodes, 
           </>
         )}
       </Stack>
-    </Paper>
+    </Panel>
   );
 }

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Text, Title } from '@mantine/core';
+import { Anchor, Button, Text, Title } from '@mantine/core';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { getClockTimes } from '../api/attendance';
@@ -27,7 +27,6 @@ import WeatherCard from './WeatherCard';
 import { ChartSkeleton } from './charts/ChartParts';
 import {
   ageBands,
-  balanceColumns,
   birthdaysThisMonth,
   currentPeriodDays,
   dateKeyOf,
@@ -47,7 +46,6 @@ import {
   topPositions,
   unassignedToday,
 } from './homeUtils';
-import { HOME_LIST_LIMIT } from './homeConfig';
 import classes from './Home.module.css';
 
 // The chart cards pull in the charting library, so they load separately from the rest of the app —
@@ -216,37 +214,32 @@ function HomeView({
   const licenseData = licenseBreakdown(activeEmployees, licenseExpiryWarningDays);
   const leaveData = leaveBreakdown({ employees: activeEmployees, shifts, shiftCodes, today });
 
-  // Rough heights (px) — only used to deal the cards into two columns of about equal length.
-  const rowsOf = (n) => Math.min(n, HOME_LIST_LIMIT) * 42 + (n > HOME_LIST_LIMIT ? 40 : 0);
-  const section = (n, empty = 40) => 40 + (n === 0 ? empty : rowsOf(n));
-
-  const EMPTY = 120; // a chart card that only has its "nothing yet" note
-  const hasPeriod = periodCounts.some((c) => c.assigned > 0);
-
   // A chart card, loaded on demand: a placeholder of about the card's height shows meanwhile.
   const chart = (node, height) => <Suspense fallback={<ChartSkeleton height={height} />}>{node}</Suspense>;
+  const hasPeriod = periodCounts.some((c) => c.assigned > 0);
 
+  // The weather gets a card only when there's weather to show; otherwise (no place set, or Open-Meteo
+  // out of reach) a short line in the greeting says so, rather than a card holding one sentence.
+  const weatherReady = Boolean(weather?.configured && !weather.unavailable && weather.current);
+  const weatherNote = !weather
+    ? null
+    : !weather.configured
+      ? settingsCan.edit && (
+          <Anchor component={Link} to="/settings" size="sm" className={classes.headerLink}>
+            Set a weather location
+          </Anchor>
+        )
+      : weather.unavailable && <span>Weather unavailable</span>;
+
+  // The cards by what they're for. `column`: the main one (today's staffing and its trends) or the
+  // side one (what needs acting on, then the calendar); `order`: where each falls when the two
+  // columns become one on a narrower screen — the most pressing first.
   const allCards = [
-    {
-      key: 'weather',
-      shown: show.weather,
-      order: 0,
-      column: 0, // above Duties today
-      height: weather?.configured && !weather.unavailable ? 290 : 110,
-      node: <WeatherCard weather={weather} now={today} canSetUp={settingsCan.edit} />,
-    },
     {
       key: 'today',
       shown: show.today,
+      column: 'main',
       order: 1,
-      column: 0, // the top of the left column
-      // sky band + shift tiles, then up to 5 people on duty now, and the "View all with
-      // duty today" and "Not on duty" buttons
-      height:
-        320 +
-        Math.min(workingNow.length, HOME_LIST_LIMIT) * 42 +
-        (workingNow.length === 0 ? 40 : 0) +
-        (working.length > 0 ? 44 : 0),
       node: (
         <TodayCard
           rows={working}
@@ -264,52 +257,10 @@ function HomeView({
       ),
     },
     {
-      key: 'holidaysBirthdays',
-      shown: show.holidays || show.birthdays,
-      order: 2,
-      column: 1, // the top of the right column: Holidays and Birthdays side by side, each its own height
-      height: Math.max(340, 90 + rowsOf(birthdays.length)),
-      node: (
-        <div className={show.holidays && show.birthdays ? classes.pair : undefined}>
-          {show.holidays && <HolidaysCard holidays={holidays} today={today} />}
-          {show.birthdays && (
-            <BirthdaysCard
-              birthdays={birthdays}
-              labelOf={labelOf}
-              canViewEmployees={employeesCan.view}
-              monthIndex={today.getMonth()}
-            />
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'trend',
-      shown: show.period,
-      order: 3,
-      height: hasPeriod ? 390 : EMPTY,
-      node: chart(<PeriodTrendCard days={periodDays} counts={periodCounts} todayKey={todayKey} />, hasPeriod ? 390 : EMPTY),
-    },
-    {
-      key: 'team',
-      shown: show.team,
-      order: 4,
-      height: 400,
-      node: chart(
-        <TeamCard statuses={statusData} profile={profileData} positions={positionData} licenses={licenseData} leave={leaveData} />,
-        400
-      ),
-    },
-    {
       key: 'attention',
       shown: show.attention,
-      order: 5,
-      height:
-        90 +
-        (licenses.length ? section(licenses.length) : 0) +
-        (overtime.length ? section(overtime.length) : 0) +
-        (emptyOnes.length ? 40 + Math.min(emptyOnes.length, HOME_LIST_LIMIT) * 26 + (emptyOnes.length > HOME_LIST_LIMIT ? 36 : 0) : 0) +
-        (licenses.length + overtime.length + emptyOnes.length === 0 ? 40 : 0),
+      column: 'side',
+      order: 2,
       node: (
         <AttentionCard
           licenses={licenses}
@@ -327,13 +278,57 @@ function HomeView({
     {
       key: 'leaveCredits',
       shown: show.leaveCredits,
-      order: 6,
-      height: 90 + (leaveOverages.length === 0 ? 40 : rowsOf(leaveOverages.length)),
+      column: 'side',
+      order: 3,
       node: <LeaveCreditsCard overages={leaveOverages} labelOf={labelOf} canViewEmployees={employeesCan.view} />,
+    },
+    {
+      key: 'trend',
+      shown: show.period,
+      column: 'main',
+      order: 4,
+      node: chart(<PeriodTrendCard days={periodDays} counts={periodCounts} todayKey={todayKey} />, hasPeriod ? 390 : 120),
+    },
+    {
+      key: 'holidaysBirthdays',
+      shown: show.holidays || show.birthdays,
+      column: 'side',
+      order: 5,
+      // Side by side when there's room (a narrow window's single column), stacked in the side column.
+      node: (
+        <div className={classes.pair}>
+          {show.holidays && <HolidaysCard holidays={holidays} today={today} />}
+          {show.birthdays && (
+            <BirthdaysCard
+              birthdays={birthdays}
+              labelOf={labelOf}
+              canViewEmployees={employeesCan.view}
+              monthIndex={today.getMonth()}
+            />
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'weather',
+      shown: show.weather && weatherReady,
+      column: 'side',
+      order: 6,
+      node: <WeatherCard weather={weather} now={today} canSetUp={settingsCan.edit} />,
+    },
+    {
+      key: 'team',
+      shown: show.team,
+      column: 'main',
+      order: 7,
+      node: chart(
+        <TeamCard statuses={statusData} profile={profileData} positions={positionData} licenses={licenseData} leave={leaveData} />,
+        400
+      ),
     },
   ];
   const cards = allCards.filter((card) => card.shown);
-  const columns = balanceColumns(cards);
+  const columns = ['main', 'side'].map((column) => cards.filter((card) => card.column === column)).filter((column) => column.length > 0);
 
   return (
     <div className={classes.page}>
@@ -346,6 +341,7 @@ function HomeView({
           <Text size="sm" mt={2} className={classes.headerNote}>
             {dateLabel}
             {scope.limited && ` · Showing ${limitedTo.join(', ') || 'no departments'} only`}
+            {show.weather && weatherNote && <> · {weatherNote}</>}
           </Text>
         </div>
 
@@ -369,16 +365,19 @@ function HomeView({
         </Text>
       )}
 
-      <div className={classes.grid}>
-        {columns.map((column, index) => (
-          <div key={index} className={classes.column}>
-            {column.map((card) => (
-              <div key={card.key} className={classes.slot} style={{ order: card.order }}>
-                {card.node}
-              </div>
-            ))}
-          </div>
-        ))}
+      {/* Two columns of different widths on a wide screen; one column (by `order`) on a narrower one. */}
+      <div className={classes.layout}>
+        <div className={classes.grid} data-columns={columns.length}>
+          {columns.map((column) => (
+            <div key={column[0].column} className={classes.column} data-column={column[0].column}>
+              {column.map((card) => (
+                <div key={card.key} className={classes.slot} style={{ order: card.order }}>
+                  {card.node}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
