@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.11.0 — 2026-10-22
+
 - Positions: a designation level of Level III (Advanced), between Unit Head and Level II. A new
   schedule lists them in that order.
 - Create Schedule and Presets: the half, name, preset and signatories in one row across the top,
