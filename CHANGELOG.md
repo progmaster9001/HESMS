@@ -12,6 +12,8 @@ stops if the version has none. One line per change, as the people using it would
 
 ## 1.13.0 — 2026-10-24
 
+- Employees list: someone whose employment ended the same day they were hired shows no length of
+  service under Date hired (their form says just "Ended").
 - Create new schedule: "Who's in this schedule" shows how many are selected, of those free that
   half ("5 of 7 selected").
 - Printed schedule: the notes at the bottom of each page sit a little higher, and the date created /

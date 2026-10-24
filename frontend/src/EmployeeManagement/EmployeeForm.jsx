@@ -48,6 +48,7 @@ import {
   departmentSelectData,
   employmentType,
   employmentEnd,
+  serviceLength,
   formatDate,
   formatMobileNumber,
   formatLeaveCredits,
@@ -1081,7 +1082,9 @@ export default function EmployeeForm({
                     employee
                       ? draft.dateHired
                         ? ended
-                          ? `Ended · ${lengthOfService(draft.dateHired, ended.date ?? new Date())} of service`
+                          ? serviceLength(draft, statuses)
+                            ? `Ended · ${serviceLength(draft, statuses)} of service`
+                            : 'Ended'
                           : `${empType ?? ''}${empType ? ' · ' : ''}${lengthOfService(draft.dateHired)}`
                         : "Not set yet — enter it once it's known"
                       : "Their status takes effect on this date too. Leave blank if it isn't known yet."

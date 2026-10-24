@@ -358,10 +358,13 @@ export function employmentLabel(employee, statuses) {
 
 /**
  * Their length of service (lengthOfService): to today — or, once their status ends employment, to
- * the day that status took effect (when it's set).
+ * the day that status took effect (when it's set). Nothing ('') when it ended the very day they were
+ * hired: there's no length of service to show.
  */
 export function serviceLength(employee, statuses, today = new Date()) {
-  return lengthOfService(employee.dateHired, employmentEnd(employee, statuses)?.date ?? today);
+  const end = employmentEnd(employee, statuses)?.date;
+  if (end && end.getTime() === parseDate(employee.dateHired)?.getTime()) return '';
+  return lengthOfService(employee.dateHired, end ?? today);
 }
 
 /**
