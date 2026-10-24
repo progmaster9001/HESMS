@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Alert, Button, Input, SegmentedControl, Text } from '@mantine/core';
-import { usePrintSettings } from '../hooks/useSettings';
 import { getErrorMessage } from '../utils/apiErrors';
 import { presetSchedule } from './presetSchedule';
-import { blankSignatoryPosition, signatoryLabel } from './printUtilsProperties';
+import { blankSignatoryPosition } from './printUtilsProperties';
 import { MONTHS } from './scheduleConfig';
 import { departmentLabel, getDaysInMonth } from './scheduleUtils';
 import classes from './CreateScheduleForm.module.css';
@@ -20,7 +19,6 @@ import classes from './CreateScheduleForm.module.css';
  *                 year={2026} month={9} initialPeriod={2} onCreate={…} onNew={…} onCancel={…} />
  */
 export default function PresetPicker({ presets, departments, employees, statuses, positions, schedules, year, month, initialPeriod, onCreate, onNew, onCancel }) {
-  const { settings } = usePrintSettings();
   const [period, setPeriod] = useState(initialPeriod ?? (new Date().getDate() <= 15 ? 1 : 2));
   const [selectedId, setSelectedId] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -138,9 +136,9 @@ export default function PresetPicker({ presets, departments, employees, statuses
                   'None'
                 ) : (
                   <ol className={classes.plainList}>
-                    {plan.signatoryIds.map((id, index) => (
+                    {plan.signatoryIds.map((id) => (
                       <li key={id}>
-                        {signatoryLabel(settings, index)} {nameOf(id) ?? 'Someone no longer on record'}
+                        {nameOf(id) ?? 'Someone no longer on record'}
                       </li>
                     ))}
                   </ol>
