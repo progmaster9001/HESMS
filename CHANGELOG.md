@@ -10,11 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
-- Create Schedule now opens on the presets you can use, for the half picked at its top. A preset's
-  Create button makes its schedule straight away; clicking the rest of its row shows, below the
-  list, what that schedule would be (name, department, signatories, and employees in order — anyone
-  already in another schedule that half marked as left out). "Create new schedule" opens the usual
-  form, which no longer has a Preset field.
+- Create Schedule now opens on the presets you can use, for the half picked at its top: the list on
+  the left, and clicking one shows on the right what its schedule would be (name, department,
+  signatories, and employees in order — anyone already in another schedule that half marked as left
+  out). At the bottom, "Create from preset" makes it, and "Create new schedule" opens the usual form,
+  which no longer has a Preset field.
 - Presets keep their employees in order: the preset editor's Order view arranges it (up / down, or
   back to the designation order), and a schedule made from the preset lists them that way.
 

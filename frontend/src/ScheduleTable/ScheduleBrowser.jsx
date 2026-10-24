@@ -430,7 +430,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
             Create schedule
           </Text>
         }
-        size={creating === 'pick' ? 'min(880px, 95vw)' : '95vw'}
+        size={creating === 'pick' ? 'min(1100px, 95vw)' : '95vw'}
         classNames={{ content: classes.tallContent, body: classes.tallBody }}
         radius="lg"
         padding="xl"

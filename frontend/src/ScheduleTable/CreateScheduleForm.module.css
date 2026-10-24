@@ -287,17 +287,30 @@
   min-height: 0;
 }
 
-/* The list scrolls past a few presets; in a short window it gives way first (down to about two
-   rows), so the details box keeps its room. */
-.presetListWrap {
-  flex: 0 1 auto;
-  min-height: 7.5rem;
+/* The presets (left) and the chosen one's preview (right), each scrolling in its own column on a
+   wide screen; stacked on a narrow one (the dialog scrolls). */
+.pickerBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  min-height: 0;
+}
+
+@media (min-width: 48em) {
+  .pickerBody {
+    flex: 1;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .pickerBody .presetList {
+    max-height: none;
+  }
 }
 
 .presetList {
   flex: 1 1 auto;
   min-height: 0;
-  max-height: 18rem;
+  max-height: 24rem;
   margin-top: 4px;
   overflow-y: auto;
   border: 1px solid var(--app-border);
@@ -308,12 +321,25 @@
   padding: var(--mantine-spacing-sm) 0;
 }
 
+/* A preset: the whole row is the button that picks it. */
 .presetRow {
   display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  padding-right: var(--mantine-spacing-sm);
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
   border-bottom: 1px solid var(--app-border);
+  cursor: pointer;
+}
+
+.presetRow:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
 }
 
 .presetRow:last-child {
@@ -326,27 +352,6 @@
 
 .presetRow[data-selected] {
   background-color: var(--app-selected);
-}
-
-/* The row's own button: picks the preset (shows its details). */
-.presetRowMain {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.presetRowMain:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: -2px;
 }
 
 .presetName {
@@ -363,9 +368,9 @@
   color: var(--app-warning);
 }
 
-/* The selected preset's details: an outlined box, plain text; at least 10rem tall, more when there's room. */
+/* The selected preset's details: an outlined box, plain text, filling its column. */
 .presetDetailsWrap {
-  flex: 1 0 10rem;
+  min-height: 12rem;
 }
 
 .presetDetails {
@@ -429,6 +434,33 @@
   padding-top: var(--mantine-spacing-sm);
   border-top: 1px solid var(--app-border);
   background-color: var(--app-surface);
+}
+
+/* A phone: Create from preset across the top, Cancel and Create new schedule side by side under it. */
+@media (max-width: 30em) {
+  .pickerFooter {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pickerFooter > :last-child {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+}
+
+.narrowLabel {
+  display: none;
+}
+
+@media (max-width: 30em) {
+  .wideLabel {
+    display: none;
+  }
+
+  .narrowLabel {
+    display: inline;
+  }
 }
 
 /* ---------- the preset editor's Order view ---------- */

@@ -10,11 +10,11 @@ import classes from './CreateScheduleForm.module.css';
 
 /**
  * Create Schedule's first step: the presets this user may use (their departments' — see
- * ScheduleBrowser's scopedPresets), for the half picked at the top. A preset's Create button makes
- * its schedule straight away (`onCreate(fields)`, a promise — see presetSchedule.js for what it
- * holds); clicking the rest of its row shows what that schedule would be, read-only, in the box
- * below: its name, department, signatories and employees in the preset's order (anyone who can't
- * be on it this half marked, and why). "Create new schedule" goes on to the usual form (`onNew`).
+ * ScheduleBrowser's scopedPresets), for the half picked at the top, on the left; clicking one shows
+ * what its schedule would be, read-only, on the right: its name, department, signatories and
+ * employees in the preset's order (anyone who can't be on it this half marked, and why). At the
+ * bottom, "Create from preset" makes that schedule (`onCreate(fields)`, a promise — see
+ * presetSchedule.js for what it holds), and "Create new schedule" goes on to the usual form (`onNew`).
  *
  *   <PresetPicker presets={[…]} departments={…} employees={…} statuses={…} positions={…} schedules={…}
  *                 year={2026} month={9} initialPeriod={2} onCreate={…} onNew={…} onCancel={…} />
@@ -23,7 +23,7 @@ export default function PresetPicker({ presets, departments, employees, statuses
   const { settings } = usePrintSettings();
   const [period, setPeriod] = useState(initialPeriod ?? (new Date().getDate() <= 15 ? 1 : 2));
   const [selectedId, setSelectedId] = useState(null);
-  const [creatingId, setCreatingId] = useState(null);
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
 
   const daysInMonth = getDaysInMonth(year, month);
@@ -38,14 +38,17 @@ export default function PresetPicker({ presets, departments, employees, statuses
     return employee ? `${employee.name}${employee.position ? ` — ${employee.position}` : ''}` : null;
   };
 
-  const create = async (preset) => {
+  // Nothing to create from a preset none of whose people are free this half.
+  const canCreate = Boolean(plan) && plan.fields.employeeIds.length > 0;
+  const create = async () => {
+    if (!canCreate) return;
     setError('');
-    setCreatingId(preset.id);
+    setCreating(true);
     try {
-      await onCreate(planOf(preset).fields);
+      await onCreate(plan.fields);
     } catch (failure) {
       setError(getErrorMessage(failure));
-      setCreatingId(null);
+      setCreating(false);
     }
   };
 
@@ -69,7 +72,7 @@ export default function PresetPicker({ presets, departments, employees, statuses
           />
         </Input.Wrapper>
         <Text size="sm" c="dimmed" className={classes.pickerHint}>
-          Start from a preset — Create makes its schedule for this half — or create a new one.
+          Pick a preset to see the schedule it makes for this half, or create a new one.
         </Text>
       </div>
 
@@ -79,6 +82,7 @@ export default function PresetPicker({ presets, departments, employees, statuses
         </Alert>
       )}
 
+      <div className={classes.pickerBody}>
       <Input.Wrapper label="Presets" className={classes.presetListWrap}>
         {presets.length === 0 ? (
           <Text size="sm" c="dimmed" className={classes.presetEmpty}>
@@ -91,36 +95,27 @@ export default function PresetPicker({ presets, departments, employees, statuses
               const included = presetPlan.fields.employeeIds.length;
               const leftOut = presetPlan.rows.length - included;
               return (
-                <div key={preset.id} className={classes.presetRow} data-selected={preset.id === selectedId || undefined}>
-                  <button
-                    type="button"
-                    className={classes.presetRowMain}
-                    aria-pressed={preset.id === selectedId}
-                    onClick={() => setSelectedId(preset.id)}
-                  >
-                    <span className={classes.presetName}>{preset.name}</span>
-                    <span className={classes.presetMeta}>
-                      {departmentLabel(departments, preset)} · {included} {included === 1 ? 'employee' : 'employees'}
-                      {leftOut > 0 && <span className={classes.presetLeftOut}> · {leftOut} left out this half</span>}
-                    </span>
-                  </button>
-                  <Button
-                    size="xs"
-                    onClick={() => create(preset)}
-                    loading={creatingId === preset.id}
-                    disabled={included === 0 || (creatingId !== null && creatingId !== preset.id)}
-                    title={included === 0 ? 'Nobody in it is free this half' : `Create "${presetPlan.name}" for ${halfLabel}`}
-                  >
-                    Create
-                  </Button>
-                </div>
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={classes.presetRow}
+                  data-selected={preset.id === selectedId || undefined}
+                  aria-pressed={preset.id === selectedId}
+                  onClick={() => setSelectedId(preset.id)}
+                >
+                  <span className={classes.presetName}>{preset.name}</span>
+                  <span className={classes.presetMeta}>
+                    {departmentLabel(departments, preset)} · {included} {included === 1 ? 'employee' : 'employees'}
+                    {leftOut > 0 && <span className={classes.presetLeftOut}> · {leftOut} left out this half</span>}
+                  </span>
+                </button>
               );
             })}
           </div>
         )}
       </Input.Wrapper>
 
-      {/* The selected preset's schedule, read-only: what Create would make for this half. */}
+      {/* The selected preset's schedule, read-only: what "Create from preset" would make for this half. */}
       <Input.Wrapper label="Preset details" className={classes.presetDetailsWrap}>
         <div className={classes.presetDetails} aria-live="polite">
           {!plan ? (
@@ -171,13 +166,26 @@ export default function PresetPicker({ presets, departments, employees, statuses
           )}
         </div>
       </Input.Wrapper>
+      </div>
 
       <div className={classes.pickerFooter}>
         <Button variant="default" onClick={onCancel}>
           Cancel
         </Button>
         <Button variant="default" onClick={onNew}>
-          Create new schedule
+          {/* "New schedule" on a phone, where the full label doesn't fit beside Cancel. */}
+          <span className={classes.wideLabel}>Create new schedule</span>
+          <span className={classes.narrowLabel}>New schedule</span>
+        </Button>
+        <Button
+          onClick={create}
+          loading={creating}
+          disabled={!canCreate}
+          title={
+            !plan ? 'Select a preset first' : canCreate ? `Create "${plan.name}" for ${halfLabel}` : 'Nobody in this preset is free this half'
+          }
+        >
+          Create from preset
         </Button>
       </div>
     </div>
