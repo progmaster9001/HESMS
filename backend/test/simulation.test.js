@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import { buildSimulatedAttendance } from '../src/seed/simulationAttendance.js';
 import { buildSimulationData } from '../src/seed/simulationData.js';
 import { simulationUri } from '../src/seed/simulationTarget.js';
+import { simulateDatabase } from '../src/seed/simulate.js';
+import { ShiftCode } from '../src/models/index.js';
+import { startTestApp } from './helpers.js';
 
 describe('simulation database target', () => {
   it('uses a separate database on the same server, keeping credentials and options', () => {
@@ -77,5 +80,21 @@ describe('simulated hospital', () => {
     assert.equal(longer.window.to, '2026-12-31');
     const all = buildSimulatedAttendance(longer, { seed: 3, until: new Date(2026, 11, 31, 23, 59) });
     assert.ok(all.some((p) => p.shiftDate.startsWith('2026-12')), 'December has punches when asked for');
+  });
+});
+
+describe('simulated hospital, saved', () => {
+  let ctx;
+  before(async () => {
+    ctx = await startTestApp();
+  });
+  after(() => ctx.stop());
+
+  it('stores each shift code with its Total column, so its shifts count (working, present…)', async () => {
+    await simulateDatabase({ employees: 12, months: 1, seed: 2 });
+    const byCode = Object.fromEntries((await ShiftCode.find({}).lean()).map((c) => [c.code, c.groups]));
+    assert.deepEqual(byCode.D, ['present']);
+    assert.deepEqual(byCode.RO, ['phyOff']);
+    assert.deepEqual(byCode.OFF, []);
   });
 });

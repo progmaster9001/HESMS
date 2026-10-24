@@ -2,7 +2,7 @@ import { badRequest, notFound } from '../lib/httpErrors.js';
 import { logger } from '../lib/logger.js';
 import { buildPagination, parsePagination } from '../lib/pagination.js';
 import { escapeRegex, isObjectId } from '../lib/validation.js';
-import { AttendanceLog, Department, Employee, Position, Preset, Schedule, Shift } from '../models/index.js';
+import { AttendanceLog, Department, Employee, Position, Preset, Schedule, Shift, Status } from '../models/index.js';
 import { validateEmployee } from '../validators/employeeValidator.js';
 import { attachUnmatchedPunches } from './attendanceService.js';
 import { assertInScope, findByIdOr404 } from './common.js';
@@ -11,9 +11,8 @@ import { deleteFiles, employeeFileIds, openFile } from './fileService.js';
 /**
  * What a client may sort by (?sortBy=) → [the stored field, whether its order runs opposite]. Anything
  * else is a 400 — no arbitrary field names reach MongoDB. Age is the date of birth backwards (youngest
- * first); employment is the date hired backwards (Probationary — hired within six months — before
- * Regular, then by how recently). Department sorts by the department's name (sortByDepartment); license
- * puts missing license numbers first (sortByLicense).
+ * first); employment is Probationary, Regular, then Ended (sortByEmployment). Department sorts by the
+ * department's name (sortByDepartment); license puts missing license numbers first (sortByLicense).
  */
 const SORTABLE = {
   name: ['name'],
@@ -25,7 +24,7 @@ const SORTABLE = {
   dateHired: ['dateHired'],
   dateOfBirth: ['dateOfBirth'],
   age: ['dateOfBirth', true],
-  employment: ['dateHired', true],
+  employment: ['dateHired'], // the order itself is sortByEmployment's
   department: ['departmentId'],
   license: ['licenseNumber'],
   createdAt: ['createdAt'],
@@ -135,8 +134,8 @@ async function sortByDepartment(filter, { direction, skip, limit, select }) {
 }
 
 /**
- * One page of employees by hire date (Date hired, or Employment — the same date the other way),
- * `direction` 1 or -1, with anyone whose hire date isn't set yet last either way.
+ * One page of employees by hire date, `direction` 1 or -1, with anyone whose hire date isn't set yet
+ * last either way.
  */
 async function sortByHireDate(filter, { direction, skip, limit, select }) {
   const matching = await Employee.find(filter, { dateHired: 1 }).lean();
@@ -144,6 +143,45 @@ async function sortByHireDate(filter, { direction, skip, limit, select }) {
     (a, b) =>
       !a.dateHired - !b.dateHired ||
       direction * (a.dateHired ?? '').localeCompare(b.dateHired ?? '') ||
+      direction * String(a._id).localeCompare(String(b._id))
+  );
+  const ids = ordered.slice(skip, skip + limit).map((e) => e._id);
+  const find = Employee.find({ _id: { $in: ids } });
+  if (select) find.select(select);
+  const page = await find;
+  const byId = new Map(page.map((e) => [String(e._id), e]));
+  return { data: ids.map((id) => byId.get(String(id))).filter(Boolean), total: matching.length };
+}
+
+/** Months on probation before an employee is Regular (the frontend's PROBATION_MONTHS). */
+const PROBATION_MONTHS = 6;
+
+/** 'YYYY-MM-DD' of the last hire date that makes someone Regular by `today` (hired at least PROBATION_MONTHS ago). */
+function regularIfHiredBy(today) {
+  const d = new Date(today.getFullYear(), today.getMonth() - PROBATION_MONTHS, today.getDate());
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * One page of employees by employment — the Employees list's Employment column — `direction` 1 or
+ * -1. Ascending: Probationary, then Regular, then Ended (their status ends employment: Resigned, say),
+ * each with the most recently hired first; descending, the other way round. Anyone with no hire date
+ * yet (and not Ended) comes last either way.
+ */
+async function sortByEmployment(filter, { direction, skip, limit, select }, today = new Date()) {
+  const [ending, matching] = await Promise.all([
+    Status.find({ endsEmployment: true }, { name: 1 }).lean(),
+    Employee.find(filter, { dateHired: 1, status: 1 }).lean(),
+  ]);
+  const ended = new Set(ending.map((s) => s.name));
+  const regularBy = regularIfHiredBy(today);
+  // 0 Probationary · 1 Regular · 2 Ended · 3 not hired yet
+  const rank = (e) => (ended.has(e.status) ? 2 : !e.dateHired ? 3 : e.dateHired <= regularBy ? 1 : 0);
+  const ordered = matching.sort(
+    (a, b) =>
+      (rank(a) === 3) - (rank(b) === 3) ||
+      direction * (rank(a) - rank(b)) ||
+      direction * (b.dateHired ?? '').localeCompare(a.dateHired ?? '') ||
       direction * String(a._id).localeCompare(String(b._id))
   );
   const ids = ordered.slice(skip, skip + limit).map((e) => e._id);
@@ -193,8 +231,9 @@ export async function listEmployees(query, scope, { fullRecords = true } = {}) {
 
   // License numbers are only for roles that may view employees - their order would give them away.
   if (sortBy === 'license' && !fullRecords) throw badRequest('Sorting by license needs the Employees view privilege.');
-  if (sortBy === 'department' || sortBy === 'license' || sort.dateHired) {
-    const sorter = sortBy === 'department' ? sortByDepartment : sortBy === 'license' ? sortByLicense : sortByHireDate;
+  const sorters = { department: sortByDepartment, license: sortByLicense, employment: sortByEmployment, dateHired: sortByHireDate };
+  if (sorters[sortBy]) {
+    const sorter = sorters[sortBy];
     const { data, total } = await sorter(filter, { direction, skip, limit, select: fullRecords ? null : DIRECTORY_FIELDS });
     return { data, pagination: buildPagination({ page, limit, total }) };
   }

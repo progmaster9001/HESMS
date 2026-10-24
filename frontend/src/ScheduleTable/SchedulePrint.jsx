@@ -20,11 +20,13 @@ export default function SchedulePrint({ schedule, settings, signatories, positio
   const loadedHolidays = useHolidays();
   const [printing, setPrinting] = useState(false);
 
-  // a change in requestId means "print now"
-  useEffect(() => {
+  // A new requestId means "print now" — including the one it's first rendered with (Print Settings'
+  // test print mounts it ready to print). Noticed while rendering rather than in an effect.
+  const [seenRequestId, setSeenRequestId] = useState(null);
+  if (requestId !== seenRequestId) {
+    setSeenRequestId(requestId);
     if (requestId) setPrinting(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestId]);
+  }
 
   useEffect(() => {
     if (!printing) return undefined;

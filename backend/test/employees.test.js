@@ -108,9 +108,26 @@ describe('GET /api/employees — pagination, search, filter, sort', () => {
     const byAge = (await all('sortBy=age')).map((e) => e.dateOfBirth).filter(Boolean);
     assert.deepEqual(byAge, [...byAge].sort().reverse());
 
-    // Employment: the most recently hired (Probationary) first.
-    const byEmployment = (await all('sortBy=employment')).map((e) => e.dateHired).filter(Boolean);
-    assert.deepEqual(byEmployment, [...byEmployment].sort().reverse());
+    // Employment: Probationary, Regular, then Ended (a status that ends employment), the most
+    // recently hired first in each; descending, the other way round.
+    const recent = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    const resigned = (await admin.post('/api/employees').send(newEmployee({ idNo: '912', status: 'Resigned', statusDate: recent, dateHired: recent })).expect(201)).body.data;
+    const probationary = (await admin.post('/api/employees').send(newEmployee({ idNo: '913', statusDate: recent, dateHired: recent })).expect(201)).body.data;
+    const regularBy = new Date(new Date().setMonth(new Date().getMonth() - 6)).toISOString().slice(0, 10);
+    const group = (e) => (e.status === 'Resigned' ? 2 : e.dateHired > regularBy ? 0 : 1); // all have a hire date here
+    const asc = await all('sortBy=employment');
+    assert.equal(asc[0].id, probationary.id, 'Probationary first');
+    assert.ok(asc.some((e) => e.id === resigned.id));
+    const groups = asc.map(group);
+    assert.deepEqual(groups, [...groups].sort(), 'Probationary, then Regular, then Ended');
+    for (const g of [1, 2]) {
+      const hired = asc.filter((e) => group(e) === g).map((e) => e.dateHired);
+      assert.deepEqual(hired, [...hired].sort().reverse(), 'the most recently hired first');
+    }
+    const descGroups = (await all('sortBy=employment&sortOrder=desc')).map(group);
+    assert.deepEqual(descGroups, [...descGroups].sort().reverse(), 'descending: Ended first, Probationary last');
+    await admin.delete(`/api/employees/${resigned.id}`).expect(204);
+    await admin.delete(`/api/employees/${probationary.id}`).expect(204);
 
     // Date hired: the longest-serving first; no hire date yet comes last, either way.
     const nursing = (await admin.get('/api/departments')).body.data.find((d) => d.name === 'Nursing');
