@@ -1,4 +1,5 @@
-import { createTheme } from '@mantine/core';
+import { Loader, createTheme } from '@mantine/core';
+import StethoscopeLoader from '../components/StethoscopeLoader';
 import { drawerTransitionProps, menuTransitionProps, modalTransitionProps } from '../motion/motion';
 
 /**
@@ -59,5 +60,7 @@ export const buildTheme = (still) =>
       Modal: { defaultProps: { transitionProps: still ? NO_TRANSITION : modalTransitionProps } },
       Drawer: { defaultProps: { transitionProps: still ? NO_TRANSITION : drawerTransitionProps } },
       Menu: { defaultProps: { transitionProps: still ? NO_TRANSITION : menuTransitionProps } },
+      // Loading everywhere (<Loader>, a Button's `loading`, LoadingOverlay) is the stethoscope.
+      Loader: Loader.extend({ defaultProps: { loaders: { ...Loader.defaultLoaders, stethoscope: StethoscopeLoader }, type: 'stethoscope' } }),
     },
   });

@@ -118,6 +118,9 @@ Mantine first. Variants are few and purposeful:
   Attendance & shifts tab are built from it; use it for any new card-like block.
 - Forms laid out in sections (an employee's Basic info): headings and rules, not nested cards; fields
   on a 1–3 column grid sized by the form's own width (container queries).
+- Loading: Mantine's `<Loader>` (and a Button's `loading`, LoadingOverlay) — the theme makes its
+  default the stethoscope (`src/components/StethoscopeLoader.jsx`), so use those, never a spinner
+  of your own. It keeps animating with "Disable animations" on, so a wait still looks like one.
 
 ## Exceptions (raw values on purpose)
 

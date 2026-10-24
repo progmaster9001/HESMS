@@ -10,6 +10,9 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Loading now shows a small stethoscope (its chest piece beats and the pulse runs up to the
+  earpieces) instead of a spinning circle, everywhere: pages, buttons and dialogs.
+
 - Server Manager › Backups: *Restore...* puts a backup back (or *Restore from a file...*, one from
   elsewhere). It backs up the current data first (to `before-restore`, so a restore can be undone),
   stops and restarts HESMS itself, and puts the data back as it was if the restore fails.

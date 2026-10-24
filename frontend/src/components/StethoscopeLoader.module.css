@@ -1,0 +1,96 @@
+/* StethoscopeLoader: sized and coloured by the Loader (--loader-size, --loader-color). One beat a cycle. */
+.loader {
+  display: inline-block;
+  width: var(--loader-size);
+  height: var(--loader-size);
+  color: var(--loader-color);
+  line-height: 0;
+}
+
+.loader svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.outline {
+  opacity: 0.3;
+}
+
+/* pathLength 100: a dash as long as the path, drawn in (offset 100 → 0) then wiped out ahead (→ -100).
+   Butt ends: a round cap would show a dot where the hidden dash sits. */
+.tube,
+.arm {
+  stroke-linecap: butt;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: 1.6s linear infinite;
+}
+
+.tube {
+  animation-name: stethoscopeTube;
+}
+
+.arm {
+  animation-name: stethoscopeArm;
+}
+
+.chest {
+  transform-box: fill-box;
+  transform-origin: center;
+  fill: currentColor;
+  fill-opacity: 0;
+  animation: stethoscopeBeat 1.6s ease-out infinite;
+}
+
+@keyframes stethoscopeBeat {
+  0% {
+    transform: scale(1);
+    fill-opacity: 0;
+  }
+  8% {
+    transform: scale(1.2);
+    fill-opacity: 1;
+  }
+  16% {
+    transform: scale(1);
+    fill-opacity: 0.4;
+  }
+  24% {
+    transform: scale(1.12);
+    fill-opacity: 1;
+  }
+  36%,
+  100% {
+    transform: scale(1);
+    fill-opacity: 0;
+  }
+}
+
+@keyframes stethoscopeTube {
+  0%,
+  10% {
+    stroke-dashoffset: 100;
+  }
+  40% {
+    stroke-dashoffset: 0;
+  }
+  65%,
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes stethoscopeArm {
+  0%,
+  35% {
+    stroke-dashoffset: 100;
+  }
+  65% {
+    stroke-dashoffset: 0;
+  }
+  92%,
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
