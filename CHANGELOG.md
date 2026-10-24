@@ -10,6 +10,13 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.15.0 — 2026-10-24
+
+- Server Manager › Backups: *Restore...* puts a backup back (or *Restore from a file...*, one from
+  elsewhere). It backs up the current data first (to `before-restore`, so a restore can be undone),
+  stops and restarts HESMS itself, and puts the data back as it was if the restore fails.
+- Employees list: sorting by Employment groups Probationary, then Regular, then Ended (newest hires
+  first in each) — those whose employment ended were mixed in by hire date before.
 - Every page now starts the same way: its name, a one-line description, and its main buttons at
   the right (Employees, Departments, Positions, Salaries, Status, Configuration, Shift Codes, Print
   Settings, Schedule, Doctors, Holidays, Users, Settings). On a phone the buttons sit under the name.
@@ -21,10 +28,6 @@ stops if the version has none. One line per change, as the people using it would
   status pills and a few backgrounds now show; they were missing there.
 - Loading now shows a small stethoscope (its chest piece beats and the pulse runs up to the
   earpieces) instead of a spinning circle, everywhere: pages, buttons and dialogs.
-
-- Server Manager › Backups: *Restore...* puts a backup back (or *Restore from a file...*, one from
-  elsewhere). It backs up the current data first (to `before-restore`, so a restore can be undone),
-  stops and restarts HESMS itself, and puts the data back as it was if the restore fails.
 
 ## 1.14.0 — 2026-10-24
 
