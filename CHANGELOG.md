@@ -10,6 +10,8 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.13.0 — 2026-10-24
+
 - Create new schedule: "Who's in this schedule" shows how many are selected, of those free that
   half ("5 of 7 selected").
 - Printed schedule: the notes at the bottom of each page sit a little higher, and the date created /
