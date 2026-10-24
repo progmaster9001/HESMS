@@ -1,0 +1,21 @@
+.card {
+  background-color: var(--app-surface);
+}
+
+.body {
+  padding: var(--app-form-content-padding-top) var(--app-form-content-padding-x) var(--app-form-content-padding-bottom);
+}
+
+/* On a phone this card is the page itself, not an inset card (the gutter around it is removed in
+   AppLayout). Doubled so it wins over Mantine's Paper. */
+@media (max-width: 48em) {
+  .card.card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .body {
+    padding: var(--mantine-spacing-md) var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  }
+}

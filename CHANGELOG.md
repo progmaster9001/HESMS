@@ -10,6 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Every page now starts the same way: its name, a one-line description, and its main buttons at
+  the right (Employees, Departments, Positions, Salaries, Status, Configuration, Shift Codes, Print
+  Settings, Schedule, Doctors, Holidays, Users, Settings). On a phone the buttons sit under the name.
+- A short message in the corner confirms a save or delete on the Users and Settings pages ("HR
+  Officer's account saved", "Device renamed"), or says why it failed.
 - Loading now shows a small stethoscope (its chest piece beats and the pulse runs up to the
   earpieces) instead of a spinning circle, everywhere: pages, buttons and dialogs.
 

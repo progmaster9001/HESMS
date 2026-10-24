@@ -113,6 +113,16 @@ Mantine first. Variants are few and purposeful:
 - Controls: `size="sm"` (36px) standard; `size="xs"` only in dense toolbars and table cells.
 - Inputs in dialogs and forms: `variant="filled"`.
 - Dialogs: `src/components/Modal.jsx` (closes on Back), `radius="lg"`, `padding="xl"`, centered.
+- Pages: `src/components/PageCard.jsx` (the card, flattened on a phone; `PageBody` for padded
+  content) with `src/components/PageHeader.jsx` at its top — every page starts the same way: its
+  `title`, a one-line `description`, `meta` beside the title (a count badge), `actions` at the right
+  (the page's main buttons, or its search and filters with `actionsAtEnd`), `tabs` (FolderTabs) on the
+  bottom line, `sticky` to stay in view. `plain` is for a page that isn't a card (Schedule's list).
+  The exceptions: Home (its greeting), an employee's own page and the schedule editor (their own
+  headers, with a Back button).
+- Outcomes: `notify.success()` / `notify.error()` (`src/components/notify.js`) for a save or delete
+  whose result isn't otherwise visible (a dialog that closed, a row that went away). A problem to fix
+  in a form stays in the form, by its field.
 - Content panels: `src/components/Panel.jsx` — a flat bordered surface with a heading (`title`,
   `subtitle`, `icon`, `aside` for a count badge or buttons). Home's cards (`HomeCard`) and an employee's
   Attendance & shifts tab are built from it; use it for any new card-like block.
@@ -137,7 +147,12 @@ sidebar, Home, an employee's page, Employee Management's numbers, sign-in).
 
 Also done: an employee's Basic info and Attendance & shifts tabs, and Home (both on `Panel`).
 
-Next, one group at a time, each checked in light and dark mode: Settings and Users → Employee
-Management → Schedules → Home, Holidays and the Doctors directory. In each: CSS modules onto the
-roles and scales above (no raw colours or sizes outside the exceptions), page headers onto one
-`PageHeader`, statuses onto `STATUS_COLORS`, inline styles out where a class is clearer.
+Also done: every list and settings page on `PageCard` + `PageHeader` (Employees, Departments,
+Positions, Salaries, Status, Configuration, Shift Codes, Print Settings, Schedule's list, Doctors,
+Holidays, Users, Settings); Settings and Users (with FolderTabs) on the roles and scales, and their
+saves and deletes on `notify`.
+
+Next, one group at a time, each checked in light and dark mode: Employee Management → Schedules →
+Home, Holidays and the Doctors directory. In each: CSS modules onto the roles and scales above (no
+raw colours or sizes outside the exceptions), statuses onto `STATUS_COLORS`, saves and deletes onto
+`notify`, inline styles out where a class is clearer.

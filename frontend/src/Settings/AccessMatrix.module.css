@@ -2,10 +2,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
 }
-
 
 .root > :global(.mantine-ScrollArea-root) {
   align-self: stretch;
@@ -26,8 +25,8 @@
 }
 
 .groupRow td {
-  padding-top: 14px;
-  background-color: var(--mantine-color-default-hover);
+  padding-top: var(--mantine-spacing-sm);
+  background-color: var(--app-surface-subtle);
 }
 
 /* Stays at the bottom of the screen while the (long) table scrolls, so Save is always in reach. */
@@ -36,9 +35,9 @@
   bottom: 0;
   z-index: 5;
   align-self: stretch;
-  padding: 10px 0;
-  background-color: var(--mantine-color-body);
-  border-top: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-xs) 0;
+  background-color: var(--app-surface);
+  border-top: 1px solid var(--app-border);
 }
 
 .saveStatus {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActionIcon, Alert, Anchor, Badge, Button, Checkbox, Group, ScrollArea, Stack, Table, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
+import { notify } from '../components/notify';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { ACTIONS, ACTION_LABELS, PRIVILEGE_GROUPS, can, isAdmin, setPagePrivileges, setPrivilege } from '../Layout/permissions';
@@ -71,6 +72,7 @@ export default function AccessMatrix({
       await onChange?.(draft);
       setDraft(null);
       setJustSaved(true);
+      notify.success('Access matrix saved');
     } catch (failure) {
       setActionError(`Changes not saved: ${getErrorMessage(failure)}`);
     } finally {

@@ -3,20 +3,20 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
 }
 
 .ruled {
-  padding-top: 20px;
-  border-top: 1px solid var(--mantine-color-default-border);
+  padding-top: var(--mantine-spacing-lg);
+  border-top: 1px solid var(--app-border);
 }
 
 /* Setting up a device beside Import from the attendance database (one above the other when narrow). */
 .split {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 24px 48px;
+  gap: var(--mantine-spacing-lg) calc(var(--mantine-spacing-xl) * 1.5);
   align-items: start;
 }
 
@@ -29,9 +29,9 @@
 .deviceRow {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) 0;
+  border-bottom: 1px solid var(--app-border);
 }
 
 .deviceRow:first-child {
@@ -46,11 +46,11 @@
 .steps {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--mantine-spacing-lg);
   font-size: var(--mantine-font-size-sm);
-  line-height: 1.5;
+  line-height: var(--mantine-line-height-sm);
 }
 
 .steps li::marker {
@@ -62,31 +62,31 @@
 .unmatchedGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 0 32px;
+  gap: 0 var(--mantine-spacing-xl);
 }
 
 .unmatchedItem {
   min-width: 0;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-xs) 0;
+  border-bottom: 1px solid var(--app-border);
 }
 
 /* Import from the attendance database: the file picker and the date range side by side. */
 .importFields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
 }
 
 .importResult {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .importNumber {
-  padding: 10px 12px;
-  border: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
 }
 
@@ -96,14 +96,14 @@
 }
 
 .logTable {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   white-space: nowrap;
 }
 
 .logTable th {
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 .logWhen {
@@ -112,6 +112,6 @@
 
 .logDevice {
   font-family: var(--mantine-font-family-monospace);
-  font-size: 12px;
-  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--app-text-muted);
 }

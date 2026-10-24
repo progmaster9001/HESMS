@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Group, Paper, Radio, Select, Stack, Switch, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Group, Radio, Select, Stack, Switch, Text, TextInput } from '@mantine/core';
 import Modal from '../components/Modal';
+import PageCard, { PageBody } from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
 import DataState from '../components/DataState';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { HOLIDAY_TYPES, holidayType, holidaysInYear } from '../constants/holidays';
@@ -76,38 +78,35 @@ function HolidaysView({ holidays }) {
   const canOpen = can.edit || can.delete;
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
-      <div className={classes.toolbar}>
-        <div>
-          <Title order={2} className={classes.title}>
-            Holidays
-          </Title>
-          <Text size="sm" c="dimmed" mt={2}>
-            Regular, special non-working and special working holidays. They&apos;re shown on Home&apos;s holiday calendar.
-          </Text>
-        </div>
-        <Group gap="sm" wrap="nowrap" className={classes.toolbarActions}>
-          <Select
-            aria-label="Year"
-            variant="filled"
-            w={100}
-            data={years.map(String)}
-            value={String(year)}
-            onChange={(value) => value && setYear(Number(value))}
-            allowDeselect={false}
-          />
-          {can.add && (
-            <Button leftSection={<PlusIcon width={14} height={14} />} onClick={() => setEditing('new')}>
-              {/* One span, so the space before "holiday" isn't dropped by the button's flex layout. */}
-              <span>
-                Add<span className={classes.longLabel}>&nbsp;holiday</span>
-              </span>
-            </Button>
-          )}
-        </Group>
-      </div>
+    <PageCard>
+      <PageHeader
+        title="Holidays"
+        description="Regular, special non-working and special working holidays. They're shown on Home's holiday calendar."
+        actions={
+          <>
+            <Select
+              aria-label="Year"
+              variant="filled"
+              w={100}
+              data={years.map(String)}
+              value={String(year)}
+              onChange={(value) => value && setYear(Number(value))}
+              allowDeselect={false}
+            />
+            {can.add && (
+              <Button leftSection={<PlusIcon width={14} height={14} />} onClick={() => setEditing('new')}>
+                {/* One span, so the space before "holiday" isn't dropped by the button's flex layout. */}
+                <span>
+                  Add<span className={classes.longLabel}>&nbsp;holiday</span>
+                </span>
+              </Button>
+            )}
+          </>
+        }
+        sticky
+      />
 
-      <div className={classes.body}>
+      <PageBody>
         <div className={layout.page}>
           <StatStrip stats={stats} />
           <div className={layout.columns}>
@@ -172,7 +171,7 @@ function HolidaysView({ holidays }) {
             })}
           </div>
         </div>
-      </div>
+      </PageBody>
 
       <HolidayDialog
         editing={editing}
@@ -181,7 +180,7 @@ function HolidaysView({ holidays }) {
         canDelete={editing !== 'new' && can.delete}
         onClose={() => setEditing(null)}
       />
-    </Paper>
+    </PageCard>
   );
 }
 

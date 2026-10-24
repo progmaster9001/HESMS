@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ActionIcon, Alert, Badge, Button, Checkbox, ColorSwatch, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
+import { PageBody } from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
@@ -132,188 +134,190 @@ export default function NamedListManager({
     : [{ label: title, value: items.length, note: `${everyone} employees`, color: 'var(--mantine-color-blue-6)' }];
 
   return (
-    <div className={layout.page}>
-      {remove.error && (
-        <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
-          Unable to delete: {getErrorMessage(remove.error)}
-        </Alert>
-      )}
-      <div className={layout.header}>
-        {description && (
-          <Text size="xs" c="dimmed" className={layout.headerText}>
-            {description}
-          </Text>
+    <>
+      <PageHeader
+        title={title}
+        description={description}
+        actions={
+          allowAdd && (
+            <Button leftSection={<PlusIcon width={14} height={14} />} onClick={openAdd}>
+              Add {noun}
+            </Button>
+          )
+        }
+        sticky
+      />
+      <PageBody className={layout.page}>
+        {remove.error && (
+          <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
+            Unable to delete: {getErrorMessage(remove.error)}
+          </Alert>
         )}
-        {allowAdd && (
-          <Button leftSection={<PlusIcon width={14} height={14} />} variant="light" onClick={openAdd} className={layout.headerAction}>
-            Add {noun}
-          </Button>
-        )}
-      </div>
 
-      <StatStrip stats={stats} />
+        <StatStrip stats={stats} />
 
-      {items.length === 0 ? (
-        <div className={layout.empty}>Nothing here yet.</div>
-      ) : (
-        <div className={layout.grid}>
-          {[...items]
-            .sort((a, b) => counts.get(b.id) - counts.get(a.id))
-            .map((item) => {
-              const count = counts.get(item.id);
-              const isProtected = protectedNames.includes(item.name);
-              const deleteDisabled = count > 0 || isProtected;
-              const deleteTooltip = isProtected ? "Built in — can't be deleted" : count > 0 ? 'Reassign these employees first' : `Delete ${item.name}`;
-              const color = `var(--mantine-color-${item.color ?? 'gray'}-6)`;
-              return (
-                <div key={item.id} className={layout.card} data-accent={withColor || undefined} style={{ '--accent': color }}>
-                  <div className={layout.cardHead}>
-                    <div className={layout.cardTitle}>
-                      <Group gap={6} wrap="nowrap">
-                        <Text fw={700} truncate>
-                          {item.name}
+        {items.length === 0 ? (
+          <div className={layout.empty}>Nothing here yet.</div>
+        ) : (
+          <div className={layout.grid}>
+            {[...items]
+              .sort((a, b) => counts.get(b.id) - counts.get(a.id))
+              .map((item) => {
+                const count = counts.get(item.id);
+                const isProtected = protectedNames.includes(item.name);
+                const deleteDisabled = count > 0 || isProtected;
+                const deleteTooltip = isProtected ? "Built in — can't be deleted" : count > 0 ? 'Reassign these employees first' : `Delete ${item.name}`;
+                const color = `var(--mantine-color-${item.color ?? 'gray'}-6)`;
+                return (
+                  <div key={item.id} className={layout.card} data-accent={withColor || undefined} style={{ '--accent': color }}>
+                    <div className={layout.cardHead}>
+                      <div className={layout.cardTitle}>
+                        <Group gap={6} wrap="nowrap">
+                          <Text fw={700} truncate>
+                            {item.name}
+                          </Text>
+                          {isProtected && (
+                            <Badge variant="light" color="gray" size="xs" radius="sm" tt="none">
+                              Built in
+                            </Badge>
+                          )}
+                        </Group>
+                        <Text size="xs" c="dimmed">
+                          {everyone ? `${Math.round((count / everyone) * 100)}% of employees` : 'No employees yet'}
                         </Text>
-                        {isProtected && (
-                          <Badge variant="light" color="gray" size="xs" radius="sm" tt="none">
-                            Built in
+                      </div>
+                      <Group gap={2} wrap="nowrap" className={layout.cardActions}>
+                        {allowEdit && (
+                          <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${item.name}`} onClick={() => openEdit(item)}>
+                            ✎
+                          </ActionIcon>
+                        )}
+                        {allowDelete && (
+                          <Tooltip label={deleteTooltip} position="left" withArrow disabled={!deleteDisabled}>
+                            <ActionIcon variant="subtle" color="red" disabled={deleteDisabled} aria-label={`Delete ${item.name}`} onClick={() => setDeleting(item)}>
+                              ✕
+                            </ActionIcon>
+                          </Tooltip>
+                        )}
+                      </Group>
+                    </div>
+                    <Group align="baseline" gap={6}>
+                      <span className={layout.bigNumber}>{count}</span>
+                      <Text size="sm" c="dimmed">
+                        {count === 1 ? 'employee' : 'employees'}
+                      </Text>
+                    </Group>
+                    <Meter share={everyone ? count / everyone : 0} color={color} />
+                    {withSchedulingFlags && (
+                      <Group gap={6}>
+                        <Badge variant="light" color={item.includedInScheduling !== false ? 'teal' : 'gray'} size="sm" radius="sm" tt="none">
+                          {item.includedInScheduling !== false ? 'In scheduling' : 'Not scheduled'}
+                        </Badge>
+                        <Badge variant="light" color={item.assignablePositionDepartment !== false ? 'blue' : 'gray'} size="sm" radius="sm" tt="none">
+                          {item.assignablePositionDepartment !== false ? 'Has a position' : 'Position optional'}
+                        </Badge>
+                        {item.endsEmployment && (
+                          <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
+                            Ends employment
                           </Badge>
                         )}
                       </Group>
-                      <Text size="xs" c="dimmed">
-                        {everyone ? `${Math.round((count / everyone) * 100)}% of employees` : 'No employees yet'}
-                      </Text>
-                    </div>
-                    <Group gap={2} wrap="nowrap" className={layout.cardActions}>
-                      {allowEdit && (
-                        <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${item.name}`} onClick={() => openEdit(item)}>
-                          ✎
-                        </ActionIcon>
-                      )}
-                      {allowDelete && (
-                        <Tooltip label={deleteTooltip} position="left" withArrow disabled={!deleteDisabled}>
-                          <ActionIcon variant="subtle" color="red" disabled={deleteDisabled} aria-label={`Delete ${item.name}`} onClick={() => setDeleting(item)}>
-                            ✕
-                          </ActionIcon>
-                        </Tooltip>
-                      )}
-                    </Group>
+                    )}
                   </div>
-                  <Group align="baseline" gap={6}>
-                    <span className={layout.bigNumber}>{count}</span>
-                    <Text size="sm" c="dimmed">
-                      {count === 1 ? 'employee' : 'employees'}
-                    </Text>
+                );
+              })}
+          </div>
+        )}
+
+        <Modal
+          opened={editing !== null}
+          onClose={closeModal}
+          title={<Text fw={600}>{editing?.id === null ? `Add ${noun}` : `Edit ${noun}`}</Text>}
+          centered
+          radius="lg"
+        >
+          <form onSubmit={handleSubmit}>
+            <Stack gap="sm">
+              <TextInput
+                label="Name"
+                variant="filled"
+                data-autofocus
+                value={value}
+                error={error || undefined}
+                onChange={(e) => {
+                  setValue(e.currentTarget.value);
+                  if (error) setError('');
+                }}
+              />
+              {withColor && (
+                <div>
+                  <Text size="sm" fw={500} mb={6}>
+                    Color
+                  </Text>
+                  <Group gap={8}>
+                    {STATUS_COLOR_PALETTE.map((option) => (
+                      <ColorSwatch
+                        key={option}
+                        component="button"
+                        type="button"
+                        color={`var(--mantine-color-${option}-6)`}
+                        size={26}
+                        aria-label={option}
+                        onClick={() => setColor(option)}
+                        className={classes.swatch}
+                        style={{
+                          cursor: 'pointer',
+                          boxShadow: color === option ? `0 0 0 2px var(--mantine-color-body), 0 0 0 4px var(--mantine-color-${option}-6)` : 'none',
+                        }}
+                      />
+                    ))}
                   </Group>
-                  <Meter share={everyone ? count / everyone : 0} color={color} />
-                  {withSchedulingFlags && (
-                    <Group gap={6}>
-                      <Badge variant="light" color={item.includedInScheduling !== false ? 'teal' : 'gray'} size="sm" radius="sm" tt="none">
-                        {item.includedInScheduling !== false ? 'In scheduling' : 'Not scheduled'}
-                      </Badge>
-                      <Badge variant="light" color={item.assignablePositionDepartment !== false ? 'blue' : 'gray'} size="sm" radius="sm" tt="none">
-                        {item.assignablePositionDepartment !== false ? 'Has a position' : 'Position optional'}
-                      </Badge>
-                      {item.endsEmployment && (
-                        <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
-                          Ends employment
-                        </Badge>
-                      )}
-                    </Group>
-                  )}
                 </div>
-              );
-            })}
-        </div>
-      )}
+              )}
+              {withSchedulingFlags && (
+                <Stack gap={4}>
+                  <Checkbox
+                    label="Included in scheduling"
+                    description="Employees with this status can be assigned shifts and show up in a department's schedule."
+                    checked={includedInScheduling}
+                    onChange={(e) => setIncludedInScheduling(e.currentTarget.checked)}
+                  />
+                  <Checkbox
+                    label="Assignable with a position and department"
+                    description="On: employees with this status need a department and position. Off (a trainee not placed anywhere yet, say): they're optional — one can still be given."
+                    checked={assignablePositionDepartment}
+                    onChange={(e) => setAssignablePositionDepartment(e.currentTarget.checked)}
+                  />
+                  <Checkbox
+                    label="Ends employment"
+                    description="For a status like Resigned: the Employees list shows them as Ended, and their length of service is counted to the date this status took effect."
+                    checked={endsEmployment}
+                    onChange={(e) => setEndsEmployment(e.currentTarget.checked)}
+                  />
+                </Stack>
+              )}
+            </Stack>
+            <Group justify="flex-end" gap="xs" mt="md">
+              <Button variant="default" onClick={closeModal}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={save.pending}>
+                Save
+              </Button>
+            </Group>
+          </form>
+        </Modal>
 
-      <Modal
-        opened={editing !== null}
-        onClose={closeModal}
-        title={<Text fw={600}>{editing?.id === null ? `Add ${noun}` : `Edit ${noun}`}</Text>}
-        centered
-        radius="lg"
-      >
-        <form onSubmit={handleSubmit}>
-          <Stack gap="sm">
-            <TextInput
-              label="Name"
-              variant="filled"
-              data-autofocus
-              value={value}
-              error={error || undefined}
-              onChange={(e) => {
-                setValue(e.currentTarget.value);
-                if (error) setError('');
-              }}
-            />
-            {withColor && (
-              <div>
-                <Text size="sm" fw={500} mb={6}>
-                  Color
-                </Text>
-                <Group gap={8}>
-                  {STATUS_COLOR_PALETTE.map((option) => (
-                    <ColorSwatch
-                      key={option}
-                      component="button"
-                      type="button"
-                      color={`var(--mantine-color-${option}-6)`}
-                      size={26}
-                      aria-label={option}
-                      onClick={() => setColor(option)}
-                      className={classes.swatch}
-                      style={{
-                        cursor: 'pointer',
-                        boxShadow: color === option ? `0 0 0 2px var(--mantine-color-body), 0 0 0 4px var(--mantine-color-${option}-6)` : 'none',
-                      }}
-                    />
-                  ))}
-                </Group>
-              </div>
-            )}
-            {withSchedulingFlags && (
-              <Stack gap={4}>
-                <Checkbox
-                  label="Included in scheduling"
-                  description="Employees with this status can be assigned shifts and show up in a department's schedule."
-                  checked={includedInScheduling}
-                  onChange={(e) => setIncludedInScheduling(e.currentTarget.checked)}
-                />
-                <Checkbox
-                  label="Assignable with a position and department"
-                  description="On: employees with this status need a department and position. Off (a trainee not placed anywhere yet, say): they're optional — one can still be given."
-                  checked={assignablePositionDepartment}
-                  onChange={(e) => setAssignablePositionDepartment(e.currentTarget.checked)}
-                />
-                <Checkbox
-                  label="Ends employment"
-                  description="For a status like Resigned: the Employees list shows them as Ended, and their length of service is counted to the date this status took effect."
-                  checked={endsEmployment}
-                  onChange={(e) => setEndsEmployment(e.currentTarget.checked)}
-                />
-              </Stack>
-            )}
-          </Stack>
-          <Group justify="flex-end" gap="xs" mt="md">
-            <Button variant="default" onClick={closeModal}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={save.pending}>
-              Save
-            </Button>
-          </Group>
-        </form>
-      </Modal>
-
-      <ConfirmDeleteModal
-        opened={deleting !== null}
-        title={`Delete ${deleting?.name ?? ''}?`}
-        onCancel={() => setDeleting(null)}
-        onConfirm={() => {
-          remove.run(() => onRemove(deleting.id));
-          setDeleting(null);
-        }}
-      />
-    </div>
+        <ConfirmDeleteModal
+          opened={deleting !== null}
+          title={`Delete ${deleting?.name ?? ''}?`}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            remove.run(() => onRemove(deleting.id));
+            setDeleting(null);
+          }}
+        />
+      </PageBody>
+    </>
   );
 }

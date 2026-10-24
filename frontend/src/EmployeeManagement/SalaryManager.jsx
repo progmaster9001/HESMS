@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ActionIcon, Alert, Button, Group, NumberInput, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
+import { PageBody } from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
@@ -106,162 +108,165 @@ export default function SalaryManager({
   ];
 
   return (
-    <div className={layout.page}>
-      {remove.error && (
-        <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
-          Unable to delete: {getErrorMessage(remove.error)}
-        </Alert>
-      )}
-      <div className={layout.header}>
-        <Text size="xs" c="dimmed" className={layout.headerText}>
-          Pay tiers a position can be assigned to, e.g. "Minimum Salary" or "Head Designation Salary" — set each
-          one's amount here, then pick it for a position from the Positions tab.
-        </Text>
-        {allowAdd && (
-          <Button leftSection={<PlusIcon width={14} height={14} />} variant="light" onClick={openAdd} className={layout.headerAction}>
-            Add classification
-          </Button>
+    <>
+      <PageHeader
+        title="Salaries"
+        description={'Pay tiers a position can be assigned to, e.g. "Minimum Salary" or "Head Designation Salary" — set each one\'s amount here, then pick it for a position on the Positions page.'}
+        actions={
+          allowAdd && (
+            <Button leftSection={<PlusIcon width={14} height={14} />} onClick={openAdd}>
+              Add classification
+            </Button>
+          )
+        }
+        sticky
+      />
+      <PageBody className={layout.page}>
+        {remove.error && (
+          <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
+            Unable to delete: {getErrorMessage(remove.error)}
+          </Alert>
         )}
-      </div>
 
-      <StatStrip stats={stats} />
+        <StatStrip stats={stats} />
 
-      {classifications.length === 0 ? (
-        <div className={layout.empty}>Nothing here yet.</div>
-      ) : (
-        <div className={layout.grid}>
-          {ordered.map((classification) => {
-            const count = usageCount(classification);
-            const names = positionsOf(classification).map((p) => p.name);
-            const amount = Number(classification.amount) || 0;
-            return (
-              <div key={classification.id} className={layout.card}>
-                <div className={layout.cardHead}>
-                  <div className={layout.cardTitle}>
-                    <Text fw={700} truncate>
-                      {classification.name}
+        {classifications.length === 0 ? (
+          <div className={layout.empty}>Nothing here yet.</div>
+        ) : (
+          <div className={layout.grid}>
+            {ordered.map((classification) => {
+              const count = usageCount(classification);
+              const names = positionsOf(classification).map((p) => p.name);
+              const amount = Number(classification.amount) || 0;
+              return (
+                <div key={classification.id} className={layout.card}>
+                  <div className={layout.cardHead}>
+                    <div className={layout.cardTitle}>
+                      <Text fw={700} truncate>
+                        {classification.name}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {count} position{count === 1 ? '' : 's'}
+                      </Text>
+                    </div>
+                    <Group gap={2} wrap="nowrap" className={layout.cardActions}>
+                      {allowEdit && (
+                        <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${classification.name}`} onClick={() => openEdit(classification)}>
+                          ✎
+                        </ActionIcon>
+                      )}
+                      {allowDelete && (
+                        <Tooltip label={count > 0 ? 'Reassign these positions first' : `Delete ${classification.name}`} position="left" withArrow disabled={count === 0}>
+                          <ActionIcon variant="subtle" color="red" disabled={count > 0} aria-label={`Delete ${classification.name}`} onClick={() => setDeleting(classification)}>
+                            ✕
+                          </ActionIcon>
+                        </Tooltip>
+                      )}
+                    </Group>
+                  </div>
+                  <div>
+                    <span className={layout.bigNumber}>{formatCurrency(classification.amount) || 'Not set'}</span>
+                    <Text span size="sm" c="dimmed">
+                      {' '}
+                      / month
                     </Text>
-                    <Text size="xs" c="dimmed">
-                      {count} position{count === 1 ? '' : 's'}
+                    <Text size="sm" fw={600} mt={2}>
+                      {Number(classification.dailyRate) > 0 ? (
+                        <>
+                          {formatCurrency(classification.dailyRate)}
+                          <Text span size="sm" c="dimmed" fw={400}>
+                            {' '}
+                            / day
+                          </Text>
+                        </>
+                      ) : (
+                        <Text span size="sm" c="dimmed" fw={400}>
+                          No daily rate
+                        </Text>
+                      )}
                     </Text>
                   </div>
-                  <Group gap={2} wrap="nowrap" className={layout.cardActions}>
-                    {allowEdit && (
-                      <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${classification.name}`} onClick={() => openEdit(classification)}>
-                        ✎
-                      </ActionIcon>
-                    )}
-                    {allowDelete && (
-                      <Tooltip label={count > 0 ? 'Reassign these positions first' : `Delete ${classification.name}`} position="left" withArrow disabled={count === 0}>
-                        <ActionIcon variant="subtle" color="red" disabled={count > 0} aria-label={`Delete ${classification.name}`} onClick={() => setDeleting(classification)}>
-                          ✕
-                        </ActionIcon>
-                      </Tooltip>
-                    )}
-                  </Group>
-                </div>
-                <div>
-                  <span className={layout.bigNumber}>{formatCurrency(classification.amount) || 'Not set'}</span>
-                  <Text span size="sm" c="dimmed">
-                    {' '}
-                    / month
-                  </Text>
-                  <Text size="sm" fw={600} mt={2}>
-                    {Number(classification.dailyRate) > 0 ? (
-                      <>
-                        {formatCurrency(classification.dailyRate)}
-                        <Text span size="sm" c="dimmed" fw={400}>
-                          {' '}
-                          / day
-                        </Text>
-                      </>
-                    ) : (
-                      <Text span size="sm" c="dimmed" fw={400}>
-                        No daily rate
-                      </Text>
-                    )}
+                  <Meter
+                    share={highest ? amount / highest : 0}
+                    color="var(--mantine-color-teal-6)"
+                    label={highest ? `${Math.round((amount / highest) * 100)}% of the highest tier` : 'No amounts set'}
+                  />
+                  <Text size="xs" c="dimmed" lineClamp={2}>
+                    {names.length ? names.join(' · ') : 'No positions on this tier yet.'}
                   </Text>
                 </div>
-                <Meter
-                  share={highest ? amount / highest : 0}
-                  color="var(--mantine-color-teal-6)"
-                  label={highest ? `${Math.round((amount / highest) * 100)}% of the highest tier` : 'No amounts set'}
-                />
-                <Text size="xs" c="dimmed" lineClamp={2}>
-                  {names.length ? names.join(' · ') : 'No positions on this tier yet.'}
-                </Text>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
 
-      <Modal
-        opened={editing !== null}
-        onClose={closeModal}
-        title={<Text fw={600}>{editing?.id === null ? 'Add classification' : 'Edit classification'}</Text>}
-        centered
-        radius="lg"
-      >
-        <form onSubmit={handleSubmit}>
-          <Stack gap="sm">
-            <TextInput
-              label="Name"
-              placeholder="e.g. Minimum Salary"
-              variant="filled"
-              data-autofocus
-              value={name}
-              error={error || undefined}
-              onChange={(e) => {
-                setName(e.currentTarget.value);
-                if (error) setError('');
-              }}
-            />
-            <NumberInput
-              label="Monthly amount"
-              placeholder="e.g. 15000"
-              variant="filled"
-              prefix="₱"
-              thousandSeparator=","
-              min={0}
-              hideControls
-              value={amount}
-              onChange={setAmount}
-            />
-            <NumberInput
-              label="Daily fixed rate"
-              description="Optional — the pay per day, entered as is (not worked out from the monthly amount)."
-              placeholder="e.g. 695"
-              variant="filled"
-              prefix="₱"
-              thousandSeparator=","
-              decimalScale={2}
-              min={0}
-              hideControls
-              value={dailyRate}
-              onChange={setDailyRate}
-            />
-          </Stack>
-          <Group justify="flex-end" gap="xs" mt="md">
-            <Button variant="default" onClick={closeModal}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={save.pending}>
-              Save
-            </Button>
-          </Group>
-        </form>
-      </Modal>
+        <Modal
+          opened={editing !== null}
+          onClose={closeModal}
+          title={<Text fw={600}>{editing?.id === null ? 'Add classification' : 'Edit classification'}</Text>}
+          centered
+          radius="lg"
+        >
+          <form onSubmit={handleSubmit}>
+            <Stack gap="sm">
+              <TextInput
+                label="Name"
+                placeholder="e.g. Minimum Salary"
+                variant="filled"
+                data-autofocus
+                value={name}
+                error={error || undefined}
+                onChange={(e) => {
+                  setName(e.currentTarget.value);
+                  if (error) setError('');
+                }}
+              />
+              <NumberInput
+                label="Monthly amount"
+                placeholder="e.g. 15000"
+                variant="filled"
+                prefix="₱"
+                thousandSeparator=","
+                min={0}
+                hideControls
+                value={amount}
+                onChange={setAmount}
+              />
+              <NumberInput
+                label="Daily fixed rate"
+                description="Optional — the pay per day, entered as is (not worked out from the monthly amount)."
+                placeholder="e.g. 695"
+                variant="filled"
+                prefix="₱"
+                thousandSeparator=","
+                decimalScale={2}
+                min={0}
+                hideControls
+                value={dailyRate}
+                onChange={setDailyRate}
+              />
+            </Stack>
+            <Group justify="flex-end" gap="xs" mt="md">
+              <Button variant="default" onClick={closeModal}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={save.pending}>
+                Save
+              </Button>
+            </Group>
+          </form>
+        </Modal>
 
-      <ConfirmDeleteModal
-        opened={deleting !== null}
-        title={`Delete ${deleting?.name ?? ''}?`}
-        onCancel={() => setDeleting(null)}
-        onConfirm={() => {
-          remove.run(() => onRemove(deleting.id));
-          setDeleting(null);
-        }}
-      />
-    </div>
+        <ConfirmDeleteModal
+          opened={deleting !== null}
+          title={`Delete ${deleting?.name ?? ''}?`}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            remove.run(() => onRemove(deleting.id));
+            setDeleting(null);
+          }}
+        />
+      </PageBody>
+    </>
   );
 }

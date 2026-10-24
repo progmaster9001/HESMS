@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Group, Paper, Text } from '@mantine/core';
+import { Alert, Button, Group, Text } from '@mantine/core';
 import Modal from '../components/Modal';
+import PageCard from '../components/PageCard';
 import DataState from '../components/DataState';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { combineResources } from '../hooks/resourceStore';
@@ -12,7 +13,6 @@ import ShiftCodeForm from './ShiftCodeForm';
 import ShiftCodeTable from './ShiftCodeTable';
 import ShiftCodeToolbar from './ShiftCodeToolbar';
 import { formatRange } from './shiftCodeUtils';
-import classes from './ShiftCodeManager.module.css';
 
 /**
  * Create and manage shift codes: name, time ranges, code, font color, background,
@@ -87,7 +87,7 @@ export default function ShiftCodeManager({ groups = [] }) {
     >
       {() => (
         <>
-          <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
+          <PageCard>
             <ShiftCodeToolbar
               search={search}
               onSearchChange={setSearch}
@@ -102,7 +102,7 @@ export default function ShiftCodeManager({ groups = [] }) {
               departments={departments.data}
               onOpen={setEditing}
             />
-          </Paper>
+          </PageCard>
 
           <Modal
             opened={editing !== null}

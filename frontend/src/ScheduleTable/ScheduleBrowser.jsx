@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ActionIcon, Badge, Button, Group, SegmentedControl, Table, Text, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, SegmentedControl, Table, Text, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
+import PageHeader from '../components/PageHeader';
 import { motion } from 'framer-motion';
 import { listContainerVariants, listItemVariants } from '../motion/motion';
 import DataState from '../components/DataState';
@@ -207,26 +208,28 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
       />
 
       <div className={classes.content}>
-        <div className={classes.pageHeader}>
-          <Title order={2} className={classes.title}>
-            {browser.monthLabel}
-          </Title>
-          <Group gap="sm" wrap="nowrap" className={classes.headerActions}>
-            {can.edit && (
-              <Button variant="default" onClick={() => setManagingPresets(true)}>
-                Preset
-              </Button>
-            )}
-            {canCreate && (
-              <Button onClick={openCreate}>
-                {/* One span, so the space before "Schedule" isn't dropped by the button's flex layout. */}
-                <span>
-                  + Create<span className={classes.longLabel}>&nbsp;Schedule</span>
-                </span>
-              </Button>
-            )}
-          </Group>
-        </div>
+        <PageHeader
+          className={classes.pageHeader}
+          title={browser.monthLabel}
+          plain
+          actions={
+            <>
+              {can.edit && (
+                <Button variant="default" onClick={() => setManagingPresets(true)}>
+                  Preset
+                </Button>
+              )}
+              {canCreate && (
+                <Button onClick={openCreate}>
+                  {/* One span, so the space before "Schedule" isn't dropped by the button's flex layout. */}
+                  <span>
+                    + Create<span className={classes.longLabel}>&nbsp;Schedule</span>
+                  </span>
+                </Button>
+              )}
+            </>
+          }
+        />
 
         {browser.periods.filter(({ period }) => period === browser.half).map(({ period, rows }) => (
           <section key={period} className={classes.periodCard}>

@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Alert, Button, NumberInput, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Alert, Button, NumberInput, SimpleGrid, Stack, Text } from '@mantine/core';
 import DataState from '../components/DataState';
+import PageCard, { PageBody } from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
 import { combineResources } from '../hooks/resourceStore';
 import { PROTECTED_STATUS_NAMES } from '../constants/policy';
 import { createDepartment, deleteDepartment, updateDepartment, useDepartments } from '../hooks/useDepartments';
@@ -47,19 +49,15 @@ export default function EmployeeManagement({ view = 'employees' }) {
   const can = usePermissions(view === 'employees-config' ? 'employeesConfig' : view);
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card} data-bleed>
-      {view === 'employees' ? (
-        <EmployeeList can={can} />
-      ) : (
-        <div className={classes.listPane}>
-          {view === 'departments' && <DepartmentsView can={can} />}
-          {view === 'positions' && <PositionsView can={can} />}
-          {view === 'salaries' && <SalariesView can={can} />}
-          {view === 'status' && <StatusesView can={can} />}
-          {view === 'employees-config' && <PolicyView can={can} />}
-        </div>
-      )}
-    </Paper>
+    <PageCard className={classes.card} data-bleed>
+      {/* Each view brings its own PageHeader (and PageBody). */}
+      {view === 'employees' && <EmployeeList can={can} />}
+      {view === 'departments' && <DepartmentsView can={can} />}
+      {view === 'positions' && <PositionsView can={can} />}
+      {view === 'salaries' && <SalariesView can={can} />}
+      {view === 'status' && <StatusesView can={can} />}
+      {view === 'employees-config' && <PolicyView can={can} />}
+    </PageCard>
   );
 }
 
@@ -188,16 +186,16 @@ function PolicyView({ can }) {
   return (
     <DataState state={policy} loadingLabel="Loading configuration…" errorTitle="Unable to load configuration.">
       {() => (
-        <div className={layout.page}>
-          <div className={layout.sectionHead}>
-            <Text fw={700}>Employee policy</Text>
-            <Text size="xs" c="dimmed">
-              Leave credits, the overtime limit, PRC reminders and the attendance rules. Saved together with Save
-              configuration.
-            </Text>
-          </div>
-          <PolicyForm saved={policy.data} canEdit={can.edit} />
-        </div>
+        <>
+          <PageHeader
+            title="Configuration"
+            description="Leave credits, the overtime limit, PRC reminders and the attendance rules. Saved together with Save configuration."
+            sticky
+          />
+          <PageBody>
+            <PolicyForm saved={policy.data} canEdit={can.edit} />
+          </PageBody>
+        </>
       )}
     </DataState>
   );

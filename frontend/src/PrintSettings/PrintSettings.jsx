@@ -9,17 +9,19 @@ import SchedulePrint from '../ScheduleTable/SchedulePrint';
 import { PrinterIcon } from '../ShiftCodeManager/Icons';
 import { MAX_TEST_EMPLOYEES, TEST_PRINT_DEFAULTS, buildTestPrint } from './testPrint';
 import Modal from '../components/Modal';
+import PageCard from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
 import { savePrintSettings, usePrintSettings } from '../hooks/useSettings';
 import { isSignatoryEligible, printedName, standingSignatoryLines } from '../ScheduleTable/scheduleUtils';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import {
   Alert,
+  Badge,
   Button,
   Checkbox,
   FileButton,
   Group,
   NumberInput,
-  Paper,
   Select,
   SegmentedControl,
   SimpleGrid,
@@ -234,7 +236,7 @@ function PrintSettingsForm({ saved }) {
   };
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card} style={{ '--toolbar-h': `${toolbarHeight}px` }}>
+    <PageCard style={{ '--toolbar-h': `${toolbarHeight}px` }}>
       {testPrint && <SchedulePrint {...testPrint} />}
       <Modal opened={testOpen} onClose={() => setTestOpen(false)} title={<Text fw={600}>Test print</Text>} centered radius="lg">
         <Stack gap="md">
@@ -286,35 +288,43 @@ function PrintSettingsForm({ saved }) {
           </Group>
         </Stack>
       </Modal>
-      <div ref={toolbarRef} className={classes.toolbar}>
-        <Text size="xs" c="dimmed">
-          {dirty && 'Unsaved changes — the preview shows them; printing uses them once saved.'}
-        </Text>
-        <Group gap="xs" className={classes.toolbarAction}>
-          <Button
-            variant="default"
-            size="compact-sm"
-            leftSection={<PrinterIcon />}
-            onClick={() => setTestOpen(true)}
-            title="Print a made-up schedule with these settings"
-          >
-            Test print
-          </Button>
-        {can.edit && (
-          <Group gap="xs">
-            <Button variant="subtle" color="gray" size="compact-sm" onClick={reset} disabled={save.pending}>
-              Reset to defaults
+      <PageHeader
+        ref={toolbarRef}
+        title="Print Settings"
+        meta={
+          dirty && (
+            <Badge variant="light" color="yellow" size="md" radius="sm" tt="none">
+              Unsaved changes
+            </Badge>
+          )
+        }
+        description={
+          dirty
+            ? 'The preview shows your changes; printing uses them once they are saved.'
+            : 'How a printed schedule looks: its paper, header, names and signatories.'
+        }
+        actions={
+          <>
+            <Button variant="default" leftSection={<PrinterIcon />} onClick={() => setTestOpen(true)} title="Print a made-up schedule with these settings">
+              Test print
             </Button>
-            <Button variant="default" size="compact-sm" onClick={handleDiscard} disabled={!dirty || save.pending}>
-              Discard
-            </Button>
-            <Button size="compact-sm" onClick={handleSave} disabled={!dirty} loading={save.pending}>
-              Save
-            </Button>
-          </Group>
-        )}
-        </Group>
-      </div>
+            {can.edit && (
+              <>
+                <Button variant="subtle" color="gray" onClick={reset} disabled={save.pending}>
+                  Reset to defaults
+                </Button>
+                <Button variant="default" onClick={handleDiscard} disabled={!dirty || save.pending}>
+                  Discard
+                </Button>
+                <Button onClick={handleSave} disabled={!dirty} loading={save.pending}>
+                  Save
+                </Button>
+              </>
+            )}
+          </>
+        }
+        sticky
+      />
 
       {save.error && (
         <Alert color="red" variant="light" radius={0} role="alert">
@@ -729,6 +739,6 @@ function PrintSettingsForm({ saved }) {
           </div>
         </div>
       </div>
-    </Paper>
+    </PageCard>
   );
 }

@@ -1,45 +1,9 @@
-.card {
-  background-color: var(--mantine-color-body);
-}
-
-/* The title and the folder tabs under it stay at the top while the page scrolls. */
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background-color: var(--mantine-color-body);
-  border-top-left-radius: var(--mantine-radius-lg);
-  border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--app-toolbar-gap);
-  padding: var(--app-page-padding-top) var(--app-page-padding-x) 12px;
-}
-
-.toolbarAction {
-  margin-left: auto;
-}
-
-.title {
-  letter-spacing: -0.01em;
-}
-
-.body {
-  padding: var(--app-form-content-padding-top) var(--app-form-content-padding-x) var(--app-form-content-padding-bottom);
-}
-
 /* A user card: their initials in their role's colour, then name and username. */
 .person {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
 }
 
@@ -50,9 +14,9 @@
   justify-content: center;
   width: 38px;
   height: 38px;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 700;
-  color: #fff;
+  color: var(--mantine-color-white);
   background-color: var(--avatar-color);
   border-radius: 50%;
 }
@@ -73,24 +37,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
 }
 
-/* On a phone this page is the page itself, not an inset card: no border, rounded corners or shadow
-   (the gutter around it is removed in AppLayout). */
-@media (max-width: 48em) {
-  .card.card {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .header {
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-
-  .body {
-    padding: 16px 14px 24px;
-  }
-}

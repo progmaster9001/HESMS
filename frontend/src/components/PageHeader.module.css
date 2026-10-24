@@ -1,0 +1,123 @@
+/* PageHeader: the top of every page's card, on the page-chrome tokens (tokens.css). */
+.header {
+  background-color: var(--app-surface);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.header[data-sticky] {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-top-left-radius: var(--mantine-radius-lg);
+  border-top-right-radius: var(--mantine-radius-lg);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-page-padding-bottom);
+}
+
+/* Folder tabs rest on the bottom line, so less room above them. */
+.header[data-tabs] .inner {
+  padding-bottom: var(--mantine-spacing-sm);
+}
+
+.header[data-plain] {
+  background-color: transparent;
+  border-bottom: 0;
+}
+
+.header[data-plain] .inner {
+  padding: 0;
+}
+
+/* The title (and its description) on the left, the actions on the right. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-toolbar-gap);
+}
+
+/* Actions lined up with the description's bottom rather than the title's top (a row of filters). */
+.header[data-actions-end] .row {
+  align-items: flex-end;
+}
+
+.titles {
+  flex: 1 1 280px;
+  max-width: 760px;
+  min-width: 0;
+}
+
+.titleLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.title {
+  min-width: 0;
+  letter-spacing: -0.01em;
+}
+
+.description {
+  margin-top: var(--app-space-2xs);
+}
+
+.actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-left: auto;
+}
+
+/* On a phone the page's card is the page itself (PageCard): square top corners, a smaller title. */
+@media (max-width: 48em) {
+  .header[data-sticky] {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  .inner {
+    padding: var(--mantine-spacing-md) var(--mantine-spacing-md) var(--mantine-spacing-sm);
+  }
+
+  /* The actions get a row of their own, under the title, at the right. */
+  .header:not([data-plain]) .actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+
+  /* A plain header keeps one row: the title shortens (…) to leave the actions room. */
+  .header[data-plain] .row {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--mantine-spacing-xs);
+  }
+
+  .header[data-plain] .titles {
+    flex: 1 1 auto;
+  }
+
+  .header[data-plain] .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .header[data-plain] .actions {
+    flex-wrap: nowrap;
+  }
+
+  .title.title {
+    font-size: var(--mantine-h3-font-size);
+    line-height: var(--mantine-h3-line-height);
+  }
+}

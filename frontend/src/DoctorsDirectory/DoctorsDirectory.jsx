@@ -8,12 +8,10 @@ import {
   Loader,
   NumberInput,
   Pagination,
-  Paper,
   Select,
   Table,
   Text,
   TextInput,
-  Title,
   Tooltip,
   UnstyledButton,
 } from '@mantine/core';
@@ -24,6 +22,8 @@ import { usePermissions } from '../Layout/PermissionsContext';
 import { StatStrip } from '../EmployeeManagement/ManagerParts';
 import { DownloadIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../ShiftCodeManager/Icons';
 import ImportDialog from '../components/ImportDialog';
+import PageCard from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
 import { DOCTOR_IMPORT_COLUMNS } from '../constants/imports';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { BadgeIcon } from '../Layout/Icons';
@@ -158,17 +158,12 @@ export default function DoctorsDirectory() {
   const last = Math.min(total, first + rows.length - 1);
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
-      <div className={classes.header}>
-        <div className={classes.titleRow}>
-          <div>
-            <Title order={2}>Doctors Directory</Title>
-            <Text size="sm" c="dimmed" mt={2}>
-              Manage hospital-affiliated doctors and monitor their professional credentials and certification validity.
-            </Text>
-          </div>
-          <WarningDays days={totals?.warningDays} canEdit={can.edit} />
-        </div>
+    <PageCard>
+      <PageHeader
+        title="Doctors Directory"
+        description="Manage hospital-affiliated doctors and monitor their professional credentials and certification validity."
+        actions={<WarningDays days={totals?.warningDays} canEdit={can.edit} />}
+      >
 
         {stats ? <StatStrip stats={stats} /> : summary.status === 'error' ? null : <Loader size="sm" />}
         <Text size="xs" c="dimmed" mt={-8}>
@@ -260,7 +255,7 @@ export default function DoctorsDirectory() {
             )}
             {can.add && (
               <Button leftSection={<PlusIcon />} onClick={() => setAdding(true)}>
-                Add Doctor
+                Add doctor
               </Button>
             )}
           </Group>
@@ -302,7 +297,7 @@ export default function DoctorsDirectory() {
                 : notice}
           </Alert>
         )}
-      </div>
+      </PageHeader>
 
       <div className={classes.scroller}>
         <Table className={classes.table} highlightOnHover verticalSpacing="sm" data-loading={list.isLoading && list.hasData ? true : undefined}>
@@ -340,7 +335,7 @@ export default function DoctorsDirectory() {
                 <Table.Td colSpan={8} className={classes.emptyCell}>
                   <Text fw={600}>{filtered ? 'No doctors match' : 'No doctors yet'}</Text>
                   <Text size="sm" c="dimmed">
-                    {filtered ? 'Try another search or clear the filters.' : can.add ? 'Add the first one with Add Doctor.' : ''}
+                    {filtered ? 'Try another search or clear the filters.' : can.add ? 'Add the first one with Add doctor.' : ''}
                   </Text>
                 </Table.Td>
               </Table.Tr>
@@ -437,7 +432,7 @@ export default function DoctorsDirectory() {
           if (!failure) setNotice(`${doctorName(doctor)} deleted.`);
         }}
       />
-    </Paper>
+    </PageCard>
   );
 }
 

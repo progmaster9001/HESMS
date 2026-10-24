@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ActionIcon, Alert, Button, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
+import { PageBody } from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { useDepartmentScope } from '../Layout/PermissionsContext';
@@ -282,92 +284,90 @@ export default function DepartmentManager({
   ];
 
   return (
-    <div className={layout.page}>
-      {remove.error && (
-        <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
-          Unable to delete: {getErrorMessage(remove.error)}
-        </Alert>
-      )}
-      <div className={layout.header}>
-        <Text size="xs" c="dimmed" className={layout.headerText}>
-          Used to group the schedule and shift codes. Split one into sub-departments (e.g. Nursing → ICU, ER, Ward)
-          for finer-grained scheduling — a sub-department works everywhere a department does.
-        </Text>
-
-        {allowAdd && !scope.limited && (
-          <Button
-            leftSection={<PlusIcon width={14} height={14} />}
-            variant="light"
-            onClick={() => openAdd()}
-            className={layout.headerAction}
-          >
-            Add department
-          </Button>
-        )}
-      </div>
-
-      <StatStrip stats={stats} />
-
-      {mainDepartments.length === 0 ? (
-        <div className={layout.empty}>Nothing here yet.</div>
-      ) : (
-        <div className={layout.columns}>{mainDepartments.map(renderMain)}</div>
-      )}
-
-      <Modal
-        opened={editing !== null}
-        onClose={closeModal}
-        title={<Text fw={600}>{editing?.id === null ? 'Add department' : 'Edit department'}</Text>}
-        centered
-        radius="lg"
-      >
-        <form onSubmit={handleSubmit}>
-          <Stack gap="sm">
-            <TextInput
-              label="Name"
-              variant="filled"
-              data-autofocus
-              value={name}
-              error={error || undefined}
-              onChange={(e) => {
-                setName(e.currentTarget.value);
-                if (error) setError('');
-              }}
-            />
-            <Select
-              label="Parent department"
-              description={
-                hasChildren ? "Can't nest this — it has its own sub-departments." : 'Leave empty for a main department.'
-              }
-              placeholder="None (main department)"
-              variant="filled"
-              data={parentOptions}
-              value={parentId || null}
-              onChange={(value) => setParentId(value ?? '')}
-              disabled={hasChildren}
-              clearable={!scope.limited}
-            />
-          </Stack>
-          <Group justify="flex-end" gap="xs" mt="md">
-            <Button variant="default" onClick={closeModal}>
-              Cancel
+    <>
+      <PageHeader
+        title="Departments"
+        description="Used to group the schedule and shift codes. Split one into sub-departments (e.g. Nursing → ICU, ER, Ward) for finer-grained scheduling — a sub-department works everywhere a department does."
+        actions={
+          allowAdd &&
+          !scope.limited && (
+            <Button leftSection={<PlusIcon width={14} height={14} />} onClick={() => openAdd()}>
+              Add department
             </Button>
-            <Button type="submit" loading={save.pending}>
-              Save
-            </Button>
-          </Group>
-        </form>
-      </Modal>
-
-      <ConfirmDeleteModal
-        opened={deleting !== null}
-        title={`Delete ${deleting?.name ?? ''}?`}
-        onCancel={() => setDeleting(null)}
-        onConfirm={() => {
-          remove.run(() => onRemove(deleting.id));
-          setDeleting(null);
-        }}
+          )
+        }
+        sticky
       />
-    </div>
+      <PageBody className={layout.page}>
+        {remove.error && (
+          <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
+            Unable to delete: {getErrorMessage(remove.error)}
+          </Alert>
+        )}
+
+        <StatStrip stats={stats} />
+
+        {mainDepartments.length === 0 ? (
+          <div className={layout.empty}>Nothing here yet.</div>
+        ) : (
+          <div className={layout.columns}>{mainDepartments.map(renderMain)}</div>
+        )}
+
+        <Modal
+          opened={editing !== null}
+          onClose={closeModal}
+          title={<Text fw={600}>{editing?.id === null ? 'Add department' : 'Edit department'}</Text>}
+          centered
+          radius="lg"
+        >
+          <form onSubmit={handleSubmit}>
+            <Stack gap="sm">
+              <TextInput
+                label="Name"
+                variant="filled"
+                data-autofocus
+                value={name}
+                error={error || undefined}
+                onChange={(e) => {
+                  setName(e.currentTarget.value);
+                  if (error) setError('');
+                }}
+              />
+              <Select
+                label="Parent department"
+                description={
+                  hasChildren ? "Can't nest this — it has its own sub-departments." : 'Leave empty for a main department.'
+                }
+                placeholder="None (main department)"
+                variant="filled"
+                data={parentOptions}
+                value={parentId || null}
+                onChange={(value) => setParentId(value ?? '')}
+                disabled={hasChildren}
+                clearable={!scope.limited}
+              />
+            </Stack>
+            <Group justify="flex-end" gap="xs" mt="md">
+              <Button variant="default" onClick={closeModal}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={save.pending}>
+                Save
+              </Button>
+            </Group>
+          </form>
+        </Modal>
+
+        <ConfirmDeleteModal
+          opened={deleting !== null}
+          title={`Delete ${deleting?.name ?? ''}?`}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            remove.run(() => onRemove(deleting.id));
+            setDeleting(null);
+          }}
+        />
+      </PageBody>
+    </>
   );
 }

@@ -117,31 +117,12 @@
   }
 }
 
-.title {
-  letter-spacing: -0.01em;
-}
-
-/* On phones the month label, Preset and Create Schedule share one row: a smaller label, and the
-   button's label shortens to "+ Create" (see .longLabel). Doubled selectors so these win over
-   the base .pageHeader rule further down. */
+/* On phones the month label, Preset and Create Schedule share one row (PageHeader's plain header):
+   the button's label shortens to "+ Create" (see .longLabel). Doubled so it wins over the base
+   .pageHeader rule further down. */
 @media (max-width: 48em) {
   .pageHeader.pageHeader {
-    flex-wrap: nowrap;
-    gap: 8px;
-    margin-bottom: 16px;
-  }
-
-  .title.title {
-    min-width: 0;
-    font-size: 1.15rem;
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .headerActions {
-    flex: none;
+    margin-bottom: var(--mantine-spacing-md);
   }
 
   .longLabel {
@@ -168,12 +149,7 @@
 }
 
 .pageHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: var(--mantine-spacing-lg);
 }
 
 /* ---------- a period: the half switch, then its schedules' table ---------- */

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import Modal from '../components/Modal';
+import PageHeader from '../components/PageHeader';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { motion } from 'framer-motion';
 import { DEFAULT_PAGE_SIZE } from '../api/pagination';
@@ -317,8 +318,9 @@ function EmployeeListView({ can, departments, positions, statuses }) {
 
   return (
     <>
-      <div className={classes.toolbar}>
-        <div>
+      <PageHeader
+        title="Employees"
+        meta={
           <Group gap="xs" align="center">
             <Badge variant="light" color="gray" size="md" radius="sm" tt="none">
               {firstLoad ? 'Loading…' : `${pagination.total} ${filtered ? 'matching' : 'employees'}`}
@@ -334,13 +336,13 @@ function EmployeeListView({ can, departments, positions, statuses }) {
               </Button>
             )}
           </Group>
-          <Text size="sm" c="dimmed" mt={4}>
-            Everyone who can appear in a department&apos;s schedule.
-          </Text>
-        </div>
-
-        {/* One row on a wide screen; on a phone it folds into two (search + Add, then the two filters)
-            — see .filters in EmployeeManagement.module.css. */}
+        }
+        description="Everyone who can appear in a department's schedule."
+        actionsAtEnd
+        sticky
+        actions={
+        /* One row on a wide screen; on a phone it folds into two (search + Add, then the two filters)
+            — see .filters in EmployeeManagement.module.css. */
         <div className={classes.filters} data-no-add={!can.add || undefined}>
           <TextInput
             aria-label="Search employees"
@@ -387,7 +389,8 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             </Button>
           )}
         </div>
-      </div>
+        }
+      />
 
       <Box className={classes.scroller}>
         <Table

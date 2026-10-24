@@ -1,37 +1,9 @@
-.card {
-  background-color: var(--mantine-color-body);
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--app-toolbar-gap);
-  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--app-page-padding-bottom);
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background-color: var(--mantine-color-body);
-  border-top-left-radius: var(--mantine-radius-lg);
-  border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
-/* Pinned to the toolbar's right edge — even once .toolbar wraps it onto a line of its
-   own (a narrow container, or mobile), an auto margin still pushes it flush right instead
-   of leaving it at the start of that line, which is where a lone flex-wrap item would
-   otherwise fall back to. */
-.toolbarAction {
-  margin-left: auto;
-}
-
 .body {
   display: grid;
   grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
   align-items: start; /* the preview only as tall as itself, so it can stay in view (below) */
-  gap: 28px;
-  padding: var(--app-content-padding-top) var(--app-page-padding-x) var(--app-content-padding-bottom);
+  gap: var(--mantine-spacing-xl);
+  padding: var(--app-form-content-padding-top) var(--app-page-padding-x) var(--app-content-padding-bottom);
 }
 
 @media (max-width: 62em) {

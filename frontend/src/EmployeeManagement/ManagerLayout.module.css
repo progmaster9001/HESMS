@@ -1,5 +1,5 @@
 /* Shared full-width layout for the Employee Management list pages (Departments, Positions,
-   Salaries, Status, Configuration): a header row, a strip of key numbers, then content as cards
+   Salaries, Status, Configuration), under their PageHeader: a strip of key numbers, then content as cards
    that fill the page — several across on a wide screen, one per row on a phone. */
 
 .page {
@@ -7,25 +7,6 @@
   flex-direction: column;
   gap: 20px;
   min-width: 0;
-}
-
-/* Description on the left, the Add button on the right (staying right when they wrap). */
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.headerText {
-  flex: 1 1 280px;
-  max-width: 760px;
-  min-width: 0;
-}
-
-.headerAction {
-  flex: 0 0 auto;
-  margin-left: auto;
 }
 
 /* ---------- the strip of key numbers ---------- */

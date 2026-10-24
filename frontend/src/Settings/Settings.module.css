@@ -1,54 +1,8 @@
-.card {
-  background-color: var(--mantine-color-body);
-}
-
-/* The title and the folder tabs under it stay at the top while the page scrolls. */
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background-color: var(--mantine-color-body);
-  border-top-left-radius: var(--mantine-radius-lg);
-  border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
-.toolbar {
-  padding: var(--app-page-padding-top) var(--app-page-padding-x) 12px;
-}
-
-.title {
-  letter-spacing: -0.01em;
-}
-
-.body {
-  padding: var(--app-form-content-padding-top) var(--app-form-content-padding-x) var(--app-form-content-padding-bottom);
-}
-
-/* On a phone this page is the page itself, not an inset card: no border, rounded corners or shadow
-   (the gutter around it is removed in AppLayout). */
-@media (max-width: 48em) {
-  .card.card {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .header {
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-
-  .body {
-    padding: 16px 14px 24px;
-  }
-}
-
 /* Weather: the places a search found. */
 .placeResults {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
 }
 .placeResults button {
   height: auto;

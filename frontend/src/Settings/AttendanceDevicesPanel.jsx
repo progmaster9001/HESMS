@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Code, Group, Loader, Stack, Text, TextInput } from '@mantine/core';
 import DataState from '../components/DataState';
 import Modal from '../components/Modal';
+import { notify } from '../components/notify';
 import useAsyncAction from '../hooks/useAsyncAction';
 import {
   fetchFromDevice,
@@ -517,7 +518,10 @@ function RemoveDialog({ device, onClose }) {
             color="red"
             loading={remove.pending}
             onClick={async () => {
-              if (!(await remove.run(() => removeAttendanceDevice(device.id)))) onClose();
+              if (!(await remove.run(() => removeAttendanceDevice(device.id)))) {
+                onClose();
+                notify.success(`${device.name || 'The device'} removed`);
+              }
             }}
           >
             Remove
@@ -535,7 +539,10 @@ function RenameDialog({ device, onClose }) {
   const submit = async (event) => {
     event.preventDefault();
     const failure = await save.run(() => renameAttendanceDevice(device.id, name.trim()));
-    if (!failure) onClose();
+    if (!failure) {
+      onClose();
+      notify.success('Device renamed');
+    }
   };
   return (
     <DeviceModal title="Rename device" busy={save.pending} onClose={onClose}>

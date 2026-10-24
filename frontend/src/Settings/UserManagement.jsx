@@ -6,14 +6,12 @@ import {
   Button,
   Checkbox,
   Group,
-  Paper,
   PasswordInput,
   Select,
   Stack,
   Switch,
   Text,
   TextInput,
-  Title,
   Tooltip,
 } from '@mantine/core';
 import Modal from '../components/Modal';
@@ -36,6 +34,9 @@ import { useDepartments } from '../hooks/useDepartments';
 import { createUser, deleteUser, updateUser, useUsers } from '../hooks/useUsers';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import FolderTabs from '../components/FolderTabs';
+import PageCard, { PageBody } from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
+import { notify } from '../components/notify';
 import layout from '../EmployeeManagement/ManagerLayout.module.css';
 import { StatStrip } from '../EmployeeManagement/ManagerParts';
 import { getInitials } from '../ScheduleTable/scheduleUtils';
@@ -135,7 +136,6 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(null);
-  const [deleteError, setDeleteError] = useState('');
 
   const clearError = (field) => {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
@@ -240,6 +240,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
       if (!existing) await createUser({ ...fields, password });
       else await updateUser(editing.id, { ...fields, password }); // blank password = keep current
       setEditing(null);
+      notify.success(existing ? `${trimmedName}'s account saved` : `${trimmedName} added`);
     } catch (error) {
       const serverFields = getFieldErrors(error);
       setErrors(serverFields);
@@ -252,11 +253,11 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
   const confirmDelete = async () => {
     const target = deleting;
     setDeleting(null);
-    setDeleteError('');
     try {
       await deleteUser(target.id);
+      notify.success(`${target.name} deleted`);
     } catch (error) {
-      setDeleteError(`Unable to delete ${target.name}: ${getErrorMessage(error)}`);
+      notify.error(`Unable to delete ${target.name}: ${getErrorMessage(error)}`);
     }
   };
 
@@ -282,36 +283,34 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
   };
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
-      <div className={classes.header}>
-        <div className={classes.toolbar}>
-          <div>
-            <Title order={2} className={classes.title}>
-              Users
-            </Title>
-            <Text size="sm" c="dimmed" mt={2}>
-              {tab === 'users' ? 'Who can sign in and use this app.' : 'What each role is allowed to do, page by page.'}
-            </Text>
-          </div>
-          {tab === 'users' && can.add && (
-            <Button leftSection={<PlusIcon width={14} height={14} />} onClick={openAdd} className={classes.toolbarAction}>
+    <PageCard>
+      <PageHeader
+        title="Users"
+        description={tab === 'users' ? 'Who can sign in and use this app.' : 'What each role is allowed to do, page by page.'}
+        actions={
+          tab === 'users' &&
+          can.add && (
+            <Button leftSection={<PlusIcon width={14} height={14} />} onClick={openAdd}>
               Add user
             </Button>
-          )}
-        </div>
-        <FolderTabs
-          id="users"
-          label="Users"
-          tabs={TABS}
-          value={tab}
-          onChange={(value) => {
-            if (tab === 'matrix' && value !== 'matrix' && matrixDirty) setLeavingMatrix(true);
-            else setTab(value);
-          }}
-        />
-      </div>
+          )
+        }
+        tabs={
+          <FolderTabs
+            id="users"
+            label="Users"
+            tabs={TABS}
+            value={tab}
+            onChange={(value) => {
+              if (tab === 'matrix' && value !== 'matrix' && matrixDirty) setLeavingMatrix(true);
+              else setTab(value);
+            }}
+          />
+        }
+        sticky
+      />
 
-      <div role="tabpanel" id={`users-panel-${tab}`} aria-labelledby={`users-tab-${tab}`} className={classes.body}>
+      <PageBody role="tabpanel" id={`users-panel-${tab}`} aria-labelledby={`users-tab-${tab}`}>
         {tab === 'matrix' ? (
           <AccessMatrix
             roles={roles}
@@ -329,11 +328,6 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
         ) : (
           <div className={layout.page}>
             <StatStrip stats={stats} />
-            {deleteError && (
-              <Alert color="red" variant="light" radius="md" withCloseButton onClose={() => setDeleteError('')} role="alert">
-                {deleteError}
-              </Alert>
-            )}
             {users.length === 0 ? (
               <div className={layout.empty}>Nothing here yet.</div>
             ) : (
@@ -441,7 +435,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
             )}
           </div>
         )}
-      </div>
+      </PageBody>
 
       <Modal
         opened={editing !== null}
@@ -656,6 +650,6 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
         onCancel={() => setDeleting(null)}
         onConfirm={confirmDelete}
       />
-    </Paper>
+    </PageCard>
   );
 }

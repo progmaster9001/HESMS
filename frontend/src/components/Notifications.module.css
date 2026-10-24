@@ -1,0 +1,40 @@
+/* Bottom right, above dialogs; only the notifications themselves take clicks. */
+.stack {
+  position: fixed;
+  right: var(--mantine-spacing-lg);
+  bottom: var(--mantine-spacing-lg);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-xs);
+  pointer-events: none;
+}
+
+.item {
+  width: 360px;
+  max-width: calc(100vw - 2 * var(--mantine-spacing-md));
+  box-shadow: var(--mantine-shadow-lg);
+  pointer-events: auto;
+  animation: notificationIn var(--motion-duration-base, 180ms) ease-out;
+}
+
+@keyframes notificationIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 48em) {
+  .stack {
+    right: var(--mantine-spacing-md);
+    bottom: var(--mantine-spacing-md);
+    left: var(--mantine-spacing-md);
+    align-items: stretch;
+  }
+
+  .item {
+    width: auto;
+  }
+}

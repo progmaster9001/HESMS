@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Button, Group, Paper, Switch, Text, TextInput, Title } from '@mantine/core';
+import { Button, Group, Switch, Text, TextInput } from '@mantine/core';
 import { useSearchParams } from 'react-router-dom';
 import FolderTabs from '../components/FolderTabs';
+import PageCard, { PageBody } from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
+import { notify } from '../components/notify';
 import { getWeatherSettings, saveWeatherSettings, searchWeatherPlaces } from '../api/weather';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { onLiveChange } from '../hooks/useLiveUpdates';
@@ -65,27 +68,22 @@ export default function Settings() {
     );
 
   return (
-    <Paper withBorder radius="lg" shadow="xs" className={classes.card}>
-      <div className={classes.header}>
-        <div className={classes.toolbar}>
-          <div>
-            <Title order={2} className={classes.title}>
-              Settings
-            </Title>
-            <Text size="sm" c="dimmed" mt={2}>
-              {can.view
-                ? "This device's and the app's preferences, and the biometric devices that send clock-ins and clock-outs."
-                : "This device's preferences."}
-            </Text>
-          </div>
-        </div>
-        <FolderTabs id="settings" label="Settings" tabs={tabs} value={tab} onChange={openTab} />
-      </div>
+    <PageCard>
+      <PageHeader
+        title="Settings"
+        description={
+          can.view
+            ? "This device's and the app's preferences, and the biometric devices that send clock-ins and clock-outs."
+            : "This device's preferences."
+        }
+        tabs={<FolderTabs id="settings" label="Settings" tabs={tabs} value={tab} onChange={openTab} />}
+        sticky
+      />
 
-      <div role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`} className={classes.body}>
+      <PageBody role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`}>
         {tab === 'general' ? <GeneralSettings canView={can.view} canEdit={can.edit} /> : <BiometricSettings canEdit={can.edit} />}
-      </div>
-    </Paper>
+      </PageBody>
+    </PageCard>
   );
 }
 
@@ -136,9 +134,11 @@ function WeatherSettings({ canEdit }) {
     });
   const choose = (next) =>
     save.run(async () => {
-      setPlace(await saveWeatherSettings(next));
+      const saved = await saveWeatherSettings(next);
+      setPlace(saved);
       setResults(null);
       setQuery('');
+      notify.success(saved ? `Weather: ${saved.name}` : 'Weather turned off');
     });
 
   return (
@@ -180,7 +180,7 @@ function WeatherSettings({ canEdit }) {
                 variant="filled"
                 value={query}
                 onChange={(e) => setQuery(e.currentTarget.value)}
-                style={{ flex: 1 }}
+                flex={1}
               />
               <Button type="submit" variant="light" loading={search.pending} disabled={query.trim().length < 2}>
                 Search

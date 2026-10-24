@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
+import { PageBody } from '../components/PageCard';
+import PageHeader from '../components/PageHeader';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getFieldErrors, getSingleFieldError } from '../utils/apiErrors';
@@ -216,201 +218,200 @@ export default function PositionManager({
   };
 
   return (
-    <div className={layout.page}>
-      {remove.error && (
-        <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
-          Unable to delete: {getErrorMessage(remove.error)}
-        </Alert>
-      )}
-      <div className={layout.header}>
-        <Text size="xs" c="dimmed" className={layout.headerText}>
-          Each belongs to one department and one salary classification — set what a classification pays from the
-          Salaries tab.
-        </Text>
-
-        {allowAdd && (
-          <div className={layout.headerAction}>
-            <Button leftSection={<PlusIcon width={14} height={14} />} variant="light" onClick={openAdd} disabled={departments.length === 0}>
+    <>
+      <PageHeader
+        title="Positions"
+        description={
+          departments.length === 0 && allowAdd
+            ? 'Add a department first — positions need one to belong to.'
+            : 'Each belongs to one department and one salary classification — set what a classification pays on the Salaries page.'
+        }
+        actions={
+          allowAdd && (
+            <Button leftSection={<PlusIcon width={14} height={14} />} onClick={openAdd} disabled={departments.length === 0}>
               Add position
             </Button>
-            {departments.length === 0 && (
-              <Text size="xs" c="dimmed" mt={4}>
-                Add a department first — positions need one to belong to.
-              </Text>
-            )}
+          )
+        }
+        sticky
+      />
+      <PageBody className={layout.page}>
+        {remove.error && (
+          <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
+            Unable to delete: {getErrorMessage(remove.error)}
+          </Alert>
+        )}
+
+        <StatStrip stats={stats} />
+
+        {positions.length === 0 ? (
+          <div className={layout.empty}>Nothing here yet.</div>
+        ) : (
+          <div className={layout.columns}>
+            {groups.map((group) => {
+              const people = group.items.reduce((sum, p) => sum + counts.get(p.id), 0);
+              return (
+                <div key={group.id} className={layout.card}>
+                  <div className={layout.cardHead}>
+                    <div className={layout.cardTitle}>
+                      <Text fw={700} truncate>
+                        {group.name}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {group.items.length} position{group.items.length === 1 ? '' : 's'} · {people} employee{people === 1 ? '' : 's'}
+                      </Text>
+                    </div>
+                  </div>
+                  <div className={layout.rows}>{group.items.map(renderPosition)}</div>
+                </div>
+              );
+            })}
           </div>
         )}
-      </div>
 
-      <StatStrip stats={stats} />
-
-      {positions.length === 0 ? (
-        <div className={layout.empty}>Nothing here yet.</div>
-      ) : (
-        <div className={layout.columns}>
-          {groups.map((group) => {
-            const people = group.items.reduce((sum, p) => sum + counts.get(p.id), 0);
-            return (
-              <div key={group.id} className={layout.card}>
-                <div className={layout.cardHead}>
-                  <div className={layout.cardTitle}>
-                    <Text fw={700} truncate>
-                      {group.name}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {group.items.length} position{group.items.length === 1 ? '' : 's'} · {people} employee{people === 1 ? '' : 's'}
-                    </Text>
-                  </div>
-                </div>
-                <div className={layout.rows}>{group.items.map(renderPosition)}</div>
+        <Modal
+          opened={editing !== null}
+          onClose={closeModal}
+          title={<Text fw={600}>{editing?.id === null ? 'Add position' : 'Edit position'}</Text>}
+          centered
+          radius="lg"
+        >
+          <form onSubmit={handleSubmit}>
+            <Stack gap="sm">
+              <TextInput
+                label="Position name"
+                placeholder="e.g. Registered Nurse"
+                variant="filled"
+                data-autofocus
+                value={draft.name}
+                error={error || undefined}
+                onChange={(e) => {
+                  const { value } = e.currentTarget;
+                  setDraft((d) => ({ ...d, name: value }));
+                  if (error) setError('');
+                }}
+              />
+              <TextInput
+                label="Suffix"
+                placeholder="e.g. RN"
+                variant="filled"
+                value={draft.suffix}
+                onChange={(e) => {
+                  const { value } = e.currentTarget;
+                  setDraft((d) => ({ ...d, suffix: value }));
+                }}
+              />
+              <Select
+                label="Designation level"
+                variant="filled"
+                data={AUTHORITY_LEVELS}
+                value={draft.authorityLevel}
+                onChange={(value) => value !== null && setDraft((d) => ({ ...d, authorityLevel: value }))}
+                allowDeselect={false}
+              />
+              <Select
+                label="Department"
+                placeholder="Choose a department"
+                variant="filled"
+                data={departmentOptions}
+                value={draft.departmentId || null}
+                onChange={(value) => value !== null && setDraft((d) => ({ ...d, departmentId: value }))}
+                allowDeselect={false}
+              />
+              <Select
+                label="Salary classification"
+                placeholder={salaryOptions.length ? 'Choose a classification' : 'Add one in the Salaries tab first'}
+                variant="filled"
+                data={salaryOptions}
+                value={draft.salaryClassificationId || null}
+                onChange={(value) => setDraft((d) => ({ ...d, salaryClassificationId: value ?? '' }))}
+                disabled={salaryOptions.length === 0}
+                clearable
+              />
+              <Checkbox
+                label="Licensed position (PRC license number and validity)"
+                checked={draft.requiresLicense}
+                onChange={(e) => {
+                  // Read before the updater runs — currentTarget is null by the time React calls it.
+                  const { checked } = e.currentTarget;
+                  setDraft((d) => ({ ...d, requiresLicense: checked }));
+                }}
+              />
+              <Checkbox
+                label="Employees with this position can be a signatory"
+                description="They can be picked to sign printed schedules (Create Schedule and presets)."
+                checked={draft.canSign}
+                onChange={(e) => {
+                  const { checked } = e.currentTarget;
+                  setDraft((d) => ({ ...d, canSign: checked }));
+                }}
+              />
+              <div>
+                <Text size="sm" fw={500}>
+                  Weekends
+                </Text>
+                <Text size="xs" c="dimmed" mb={6}>
+                  When a schedule is made, employees with this position get this shift on these days (if it's one of
+                  their shift codes). They can still be changed on the schedule.
+                </Text>
+                <Group gap="sm" align="flex-start" wrap="nowrap">
+                  <Chip.Group
+                    multiple
+                    value={draft.weekendDays}
+                    onChange={(weekendDays) => {
+                      setDraft((d) => ({ ...d, weekendDays: ['sat', 'sun'].filter((day) => weekendDays.includes(day)) }));
+                      setWeekendError('');
+                    }}
+                  >
+                    <Group gap={6} wrap="nowrap" mt={6}>
+                      <Chip value="sat" size="sm" variant="light">
+                        Saturday
+                      </Chip>
+                      <Chip value="sun" size="sm" variant="light">
+                        Sunday
+                      </Chip>
+                    </Group>
+                  </Chip.Group>
+                  <Select
+                    aria-label="Weekend shift"
+                    placeholder={draft.weekendDays.length ? 'Choose a shift' : 'Pick the days first'}
+                    variant="filled"
+                    data={weekendShiftOptions}
+                    value={draft.weekendShiftCodeId || null}
+                    onChange={(value) => {
+                      setDraft((d) => ({ ...d, weekendShiftCodeId: value ?? '' }));
+                      setWeekendError('');
+                    }}
+                    disabled={draft.weekendDays.length === 0}
+                    error={weekendError || undefined}
+                    searchable
+                    clearable
+                    style={{ flex: 1 }}
+                  />
+                </Group>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </Stack>
+            <Group justify="flex-end" gap="xs" mt="md">
+              <Button variant="default" onClick={closeModal}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={save.pending}>
+                Save
+              </Button>
+            </Group>
+          </form>
+        </Modal>
 
-      <Modal
-        opened={editing !== null}
-        onClose={closeModal}
-        title={<Text fw={600}>{editing?.id === null ? 'Add position' : 'Edit position'}</Text>}
-        centered
-        radius="lg"
-      >
-        <form onSubmit={handleSubmit}>
-          <Stack gap="sm">
-            <TextInput
-              label="Position name"
-              placeholder="e.g. Registered Nurse"
-              variant="filled"
-              data-autofocus
-              value={draft.name}
-              error={error || undefined}
-              onChange={(e) => {
-                const { value } = e.currentTarget;
-                setDraft((d) => ({ ...d, name: value }));
-                if (error) setError('');
-              }}
-            />
-            <TextInput
-              label="Suffix"
-              placeholder="e.g. RN"
-              variant="filled"
-              value={draft.suffix}
-              onChange={(e) => {
-                const { value } = e.currentTarget;
-                setDraft((d) => ({ ...d, suffix: value }));
-              }}
-            />
-            <Select
-              label="Designation level"
-              variant="filled"
-              data={AUTHORITY_LEVELS}
-              value={draft.authorityLevel}
-              onChange={(value) => value !== null && setDraft((d) => ({ ...d, authorityLevel: value }))}
-              allowDeselect={false}
-            />
-            <Select
-              label="Department"
-              placeholder="Choose a department"
-              variant="filled"
-              data={departmentOptions}
-              value={draft.departmentId || null}
-              onChange={(value) => value !== null && setDraft((d) => ({ ...d, departmentId: value }))}
-              allowDeselect={false}
-            />
-            <Select
-              label="Salary classification"
-              placeholder={salaryOptions.length ? 'Choose a classification' : 'Add one in the Salaries tab first'}
-              variant="filled"
-              data={salaryOptions}
-              value={draft.salaryClassificationId || null}
-              onChange={(value) => setDraft((d) => ({ ...d, salaryClassificationId: value ?? '' }))}
-              disabled={salaryOptions.length === 0}
-              clearable
-            />
-            <Checkbox
-              label="Licensed position (PRC license number and validity)"
-              checked={draft.requiresLicense}
-              onChange={(e) => {
-                // Read before the updater runs — currentTarget is null by the time React calls it.
-                const { checked } = e.currentTarget;
-                setDraft((d) => ({ ...d, requiresLicense: checked }));
-              }}
-            />
-            <Checkbox
-              label="Employees with this position can be a signatory"
-              description="They can be picked to sign printed schedules (Create Schedule and presets)."
-              checked={draft.canSign}
-              onChange={(e) => {
-                const { checked } = e.currentTarget;
-                setDraft((d) => ({ ...d, canSign: checked }));
-              }}
-            />
-            <div>
-              <Text size="sm" fw={500}>
-                Weekends
-              </Text>
-              <Text size="xs" c="dimmed" mb={6}>
-                When a schedule is made, employees with this position get this shift on these days (if it's one of
-                their shift codes). They can still be changed on the schedule.
-              </Text>
-              <Group gap="sm" align="flex-start" wrap="nowrap">
-                <Chip.Group
-                  multiple
-                  value={draft.weekendDays}
-                  onChange={(weekendDays) => {
-                    setDraft((d) => ({ ...d, weekendDays: ['sat', 'sun'].filter((day) => weekendDays.includes(day)) }));
-                    setWeekendError('');
-                  }}
-                >
-                  <Group gap={6} wrap="nowrap" mt={6}>
-                    <Chip value="sat" size="sm" variant="light">
-                      Saturday
-                    </Chip>
-                    <Chip value="sun" size="sm" variant="light">
-                      Sunday
-                    </Chip>
-                  </Group>
-                </Chip.Group>
-                <Select
-                  aria-label="Weekend shift"
-                  placeholder={draft.weekendDays.length ? 'Choose a shift' : 'Pick the days first'}
-                  variant="filled"
-                  data={weekendShiftOptions}
-                  value={draft.weekendShiftCodeId || null}
-                  onChange={(value) => {
-                    setDraft((d) => ({ ...d, weekendShiftCodeId: value ?? '' }));
-                    setWeekendError('');
-                  }}
-                  disabled={draft.weekendDays.length === 0}
-                  error={weekendError || undefined}
-                  searchable
-                  clearable
-                  style={{ flex: 1 }}
-                />
-              </Group>
-            </div>
-          </Stack>
-          <Group justify="flex-end" gap="xs" mt="md">
-            <Button variant="default" onClick={closeModal}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={save.pending}>
-              Save
-            </Button>
-          </Group>
-        </form>
-      </Modal>
-
-      <ConfirmDeleteModal
-        opened={deleting !== null}
-        title={`Delete ${deleting?.name ?? ''}?`}
-        onCancel={() => setDeleting(null)}
-        onConfirm={() => {
-          remove.run(() => onRemove(deleting.id));
-          setDeleting(null);
-        }}
-      />
-    </div>
+        <ConfirmDeleteModal
+          opened={deleting !== null}
+          title={`Delete ${deleting?.name ?? ''}?`}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            remove.run(() => onRemove(deleting.id));
+            setDeleting(null);
+          }}
+        />
+      </PageBody>
+    </>
   );
 }

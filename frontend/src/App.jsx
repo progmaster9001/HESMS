@@ -13,6 +13,7 @@ import { AutoColorScheme } from './theme/colorSchemeAuto';
 import { buildTheme } from './theme/theme';
 import AttendanceSnackbar from './components/AttendanceSnackbar';
 import DataState from './components/DataState';
+import Notifications from './components/Notifications';
 import { combineResources } from './hooks/resourceStore';
 import { useAccessMatrix } from './hooks/useAccessControl';
 import { useDepartments } from './hooks/useDepartments';
@@ -53,6 +54,8 @@ function App() {
   return (
     <MantineProvider theme={animationsDisabled ? stillTheme : theme} defaultColorScheme="light">
       <AutoColorScheme />
+      {/* notify()'s messages (components/notify.js), on every page. */}
+      <Notifications />
       <MotionConfig reducedMotion={animationsDisabled ? 'always' : 'user'} transition={defaultTransition}>
         <RouterProvider router={router} />
       </MotionConfig>
