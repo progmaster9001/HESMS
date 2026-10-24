@@ -10,6 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Create new schedule: "Who's in this schedule" shows how many are selected, of those free that
+  half ("5 of 7 selected").
+- Printed schedule: the notes at the bottom of each page sit a little higher, and the date created /
+  updated at the top right a little lower.
+
 - Create Schedule now opens on the presets you can use, for the half picked at its top: the list on
   the left, and clicking one shows on the right what its schedule would be (name, department,
   signatories, and employees in order — anyone already in another schedule that half marked as left

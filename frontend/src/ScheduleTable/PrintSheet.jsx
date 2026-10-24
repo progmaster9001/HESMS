@@ -29,7 +29,7 @@ const cssString = (lines) => `"${lines.map((line) => line.replace(/[\\"]/g, '\\$
  * Chrome / Edge 131 and newer): left and right, light and italic, so they take no room on the page.
  */
 const pageFooterCss = (left, right) => {
-  const box = 'white-space: pre; font: italic 6.5pt/1.3 Inter, "Segoe UI", Roboto, sans-serif; color: #777; vertical-align: bottom; padding-bottom: 2mm;';
+  const box = 'white-space: pre; font: italic 6.5pt/1.3 Inter, "Segoe UI", Roboto, sans-serif; color: #777; vertical-align: bottom; padding-bottom: 2.8mm;';
   return `@page {
   @bottom-left { content: ${cssString(left)}; ${box} text-align: left; }
   @bottom-right { content: ${cssString(right)}; ${box} text-align: right; }
@@ -42,7 +42,7 @@ const pageFooterCss = (left, right) => {
  */
 const pageHeaderCss = (lines) =>
   `@page {
-  @top-right { content: ${cssString(lines)}; white-space: pre; font: italic 6.5pt/1.3 Inter, "Segoe UI", Roboto, sans-serif; color: #777; vertical-align: top; text-align: right; padding-top: 2mm; }
+  @top-right { content: ${cssString(lines)}; white-space: pre; font: italic 6.5pt/1.3 Inter, "Segoe UI", Roboto, sans-serif; color: #777; vertical-align: top; text-align: right; padding-top: 3.2mm; }
 }`;
 
 /** A saved moment as '10/19/2026 9:14 AM' (date, then time). */

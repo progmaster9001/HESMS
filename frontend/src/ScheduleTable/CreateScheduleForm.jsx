@@ -161,6 +161,8 @@ export default function CreateScheduleForm({
 
   // Nothing to create if there's no department, the name is taken, or nobody actually-available is
   // checked — a schedule that would add no one new (everyone eligible left unchecked) isn't worth making.
+  // Ticked, of those free this half (the selection count by "Who's in this schedule").
+  const selectedCount = availableMembers.filter((e) => selectedIds.has(e.id)).length;
   const canSubmit = Boolean(departmentId) && [...selectedIds].some((id) => !elsewhereIds.has(id));
 
   // `onSave` is an API call. The checks above give instant feedback; the server re-checks (a name
@@ -265,7 +267,21 @@ export default function CreateScheduleForm({
           </Input.Wrapper>
 
           {/* Always shown (the dialog opens at full size); until a department is chosen it says so. */}
-          <Input.Wrapper label="Who's in this schedule" className={classes.employeeColumn}>
+          <Input.Wrapper
+            label={
+              <>
+                Who's in this schedule
+                {/* How many are ticked, of those free this half. */}
+                {departmentId && availableMembers.length > 0 && (
+                  <Text span size="sm" c="dimmed" fw={400}>
+                    {' '}
+                    · {selectedCount} of {availableMembers.length} selected
+                  </Text>
+                )}
+              </>
+            }
+            className={classes.employeeColumn}
+          >
             {!departmentId ? (
               <div className={classes.employeePlaceholder}>
                 <Text size="sm" fw={600}>
