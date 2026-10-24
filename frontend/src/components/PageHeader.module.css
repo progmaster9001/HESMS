@@ -1,7 +1,7 @@
 /* PageHeader: the top of every page's card, on the page-chrome tokens (tokens.css). */
 .header {
   background-color: var(--app-surface);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .header[data-sticky] {

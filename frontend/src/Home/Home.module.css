@@ -125,9 +125,9 @@
 /* "Not on duty": under "View all with duty today", set apart - see-through, dashed, quieter. */
 .offDutyButton.offDutyButton {
   --button-bg: transparent !important;
-  --button-hover: var(--mantine-color-default-hover) !important;
-  --button-bd: 1px dashed var(--mantine-color-default-border) !important;
-  --button-color: var(--mantine-color-dimmed) !important;
+  --button-hover: var(--app-hover) !important;
+  --button-bd: 1px dashed var(--app-border) !important;
+  --button-color: var(--app-text-muted) !important;
 }
 
 /* The Not on duty dialog: on leave / off at the left, no shift yet at the right, each a fixed-height
@@ -486,8 +486,8 @@
 
 /* A marked day's tooltip: a small light card (the date, then each holiday with its kind). */
 .holidayTip {
-  --tooltip-bg: var(--mantine-color-body);
-  --tooltip-color: var(--mantine-color-text);
+  --tooltip-bg: var(--app-surface);
+  --tooltip-color: var(--app-text);
 
   max-width: 260px;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm);

@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   min-height: 100dvh;
-  padding: 24px 16px;
+  padding: var(--mantine-spacing-lg) var(--mantine-spacing-md);
   overflow: hidden;
   background-color: var(--mantine-color-teal-7);
 }
@@ -16,7 +16,7 @@
   z-index: 1;
   width: 100%;
   max-width: 400px;
-  padding: 32px 28px 28px;
+  padding: var(--mantine-spacing-xl);
   background-color: var(--app-surface);
   box-shadow: var(--mantine-shadow-xl);
 }
@@ -32,9 +32,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
-  margin-bottom: 20px;
+  margin-bottom: var(--mantine-spacing-lg);
 }
 
 .logo {
@@ -48,7 +48,7 @@
 .brandName {
   overflow: hidden;
   font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-  font-size: 22px;
+  font-size: var(--mantine-h2-font-size);
   font-weight: 700;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -58,19 +58,19 @@
 .intro {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 4px;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--app-space-2xs);
   text-align: center;
 }
 
 .title.title {
-  font-size: 26px;
+  font-size: var(--mantine-h1-font-size);
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
 @media (max-width: 480px) {
   .card {
-    padding: 28px 20px 24px;
+    padding: var(--mantine-spacing-xl) var(--mantine-spacing-lg) var(--mantine-spacing-lg);
   }
 }

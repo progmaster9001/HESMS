@@ -95,11 +95,11 @@
   --row-h: 56px;
   --employee-w: 240px;
 
-  --surface: var(--mantine-color-body);
+  --surface: var(--app-surface);
   --surface-muted: var(--app-surface-subtle);
   --hover: var(--app-hover-accent);
   --line: var(--app-border-subtle);
-  --line-strong: var(--mantine-color-default-border);
+  --line-strong: var(--app-border);
 
   position: relative;
   /* No max-height: the table grows to fit its content instead of scrolling

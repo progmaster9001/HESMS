@@ -17,22 +17,21 @@
 }
 
 .sectionBody {
-  margin-top: 10px;
+  margin-top: var(--mantine-spacing-sm);
 }
-
 
 /* ---------- preview: a scaled-down mock of the real page ----------
    Beside the settings it stays in view while they scroll: pinned just under the sticky toolbar
    (--toolbar-h, measured in PrintSettings.jsx), and never taller than the window. */
 .previewPane {
   position: sticky;
-  top: calc(var(--toolbar-h, 0px) + 16px);
-  max-height: calc(100vh - var(--toolbar-h, 0px) - 32px);
+  top: calc(var(--toolbar-h, 0px) + var(--mantine-spacing-md));
+  max-height: calc(100vh - var(--toolbar-h, 0px) - var(--mantine-spacing-xl));
   overflow-y: auto;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 24px;
+  padding: var(--mantine-spacing-lg);
   background-color: var(--app-shell-bg);
   border-radius: var(--mantine-radius-md);
 }
@@ -147,9 +146,9 @@
 .standing {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--mantine-color-default-border);
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
 }
 

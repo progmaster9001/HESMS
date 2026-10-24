@@ -168,5 +168,5 @@ exceptions), alerts and status badges on `STATUS_COLORS`, saves and deletes on `
 employee's form no longer has its own "✓ Changes saved" line), simple inline styles as Mantine
 style props. Checked in light and dark mode, desktop and phone.
 
-Left: the sign-in page, the shell (sidebar, app bar) and the attendance snackbar still have a few
-raw sizes; the print exceptions above stay as they are.
+Also done: the sign-in page, the shell (sidebar, app bar) and the clock-in snackbars. Every CSS
+module is now on the tokens; only the exceptions above keep raw values.

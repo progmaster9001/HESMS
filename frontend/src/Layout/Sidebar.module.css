@@ -17,7 +17,7 @@
   width: var(--sidebar-w);
   height: 100%;
   background-color: var(--app-surface);
-  border-right: 1px solid var(--mantine-color-default-border);
+  border-right: 1px solid var(--app-border);
   transition: width var(--motion-duration-base) var(--motion-ease-standard);
 }
 
@@ -39,17 +39,17 @@
   flex: none;
   flex-direction: column;
   justify-content: center;
-  gap: 5px;
+  gap: var(--app-space-2xs);
   /* One height whether expanded or on the rail, so hovering the rail doesn't shift the list. */
   height: 84px;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  padding: 0 var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .brandRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
 }
 
@@ -65,10 +65,10 @@
 /* The version, under the logo and label. */
 .version {
   overflow: hidden;
-  font-size: 10px;
+  font-size: var(--app-font-size-2xs);
   font-weight: 500;
   line-height: 1.2;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -115,7 +115,7 @@
 .brandHeading {
   overflow: hidden;
   font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-  font-size: 15px;
+  font-size: var(--mantine-font-size-md);
   font-weight: 700;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -124,10 +124,10 @@
 
 .brandSubtext {
   overflow: hidden;
-  font-size: 10px;
+  font-size: var(--app-font-size-2xs);
   font-weight: 500;
   line-height: 1.25;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -136,7 +136,7 @@
 .navList {
   flex: 1;
   min-height: 0;
-  padding: 10px;
+  padding: var(--mantine-spacing-sm);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -145,7 +145,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 6px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-xs);
 }
 
 .group + .group,
@@ -157,14 +157,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   width: 100%;
   height: 38px;
-  padding: 0 10px;
+  padding: 0 var(--mantine-spacing-sm);
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 500;
-  color: var(--mantine-color-text);
+  color: var(--app-text);
   border-radius: var(--mantine-radius-md);
 }
 
@@ -221,25 +221,25 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 2px 0 4px 20px;
+  padding: 2px 0 var(--app-space-2xs) var(--mantine-spacing-lg);
 }
 
 .subButton {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--mantine-spacing-xs);
   height: 34px;
-  padding: 0 10px;
+  padding: 0 var(--mantine-spacing-sm);
   overflow: hidden;
-  font-size: 13px;
-  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--app-text-muted);
   border-radius: var(--mantine-radius-sm);
-  border-left: 2px solid var(--mantine-color-default-border);
+  border-left: 2px solid var(--app-border);
 }
 
 .subButton:hover {
-  color: var(--mantine-color-text);
+  color: var(--app-text);
   background-color: var(--mantine-color-gray-light);
 }
 
@@ -272,22 +272,22 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 12px 14px;
-  border-top: 1px solid var(--mantine-color-default-border);
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-top: 1px solid var(--app-border);
 }
 
 /* Not enough width for a row (avatar, text, logout button all at once) — stack instead. */
 .sidebar[data-rail] .account {
   flex-direction: column;
-  padding: 12px 6px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-xs);
 }
 
 .accountUser {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
 }
 
@@ -298,7 +298,7 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 700;
   color: var(--mantine-primary-color-contrast);
   background-color: var(--mantine-primary-color-filled);
@@ -313,7 +313,7 @@
 
 .accountName {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 600;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -322,9 +322,9 @@
 
 .accountRole {
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--app-font-size-2xs);
   line-height: 1.25;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

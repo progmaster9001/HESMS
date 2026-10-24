@@ -34,11 +34,11 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 12px;
+  gap: var(--mantine-spacing-sm);
   height: 52px;
-  padding: 0 14px;
-  background-color: var(--mantine-color-body);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  padding: 0 var(--mantine-spacing-md);
+  background-color: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .mobileTitle {
@@ -61,14 +61,15 @@
    sit exactly on the screen edge and just disappear, and its sticky toolbar looks glued to the
    status bar. A small padding here fixes both, for every page at once. */
 @media (max-width: 48em) {
+  /* A phone keeps a narrow gutter, so cards keep their width. */
   .main {
-    padding: 10px;
+    padding: var(--mantine-spacing-xs);
   }
 
   /* Pages that run edge to edge on a phone (see AppLayout.jsx) get no gutter at all. */
   .main[data-bleed] {
     padding: 0;
-    background-color: var(--mantine-color-body); /* a short page doesn't end in a grey strip */
+    background-color: var(--app-surface); /* a short page doesn't end in a grey strip */
   }
 }
 
@@ -96,7 +97,7 @@
 .noAccess {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--app-space-2xs);
   max-width: 420px;
-  padding: 32px 24px;
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-lg);
 }

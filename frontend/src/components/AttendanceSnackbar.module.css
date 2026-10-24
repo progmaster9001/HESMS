@@ -8,7 +8,7 @@
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   pointer-events: none; /* only the snackbars themselves take clicks */
 }
 
@@ -17,14 +17,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   width: 340px;
   max-width: calc(100vw - 32px);
-  padding: 10px 8px 10px 16px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-xs) var(--mantine-spacing-sm) var(--mantine-spacing-md);
   overflow: hidden;
-  border: 1px solid var(--mantine-color-default-border);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
-  background: var(--mantine-color-body);
+  background: var(--app-surface);
   box-shadow: var(--mantine-shadow-lg);
   pointer-events: auto;
 }
@@ -47,13 +47,13 @@
 }
 
 .title {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   color: var(--punch-color);
   font-weight: 500;
 }
 
 .name {
-  color: var(--mantine-color-text);
+  color: var(--app-text);
   font-weight: 600;
 }
 
@@ -65,8 +65,8 @@
 }
 
 .detail {
-  font-size: 12px;
-  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--app-text-muted);
 }
 
 .flag {

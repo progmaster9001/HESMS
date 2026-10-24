@@ -19,7 +19,7 @@
   border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
   background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   font: inherit;
   font-size: var(--mantine-font-size-sm);
   font-weight: 500;
@@ -30,16 +30,16 @@
 }
 
 .tab:hover {
-  color: var(--mantine-color-text);
+  color: var(--app-text);
   background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-5));
 }
 
 .tab[aria-selected='true'] {
   z-index: 1;
   height: 42px;
-  border-bottom-color: var(--mantine-color-body);
-  background-color: var(--mantine-color-body);
-  color: var(--mantine-color-text);
+  border-bottom-color: var(--app-surface);
+  background-color: var(--app-surface);
+  color: var(--app-text);
   font-weight: 600;
 }
 
