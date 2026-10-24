@@ -125,6 +125,7 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
           <Text size="xs" c="dimmed">
             Fingerprint and face clock-ins and clock-outs, read against their schedule and the rules on Configuration.
           </Text>
+          {attendance.status === 'ready' && <LastRecorded punch={attendance.last} />}
         </div>
         <Group gap="sm" wrap="wrap" className={classes.pickers}>
         <SegmentedControl
@@ -182,6 +183,41 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Their latest punch, whenever it was (not only in the days shown): "Last recorded: Fri, Oct 23, 2026
+ * · 5:12 PM · Clock-out · Fingerprint" — or that none has been recorded for them yet.
+ */
+function LastRecorded({ punch }) {
+  if (!punch) {
+    return (
+      <Text size="sm" mt={6}>
+        <Text span fw={600}>
+          Last recorded:
+        </Text>{' '}
+        <Text span c="dimmed">
+          no attendance recorded yet
+        </Text>
+      </Text>
+    );
+  }
+  const date = new Date(`${punch.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const time = clockLabel(Number(punch.time.slice(0, 2)) * 60 + Number(punch.time.slice(3, 5)));
+  const how = punch.source === 'manual' ? 'By hand' : verifyMethod(punch);
+  return (
+    <Text size="sm" mt={6}>
+      <Text span fw={600}>
+        Last recorded:
+      </Text>{' '}
+      {date} · {time}
+      <Text span c="dimmed">
+        {' '}
+        · {punch.type === 'out' ? 'Clock-out' : 'Clock-in'}
+        {how && ` · ${how}`}
+      </Text>
+    </Text>
   );
 }
 

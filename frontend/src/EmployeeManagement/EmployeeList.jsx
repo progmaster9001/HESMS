@@ -25,12 +25,12 @@ import { getErrorMessage } from '../utils/apiErrors';
 import EmployeeForm from './EmployeeForm';
 import {
   calculateAge,
-  employmentType,
+  employmentLabel,
   formatDate,
   getLicenseStatus,
   getStatusColor,
-  lengthOfService,
   nameWithMiddleInitial,
+  serviceLength,
 } from './employeeUtils';
 import classes from './EmployeeManagement.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
@@ -101,7 +101,9 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const search = searchParams.get('q') ?? ''; // what's searched: trimmed, 300 ms after the last keystroke
   // The departments picked (?department=id,id): none = all of them.
   const departmentFilter = (searchParams.get('department') ?? '').split(',').filter((id) => id && id !== 'all');
-  const statusFilter = searchParams.get('status') ?? 'all';
+  // The list opens on the Active employees; another status, or "All statuses", is kept in the address.
+  const defaultStatus = statuses.some((s) => s.name === 'Active') ? 'Active' : 'all';
+  const statusFilter = searchParams.get('status') ?? defaultStatus;
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   // The column the list is sorted by (?sort=age, ?order=desc): its header shows an arrow. Clicking
   // a header sorts by it, again reverses it, a third time goes back to the usual order: by Date
@@ -140,6 +142,18 @@ function EmployeeListView({ can, departments, positions, statuses }) {
     );
   };
   const setPage = (value) => setParam('page', value > 1 ? value : '', { resetPage: false });
+  // The status filter: its default (Active) leaves the address; anything else, "all" included, is kept.
+  const setStatus = (value) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === defaultStatus) next.delete('status');
+        else next.set('status', value);
+        next.delete('page');
+        return next;
+      },
+      { replace: true }
+    );
 
   // The list as it was left — search, filters, sort, page — is kept for this browser tab, so coming
   // back to it from an employee (their page's back link, which says so: `restoreList`) finds it the
@@ -233,7 +247,9 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const rows = employees.data;
   const firstLoad = employees.isLoading && employees.pagination.total === 0 && rows.length === 0;
   const filtered = Boolean(searchText.trim()) || departmentFilter.length > 0 || statusFilter !== 'all';
-  const changed = filtered || sortBy !== DEFAULT_SORT || sortOrder === 'desc' || page > 1;
+  // Clear shows once the list differs from how it opens (the Active employees, by date hired).
+  const changed =
+    Boolean(searchText.trim()) || departmentFilter.length > 0 || statusFilter !== defaultStatus || sortBy !== DEFAULT_SORT || sortOrder === 'desc' || page > 1;
 
   const departmentById = useMemo(() => Object.fromEntries(departments.map((d) => [d.id, d])), [departments]);
   const positionByName = useMemo(() => Object.fromEntries(positions.map((p) => [p.name, p])), [positions]);
@@ -349,7 +365,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             variant="filled"
             data={statusOptions}
             value={statusFilter}
-            onChange={(value) => value !== null && setParam('status', value)}
+            onChange={(value) => value !== null && setStatus(value)}
             allowDeselect={false}
             className={classes.statusField}
           />
@@ -528,7 +544,8 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
 
 function EmployeeRow({ employee, position, departmentById, statuses, licenseWarningDays, onOpen }) {
   const age = calculateAge(employee.dateOfBirth);
-  const empType = employmentType(employee.dateHired);
+  // Regular / Probationary — or Ended, once their status ends employment (Resigned, say).
+  const empType = employmentLabel(employee, statuses);
   const department = departmentById[employee.departmentId];
   const licenseStatus = getLicenseStatus(employee.licenseValidUntil, licenseWarningDays);
   const dash = (
@@ -626,9 +643,10 @@ function EmployeeRow({ employee, position, departmentById, statuses, licenseWarn
         {employee.dateHired ? (
           <Stack gap={2} align="center">
             <Text size="sm">{formatDate(employee.dateHired)}</Text>
-            {/* How long they've been with us: years and months, or days in the first month. */}
+            {/* How long they've been with us (years and months, or days in the first month) — to the day
+                their employment ended, for a status that ends it. */}
             <Text size="xs" c="dimmed">
-              {lengthOfService(employee.dateHired)}
+              {serviceLength(employee, statuses)}
             </Text>
           </Stack>
         ) : (
@@ -640,7 +658,7 @@ function EmployeeRow({ employee, position, departmentById, statuses, licenseWarn
       </Table.Td>
       <Table.Td>
         {empType ? (
-          <Badge variant="light" color={empType === 'Regular' ? 'blue' : 'orange'} size="sm" radius="sm" tt="none">
+          <Badge variant="light" color={{ Regular: 'blue', Probationary: 'orange', Ended: 'gray' }[empType]} size="sm" radius="sm" tt="none">
             {empType}
           </Badge>
         ) : (

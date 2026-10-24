@@ -83,7 +83,7 @@ async function validate(body, existing, currentUser = null) {
 export async function ensureEssentialRecords() {
   const essentials = [
     { name: 'Active', color: 'green', includedInScheduling: true, assignablePositionDepartment: true },
-    { name: 'Resigned', color: 'gray', includedInScheduling: false, assignablePositionDepartment: true },
+    { name: 'Resigned', color: 'gray', includedInScheduling: false, assignablePositionDepartment: true, endsEmployment: true },
   ];
   const created = [];
   for (const status of essentials) {

@@ -116,6 +116,7 @@ export async function validateEmployee(body, current) {
     sex: check.oneOf(body.sex ?? '', 'sex', SEX_OPTIONS, { fallback: '', message: 'Choose Male or Female.' }),
     dateOfBirth,
     address: check.string(body.address, 'address', { max: 300 }),
+    remarks: check.string(body.remarks, 'remarks', { max: 2000 }),
     email: check.string(body.email, 'email', { max: 200 }).toLowerCase(),
     mobileNumber: check.string(body.mobileNumber, 'mobileNumber', { max: 30 }),
     dateHired,
@@ -178,8 +179,10 @@ export async function validateEmployee(body, current) {
 
   const statusDoc = status ? await Status.findOne({ name: status }).lean() : null;
   if (status && !statusDoc) check.error('status', 'That status no longer exists.');
-  // A status like "Trainee" isn't placed anywhere yet, so department/position are optional for it.
-  const needsDepartment = statusDoc ? statusDoc.assignablePositionDepartment !== false : true;
+  // A department is required only by a status set to need one (Status tab: "Assignable with a
+  // position and department"); for any other status — or none yet — it's optional, though one may
+  // still be given.
+  const needsDepartment = statusDoc ? statusDoc.assignablePositionDepartment !== false : false;
 
   if (fields.departmentId) {
     if (!(await Department.exists({ _id: fields.departmentId }))) check.error('departmentId', 'That department no longer exists');

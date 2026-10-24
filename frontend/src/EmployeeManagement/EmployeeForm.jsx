@@ -47,13 +47,14 @@ import {
   departmentIdByName,
   departmentSelectData,
   employmentType,
+  employmentEnd,
   formatDate,
   formatMobileNumber,
   formatLeaveCredits,
   getLicenseStatus,
   getStatusColor,
   hasErrors,
-  isStatusAssignable,
+  isPositionRequired,
   lengthOfService,
   LICENSE_RENEWAL_YEARS,
   licenseDueText,
@@ -133,7 +134,7 @@ export default function EmployeeForm({
   const [startingDraft] = useState(() =>
     employee
       ? { ...newEmployeeDraft(employee.departmentId), ...employee, statusRemarks: '', transferRemarks: '' }
-      : { ...newEmployeeDraft(departments[0]?.id ?? ''), idNo: suggestIdNo(existingEmployees) }
+      : { ...newEmployeeDraft(), idNo: suggestIdNo(existingEmployees) }
   );
   const [draft, setDraft] = useState(startingDraft);
   // An existing employee with edits not saved yet: "Pending save" here and in the page's header
@@ -285,9 +286,6 @@ export default function EmployeeForm({
       statusRemarks: statusRemarksPick,
       // When the status being left took effect, logged with the change so undoing it can restore it.
       statusFromDate: draft.statusFromDate ?? draft.statusDate ?? '',
-      // A status that isn't assignable (e.g. Trainee) clears whatever Department and Position
-      // were set, rather than leaving stale values behind that no longer apply.
-      ...(isStatusAssignable(statuses, statusPick) ? {} : { departmentId: '', position: '' }),
     });
     setStatusModalOpen(false);
   };
@@ -308,9 +306,11 @@ export default function EmployeeForm({
     [draft.licenseValidUntil, licenseExpiryWarningDays]
   );
   const isResigned = Boolean(employee) && draft.status === 'Resigned';
-  // Configured per status in the Status tab — off for e.g. a "Trainee" who isn't placed
-  // anywhere yet, which makes Department and Position optional instead of required below.
-  const positionDepartmentApplicable = isStatusAssignable(statuses, draft.status);
+  // Configured per status in the Status tab — off for e.g. a "Trainee" who isn't placed anywhere
+  // yet (and with no status chosen), Department and Position are optional instead of required.
+  const positionRequired = isPositionRequired(statuses, draft.status);
+  // A status that ends employment (Resigned, say): their length of service stops at its date.
+  const ended = employmentEnd(draft, statuses);
   const departmentName = (id) => {
     const department = departments.find((d) => d.id === id);
     return department ? departmentDisplayName(department) : '';
@@ -354,7 +354,11 @@ export default function EmployeeForm({
   const departmentChanged = Boolean(employee) && departmentName(draft.departmentId) !== effectiveDepartmentName;
 
   const handleDepartmentChange = (value) => {
-    if (value === null) return;
+    // Cleared (allowed while a department is optional): no department, so no position either.
+    if (value === null) {
+      set({ departmentId: '', position: '' });
+      return;
+    }
     const positionStillValid = positionsForDepartment(positions, value, departments).some((p) => p.name === draft.position);
     set({
       departmentId: value,
@@ -581,6 +585,7 @@ export default function EmployeeForm({
   const dateOfBirthChanged = Boolean(employee) && (draft.dateOfBirth || '') !== (employee.dateOfBirth || '');
   const dateHiredChanged = Boolean(employee) && (draft.dateHired || '') !== (employee.dateHired || '');
   const addressChanged = Boolean(employee) && draft.address.trim() !== (employee.address || '').trim();
+  const remarksChanged = Boolean(employee) && (draft.remarks ?? '').trim() !== (employee.remarks || '').trim();
   const emailNow = (draft.email ?? '').trim().toLowerCase();
   const emailChanged = Boolean(employee) && emailNow !== (employee.email || '');
   const mobileNow = draft.mobileNumber?.trim() ? normalizeMobileNumber(draft.mobileNumber) ?? draft.mobileNumber.trim() : '';
@@ -654,6 +659,7 @@ export default function EmployeeForm({
           detail: `${formatDate(employee.dateHired) || 'None'} → ${formatDate(draft.dateHired) || 'None'}`,
         },
         addressChanged && { label: 'Address', detail: `${employee.address || 'None'} → ${draft.address.trim() || 'None'}` },
+        remarksChanged && { label: 'Remarks', detail: (draft.remarks ?? '').trim() ? 'Changed' : 'Removed' },
         emailChanged && { label: 'Gmail', detail: `${employee.email || 'None'} → ${emailNow || 'None'}` },
         mobileChanged && {
           label: 'Mobile number',
@@ -772,8 +778,9 @@ export default function EmployeeForm({
         value={draft.departmentId || null}
         error={errors.departmentId}
         onChange={handleDepartmentChange}
-        allowDeselect={false}
-        disabled={departments.length === 0 || !positionDepartmentApplicable}
+        clearable={!positionRequired}
+        allowDeselect={!positionRequired}
+        disabled={departments.length === 0}
         description={departmentNote}
         inputWrapperOrder={NOTE_BELOW}
         {...extra}
@@ -787,15 +794,14 @@ export default function EmployeeForm({
     (draft.statusHistory?.length ?? 0) > 0 ||
     (showLicense && (draft.licenseHistory?.length ?? 0) > 0);
   const shiftCodeCount = shiftCodes.filter((s) => employeeHasShiftCode(draft, s, departments)).length;
-  // Under Department / Position: why they're off for this status, or the position's suffix and salary.
-  const departmentNote = positionDepartmentApplicable ? undefined : `Not applicable for the "${draft.status}" status.`;
-  const positionNote = !positionDepartmentApplicable
-    ? undefined
-    : !employee && positionOptions.length === 0
+  // Under Department / Position: that they're optional for this status (or until one is chosen), or
+  // the position's suffix and salary.
+  const departmentNote = positionRequired ? undefined : draft.status ? `Optional for the "${draft.status}" status.` : 'Optional until a status is set.';
+  const positionNote = selectedPosition
+    ? `Suffix: ${selectedPosition.suffix || 'none'} · ${salaryClassification ? salaryLabel(salaryClassification) : 'Salary not set'}`
+    : !employee && draft.departmentId && positionOptions.length === 0
       ? 'Add one in the Positions tab first.'
-      : selectedPosition
-        ? `Suffix: ${selectedPosition.suffix || 'none'} · ${salaryClassification ? salaryLabel(salaryClassification) : 'Salary not set'}`
-        : undefined;
+      : undefined;
   // A field's note goes under its box, so the boxes in a row stay level.
   const NOTE_BELOW = ['label', 'input', 'description', 'error'];
 
@@ -973,7 +979,7 @@ export default function EmployeeForm({
                     size="xs"
                     leftSection={<SwapIcon width={13} height={13} />}
                     onClick={openTransfer}
-                    disabled={isResigned || !positionDepartmentApplicable}
+                    disabled={isResigned}
                   >
                     Transfer
                   </Button>
@@ -1018,13 +1024,9 @@ export default function EmployeeForm({
                         size="sm"
                         onChange={() => {
                           const nextStatus = draft.status === s.name ? '' : s.name;
-                          set({
-                            status: nextStatus,
-                            // A status that isn't assignable (e.g. Trainee) clears whatever Department
-                            // and Position were set, rather than leaving stale values behind that no
-                            // longer apply.
-                            ...(isStatusAssignable(statuses, nextStatus) ? {} : { departmentId: '', position: '' }),
-                          });
+                          // Whatever department and position were picked stay: they're optional, not
+                          // forbidden, for a status that doesn't need them.
+                          set({ status: nextStatus });
                         }}
                       >
                         {s.name}
@@ -1060,7 +1062,7 @@ export default function EmployeeForm({
                       data={positionOptions.map((p) => ({ value: p.name, label: p.suffix ? `${p.name} (${p.suffix})` : p.name }))}
                       value={draft.position || null}
                       onChange={(value) => set({ position: value ?? '' })}
-                      disabled={positionOptions.length === 0 || !positionDepartmentApplicable}
+                      disabled={positionOptions.length === 0}
                       description={positionNote}
                       inputWrapperOrder={NOTE_BELOW}
                       searchable
@@ -1078,7 +1080,9 @@ export default function EmployeeForm({
                   description={
                     employee
                       ? draft.dateHired
-                        ? `${empType ?? ''}${empType ? ' · ' : ''}${lengthOfService(draft.dateHired)}`
+                        ? ended
+                          ? `Ended · ${lengthOfService(draft.dateHired, ended.date ?? new Date())} of service`
+                          : `${empType ?? ''}${empType ? ' · ' : ''}${lengthOfService(draft.dateHired)}`
                         : "Not set yet — enter it once it's known"
                       : "Their status takes effect on this date too. Leave blank if it isn't known yet."
                   }
@@ -1185,6 +1189,21 @@ export default function EmployeeForm({
                 </fieldset>
               </FormSection>
             )}
+
+            <FormSection title="Remarks">
+              <Textarea
+                aria-label="Remarks"
+                placeholder="Notes about this employee — anything worth knowing that has no field of its own"
+                variant="filled"
+                autosize
+                minRows={2}
+                maxRows={8}
+                maxLength={2000}
+                value={draft.remarks ?? ''}
+                error={errors.remarks}
+                onChange={(e) => set({ remarks: e.currentTarget.value })}
+              />
+            </FormSection>
 
             {hasHistory && (
               <FormSection title="History">
@@ -1590,7 +1609,8 @@ export default function EmployeeForm({
                       data={departmentSelectData(departments)}
                       value={transferDeptId || null}
                       onChange={changeTransferDepartment}
-                      allowDeselect={false}
+                      clearable={!positionRequired}
+                      allowDeselect={!positionRequired}
                       disabled={departments.length === 0}
                     />
                     <Select
@@ -1627,7 +1647,7 @@ export default function EmployeeForm({
               <Button variant="default" onClick={() => setTransferOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={confirmTransfer} disabled={!transferDeptId}>
+              <Button onClick={confirmTransfer} disabled={positionRequired && !transferDeptId}>
                 Confirm transfer
               </Button>
             </Group>

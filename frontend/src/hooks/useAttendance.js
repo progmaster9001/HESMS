@@ -66,21 +66,27 @@ export async function removeAttendanceDevice(id) {
 }
 
 /**
- * One employee's punches between two dates ('YYYY-MM-DD', inclusive) plus since when punches are
- * recorded at all, refetched when new punches arrive (the live-update stream's 'attendance'):
- *   { status: 'loading' | 'ready' | 'error', punches, since, error }
+ * One employee's punches between two dates ('YYYY-MM-DD', inclusive), their latest punch of all
+ * (`last`, whenever it was — null if they have none), and since when punches are recorded at all,
+ * refetched when new punches arrive (the live-update stream's 'attendance'):
+ *   { status: 'loading' | 'ready' | 'error', punches, last, since, error }
  */
 export function useEmployeeAttendance(employeeId, from, to) {
-  const [state, setState] = useState({ key: null, status: 'loading', punches: [], since: null, error: null });
+  const [state, setState] = useState({ key: null, status: 'loading', punches: [], last: null, since: null, error: null });
   const [version, setVersion] = useState(0); // bumped by `reload` (after a fix)
   const key = `${employeeId}|${from}|${to}`;
 
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      Promise.all([api.getAttendance({ employeeId, from, to, limit: 1000 }), api.getAttendanceTracking()])
-        .then(([punches, tracking]) => {
-          if (!cancelled) setState({ key, status: 'ready', punches, since: tracking.since, error: null });
+      Promise.all([
+        api.getAttendance({ employeeId, from, to, limit: 1000 }),
+        // Newest first: their latest punch, however long ago.
+        api.getAttendance({ employeeId, limit: 1 }),
+        api.getAttendanceTracking(),
+      ])
+        .then(([punches, [last = null], tracking]) => {
+          if (!cancelled) setState({ key, status: 'ready', punches, last, since: tracking.since, error: null });
         })
         .catch((error) => {
           if (!cancelled) setState((current) => ({ ...current, key, status: current.key === key ? current.status : 'error', error }));
@@ -97,5 +103,5 @@ export function useEmployeeAttendance(employeeId, from, to) {
 
   const reload = () => setVersion((v) => v + 1);
   // Until this range has loaded, it's loading (not the previous range's data).
-  return state.key === key ? { ...state, reload } : { status: 'loading', punches: [], since: null, error: null, reload };
+  return state.key === key ? { ...state, reload } : { status: 'loading', punches: [], last: null, since: null, error: null, reload };
 }

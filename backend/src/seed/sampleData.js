@@ -367,7 +367,7 @@ export const samplePositions = [...new Set(sampleEmployees.map((e) => e.position
  */
 export const sampleStatuses = [
   { id: 'status-1', name: 'Active', color: 'green', includedInScheduling: true, assignablePositionDepartment: true },
-  { id: 'status-2', name: 'Resigned', color: 'gray', includedInScheduling: false, assignablePositionDepartment: true },
+  { id: 'status-2', name: 'Resigned', color: 'gray', includedInScheduling: false, assignablePositionDepartment: true, endsEmployment: true },
   { id: 'status-3', name: 'Maternity Leave', color: 'yellow', includedInScheduling: true, assignablePositionDepartment: true },
   { id: 'status-4', name: 'Trainee', color: 'blue', includedInScheduling: false, assignablePositionDepartment: false },
 ];

@@ -1,4 +1,4 @@
-import { calculateAge, employmentType, formatDate, formatMobileNumber, lengthOfService } from './employeeUtils';
+import { calculateAge, employmentLabel, formatDate, formatMobileNumber, serviceLength } from './employeeUtils';
 
 /**
  * The Employees list's export: each employee's basic info as a PDF or an Excel (.xlsx) file. The
@@ -20,8 +20,8 @@ export const EXPORT_COLUMNS = [
   ['Department', (e, { departmentName }) => departmentName(e.departmentId), 18],
   ['Position', (e) => e.position ?? '', 20],
   ['Date hired', (e) => formatDate(e.dateHired), 13],
-  ['Length of service', (e) => lengthOfService(e.dateHired), 16],
-  ['Employment', (e) => employmentType(e.dateHired) ?? '', 12],
+  ['Length of service', (e, { statuses }) => serviceLength(e, statuses), 16],
+  ['Employment', (e, { statuses }) => employmentLabel(e, statuses) ?? '', 12],
   ['Status', (e) => e.status ?? '', 12],
   ['Mobile number', (e) => formatMobileNumber(e.mobileNumber), 14],
   ['Gmail', (e) => e.email ?? '', 24],
@@ -78,7 +78,7 @@ const serviceMatches = (dateHired, service) => {
  * without one), with the statuses ticked (none ticked = all), the employment type and sex chosen
  * ('all' for any) and matching `search` (name, ID, position or address) — by department, then name.
  */
-export function selectForExport(employees, { departmentIds, noDepartment, statuses, employment, sex, service = 'any', search }, departmentOrder) {
+export function selectForExport(employees, { departmentIds, noDepartment, statuses, employment, sex, service = 'any', search }, departmentOrder, statusList = []) {
   const departments = new Set(departmentIds);
   const wanted = new Set(statuses);
   const text = search.trim().toLowerCase();
@@ -86,7 +86,7 @@ export function selectForExport(employees, { departmentIds, noDepartment, status
   return employees
     .filter((e) => (e.departmentId ? departments.has(e.departmentId) : noDepartment))
     .filter((e) => wanted.size === 0 || wanted.has(e.status))
-    .filter((e) => employment === 'all' || employmentType(e.dateHired) === employment)
+    .filter((e) => employment === 'all' || employmentLabel(e, statusList) === employment)
     .filter((e) => sex === 'all' || e.sex === sex)
     .filter((e) => serviceMatches(e.dateHired, service))
     .filter((e) => !text || [e.name, e.idNo, e.position, e.address].some((v) => (v ?? '').toLowerCase().includes(text)))

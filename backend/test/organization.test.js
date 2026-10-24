@@ -73,6 +73,15 @@ describe('positions and statuses', () => {
     assert.ok((await admin.post('/api/statuses').send({ name: 'On Leave', color: 'neon' }).expect(422)).body.error.fields.color);
   });
 
+  it('keeps whether a status ends employment (off unless set)', async () => {
+    const plain = (await admin.post('/api/statuses').send({ name: 'On Leave' }).expect(201)).body.data;
+    assert.equal(plain.endsEmployment, false);
+    const ended = (await admin.post('/api/statuses').send({ name: 'Retired', endsEmployment: true }).expect(201)).body.data;
+    assert.equal(ended.endsEmployment, true);
+    const resigned = await byName('/api/statuses', 'Resigned');
+    assert.equal(resigned.endsEmployment, true, "the sample data's Resigned ends employment");
+  });
+
   it('keeps a designation level: Head, Unit Head, Level III, Level II or (by default) Level I', async () => {
     const departmentId = (await admin.get('/api/departments')).body.data[0].id;
     const porter = (await admin.post('/api/positions').send({ name: 'Porter', departmentId, authorityLevel: 'level2' }).expect(201)).body.data;

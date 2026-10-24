@@ -13,6 +13,7 @@ async function validate(body, current) {
     color: check.oneOf(body.color, 'color', STATUS_COLORS, { fallback: 'gray', message: 'Choose one of the palette colours.' }),
     includedInScheduling: check.boolean(body.includedInScheduling, 'includedInScheduling', true),
     assignablePositionDepartment: check.boolean(body.assignablePositionDepartment, 'assignablePositionDepartment', true),
+    endsEmployment: check.boolean(body.endsEmployment, 'endsEmployment', false),
   };
   check.done('Unable to save status.');
   if (await isTaken(Status, 'name', fields.name, { excludeId: current?._id })) check.error('name', 'That name is already in the list.');

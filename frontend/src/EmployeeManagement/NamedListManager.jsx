@@ -31,11 +31,11 @@ import { Meter, StatStrip } from './ManagerParts';
  * `onRename` receive that color as their second argument.
  *
  * Pass `withSchedulingFlags` for a list where each item also carries
- * `includedInScheduling` and `assignablePositionDepartment` (both booleans)
+ * `includedInScheduling`, `assignablePositionDepartment` and `endsEmployment` (booleans)
  * — Status uses this so, e.g., a "Trainee" status can be excluded from the
  * schedule and left without a department/position, while "Active" stays
  * schedulable and assignable. When set, `onAdd` and `onRename` receive
- * `{ includedInScheduling, assignablePositionDepartment }` as their last
+ * `{ includedInScheduling, assignablePositionDepartment, endsEmployment }` as their last
  * argument (after `color`, if `withColor` is also set).
  *
  * Pass `protectedNames` (an array of item names) for entries that can never be
@@ -65,6 +65,7 @@ export default function NamedListManager({
   const [color, setColor] = useState(STATUS_COLOR_PALETTE[0]);
   const [includedInScheduling, setIncludedInScheduling] = useState(true);
   const [assignablePositionDepartment, setAssignablePositionDepartment] = useState(true);
+  const [endsEmployment, setEndsEmployment] = useState(false);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(null);
   // onAdd / onRename / onRemove are API calls (promises) — these track them.
@@ -80,6 +81,7 @@ export default function NamedListManager({
     setColor(STATUS_COLOR_PALETTE[items.length % STATUS_COLOR_PALETTE.length]);
     setIncludedInScheduling(true);
     setAssignablePositionDepartment(true);
+    setEndsEmployment(false);
     setError('');
   };
 
@@ -89,6 +91,7 @@ export default function NamedListManager({
     setColor(item.color ?? STATUS_COLOR_PALETTE[0]);
     setIncludedInScheduling(item.includedInScheduling !== false);
     setAssignablePositionDepartment(item.assignablePositionDepartment !== false);
+    setEndsEmployment(Boolean(item.endsEmployment));
     setError('');
   };
 
@@ -108,7 +111,7 @@ export default function NamedListManager({
     const args = [
       name,
       ...(withColor ? [color] : []),
-      ...(withSchedulingFlags ? [{ includedInScheduling, assignablePositionDepartment }] : []),
+      ...(withSchedulingFlags ? [{ includedInScheduling, assignablePositionDepartment, endsEmployment }] : []),
     ];
     const failure = await save.run(() => (editing.id === null ? onAdd(...args) : onRename(editing.id, ...args)));
     if (failure) setError(getSingleFieldError(failure, 'name'));
@@ -210,6 +213,11 @@ export default function NamedListManager({
                       <Badge variant="light" color={item.assignablePositionDepartment !== false ? 'blue' : 'gray'} size="sm" radius="sm" tt="none">
                         {item.assignablePositionDepartment !== false ? 'Has a position' : 'Position optional'}
                       </Badge>
+                      {item.endsEmployment && (
+                        <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
+                          Ends employment
+                        </Badge>
+                      )}
                     </Group>
                   )}
                 </div>
@@ -273,9 +281,15 @@ export default function NamedListManager({
                 />
                 <Checkbox
                   label="Assignable with a position and department"
-                  description="Turn off for a status like a trainee who isn't placed anywhere yet — their Position and Department fields become optional."
+                  description="On: employees with this status need a department and position. Off (a trainee not placed anywhere yet, say): they're optional — one can still be given."
                   checked={assignablePositionDepartment}
                   onChange={(e) => setAssignablePositionDepartment(e.currentTarget.checked)}
+                />
+                <Checkbox
+                  label="Ends employment"
+                  description="For a status like Resigned: the Employees list shows them as Ended, and their length of service is counted to the date this status took effect."
+                  checked={endsEmployment}
+                  onChange={(e) => setEndsEmployment(e.currentTarget.checked)}
                 />
               </Stack>
             )}

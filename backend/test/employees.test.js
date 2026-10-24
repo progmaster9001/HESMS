@@ -249,10 +249,26 @@ describe('employee CRUD', () => {
     assert.ok(badDate.body.error.fields.licenseValidUntil, 'a validity date given must still be a real date');
   });
 
-  it('allows no department only for statuses that are not assignable (e.g. Trainee)', async () => {
+  it('allows no department only for statuses that are not assignable (e.g. Trainee), or no status yet', async () => {
     await admin.post('/api/employees').send(newEmployee({ departmentId: '', position: '', status: 'Trainee' })).expect(201);
     const res = await admin.post('/api/employees').send(newEmployee({ idNo: '901', departmentId: '' })).expect(422);
     assert.equal(res.body.error.fields.departmentId, 'Choose a department');
+    // No status yet: no department needed either.
+    await admin.post('/api/employees').send(newEmployee({ idNo: '902', departmentId: '', position: '', status: '', statusDate: '' })).expect(201);
+  });
+
+  it('lets a status that is not assignable still have a department and position (optional, not forbidden)', async () => {
+    const created = (await admin.post('/api/employees').send(newEmployee({ idNo: '903', status: 'Trainee' })).expect(201)).body.data;
+    assert.equal(created.status, 'Trainee');
+    assert.equal(created.position, 'Accountant');
+    assert.ok(created.departmentId);
+  });
+
+  it('keeps remarks', async () => {
+    const created = (await admin.post('/api/employees').send(newEmployee({ idNo: '904', remarks: '  Prefers day shifts.  ' })).expect(201)).body.data;
+    assert.equal((await admin.get(`/api/employees/${created.id}`)).body.data.remarks, 'Prefers day shifts.');
+    const long = await admin.put(`/api/employees/${created.id}`).send(newEmployee({ idNo: '904', remarks: 'x'.repeat(2001) })).expect(422);
+    assert.ok(long.body.error.fields.remarks);
   });
 
   it('returns 404 for unknown and malformed ids on read, update and delete', async () => {

@@ -49,6 +49,7 @@ export const newEmployeeDraft = (departmentId = '') => ({
   sex: '',
   dateOfBirth: '',
   address: '',
+  remarks: '', // free notes (their page's Remarks)
   email: '', // optional
   mobileNumber: '', // optional; saved as 11 digits, '09XXXXXXXXX'
   dateHired: '',
@@ -325,12 +326,42 @@ export function isStatusSchedulable(statuses, statusName) {
 }
 
 /**
- * Whether `statusName` requires (and can be given) a Position and Department — off for a status
- * like "Trainee", who isn't placed anywhere yet. Same fallback-to-true rule as above.
+ * Whether `statusName` requires a Department (and Position) — the Status tab's "Assignable with a
+ * position and department". Off (a trainee not placed anywhere yet, say) they're optional: one may
+ * still be given. No status yet: optional too. A status that can't be found counts as requiring one,
+ * so nothing existing loses the check. The API applies the same rule.
  */
-export function isStatusAssignable(statuses, statusName) {
+export function isPositionRequired(statuses, statusName) {
+  if (!statusName) return false;
   const status = statuses.find((s) => s.name === statusName);
   return status ? status.assignablePositionDepartment !== false : true;
+}
+
+/** Whether `statusName` ends employment (the Status tab's "Ends employment" — Resigned, say). */
+export function statusEndsEmployment(statuses, statusName) {
+  return Boolean(statuses.find((s) => s.name === statusName)?.endsEmployment);
+}
+
+/**
+ * For an employee whose status ends employment: { date } — the day it took effect (`statusDate`, a
+ * Date, or null when it isn't set) — otherwise null.
+ */
+export function employmentEnd(employee, statuses) {
+  if (!statusEndsEmployment(statuses, employee.status)) return null;
+  return { date: parseDate(employee.statusDate) };
+}
+
+/** 'Regular', 'Probationary', 'Ended' (a status that ends employment) or null without a hire date. */
+export function employmentLabel(employee, statuses) {
+  return employmentEnd(employee, statuses) ? 'Ended' : employmentType(employee.dateHired);
+}
+
+/**
+ * Their length of service (lengthOfService): to today — or, once their status ends employment, to
+ * the day that status took effect (when it's set).
+ */
+export function serviceLength(employee, statuses, today = new Date()) {
+  return lengthOfService(employee.dateHired, employmentEnd(employee, statuses)?.date ?? today);
 }
 
 /**
@@ -348,9 +379,9 @@ export function isStatusAssignable(statuses, statusName) {
  * Remarks explaining a status change are never required; log it plainly if
  * there's nothing more to say.
  *
- * `statuses` (optional) is used to check whether the chosen status is assignable to a
- * department/position (`isStatusAssignable`) — a status like "Trainee" that isn't makes
- * Department optional instead of required.
+ * `statuses` (optional) is used to check whether the chosen status requires a department
+ * (`isPositionRequired`) — one like "Trainee" that doesn't, or no status yet, makes Department
+ * optional instead of required.
  */
 /**
  * A Philippine mobile number in any common form ('0917 123 4567', '+63 917-123-4567') as 11 digits
@@ -389,7 +420,7 @@ export function validateEmployee(draft, existingEmployees, positions = [], statu
     errors.idNo = 'ID number already in use';
   }
 
-  if (!draft.departmentId && isStatusAssignable(statuses, draft.status)) errors.departmentId = 'Choose a department';
+  if (!draft.departmentId && isPositionRequired(statuses, draft.status)) errors.departmentId = 'Choose a department';
 
   const birth = parseDate(draft.dateOfBirth);
   if (draft.dateOfBirth && !birth) errors.dateOfBirth = 'Enter a valid date';

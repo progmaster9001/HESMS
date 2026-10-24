@@ -10,6 +10,19 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.12.0 — 2026-10-24
+
+- Status: a new "Ends employment" setting (on for Resigned in a new install). Employees with such a
+  status show as Ended in the Employees list's Employment column (and its export), and their length
+  of service under Date hired counts to the date the status took effect, not today.
+- Status: "Assignable with a position and department" turned off now makes the department and
+  position optional, not off-limits: they can be picked when adding someone, and Transfer works.
+  With no status chosen yet they're optional too, and a new employee starts with none.
+- An employee's page has a Remarks field, for notes about them.
+- An employee's Attendance & shifts shows their last recorded punch (date, time, clock-in or -out,
+  and how), whenever it was.
+- The Employees list opens on the Active employees ("All statuses" is still in the status filter).
+
 ## 1.11.1 — 2026-10-22
 
 - Schedule (browse): the 1st Half / 2nd Half switch is one line, only as wide as it needs to be, at

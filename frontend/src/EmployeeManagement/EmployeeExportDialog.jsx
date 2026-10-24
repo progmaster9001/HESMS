@@ -70,7 +70,12 @@ function ExportForm({ departments, statuses, positions = [], initial, canPickNoD
     const failure = await run.run(async () => {
       const everyone = await getAllEmployees();
       const names = new Map(departments.map((d) => [d.id, d.name]));
-      const picked = selectForExport(everyone, { departmentIds, noDepartment, statuses: statusNames, employment, sex, service, search }, departments.map((d) => d.id));
+      const picked = selectForExport(
+        everyone,
+        { departmentIds, noDepartment, statuses: statusNames, employment, sex, service, search },
+        departments.map((d) => d.id),
+        statuses
+      );
       if (picked.length === 0) {
         setResult('No employees match — nothing was exported.');
         return;
@@ -78,6 +83,7 @@ function ExportForm({ departments, statuses, positions = [], initial, canPickNoD
       const positionOf = new Map(positions.map((p) => [p.name, p]));
       const tierOf = new Map(salaryClassifications.data.map((c) => [c.id, c]));
       const context = {
+        statuses, // which end employment (Employment "Ended", service to that date)
         departmentName: (id) => names.get(id) ?? '',
         salaryOf: (e) => tierOf.get(positionOf.get(e.position)?.salaryClassificationId) ?? null,
         leaveOf: (e) => {
@@ -185,9 +191,10 @@ function ExportForm({ departments, statuses, positions = [], initial, canPickNoD
           label="Employment"
           variant="filled"
           data={[
-            { value: 'all', label: 'Regular and probationary' },
+            { value: 'all', label: 'Any employment' },
             { value: 'Regular', label: 'Regular' },
             { value: 'Probationary', label: 'Probationary' },
+            { value: 'Ended', label: 'Ended' },
           ]}
           value={employment}
           onChange={(value) => value && setEmployment(value)}
