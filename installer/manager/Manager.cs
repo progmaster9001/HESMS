@@ -1,7 +1,7 @@
 // HESMS Server Manager: a window (and a tray icon) on the server PC for keeping an eye on HESMS
 // without the command line. It shows whether the three services are running and the app answers,
-// starts / stops / restarts them, shows the logs as they grow, runs a backup on demand and lists the
-// backups, and warns from the tray when something stops.
+// starts / stops / restarts them, shows the logs as they grow, runs a backup on demand, lists the
+// backups and restores one, and warns from the tray when something stops.
 //
 // Installed by HESMS-Setup.exe to <install folder>\manager\, and reads that install's hesms.ini,
 // backend\.env (the port) and logs\. Runs as Administrator (app.manifest): controlling services and
@@ -192,8 +192,9 @@ namespace Hesms.Manager
         TextBox logText;
         ListView backupList;
         Label backupLast;
-        Button backupNow;
+        Button backupNow, restoreSelected, restoreFile;
         TextBox backupOutput;
+        bool scriptRunning; // a backup or a restore
         Label tsStatus, tsCurrent, lanCurrent;
         TextBox tsAddress, tsOutput, lanAddress;
         Button tsApply, tsOff, tsUseIp, tsUseName, lanApply, lanUseThis;
@@ -402,6 +403,14 @@ namespace Hesms.Manager
             var bar = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top };
             backupNow = MakeButton("Back up now", delegate { RunBackup(); }, true);
             bar.Controls.Add(backupNow);
+            restoreSelected = MakeButton("Restore...", delegate
+            {
+                if (backupList.SelectedItems.Count > 0) RunRestore((string)backupList.SelectedItems[0].Tag);
+            }, false);
+            restoreSelected.Enabled = false;
+            bar.Controls.Add(restoreSelected);
+            restoreFile = MakeButton("Restore from a file...", delegate { ChooseRestoreFile(); }, false);
+            bar.Controls.Add(restoreFile);
             bar.Controls.Add(MakeButton("Backups folder", delegate { OpenPath(install.BackupDir); }, false));
             bar.Controls.Add(MakeButton("Refresh", delegate { RefreshBackups(); }, false));
             var note = new Label
@@ -410,7 +419,8 @@ namespace Hesms.Manager
                 MaximumSize = new Size(800, 0),
                 ForeColor = Palette.Muted,
                 Margin = new Padding(2, 6, 2, 6),
-                Text = "Full database backups (records and uploaded files); the newest 4 are kept. Restoring: PRODUCTION.md 1.6.",
+                Text = "Full database backups (records and uploaded files); the newest 4 are kept. Restore replaces all of HESMS's data " +
+                    "with the selected backup's, after backing up the current data to the before-restore folder (so it can be undone).",
             };
             top.Controls.Add(backupLast);
             top.Controls.Add(bar);
@@ -420,6 +430,7 @@ namespace Hesms.Manager
             backupList.Columns.Add("Backup", 380);
             backupList.Columns.Add("Made", 160);
             backupList.Columns.Add("Size", 110, HorizontalAlignment.Right);
+            backupList.SelectedIndexChanged += delegate { UpdateBackupButtons(); };
             backupOutput = new TextBox
             {
                 Dock = DockStyle.Bottom,
@@ -679,7 +690,8 @@ namespace Hesms.Manager
         {
             var log = Path.Combine(install.BackupDir, "backup.log");
             if (!File.Exists(log)) return "None yet";
-            var last = ReadTail(log, 4096).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).LastOrDefault();
+            // backup.log has the restores too (restore-database.ps1): those aren't backups.
+            var last = ReadTail(log, 4096).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.Contains("  RESTORE")).LastOrDefault();
             return last ?? "None yet";
         }
 
@@ -744,7 +756,7 @@ namespace Hesms.Manager
             {
                 foreach (var file in new DirectoryInfo(dir).GetFiles(install.Database + "-*.archive.gz").OrderByDescending(f => f.Name))
                 {
-                    var item = new ListViewItem(file.Name);
+                    var item = new ListViewItem(file.Name) { Tag = file.FullName };
                     item.SubItems.Add(file.LastWriteTime.ToString("yyyy-MM-dd HH:mm"));
                     item.SubItems.Add(FormatSize(file.Length));
                     backupList.Items.Add(item);
@@ -757,6 +769,15 @@ namespace Hesms.Manager
                 (weekly ? "Automatic: every " + day + " at " + time + " (if the PC is off then, at its next start)" : "Automatic: off - only Back up now") +
                 "\r\nLast run: " + LastBackupLine();
             if (infoBackup != null) infoBackup.Text = LastBackupLine();
+            UpdateBackupButtons();
+        }
+
+        void UpdateBackupButtons()
+        {
+            if (backupNow == null) return;
+            backupNow.Enabled = !scriptRunning;
+            restoreSelected.Enabled = !scriptRunning && !busy && backupList.SelectedItems.Count > 0;
+            restoreFile.Enabled = !scriptRunning && !busy;
         }
 
         void RunBackup()
@@ -767,8 +788,75 @@ namespace Hesms.Manager
             if (install.Get("CopyDir").Length > 0) arguments += " -CopyDir \"" + install.Get("CopyDir") + "\"";
             if (install.Get("MongoDump").Length > 0) arguments += " -MongoDump \"" + install.Get("MongoDump") + "\"";
 
-            backupNow.Enabled = false;
             backupNow.Text = "Backing up...";
+            RunScript(arguments, code =>
+            {
+                backupNow.Text = "Back up now";
+                RefreshBackups();
+                if (code != 0) MessageBox.Show(this, "Backup failed. See the output below and backup.log.", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            });
+        }
+
+        /// <summary>A backup from elsewhere (the copy folder, before-restore, another drive), chosen in a file dialog.</summary>
+        void ChooseRestoreFile()
+        {
+            using (var dialog = new OpenFileDialog
+            {
+                Title = "Restore a backup",
+                Filter = "HESMS backups (*.archive.gz)|*.archive.gz",
+                InitialDirectory = Directory.Exists(install.BackupDir) ? install.BackupDir : "",
+            })
+            {
+                if (dialog.ShowDialog(this) == DialogResult.OK) RunRestore(dialog.FileName);
+            }
+        }
+
+        /// <summary>
+        /// Replaces all of HESMS's data with this backup's (backend\scripts\restore-database.ps1), once
+        /// it's confirmed: the script stops the app, backs up the current data to before-restore, restores,
+        /// puts the data back if that fails, and starts the app again.
+        /// </summary>
+        void RunRestore(string archive)
+        {
+            if (busy || scriptRunning) return;
+            var script = Path.Combine(install.Root, "backend", "scripts", "restore-database.ps1");
+            if (!File.Exists(script)) { MessageBox.Show(this, "The restore script isn't there: " + script, Text); return; }
+            var made = File.GetLastWriteTime(archive).ToString("yyyy-MM-dd HH:mm");
+            var question = "Restore " + Path.GetFileName(archive) + " (made " + made + ")?\r\n\r\n" +
+                "ALL of HESMS's data (every record, uploaded document and picture) is replaced with what's in this backup. " +
+                "Anything entered since it was made is lost.\r\n\r\n" +
+                "The current data is backed up first, to " + Path.Combine(install.BackupDir, "before-restore") +
+                ", so this can be undone with Restore from a file.\r\n\r\n" +
+                "HESMS is unavailable to everyone until it's done, usually a minute or two.";
+            if (MessageBox.Show(this, question, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+
+            var arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Archive \"" + archive + "\" -BackupDir \"" + install.BackupDir + "\"";
+            if (install.Get("MongoDump").Length > 0) arguments += " -MongoDump \"" + install.Get("MongoDump") + "\"";
+            busy = true; // the script stops and starts the services: no tray warnings, no service buttons meanwhile
+            RefreshAll();
+            RunScript(arguments, code =>
+            {
+                busy = false;
+                lastHealthy = null;
+                RefreshAll();
+                RefreshBackups();
+                if (code == 0)
+                    MessageBox.Show(this, "Restored: HESMS has the data from " + made + " and is starting again. People may need to sign in again.",
+                        Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                else if (code == 2)
+                    MessageBox.Show(this, "The restore failed, and putting the data back failed too. Restore the before-restore backup named in the " +
+                        "output below (Restore from a file), or get help.", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                else
+                    MessageBox.Show(this, "Not restored: HESMS's data is as it was. See the output below and backup.log.",
+                        Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            });
+        }
+
+        /// <summary>Runs a PowerShell script with its output shown under the list; then done(exit code), on the window's thread.</summary>
+        void RunScript(string arguments, Action<int> done)
+        {
+            scriptRunning = true;
+            UpdateBackupButtons();
             backupOutput.Visible = true;
             backupOutput.Text = "";
             var info = new ProcessStartInfo("powershell.exe", arguments)
@@ -793,10 +881,9 @@ namespace Hesms.Manager
                 {
                     BeginInvoke((Action)delegate
                     {
-                        backupNow.Enabled = true;
-                        backupNow.Text = "Back up now";
-                        RefreshBackups();
-                        if (code != 0) MessageBox.Show(this, "Backup failed. See the output below and backup.log.", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        scriptRunning = false;
+                        UpdateBackupButtons();
+                        done(code);
                     });
                 }
                 catch (InvalidOperationException) { }

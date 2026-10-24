@@ -10,6 +10,10 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Server Manager › Backups: *Restore...* puts a backup back (or *Restore from a file...*, one from
+  elsewhere). It backs up the current data first (to `before-restore`, so a restore can be undone),
+  stops and restarts HESMS itself, and puts the data back as it was if the restore fails.
+
 ## 1.14.0 — 2026-10-24
 
 - Employees: an optional name suffix (Jr., Sr., I–V), next to Last name on the form. It's part of

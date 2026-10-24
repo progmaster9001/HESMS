@@ -126,7 +126,9 @@ In the Start menu (and on the desktop): a window for the server, without the com
   look after themselves: the app and web servers' logs start a new file past 10 MB and keep the
   last 5; MongoDB starts a new log each time it starts, and a cleanup task (at every Windows start,
   and weekly) removes its logs older than 30 days and trims the setup's log past 5 MB.
-* **Backups** — the backups with their sizes, the last backup's result, and *Back up now*.
+* **Backups** — the backups with their sizes, the last backup's result, *Back up now*, and
+  *Restore...* (the selected backup) or *Restore from a file...* (one elsewhere: the copy folder,
+  another drive, `before-restore`) — see 1.6.
 * **Addresses** — any time, no setup needed:
   * *This server*: its local network address (*Use this PC's address* fills it in). If the server's
     IP changes, set the new one here and *Apply*: the web server and its certificate, the app's
@@ -355,17 +357,35 @@ $task = Get-ScheduledTask "HESMS weekly backup"; $task.Settings.StartWhenAvailab
   › *Last Run Result* `0x0` means it worked, `0x1` that it failed (`backup.log` says why). To run it
   now: `schtasks /Run /TN "HESMS weekly backup"`.
 
-**Restoring** a backup replaces everything in the database with what's in it (`--drop`). Stop the
-API first (`C:\nssm\nssm.exe stop HESMS-API`, 4.6), then:
+**Restoring** a backup replaces everything in the database (every record, uploaded document and
+picture) with what's in it. Installed with the setup program, the HESMS Server Manager's *Backups*
+tab does it: select a backup › *Restore...* (or *Restore from a file...*) › *Yes*. By hand
+(Administrator):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\HESMS\backend\scripts\restore-database.ps1 -Archive "D:\HESMS-backups\hesms-2026-10-11_0200.archive.gz"
+```
+
+(add `-BackupDir "E:\Backups"` if the backups aren't in `D:\HESMS-backups`). Either way, it:
+
+1. checks the file is a whole backup of this database — nothing changes if it isn't;
+2. stops the app server (*HESMS-API*, and the web server in front of it);
+3. backs up the current data to `before-restore\` in the backups folder (the newest 3 are kept
+   there) — so a restore can be undone by restoring that one; nothing changes if this fails;
+4. clears the database and restores the backup; if that fails, the data from step 3 is put back;
+5. starts the services again. A backup from an older version is brought up to date as the app
+   starts. People may need to sign in again.
+
+`backup.log` gets a `RESTORE` line (or `RESTORE FAILED` and why). Practising it once, before it's
+needed, is worth it: restore last night's backup, then undo it with the `before-restore` one.
+
+Without the script (MongoDB's own tool; stop the API first, `C:\nssm\nssm.exe stop HESMS-API`, 4.6):
 
 ```powershell
 mongorestore --uri="mongodb://hesms:YOUR_PASSWORD@127.0.0.1:27017/?authSource=hesms" --gzip --archive="D:\HESMS-backups\hesms-2026-10-11_0200.archive.gz" --nsInclude="hesms.*" --drop
 ```
 
-and start it again (`C:\nssm\nssm.exe start HESMS-API`). Practising this once, before it's needed, is worth it.
-
-(Installed with the setup program: the HESMS Server Manager's *Backups* tab makes one on demand, and
-the services are stopped and started from its *Overview* — the app server is *HESMS-API* either way.)
+and start it again (`C:\nssm\nssm.exe start HESMS-API`).
 
 ### 1.7 Moving to a new major version of MongoDB
 
@@ -719,7 +739,7 @@ database refuse to run, and the development tools aren't installed (`--omit=dev`
 | `npm run dev` | Don't: it's `npm start` that restarts on every file change, for development |
 | `npm run db:dev`, `npm test` | Not available: they need the development tools, which aren't installed |
 
-Backups and restores: 1.6 (`scripts\backup-database.ps1`, and MongoDB's own `mongorestore`).
+Backups and restores: 1.6 (`scripts\backup-database.ps1` and `scripts\restore-database.ps1`).
 
 ---
 
