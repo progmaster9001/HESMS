@@ -35,6 +35,7 @@ import { useObjectUrl } from './useObjectUrl';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import {
   COMPLIANCE_DOCS,
+  NAME_SUFFIXES,
   SEX_OPTIONS,
   buildFullName,
   buildLeaveCreditEntry,
@@ -316,7 +317,7 @@ export default function EmployeeForm({
     const department = departments.find((d) => d.id === id);
     return department ? departmentDisplayName(department) : '';
   };
-  const trimmedName = buildFullName(draft.firstName.trim(), draft.middleName.trim(), draft.lastName.trim());
+  const trimmedName = buildFullName(draft.firstName, draft.middleName, draft.lastName, draft.nameSuffix);
 
   // What's "changed" compares against the last thing actually logged (or, absent any history,
   // the saved employee) rather than always the saved employee — otherwise, reverting a change
@@ -518,7 +519,8 @@ export default function EmployeeForm({
     const firstName = draft.firstName.trim();
     const middleName = draft.middleName.trim();
     const lastName = draft.lastName.trim();
-    const name = buildFullName(firstName, middleName, lastName);
+    const nameSuffix = draft.nameSuffix ?? '';
+    const name = buildFullName(firstName, middleName, lastName, nameSuffix);
 
     const { statusRemarks, statusFromDate, transferRemarks: transferWhy, ...rest } = draft;
     const statusHistory = statusChanged
@@ -548,6 +550,7 @@ export default function EmployeeForm({
       firstName,
       middleName,
       lastName,
+      nameSuffix,
       name,
       idNo: normalizeIdNo(draft.idNo),
       address: draft.address.trim(),
@@ -893,6 +896,15 @@ export default function EmployeeForm({
                     value={draft.lastName}
                     error={errors.lastName}
                     onChange={(e) => set({ lastName: e.currentTarget.value })}
+                  />
+                  <Select
+                    label="Suffix"
+                    placeholder="Optional"
+                    variant="filled"
+                    data={NAME_SUFFIXES}
+                    value={draft.nameSuffix || null}
+                    onChange={(value) => set({ nameSuffix: value ?? '' })}
+                    clearable
                   />
                   <Select
                     label="Sex"

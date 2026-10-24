@@ -12,7 +12,7 @@ import { SEX_OPTIONS } from './employeeUtils';
 import { SERVICE_OPTIONS, exportColumns, exportExcel, exportPdf, selectForExport } from './employeeExport';
 
 /**
- * The Employees list's Export: each employee's basic info (ID, name, sex, birth date and age,
+ * The Employees list's Export: each employee's basic info (ID, name and suffix, sex, birth date and age,
  * department, position, PRC license and its validity, hire date and length of service, employment,
  * status, the date employment ended (Date resigned), contact details,
  * address) as a PDF or an Excel file — optionally with their salary (classification, monthly and
@@ -228,7 +228,7 @@ function ExportForm({ departments, statuses, positions = [], initial, canPickNoD
 
       <div>
         <Text size="xs" c="dimmed" mb={8}>
-          Exported for each employee: ID, name, sex, date of birth and age, department, position, PRC license and its
+          Exported for each employee: ID, name and suffix, sex, date of birth and age, department, position, PRC license and its
           validity, date hired and length of service, employment, status, date resigned, mobile number, Gmail and address.
           Also include:
         </Text>

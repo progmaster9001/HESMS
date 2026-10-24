@@ -1,4 +1,5 @@
 import { HttpError, badRequest } from '../lib/httpErrors.js';
+import { NAME_SUFFIXES, fullName, normalizeNameSuffix } from '../lib/domain.js';
 import { cellOf, dateOf, keyOf, readSheet, templateOf, textOf } from '../lib/spreadsheet.js';
 import { Department, Doctor, Employee, Position, Status } from '../models/index.js';
 import { validateEmployee } from '../validators/employeeValidator.js';
@@ -11,7 +12,7 @@ import { createEmployee, updateEmployee } from './employeeService.js';
  * ready, already there, or with what's wrong), then to import it, when the ready rows are saved
  * one by one through the same rules as the forms (validateEmployee / the directory's own checks).
  *
- *   - Employees: ID No., First Name, Middle Name, Last Name, Sex, Date of Birth, Date Hired, Status,
+ *   - Employees: ID No., First Name, Middle Name, Last Name, Suffix, Sex, Date of Birth, Date Hired, Status,
  *     Department, Position, License No., License Valid Until (the last two optional).
  *     A row whose ID No. is already someone's updates them with what it fills in differently (the
  *     user can untick any update); a blank cell never erases anything. A department
@@ -34,6 +35,8 @@ export const EMPLOYEE_COLUMNS = [
   { field: 'firstName', heading: 'First Name', also: ['givenname'], width: 18, required: true, note: 'Required.' },
   { field: 'middleName', heading: 'Middle Name', also: [], width: 16, note: 'Optional.' },
   { field: 'lastName', heading: 'Last Name', also: ['surname', 'familyname'], width: 18, required: true, note: 'Required.' },
+  { field: 'nameSuffix', heading: 'Suffix', also: ['namesuffix', 'extension', 'nameextension'], width: 8, text: true,
+    note: `Optional. After the last name: ${NAME_SUFFIXES.join(', ')} (capitals and the dot don't matter).` },
   { field: 'sex', heading: 'Sex', also: ['gender'], width: 9, note: 'Optional. Male or Female (M or F).' },
   { field: 'dateOfBirth', heading: 'Date of Birth', also: ['birthdate', 'birthday', 'dob'], width: 14, date: true,
     note: 'Optional. Month/day/year, e.g. 10/27/1979 (or a date cell).' },
@@ -111,6 +114,7 @@ const EMPLOYEE_LABELS = {
   firstName: 'First Name',
   middleName: 'Middle Name',
   lastName: 'Last Name',
+  nameSuffix: 'Suffix',
   sex: 'Sex',
   dateOfBirth: 'Date of Birth',
   dateHired: 'Date Hired',
@@ -189,6 +193,14 @@ export async function importEmployees(file, scope, { commit, skipRows = [] }) {
       const text = textOf(value(field));
       if (text) given[field] = text;
     }
+    const suffixText = textOf(value('nameSuffix'));
+    if (suffixText) {
+      given.nameSuffix = normalizeNameSuffix(suffixText);
+      if (given.nameSuffix === null) {
+        delete given.nameSuffix;
+        messages.push(`Suffix: use ${NAME_SUFFIXES.join(', ')} (or leave it blank)`);
+      }
+    }
     const sex = textOf(value('sex'));
     if (sex) {
       given.sex = SEX[sex.toLowerCase()];
@@ -217,8 +229,8 @@ export async function importEmployees(file, scope, { commit, skipRows = [] }) {
     if (position) given.position = position.name;
 
     const name = current
-      ? [given.firstName ?? current.firstName, given.middleName ?? current.middleName, given.lastName ?? current.lastName].filter(Boolean).join(' ')
-      : [given.firstName, given.middleName, given.lastName].filter(Boolean).join(' ');
+      ? fullName(given.firstName ?? current.firstName, given.middleName ?? current.middleName, given.lastName ?? current.lastName, given.nameSuffix ?? current.nameSuffix)
+      : fullName(given.firstName, given.middleName, given.lastName, given.nameSuffix);
     const finalDepartmentId = given.departmentId ?? (current ? String(current.departmentId ?? '') : '');
     const result = { row, id: idNo, name, detail: departmentName(finalDepartmentId) || departmentText, status: 'ready', messages };
     results.push(result);
@@ -261,6 +273,7 @@ export async function importEmployees(file, scope, { commit, skipRows = [] }) {
         ['firstName', 'First Name', shown],
         ['middleName', 'Middle Name', shown],
         ['lastName', 'Last Name', shown],
+        ['nameSuffix', 'Suffix', shown],
         ['sex', 'Sex', shown],
         ['dateOfBirth', 'Date of Birth', shownDate],
         ['dateHired', 'Date Hired', shownDate],
@@ -368,6 +381,7 @@ export async function importEmployees(file, scope, { commit, skipRows = [] }) {
       firstName: given.firstName ?? '',
       middleName: given.middleName ?? '',
       lastName: given.lastName ?? '',
+      nameSuffix: given.nameSuffix ?? '',
       sex: given.sex ?? '',
       dateOfBirth: given.dateOfBirth ?? '',
       dateHired: given.dateHired ?? '',

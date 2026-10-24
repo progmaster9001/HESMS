@@ -41,7 +41,7 @@ const SEARCHABLE = ['name', 'idNo', 'position', 'address'];
  * histories are only for roles that may open the Employees pages.
  */
 const DIRECTORY_FIELDS = [
-  'idNo', 'firstName', 'middleName', 'lastName', 'name', 'departmentId', 'position', 'status', 'statusDate',
+  'idNo', 'firstName', 'middleName', 'lastName', 'nameSuffix', 'name', 'departmentId', 'position', 'status', 'statusDate',
   'sex', 'dateOfBirth', 'dateHired', 'licenseValidUntil', 'leaveCredits', 'positionHistory',
   'shiftCodeIds', // the schedule offers each person only their own shift codes
   'scheduleDepartmentIds', // …and puts them on other departments' schedules when asked

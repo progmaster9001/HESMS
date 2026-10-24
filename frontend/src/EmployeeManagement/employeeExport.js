@@ -14,6 +14,7 @@ export const EXPORT_COLUMNS = [
   ['Last name', (e) => e.lastName ?? '', 16],
   ['First name', (e) => e.firstName ?? '', 16],
   ['Middle name', (e) => e.middleName ?? '', 14],
+  ['Suffix', (e) => e.nameSuffix ?? '', 7],
   ['Sex', (e) => e.sex ?? '', 8],
   ['Date of birth', (e) => formatDate(e.dateOfBirth), 13],
   ['Age', (e) => calculateAge(e.dateOfBirth) ?? '', 5],
@@ -152,7 +153,7 @@ export async function exportPdf(employees, context, { title, subtitle, columns =
       }),
     ]),
     // More columns, smaller print, so it still fits across the page.
-    styles: { fontSize: columns.length > 21 ? 5.5 : 6.5, cellPadding: 1.2, overflow: 'linebreak', valign: 'middle' },
+    styles: { fontSize: columns.length > 22 ? 5.5 : 6.5, cellPadding: 1.2, overflow: 'linebreak', valign: 'middle' },
     headStyles: { fillColor: [233, 236, 239], textColor: 20, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [248, 249, 250] },
     columnStyles: { 0: { cellWidth: 8, halign: 'right' } },

@@ -1,4 +1,4 @@
-import { COMPLIANCE_DOC_KEYS, SEX_OPTIONS } from '../lib/domain.js';
+import { COMPLIANCE_DOC_KEYS, SEX_OPTIONS, NAME_SUFFIXES, fullName, normalizeNameSuffix } from '../lib/domain.js';
 import { Checker } from '../lib/validation.js';
 import { Department, Employee, Position, ShiftCode, Status } from '../models/index.js';
 import { existingIds, isTaken } from '../services/common.js';
@@ -91,6 +91,9 @@ export async function validateEmployee(body, current) {
 
   const firstName = check.string(body.firstName, 'firstName', { required: true, max: 80, requiredMessage: 'Enter a first name' });
   const middleName = check.string(body.middleName, 'middleName', { max: 80 });
+  // Optional; "jr" or "JR." is taken as "Jr.", "iii" as "III".
+  const nameSuffix = normalizeNameSuffix(check.string(body.nameSuffix, 'nameSuffix', { max: 10 }));
+  if (nameSuffix === null) check.error('nameSuffix', `Use one of ${NAME_SUFFIXES.join(', ')}, or leave it blank.`);
   const lastName = check.string(body.lastName, 'lastName', { required: true, max: 80, requiredMessage: 'Enter a last name' });
   let idNo = check.string(body.idNo, 'idNo', { required: true, max: 40, requiredMessage: 'Enter an ID number' });
   // ID numbers are whole numbers from 1 ("7", never "007" - the biometric devices' User IDs are the
@@ -109,7 +112,8 @@ export async function validateEmployee(body, current) {
     firstName,
     middleName,
     lastName,
-    name: [firstName, middleName, lastName].filter(Boolean).join(' '),
+    nameSuffix: nameSuffix ?? '',
+    name: fullName(firstName, middleName, lastName, nameSuffix ?? ''),
     departmentId: check.id(body.departmentId, 'departmentId'),
     previousDepartmentId: check.id(body.previousDepartmentId, 'previousDepartmentId'),
     position,

@@ -8,6 +8,9 @@ import { DEFAULT_LICENSE_EXPIRY_WARNING_DAYS } from '../constants/policy';
 
 export const SEX_OPTIONS = ['Male', 'Female'];
 
+/** A name's suffix (optional), after the last name — "Juan Dela Cruz Jr." (backend lib/domain.js). */
+export const NAME_SUFFIXES = ['Jr.', 'Sr.', 'I', 'II', 'III', 'IV', 'V'];
+
 /**
  * Compliance documents an employee can attach, in the order they're shown.
  * Each becomes one optional file slot (`draft.complianceDocs[key]`) on the
@@ -33,9 +36,9 @@ export const COMPLIANCE_DOCS = [
 
 const emptyComplianceDocs = () => Object.fromEntries(COMPLIANCE_DOCS.map((d) => [d.key, null]));
 
-/** "Ana" + "" + "Reyes" -> "Ana Reyes"; a blank middle name never leaves a double space. */
-export const buildFullName = (firstName = '', middleName = '', lastName = '') =>
-  [firstName.trim(), middleName.trim(), lastName.trim()].filter(Boolean).join(' ');
+/** "Ana" + "" + "Reyes" (+ "Jr.") -> "Ana Reyes Jr."; a blank part never leaves a double space. */
+export const buildFullName = (firstName = '', middleName = '', lastName = '', nameSuffix = '') =>
+  [firstName, middleName, lastName, nameSuffix].map((part) => (part ?? '').trim()).filter(Boolean).join(' ');
 
 export const newEmployeeDraft = (departmentId = '') => ({
   id: null, // assigned by the API when the employee is created
@@ -43,6 +46,7 @@ export const newEmployeeDraft = (departmentId = '') => ({
   firstName: '',
   middleName: '',
   lastName: '',
+  nameSuffix: '', // Jr., III… (NAME_SUFFIXES), optional
   position: '',
   departmentId,
   previousDepartmentId: '', // the department they were in right before their last transfer, if any
@@ -126,15 +130,15 @@ export function calculateAge(dateOfBirth) {
 export const PROBATION_MONTHS = 6;
 
 /**
- * "Jose T. Uy": the first name, the middle name as an initial, then the last name — for lists, where
- * full middle names crowd the column. Falls back to the stored full name.
+ * "Jose T. Uy Jr.": the first name, the middle name as an initial, then the last name and suffix — for
+ * lists, where full middle names crowd the column. Falls back to the stored full name.
  */
 export function nameWithMiddleInitial(employee) {
   const first = employee?.firstName?.trim();
   const last = employee?.lastName?.trim();
   if (!first && !last) return employee?.name ?? '';
   const middle = employee?.middleName?.trim();
-  return [first, middle ? `${middle[0].toUpperCase()}.` : '', last].filter(Boolean).join(' ');
+  return [first, middle ? `${middle[0].toUpperCase()}.` : '', last, employee?.nameSuffix?.trim()].filter(Boolean).join(' ');
 }
 
 /**

@@ -119,6 +119,27 @@ describe('employee import from Excel', () => {
     assert.equal(again.update, 1); // row 13, still different
   });
 
+  it('reads an optional Suffix column (Jr., III…), tidied; anything else is a row error', async () => {
+    const file = await workbook(
+      [...EMPLOYEE_HEADINGS, 'Suffix'],
+      [
+        [921, 'Ramon', null, 'Santos', 'M', null, null, 'Active', 'Nursing', 'jr'], // 2: Jr.
+        [922, 'Luis', null, 'Reyes', 'M', null, null, 'Active', 'Nursing', 'iii'], // 3: III
+        [923, 'Tom', null, 'Cruz', 'M', null, null, 'Active', 'Nursing', 'Esq'], // 4: not a suffix
+      ]
+    );
+    const rows = byRow((await send(admin, '/api/employees/import-sheet/check', file).expect(200)).body);
+    assert.deepEqual([rows[2].status, rows[2].name], ['ready', 'Ramon Santos Jr.']);
+    assert.equal(rows[3].name, 'Luis Reyes III');
+    assert.equal(rows[4].status, 'error');
+    assert.match(rows[4].messages.join(), /Suffix: use Jr\., Sr\./);
+
+    await send(admin, '/api/employees/import-sheet', file).expect(200);
+    const list = (await admin.get('/api/employees?limit=500').expect(200)).body.data;
+    const ramon = list.find((e) => e.idNo === '921');
+    assert.deepEqual([ramon.nameSuffix, ramon.name], ['Jr.', 'Ramon Santos Jr.']);
+  });
+
   it('says which headings are missing, and refuses what isn\'t an Excel file', async () => {
     const res = await send(admin, '/api/employees/import-sheet/check', await workbook(['ID', 'Name'], [[1, 'Ana']])).expect(400);
     assert.match(res.body.error.message, /missing: First Name, Last Name, Status, Department/);
@@ -136,7 +157,7 @@ describe('employee import from Excel', () => {
     assert.match(res.headers['content-type'], /spreadsheetml/);
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(res.body);
-    assert.deepEqual(book.worksheets[0].getRow(1).values.slice(1), [...EMPLOYEE_HEADINGS, 'Position', 'License No.', 'License Valid Until']);
+    assert.deepEqual(book.worksheets[0].getRow(1).values.slice(1), [...EMPLOYEE_HEADINGS.slice(0, 4), 'Suffix', ...EMPLOYEE_HEADINGS.slice(4), 'Position', 'License No.', 'License Valid Until']);
     assert.equal(book.worksheets[1].name, 'How to fill in');
 
     const user = await ctx.signIn('user');

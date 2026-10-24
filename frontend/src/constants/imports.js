@@ -7,6 +7,7 @@ export const EMPLOYEE_IMPORT_COLUMNS = [
   { heading: 'First Name', required: true },
   { heading: 'Middle Name' },
   { heading: 'Last Name', required: true },
+  { heading: 'Suffix' },
   { heading: 'Sex' },
   { heading: 'Date of Birth' },
   { heading: 'Date Hired' },

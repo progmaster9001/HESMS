@@ -51,6 +51,8 @@ const employeeSchema = new Schema(
     idNo: { type: String, required: true, trim: true, maxlength: 40 },
     firstName: { type: String, required: true, trim: true, maxlength: 80 },
     middleName: { type: String, trim: true, maxlength: 80, default: '' },
+    // Jr., Sr., I–V (NAME_SUFFIXES), after the last name; optional. Part of `name`.
+    nameSuffix: { type: String, trim: true, maxlength: 10, default: '' },
     lastName: { type: String, required: true, trim: true, maxlength: 80 },
     name: { type: String, trim: true, maxlength: 250, default: '' },
     departmentId: { type: Schema.Types.ObjectId, ref: 'Department', default: null },

@@ -636,7 +636,7 @@ export async function listAttendance(query, scope) {
     .lean();
   const people = await Employee.find(
     { _id: { $in: [...new Set(logs.filter((l) => l.employeeId).map((l) => String(l.employeeId)))].map(toObjectId) } },
-    { idNo: 1, name: 1, firstName: 1, middleName: 1, lastName: 1, idPicture: 1 }
+    { idNo: 1, name: 1, firstName: 1, middleName: 1, lastName: 1, nameSuffix: 1, idPicture: 1 }
   ).lean();
   const personOf = new Map(people.map((p) => [String(p._id), p]));
 

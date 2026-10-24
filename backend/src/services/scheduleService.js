@@ -44,7 +44,7 @@ export async function employeeLinesFor(period, employeeIds = []) {
   const ids = employeeIds.map(String).filter(isObjectId);
   if (ids.length === 0) return [];
   const [found, positions, print] = await Promise.all([
-    Employee.find({ _id: { $in: ids } }, { idNo: 1, firstName: 1, middleName: 1, lastName: 1, name: 1, position: 1, positionHistory: 1 }).lean(),
+    Employee.find({ _id: { $in: ids } }, { idNo: 1, firstName: 1, middleName: 1, lastName: 1, nameSuffix: 1, name: 1, position: 1, positionHistory: 1 }).lean(),
     Position.find({}, { name: 1, suffix: 1 }).lean(),
     getSettings('print'),
   ]);
@@ -69,7 +69,7 @@ export async function signatoryLinesFor(period, signatoryIds = []) {
   const standingIds = (print.standingSignatories ?? []).filter((s) => !s.custom && s.employeeId).map((s) => s.employeeId);
   const ids = [...signatoryIds, ...standingIds].map(String).filter(isObjectId);
   const [employees, positions] = await Promise.all([
-    Employee.find({ _id: { $in: ids } }, { firstName: 1, middleName: 1, lastName: 1, name: 1, position: 1, positionHistory: 1 }).lean(),
+    Employee.find({ _id: { $in: ids } }, { firstName: 1, middleName: 1, lastName: 1, nameSuffix: 1, name: 1, position: 1, positionHistory: 1 }).lean(),
     Position.find({}, { name: 1, suffix: 1 }).lean(),
   ]);
   return buildSignatoryLines({ signatoryIds, employees, positions, print, asOfDateKey: periodRange(period).to });

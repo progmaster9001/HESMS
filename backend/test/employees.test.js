@@ -264,6 +264,18 @@ describe('employee CRUD', () => {
     assert.ok(created.departmentId);
   });
 
+  it('keeps a name suffix (Jr., III…), tidied, as part of the full name; anything else is refused', async () => {
+    const created = (await admin.post('/api/employees').send(newEmployee({ idNo: '905', nameSuffix: 'jr' })).expect(201)).body.data;
+    assert.equal(created.nameSuffix, 'Jr.');
+    assert.equal(created.name, 'Juan Dela Cruz Jr.');
+    const third = (await admin.put(`/api/employees/${created.id}`).send(newEmployee({ idNo: '905', nameSuffix: 'iii' })).expect(200)).body.data;
+    assert.equal(third.nameSuffix, 'III');
+    const bad = await admin.put(`/api/employees/${created.id}`).send(newEmployee({ idNo: '905', nameSuffix: 'Esq' })).expect(422);
+    assert.ok(bad.body.error.fields.nameSuffix);
+    const none = (await admin.put(`/api/employees/${created.id}`).send(newEmployee({ idNo: '905', nameSuffix: '' })).expect(200)).body.data;
+    assert.equal(none.name, 'Juan Dela Cruz');
+  });
+
   it('keeps remarks', async () => {
     const created = (await admin.post('/api/employees').send(newEmployee({ idNo: '904', remarks: '  Prefers day shifts.  ' })).expect(201)).body.data;
     assert.equal((await admin.get(`/api/employees/${created.id}`)).body.data.remarks, 'Prefers day shifts.');

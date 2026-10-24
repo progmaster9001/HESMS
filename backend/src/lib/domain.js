@@ -34,6 +34,23 @@ export const STATUS_COLORS = ['green', 'blue', 'teal', 'grape', 'orange', 'yello
 
 export const SEX_OPTIONS = ['', 'Male', 'Female'];
 
+/** A name's suffix (an employee's `nameSuffix`, optional): after the last name, "Juan Dela Cruz Jr.". */
+export const NAME_SUFFIXES = ['Jr.', 'Sr.', 'I', 'II', 'III', 'IV', 'V'];
+
+/**
+ * `text` as one of NAME_SUFFIXES — capitals and a trailing dot aside ("jr", "JR." → "Jr.", "iii" →
+ * "III") — '' for a blank, or null when it isn't one.
+ */
+export function normalizeNameSuffix(text) {
+  const plain = String(text ?? '').trim().replace(/\.$/, '').toLowerCase();
+  if (!plain) return '';
+  return NAME_SUFFIXES.find((suffix) => suffix.replace(/\.$/, '').toLowerCase() === plain) ?? null;
+}
+
+/** "Juan" + "Tan" + "Dela Cruz" + "Jr." → "Juan Tan Dela Cruz Jr." (blanks skipped). */
+export const fullName = (firstName, middleName, lastName, nameSuffix) =>
+  [firstName, middleName, lastName, nameSuffix].map((part) => (part ?? '').trim()).filter(Boolean).join(' ');
+
 /** Compliance document slots on an employee (employeeUtils.js COMPLIANCE_DOCS). */
 export const COMPLIANCE_DOC_KEYS = [
   'coverLetter', 'diploma', 'tor', 'boardCert', 'license', 'trainingCert', 'coePrevEmployment', 'vaxxCard',
