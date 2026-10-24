@@ -1,4 +1,4 @@
-import { calculateAge, employmentLabel, formatDate, formatMobileNumber, serviceLength } from './employeeUtils';
+import { calculateAge, employmentEnd, employmentLabel, formatDate, formatMobileNumber, serviceLength } from './employeeUtils';
 
 /**
  * The Employees list's export: each employee's basic info as a PDF or an Excel (.xlsx) file. The
@@ -19,10 +19,14 @@ export const EXPORT_COLUMNS = [
   ['Age', (e) => calculateAge(e.dateOfBirth) ?? '', 5],
   ['Department', (e, { departmentName }) => departmentName(e.departmentId), 18],
   ['Position', (e) => e.position ?? '', 20],
+  ['PRC license', (e) => e.licenseNumber ?? '', 13],
+  ['Valid until', (e) => formatDate(e.licenseValidUntil), 13],
   ['Date hired', (e) => formatDate(e.dateHired), 13],
   ['Length of service', (e, { statuses }) => serviceLength(e, statuses), 16],
   ['Employment', (e, { statuses }) => employmentLabel(e, statuses) ?? '', 12],
   ['Status', (e) => e.status ?? '', 12],
+  // The day their employment ended: their status's effective date, for a status that ends it (Resigned, say).
+  ['Date resigned', (e, { statuses }) => (employmentEnd(e, statuses) ? formatDate(e.statusDate) : ''), 13],
   ['Mobile number', (e) => formatMobileNumber(e.mobileNumber), 14],
   ['Gmail', (e) => e.email ?? '', 24],
   ['Address', (e) => e.address ?? '', 30],
@@ -148,7 +152,7 @@ export async function exportPdf(employees, context, { title, subtitle, columns =
       }),
     ]),
     // More columns, smaller print, so it still fits across the page.
-    styles: { fontSize: columns.length > 18 ? 5.5 : 6.5, cellPadding: 1.2, overflow: 'linebreak', valign: 'middle' },
+    styles: { fontSize: columns.length > 21 ? 5.5 : 6.5, cellPadding: 1.2, overflow: 'linebreak', valign: 'middle' },
     headStyles: { fillColor: [233, 236, 239], textColor: 20, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [248, 249, 250] },
     columnStyles: { 0: { cellWidth: 8, halign: 'right' } },

@@ -13,7 +13,8 @@ import { SERVICE_OPTIONS, exportColumns, exportExcel, exportPdf, selectForExport
 
 /**
  * The Employees list's Export: each employee's basic info (ID, name, sex, birth date and age,
- * department, position, hire date and length of service, employment, status, contact details,
+ * department, position, PRC license and its validity, hire date and length of service, employment,
+ * status, the date employment ended (Date resigned), contact details,
  * address) as a PDF or an Excel file — optionally with their salary (classification, monthly and
  * daily rate, from their position) and leave credits (left and used). Which departments are
  * included is ticked here (all of the user's, to start with — or the one the list is filtered to),
@@ -227,8 +228,9 @@ function ExportForm({ departments, statuses, positions = [], initial, canPickNoD
 
       <div>
         <Text size="xs" c="dimmed" mb={8}>
-          Exported for each employee: ID, name, sex, date of birth and age, department, position, date hired and length of
-          service, employment, status, mobile number, Gmail and address. Also include:
+          Exported for each employee: ID, name, sex, date of birth and age, department, position, PRC license and its
+          validity, date hired and length of service, employment, status, date resigned, mobile number, Gmail and address.
+          Also include:
         </Text>
         <Group gap="lg">
           <Checkbox
