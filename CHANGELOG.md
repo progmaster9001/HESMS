@@ -16,7 +16,6 @@ stops if the version has none. One line per change, as the people using it would
   half ("5 of 7 selected").
 - Printed schedule: the notes at the bottom of each page sit a little higher, and the date created /
   updated at the top right a little lower.
-
 - Create Schedule now opens on the presets you can use, for the half picked at its top: the list on
   the left, and clicking one shows on the right what its schedule would be (name, department,
   signatories, and employees in order — anyone already in another schedule that half marked as left
