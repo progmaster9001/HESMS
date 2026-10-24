@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Button, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Button, Group, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
+import { pillVars } from '../theme/status';
 import { PageBody } from '../components/PageCard';
 import PageHeader from '../components/PageHeader';
+import { notify } from '../components/notify';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { useDepartmentScope } from '../Layout/PermissionsContext';
@@ -57,7 +59,7 @@ function StatusBreakdown({ employees, statuses, compact = false }) {
       {bar}
       <div className={classes.statusLegend}>
         {tally.map((entry) => (
-          <div key={entry.name} className={classes.statusPill} style={{ '--pill-color': `var(--mantine-color-${entry.color}-6)` }}>
+          <div key={entry.name} className={classes.statusPill} style={pillVars(entry.color)}>
             <span className={classes.statusDot} />
             <Text size="xs" c="dimmed">
               {entry.name}
@@ -160,7 +162,10 @@ export default function DepartmentManager({
     }
     const failure = await save.run(() => (editing.id === null ? onAdd(trimmed, parentId) : onSave(editing.id, trimmed, parentId)));
     if (failure) setError(getSingleFieldError(failure, 'name'));
-    else setEditing(null);
+    else {
+      setEditing(null);
+      notify.success(`${`${trimmed}`} ${editing.id === null ? 'added' : 'saved'}`);
+    }
   };
 
   const renderActions = (department, { showAddSub, canDelete, deleteTooltip }) =>
@@ -299,11 +304,6 @@ export default function DepartmentManager({
         sticky
       />
       <PageBody className={layout.page}>
-        {remove.error && (
-          <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
-            Unable to delete: {getErrorMessage(remove.error)}
-          </Alert>
-        )}
 
         <StatStrip stats={stats} />
 
@@ -363,8 +363,11 @@ export default function DepartmentManager({
           title={`Delete ${deleting?.name ?? ''}?`}
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
-            remove.run(() => onRemove(deleting.id));
+            const { id, name } = deleting;
             setDeleting(null);
+            remove.run(() => onRemove(id)).then((failure) =>
+              failure ? notify.error(`Unable to delete ${name}: ${getErrorMessage(failure)}`) : notify.success(`${name} deleted`)
+            );
           }}
         />
       </PageBody>

@@ -23,17 +23,17 @@
 .statusLegend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .statusPill {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
+  gap: var(--mantine-spacing-xs);
+  padding: 2px var(--mantine-spacing-xs);
   border-radius: 999px;
-  background-color: color-mix(in srgb, var(--pill-color) 12%, var(--mantine-color-body));
-  border: 1px solid color-mix(in srgb, var(--pill-color) 30%, transparent);
+  background-color: var(--pill-soft);
+  border: 1px solid var(--pill-line);
 }
 
 .statusDot {
@@ -49,7 +49,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--app-space-2xs);
   min-width: 0;
 }
 

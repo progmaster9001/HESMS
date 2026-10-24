@@ -9,6 +9,8 @@ import classes from './ScheduleDetailsDialogs.module.css';
 import { getErrorMessage, getFieldErrors, getSingleFieldError } from '../utils/apiErrors';
 import SignatoryPicker from './SignatoryPicker';
 import { coveredDepartmentIds, inScheduleScope, scheduleContaining } from './scheduleUtils';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 export const MAX_NOTES_LENGTH = 1000;
 
@@ -139,7 +141,10 @@ function DetailsForm({ record, employees, departments, positions, onSave, onClos
         notes: notes.trim(),
       })
     );
-    if (!failure) onClose();
+    if (!failure) {
+      onClose();
+      notify.success('Schedule details saved');
+    }
   };
   const other = save.error && !fields.name && !fields.notes && !fields.signatoryIds;
 
@@ -186,7 +191,7 @@ function DetailsForm({ record, employees, departments, positions, onSave, onClos
       </div>
 
       {other && (
-        <Alert color="red" variant="light" radius="md" role="alert">
+        <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
           {getErrorMessage(save.error)}
         </Alert>
       )}

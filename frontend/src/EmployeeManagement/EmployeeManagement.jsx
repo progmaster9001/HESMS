@@ -27,6 +27,8 @@ import PositionManager from './PositionManager';
 import SalaryManager from './SalaryManager';
 import classes from './EmployeeManagement.module.css';
 import layout from './ManagerLayout.module.css';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 /**
  * Manage the people who show up in the schedule — plus the Departments, Positions, Salary
@@ -414,7 +416,7 @@ function PolicyForm({ saved, canEdit }) {
       </div>
 
       {save.error && Object.keys(fieldErrors).length === 0 && (
-        <Alert color="red" variant="light" radius="md" role="alert">
+        <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
           Configuration not saved: {getErrorMessage(save.error)}
         </Alert>
       )}
@@ -426,7 +428,11 @@ function PolicyForm({ saved, canEdit }) {
               Unsaved changes
             </Text>
           )}
-          <Button onClick={() => save.run(() => updatePolicySettings(draft))} disabled={!dirty} loading={save.pending}>
+          <Button
+            onClick={() => save.run(() => updatePolicySettings(draft)).then((failure) => !failure && notify.success('Configuration saved'))}
+            disabled={!dirty}
+            loading={save.pending}
+          >
             Save configuration
           </Button>
         </div>

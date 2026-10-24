@@ -12,3 +12,16 @@ export const STATUS_COLORS = {
   info: 'blue',
   neutral: 'gray',
 };
+
+/**
+ * A count pill's colours from a Mantine colour name (a status's, a tally's): --pill-color for its dot,
+ * --pill-soft and --pill-line for its wash and outline — Mantine's own translucent variants, so the
+ * pill works in both colour schemes without color-mix() (which Windows 7's browsers lack).
+ *
+ *   <div className={classes.pill} style={pillVars('teal')}>…</div>
+ */
+export const pillVars = (color) => ({
+  '--pill-color': `var(--mantine-color-${color}-6)`,
+  '--pill-soft': `var(--mantine-color-${color}-light)`,
+  '--pill-line': `var(--mantine-color-${color}-light-hover)`,
+});

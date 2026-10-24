@@ -7,6 +7,7 @@ import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { ACTIONS, ACTION_LABELS, PRIVILEGE_GROUPS, can, isAdmin, setPagePrivileges, setPrivilege } from '../Layout/permissions';
 import classes from './AccessMatrix.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 /**
  * Users > Access matrix: tick what each role may do on each page — View (open it), Add, Edit and
@@ -259,7 +260,7 @@ export default function AccessMatrix({
       />
 
       {actionError && (
-        <Alert color="red" variant="light" radius="md" withCloseButton onClose={() => setActionError('')} role="alert">
+        <Alert color={STATUS_COLORS.danger} variant="light" radius="md" withCloseButton onClose={() => setActionError('')} role="alert">
           {actionError}
         </Alert>
       )}

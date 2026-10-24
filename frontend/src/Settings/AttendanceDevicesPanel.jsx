@@ -16,6 +16,7 @@ import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import layout from '../EmployeeManagement/ManagerLayout.module.css';
 import { StatStrip } from '../EmployeeManagement/ManagerParts';
 import classes from './BiometricSettings.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 /** A device not in touch for this long has no signal (they check in every ~10 s). Matches the API's ONLINE_MS. */
 const ONLINE_MS = 2 * 60_000;
@@ -294,7 +295,7 @@ function ConnectDialog({ device, server, onClose }) {
               aren&apos;t taken in; use <b>Download data</b> for those.
             </Text>
             {connect.error && (
-              <Alert color="red" variant="light" radius="md" role="alert">
+              <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
                 {getErrorMessage(connect.error)}
               </Alert>
             )}
@@ -309,7 +310,7 @@ function ConnectDialog({ device, server, onClose }) {
           </>
         )}
         {step === 'waiting' && confirmed && (
-          <Alert color="teal" variant="light" radius="md">
+          <Alert color={STATUS_COLORS.success} variant="light" radius="md">
             Connected. New scans on {labelOf(device)} are received from now on.
           </Alert>
         )}
@@ -317,13 +318,13 @@ function ConnectDialog({ device, server, onClose }) {
           <>
             <Waiting>Waiting for {labelOf(device)} to check in… Devices check in every few seconds.</Waiting>
             {slow && (
-              <Alert color="orange" variant="light" radius="md">
+              <Alert color={STATUS_COLORS.warning} variant="light" radius="md">
                 It hasn&apos;t checked in yet. Check that it&apos;s on, on the same network as this computer, and that its Cloud
                 Server Setting points to {server.addresses[0] ?? 'this computer'}, port {server.port ?? 5000}.
               </Alert>
             )}
             {cancel.error && (
-              <Alert color="red" variant="light" radius="md" role="alert">
+              <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
                 {getErrorMessage(cancel.error)}
               </Alert>
             )}
@@ -364,7 +365,7 @@ function DisconnectDialog({ device, onClose }) {
         </Text>
         {disconnect.pending || (started && !done) ? <Waiting>Disconnecting…</Waiting> : null}
         {disconnect.error && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             {getErrorMessage(disconnect.error)}
           </Alert>
         )}
@@ -440,7 +441,7 @@ function DownloadDialog({ device, onClose }) {
               <TextInput label="To" type="date" variant="filled" value={to} error={fieldErrors.to} onChange={(e) => setTo(e.currentTarget.value)} />
             </Group>
             {send.error && !fieldErrors.from && !fieldErrors.to && (
-              <Alert color="red" variant="light" radius="md" role="alert">
+              <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
                 {fieldErrors.device ?? getErrorMessage(send.error)}
               </Alert>
             )}
@@ -465,22 +466,22 @@ function DownloadDialog({ device, onClose }) {
           )}
           {finished &&
             (command.status === 'failed' && !command.received ? (
-              <Alert color="red" variant="light" radius="md">
+              <Alert color={STATUS_COLORS.danger} variant="light" radius="md">
                 The device couldn&apos;t do it (code {command.returnCode}). Its firmware may not support downloading by date.
               </Alert>
             ) : command.received ? (
-              <Alert color="teal" variant="light" radius="md">
+              <Alert color={STATUS_COLORS.success} variant="light" radius="md">
                 Done: {plural(command.received, 'punch')} received, {command.added ?? 0} new
                 {command.added < command.received ? ' (the rest were already here)' : ''}. The
                 attendance for those days is up to date.
               </Alert>
             ) : (
-              <Alert color="blue" variant="light" radius="md">
+              <Alert color={STATUS_COLORS.info} variant="light" radius="md">
                 Done: the device had no punches for those days (or no longer has them).
               </Alert>
             ))}
           {silent && (
-            <Alert color="orange" variant="light" radius="md">
+            <Alert color={STATUS_COLORS.warning} variant="light" radius="md">
               The device hasn&apos;t answered yet. The request stays with it; if it arrives later, its punches are still taken
               in.
             </Alert>
@@ -506,7 +507,7 @@ function RemoveDialog({ device, onClose }) {
           again it reappears, disconnected.
         </Text>
         {remove.error && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             {getErrorMessage(remove.error)}
           </Alert>
         )}

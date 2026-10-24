@@ -6,6 +6,7 @@ import { blankSignatoryPosition } from './printUtilsProperties';
 import { MONTHS } from './scheduleConfig';
 import { departmentLabel, getDaysInMonth } from './scheduleUtils';
 import classes from './CreateScheduleForm.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 /**
  * Create Schedule's first step: the presets this user may use (their departments' — see
@@ -75,7 +76,7 @@ export default function PresetPicker({ presets, departments, employees, statuses
       </div>
 
       {error && (
-        <Alert color="red" variant="light" radius="md" role="alert" withCloseButton onClose={() => setError('')}>
+        <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert" withCloseButton onClose={() => setError('')}>
           Not created: {error}
         </Alert>
       )}

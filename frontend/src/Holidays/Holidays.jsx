@@ -15,6 +15,8 @@ import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import layout from '../EmployeeManagement/ManagerLayout.module.css';
 import { StatStrip } from '../EmployeeManagement/ManagerParts';
 import classes from './Holidays.module.css';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 /**
  * The Holidays page: each holiday's name, date and kind (regular, special non-working, special
@@ -193,7 +195,10 @@ function HolidayDialog({ editing, defaultYear, canEdit, canDelete, onClose }) {
   const handleDelete = async () => {
     setConfirmingDelete(false);
     const failure = await remove.run(() => deleteHoliday(editing.id));
-    if (!failure) onClose();
+    if (!failure) {
+      onClose();
+      notify.success(`${editing.name} deleted`);
+    }
   };
 
   return (
@@ -216,7 +221,7 @@ function HolidayDialog({ editing, defaultYear, canEdit, canDelete, onClose }) {
         radius="lg"
       >
         {remove.error && (
-          <Alert color="red" variant="light" radius="md" mb="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" mb="md" role="alert">
             Unable to delete: {getErrorMessage(remove.error)}
           </Alert>
         )}
@@ -267,7 +272,10 @@ function HolidayForm({ holiday, defaultYear, readOnly, onClose }) {
     if (Object.keys(found).length > 0) return;
     const input = { name: name.trim(), date, type, repeatsYearly, active };
     const failure = await save.run(() => (holiday ? updateHoliday(holiday.id, input) : createHoliday(input)));
-    if (!failure) onClose();
+    if (!failure) {
+      onClose();
+      notify.success(`${input.name} ${holiday ? 'saved' : 'added'}`);
+    }
   };
 
   return (
@@ -323,7 +331,7 @@ function HolidayForm({ holiday, defaultYear, readOnly, onClose }) {
         </fieldset>
 
         {save.error && Object.keys(getFieldErrors(save.error)).length === 0 && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             {getErrorMessage(save.error)}
           </Alert>
         )}

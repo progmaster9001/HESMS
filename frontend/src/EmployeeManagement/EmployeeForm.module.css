@@ -254,7 +254,7 @@
 
 .timelineItem {
   position: relative;
-  padding: 6px 10px 14px 26px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-lg);
   border-radius: var(--mantine-radius-sm);
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
@@ -264,7 +264,7 @@
 }
 
 .timelineItem:last-child {
-  padding-bottom: 6px;
+  padding-bottom: var(--mantine-spacing-xs);
 }
 
 /* Connecting line, drawn from this item's dot down to the next one's. */
@@ -309,8 +309,8 @@
 .consumedRow {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-sm);
 }
 
@@ -338,14 +338,14 @@
 =================================================================== */
 .comparePanel {
   height: 100%;
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  background-color: var(--app-surface-subtle);
 }
 
 .compareNewPanel {
   height: 100%;
-  border: 1px solid color-mix(in srgb, var(--mantine-color-teal-6) 30%, var(--mantine-color-default-border));
+  border: 1px solid light-dark(var(--mantine-color-teal-3), var(--mantine-color-teal-9));
   border-left: 3px solid var(--mantine-color-teal-6);
-  background-color: color-mix(in srgb, var(--mantine-color-teal-6) 5%, var(--mantine-color-body));
+  background-color: var(--app-tint-accent);
 }
 
 .compareArrow {
@@ -367,7 +367,7 @@
   position: sticky;
   bottom: 0;
   z-index: 5;
-  padding: 12px 0;
+  padding: var(--mantine-spacing-sm) 0;
   background-color: var(--app-surface);
   border-top: 1px solid var(--app-border);
 }
@@ -392,7 +392,7 @@
   .actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 6px;
+    row-gap: var(--mantine-spacing-xs);
   }
 
   .actionsNotice {
@@ -416,14 +416,14 @@
 }
 
 .shiftOption {
-  padding: 7px 4px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-xs) var(--app-space-2xs);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .shiftOptionHead {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   cursor: pointer;
 }
 
@@ -431,9 +431,9 @@
 .shiftRangeList {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
-  margin-top: 6px;
-  padding-left: 30px;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-xs);
+  padding-left: var(--mantine-spacing-xl);
 }
 
 .shiftOption:last-child {
@@ -447,11 +447,11 @@
 }
 
 .shiftOptionName {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 500;
 }
 
 .shiftOptionTime {
-  font-size: 11px;
-  color: var(--mantine-color-dimmed);
+  font-size: var(--app-font-size-2xs);
+  color: var(--app-text-muted);
 }

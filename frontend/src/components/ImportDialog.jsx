@@ -7,6 +7,7 @@ import useAsyncAction from '../hooks/useAsyncAction';
 import { DownloadIcon, UploadIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage } from '../utils/apiErrors';
 import classes from './ImportDialog.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 const STATUS = {
   ready: { label: 'Ready', color: 'teal' },
@@ -164,13 +165,13 @@ export default function ImportDialog({ opened, onClose, onImported, kind, noun, 
         </Group>
 
         {(template.error || check.error || save.error) && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             {getErrorMessage(template.error || check.error || save.error)}
           </Alert>
         )}
 
         {done && (
-          <Alert color="teal" variant="light" radius="md" role="status">
+          <Alert color={STATUS_COLORS.success} variant="light" radius="md" role="status">
             {counts.imported} {counts.imported === 1 ? singular : plural} imported
             {counts.updated > 0 && `, ${counts.updated} updated`}.
             {problems > 0 && ` ${problems} left out - fix them in the file and import it again.`}

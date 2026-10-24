@@ -5,6 +5,8 @@ import useAsyncAction from '../hooks/useAsyncAction';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import { CREDENTIAL_TYPES, QUALIFICATION_CATEGORIES, VERIFICATION } from './credentialRules';
 import { AFFILIATIONS, createCredential, createDoctor, updateCredential, updateDoctor } from './doctorsService';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 /**
  * The Doctors Directory's two forms, each in its own dialog like the rest of the app:
@@ -95,7 +97,7 @@ function DoctorForm({ doctor, specialties, onClose, onSaved }) {
         </SimpleGrid>
         <Textarea label="Administrative remarks" variant="filled" autosize minRows={2} maxRows={6} maxLength={1000} {...field('remarks')} />
         {save.error && Object.keys(errors).length === 0 && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             {getErrorMessage(save.error)}
           </Alert>
         )}
@@ -157,7 +159,10 @@ function CredentialForm({ doctorId, credential, type, onClose, onSaved }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const failure = await save.run(() => (credential ? updateCredential(credential.id, draft) : createCredential(doctorId, draft)));
-    if (!failure) onSaved?.();
+    if (!failure) {
+      notify.success(credential ? 'Credential saved' : 'Credential added');
+      onSaved?.();
+    }
   };
 
   return (
@@ -214,7 +219,7 @@ function CredentialForm({ doctorId, credential, type, onClose, onSaved }) {
           expired.
         </Text>
         {save.error && Object.keys(errors).length === 0 && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             {getErrorMessage(save.error)}
           </Alert>
         )}

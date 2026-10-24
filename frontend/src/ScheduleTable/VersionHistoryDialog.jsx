@@ -4,6 +4,7 @@ import Modal from '../components/Modal';
 import { getScheduleVersion, getScheduleVersions } from '../api/schedules';
 import { getErrorMessage } from '../utils/apiErrors';
 import classes from './VersionHistoryDialog.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 const when = (iso) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -70,7 +71,7 @@ function History({ scheduleId, locked, onRestore, renderPreview, onClose }) {
 
   if (error) {
     return (
-      <Alert color="red" variant="light" radius="md" role="alert">
+      <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
         {error}
       </Alert>
     );

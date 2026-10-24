@@ -33,6 +33,8 @@ import useCellSelection from './useCellSelection';
 import useDayResize from './useDayResize';
 import useSchedule from './useSchedule';
 import classes from './ScheduleTable.module.css';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 // A roster member with no shift codes assigned yet (a stable reference, so their cells stay memoized).
 const NO_OPTIONS = [];
@@ -178,6 +180,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     setActionError('');
     try {
       await schedule.save();
+      notify.success('Schedule saved');
     } catch (error) {
       setActionError(`Schedule not saved: ${getErrorMessage(error)}`);
     }
@@ -194,6 +197,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
       await schedule.deleteSchedule();
       leaving.current = true;
       goBackToBrowser();
+      notify.success('Schedule deleted');
     } catch (error) {
       setActionError(`Schedule not deleted: ${getErrorMessage(error)}`);
     }
@@ -432,13 +436,13 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
       )}
 
       {actionError && (
-        <Alert color="red" variant="light" radius={0} withCloseButton onClose={() => setActionError('')} role="alert">
+        <Alert color={STATUS_COLORS.danger} variant="light" radius={0} withCloseButton onClose={() => setActionError('')} role="alert">
           {actionError}
         </Alert>
       )}
 
       {schedule.isConfigured && schedule.isPastMonth && (
-        <Alert color={schedule.isLocked ? 'gray' : 'yellow'} variant="light" radius={0}>
+        <Alert color={schedule.isLocked ? STATUS_COLORS.neutral : STATUS_COLORS.warning} variant="light" radius={0}>
           <Group justify="space-between" align="center" wrap="wrap" gap="sm">
             <Text size="sm">
               {schedule.isLocked

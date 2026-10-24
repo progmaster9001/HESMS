@@ -35,6 +35,8 @@ import {
 } from './employeeUtils';
 import classes from './EmployeeManagement.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 // motion.create(...) once per file (module scope) — wraps Mantine's own Table.Tbody/Table.Tr
 // so their internal useTableContext()-driven classes/attributes stay intact, while giving
@@ -277,7 +279,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
     );
   } else if (employees.error) {
     stateRow = messageRow(
-      <Alert color="red" variant="light" radius="md" title="Unable to load employees." role="alert" maw={480} mx="auto">
+      <Alert color={STATUS_COLORS.danger} variant="light" radius="md" title="Unable to load employees." role="alert" maw={480} mx="auto">
         <Stack gap="xs" align="flex-start">
           <Text size="sm">{getErrorMessage(employees.error)}</Text>
           <Button size="compact-sm" variant="light" color="red" onClick={employees.reload}>
@@ -505,7 +507,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             // The new employee's page opens, so the form stays open for them.
             onCreated={(created) => {
               setAdding(false);
-              navigate(`/employees/${created.id}`, { state: { notice: 'Employee added.' } });
+              navigate(`/employees/${created.id}`);
             }}
           />
         )}
@@ -537,7 +539,11 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
           shiftCodes={shiftCodes.data}
           licenseExpiryWarningDays={policy.data.licenseExpiryWarningDays}
           existingEmployees={directory.data}
-          onSave={async (employee) => onCreated(await createEmployee(employee))}
+          onSave={async (employee) => {
+            const created = await createEmployee(employee);
+            notify.success(`${created.name} added`);
+            onCreated(created);
+          }}
           onCancel={onDone}
         />
       )}
@@ -612,7 +618,7 @@ function EmployeeRow({ employee, position, departmentById, statuses, licenseWarn
             {employee.licenseNumber ? (
               <Text size="sm">{employee.licenseNumber}</Text>
             ) : (
-              <Badge variant="light" color="red" size="xs" radius="sm" tt="none">
+              <Badge variant="light" color={STATUS_COLORS.danger} size="xs" radius="sm" tt="none">
                 Missing
               </Badge>
             )}

@@ -6,6 +6,7 @@ import { importAttendanceDatabase } from '../hooks/useAttendance';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import layout from '../EmployeeManagement/ManagerLayout.module.css';
 import classes from './BiometricSettings.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -87,7 +88,7 @@ export default function DatabaseImportCard({ canEdit }) {
             />
           </div>
           {run.error && !dialogOpen && Object.keys(fieldErrors).length === 0 && (
-            <Alert color="red" variant="light" radius="md" role="alert">
+            <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
               {getErrorMessage(run.error)}
             </Alert>
           )}
@@ -119,13 +120,13 @@ export default function DatabaseImportCard({ canEdit }) {
             </Group>
           )}
           {run.error && (
-            <Alert color="red" variant="light" radius="md" role="alert">
+            <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
               {getErrorMessage(run.error)}
             </Alert>
           )}
           {result && (
             <>
-              <Alert color={result.found ? 'teal' : 'blue'} variant="light" radius="md">
+              <Alert color={result.found ? STATUS_COLORS.success : STATUS_COLORS.info} variant="light" radius="md">
                 {result.found
                   ? `Done: ${plural(result.added, 'punch')} added. The attendance for those days is up to date.`
                   : 'The database has no punches on those days.'}

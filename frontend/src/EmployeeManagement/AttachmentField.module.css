@@ -1,11 +1,11 @@
 .row {
-  padding: 4px 8px;
+  padding: var(--app-space-2xs) var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-sm);
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .row.complete {
-  background-color: color-mix(in srgb, var(--mantine-color-green-6) 7%, transparent);
+  background-color: var(--app-success-bg);
 }
 
 /* A long label wraps onto a second line rather than being cut off beside the buttons. */

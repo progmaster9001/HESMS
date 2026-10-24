@@ -10,6 +10,7 @@ import { getEmployeeShiftMap, getLeaveCreditConsumedDates } from './employeeSche
 import { getErrorMessage } from '../utils/apiErrors';
 import { SEX_OPTIONS } from './employeeUtils';
 import { SERVICE_OPTIONS, exportColumns, exportExcel, exportPdf, selectForExport } from './employeeExport';
+import { STATUS_COLORS } from '../theme/status';
 
 /**
  * The Employees list's Export: each employee's basic info (ID, name and suffix, sex, birth date and age,
@@ -249,7 +250,7 @@ function ExportForm({ departments, statuses, positions = [], initial, canPickNoD
       </div>
 
       {(result || run.error) && (
-        <Alert color={run.error ? 'red' : 'yellow'} variant="light" radius="md" role="status">
+        <Alert color={run.error ? STATUS_COLORS.danger : STATUS_COLORS.warning} variant="light" radius="md" role="status">
           {run.error ? `Not exported: ${getErrorMessage(run.error)}` : result}
         </Alert>
       )}

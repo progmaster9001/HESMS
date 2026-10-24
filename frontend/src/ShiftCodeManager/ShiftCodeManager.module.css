@@ -41,9 +41,9 @@
   --head-h: 60px;
 
   --surface: var(--mantine-color-body);
-  --surface-muted: color-mix(in srgb, var(--mantine-color-gray-6) 6%, var(--mantine-color-body));
-  --hover: color-mix(in srgb, var(--mantine-primary-color-filled) 5%, var(--mantine-color-body));
-  --line: color-mix(in srgb, var(--mantine-color-default-border) 60%, transparent);
+  --surface-muted: var(--app-surface-subtle);
+  --hover: var(--app-hover-accent);
+  --line: var(--app-border-subtle);
   --line-strong: var(--mantine-color-default-border);
 
   position: relative;
@@ -96,7 +96,7 @@
    them; the padding gives each shift room above and below. */
 .table td {
   height: auto;
-  padding-block: 12px;
+  padding-block: var(--mantine-spacing-sm);
 }
 
 .table tbody tr {
@@ -130,10 +130,10 @@
   top: 0;
   z-index: 4;
   height: var(--head-h);
-  padding: 0 8px;
-  font-size: 12px;
+  padding: 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   border-bottom: 1px solid var(--line-strong);
 }
 
@@ -163,7 +163,7 @@
 }
 
 .table thead th.headLabel {
-  padding: 0 20px;
+  padding: 0 var(--mantine-spacing-lg);
   text-align: left;
 }
 
@@ -171,13 +171,13 @@
    Shift label cell
 =================================================================== */
 .table td.labelCell {
-  padding: 12px 20px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
   text-align: left;
 }
 
 .shiftName {
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 600;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -186,7 +186,7 @@
 .shiftMeta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
   margin-top: 3px;
 }
@@ -194,11 +194,11 @@
 .time {
   display: inline-flex;
   flex: 0 1 auto;
-  gap: 4px;
+  gap: var(--app-space-2xs);
   align-items: center;
   min-width: 0;
-  font-size: 12px;
-  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--app-text-muted);
 }
 
 .timeText {
@@ -216,19 +216,19 @@
   box-sizing: border-box;
   min-width: 48px;
   height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 650;
   line-height: 1;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border: 1px solid var(--app-line-on-color);
   border-radius: 8px;
 }
 
 .badge[data-size='lg'] {
   min-width: 68px;
   height: 44px;
-  padding: 0 16px;
-  font-size: 16px;
+  padding: 0 var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-md);
   border-radius: 12px;
 }
 
@@ -242,9 +242,9 @@
 .empty {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--app-space-2xs);
   align-items: center;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 /* ==================================================================
@@ -252,11 +252,11 @@
 =================================================================== */
 .preview {
   display: flex;
-  gap: 16px;
+  gap: var(--mantine-spacing-md);
   align-items: center;
-  padding: 16px;
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 6%, var(--mantine-color-body));
-  border: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-md);
+  background-color: var(--app-surface-subtle);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
 }
 
@@ -265,12 +265,12 @@
 }
 
 .sectionBody {
-  margin-top: 10px;
+  margin-top: var(--mantine-spacing-sm);
 }
 .twoCols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--mantine-spacing-sm);
 }
 
 /* Start, "to", end, duration, remove. The time boxes may shrink (minmax(0, …)) rather than push
@@ -278,7 +278,7 @@
 .rangeRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 40px auto;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   align-items: center;
 }
 
@@ -290,7 +290,7 @@
 @media (max-width: 48em) {
   .rangeRow {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
-    gap: 4px 8px;
+    gap: var(--app-space-2xs) var(--mantine-spacing-xs);
   }
 
   .rangeDuration.rangeDuration {
@@ -305,7 +305,7 @@
   /* Tapping a time box opens the phone's own time picker, so its little clock icon only takes room
      the time itself needs ("02:00 PM" was being cut off). */
   .rangeRow input[type='time'] {
-    padding-inline: 10px;
+    padding-inline: var(--mantine-spacing-sm);
   }
 
   .rangeRow input[type='time']::-webkit-calendar-picker-indicator {
@@ -314,8 +314,8 @@
 }
 
 .formFooter {
-  padding-top: 16px;
-  border-top: 1px solid var(--mantine-color-default-border);
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--app-border);
 }
 
 /* Wraps the form's fields so they can be disabled together (view-only users) without changing the

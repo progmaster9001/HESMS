@@ -2,7 +2,7 @@
 .monthHead {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .monthCard[data-current] {
@@ -14,16 +14,16 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--mantine-spacing-sm);
   width: 100%;
   min-height: 52px;
-  padding: 6px 4px;
+  padding: var(--mantine-spacing-xs) var(--app-space-2xs);
   font: inherit;
   color: inherit;
   text-align: left;
   background: none;
   border: 0;
-  border-top: 1px solid var(--mantine-color-default-border);
+  border-top: 1px solid var(--app-border);
   border-radius: 0;
 }
 
@@ -32,7 +32,7 @@ button.row {
 }
 
 button.row:hover {
-  background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 5%, transparent);
+  background-color: var(--app-tint-accent);
 }
 
 button.row:focus-visible {
@@ -56,12 +56,12 @@ button.row:focus-visible {
 }
 
 .dateDay {
-  font-size: 17px;
+  font-size: var(--mantine-font-size-lg);
   font-weight: 700;
 }
 
 .dateWeekday {
-  font-size: 10px;
+  font-size: var(--app-font-size-2xs);
   font-weight: 600;
   text-transform: uppercase;
 }

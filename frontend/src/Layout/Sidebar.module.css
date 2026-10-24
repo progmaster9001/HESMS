@@ -176,12 +176,12 @@
 }
 
 .navButton:hover {
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 10%, transparent);
+  background-color: var(--mantine-color-gray-light);
 }
 
 /* The active item sits on the green gradient pill (.activePill), in white. */
 .navButton[data-active] {
-  color: #fff;
+  color: var(--mantine-color-white);
 }
 
 /* a group's static (non-rail) header — same layout as a real nav button, but
@@ -240,7 +240,7 @@
 
 .subButton:hover {
   color: var(--mantine-color-text);
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 10%, transparent);
+  background-color: var(--mantine-color-gray-light);
 }
 
 .subButton[data-active] {

@@ -1,4 +1,5 @@
 import { DEFAULT_LICENSE_EXPIRY_WARNING_DAYS } from '../constants/policy';
+import { STATUS_COLORS } from '../theme/status';
 
 /*
  * Small helpers for creating, validating and displaying employees. Record ids (employees,
@@ -279,7 +280,7 @@ export function insertDepartment(departments, department) {
 /** Swatches offered when picking a status's color in the Status tab. */
 export const STATUS_COLOR_PALETTE = ['green', 'blue', 'teal', 'grape', 'orange', 'yellow', 'red', 'pink', 'indigo', 'cyan', 'gray'];
 
-const STATUS_COLORS = { active: 'green', resigned: 'gray', 'maternity leave': 'yellow' };
+const FALLBACK_STATUS_COLORS = { active: 'green', resigned: 'gray', 'maternity leave': 'yellow' };
 
 /**
  * Fallback badge color guessed from a status name — used when no matching
@@ -287,7 +288,7 @@ const STATUS_COLORS = { active: 'green', resigned: 'gray', 'maternity leave': 'y
  * e.g. a renamed/removed one still sitting in old history). Prefer
  * `getStatusColor` wherever the `statuses` list is on hand.
  */
-export const statusColor = (name = '') => STATUS_COLORS[name.trim().toLowerCase()] ?? 'gray';
+export const statusColor = (name = '') => FALLBACK_STATUS_COLORS[name.trim().toLowerCase()] ?? 'gray';
 
 /** The color chosen for a status in the Status tab, falling back to the name-based guess above. */
 export function getStatusColor(statuses, name) {
@@ -475,9 +476,9 @@ export function getLicenseStatus(validUntil, warningDays = DEFAULT_LICENSE_EXPIR
   if (!date) return null;
 
   const daysLeft = Math.floor((date.getTime() - Date.now()) / DAY_MS);
-  if (daysLeft < 0) return { key: 'expired', label: 'Expired', color: 'red' };
-  if (daysLeft <= warningDays) return { key: 'expiring', label: 'Expires soon', color: 'yellow' };
-  return { key: 'valid', label: 'Valid', color: 'green' };
+  if (daysLeft < 0) return { key: 'expired', label: 'Expired', color: STATUS_COLORS.danger };
+  if (daysLeft <= warningDays) return { key: 'expiring', label: 'Expires soon', color: STATUS_COLORS.warning };
+  return { key: 'valid', label: 'Valid', color: STATUS_COLORS.success };
 }
 
 let historyCounter = 0;

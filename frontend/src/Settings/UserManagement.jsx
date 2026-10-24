@@ -43,6 +43,7 @@ import { getInitials } from '../ScheduleTable/scheduleUtils';
 import AccessMatrix from './AccessMatrix';
 import DepartmentChecklist from './DepartmentChecklist';
 import classes from './UserManagement.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 /** The page's folder tabs: the accounts, and what each role may do. */
 const TABS = [
@@ -602,7 +603,7 @@ function UserManagementView({ users, currentUserId, departments, roles, accessMa
             />
           </Stack>
           {formError && (
-            <Alert color="red" variant="light" radius="md" mt="md" role="alert">
+            <Alert color={STATUS_COLORS.danger} variant="light" radius="md" mt="md" role="alert">
               {formError}
             </Alert>
           )}

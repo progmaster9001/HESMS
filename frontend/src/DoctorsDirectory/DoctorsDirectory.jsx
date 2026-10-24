@@ -48,6 +48,8 @@ import {
   subscribeDoctors,
 } from './doctorsService';
 import classes from './DoctorsDirectory.module.css';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 const PAGE_SIZES = ['10', '20', '50', '100'];
 const NO_FILTERS = { search: '', specialty: '', affiliation: '', credentialType: '', validity: '' };
@@ -87,7 +89,6 @@ export default function DoctorsDirectory() {
   const [importing, setImporting] = useState(false);
   const [editingDoctor, setEditingDoctor] = useState(null);
   const [profile, setProfile] = useState(null); // { id, tab }
-  const [notice, setNotice] = useState('');
   const [deleting, setDeleting] = useState(null); // { doctor, credentials: how many }
   const removing = useAsyncAction();
   const exporting = useAsyncAction();
@@ -99,7 +100,7 @@ export default function DoctorsDirectory() {
   const handleMove = async () => {
     const failure = await moving.run(async () => {
       const result = await moveBrowserDoctors();
-      setNotice(
+      notify.success(
         `Moved ${result.doctors} doctor${result.doctors === 1 ? '' : 's'} and ${result.credentials} credential${result.credentials === 1 ? '' : 's'} to the server` +
           (result.skipped ? ` (${result.skipped} incomplete record${result.skipped === 1 ? '' : 's'} left out).` : '.')
       );
@@ -262,7 +263,7 @@ export default function DoctorsDirectory() {
         </div>
 
         {can.add && local && (
-          <Alert color="yellow" variant="light" radius="md" role="status">
+          <Alert color={STATUS_COLORS.warning} variant="light" radius="md" role="status">
             <Group justify="space-between" gap="sm" wrap="wrap">
               <span>
                 {local.doctors.length === 1 ? '1 doctor is' : `${local.doctors.length} doctors are`} saved only in this
@@ -277,24 +278,19 @@ export default function DoctorsDirectory() {
           </Alert>
         )}
 
-        {(exporting.error || removing.error || notice) && (
+        {(exporting.error || removing.error) && (
           <Alert
-            color={exporting.error || removing.error ? 'red' : 'teal'}
+            color={STATUS_COLORS.danger}
             variant="light"
             radius="md"
             withCloseButton
             onClose={() => {
               exporting.reset();
               removing.reset();
-              setNotice('');
             }}
             role="status"
           >
-            {exporting.error
-              ? `Not exported: ${getErrorMessage(exporting.error)}`
-              : removing.error
-                ? `Not deleted: ${getErrorMessage(removing.error)}`
-                : notice}
+            {exporting.error ? `Not exported: ${getErrorMessage(exporting.error)}` : `Not deleted: ${getErrorMessage(removing.error)}`}
           </Alert>
         )}
       </PageHeader>
@@ -324,7 +320,7 @@ export default function DoctorsDirectory() {
             {list.status === 'error' && !list.hasData && (
               <Table.Tr>
                 <Table.Td colSpan={8} className={classes.emptyCell}>
-                  <Alert color="red" variant="light" radius="md" role="alert">
+                  <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
                     Unable to load doctors: {getErrorMessage(list.error)}
                   </Alert>
                 </Table.Td>
@@ -400,7 +396,7 @@ export default function DoctorsDirectory() {
           setEditingDoctor(null);
         }}
         onSaved={(doctor) => {
-          setNotice(editingDoctor ? `${doctorName(doctor)} saved.` : `${doctorName(doctor)} added (${doctor.id}). Add their credentials from the table.`);
+          notify.success(editingDoctor ? `${doctorName(doctor)} saved` : `${doctorName(doctor)} added (${doctor.id}). Add their credentials from the table.`);
           setAdding(false);
           setEditingDoctor(null);
         }}
@@ -427,9 +423,8 @@ export default function DoctorsDirectory() {
         onConfirm={async () => {
           const { doctor } = deleting;
           setDeleting(null);
-          setNotice('');
           const failure = await removing.run(() => deleteDoctor(doctor.id));
-          if (!failure) setNotice(`${doctorName(doctor)} deleted.`);
+          if (!failure) notify.success(`${doctorName(doctor)} deleted`);
         }}
       />
     </PageCard>

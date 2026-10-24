@@ -17,6 +17,7 @@ import {
   validateShift,
 } from './shiftCodeUtils';
 import classes from './ShiftCodeManager.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 // The list opens inside the dialog, under its field — not floating over the page (Mantine's
 // default), where on a phone it could flip up over the fields above and trail behind its field as
@@ -264,7 +265,7 @@ export default function ShiftCodeForm({ shift, groups, departments = [], existin
         </fieldset>
 
         {formError && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             {formError}
           </Alert>
         )}

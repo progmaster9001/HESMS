@@ -1,5 +1,6 @@
 import { Badge, Group, Stack, Text } from '@mantine/core';
 import Panel from '../components/Panel';
+import { pillVars } from '../theme/status';
 import { ActivityIcon, MoonIcon, SunIcon, SunriseIcon, SunsetIcon } from '../ShiftCodeManager/Icons';
 import { buildDays } from '../ScheduleTable/scheduleUtils';
 import { evaluateOvertime, getEmployeeShiftMap, summarizeEmployeeWorkload } from './employeeScheduleUtils';
@@ -73,7 +74,7 @@ function ShiftSplit({ amCount, dayCount, pmCount, nightCount }) {
   ];
 
   return (
-    <Stack gap={8} style={{ minWidth: 0 }}>
+    <Stack gap={8} miw={0}>
       <div className={classes.splitBar}>
         {total === 0
           ? <div className={classes.splitEmpty} />
@@ -109,7 +110,7 @@ function ShiftSplit({ amCount, dayCount, pmCount, nightCount }) {
 /** One small colored tally pill — incentives used, unpaid leave, holiday duty. */
 function TallyPill({ label, value, color }) {
   return (
-    <div className={classes.pill} style={{ '--pill-color': `var(--mantine-color-${color}-6)` }}>
+    <div className={classes.pill} style={pillVars(color)}>
       <span className={classes.pillDot} />
       <Text size="xs" c="dimmed">
         {label}

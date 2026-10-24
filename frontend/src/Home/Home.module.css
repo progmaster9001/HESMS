@@ -37,8 +37,8 @@
 .weatherReading {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
+  gap: var(--mantine-spacing-xs);
+  padding: 2px var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-sm);
   color: var(--app-text-muted);
   border-radius: var(--mantine-radius-sm);
@@ -96,7 +96,7 @@
 
 @media (max-width: 48em) {
   .page {
-    padding: 4px 2px 20px;
+    padding: var(--app-space-2xs) 2px var(--mantine-spacing-lg);
   }
 }
 
@@ -104,8 +104,8 @@
 .skyBody {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 20px 18px;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg) var(--mantine-spacing-md);
 }
 
 /* "With duty today": the search beside the In order / By department switch. */
@@ -113,8 +113,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 12px;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-sm);
 }
 
 .dialogSearch {
@@ -135,13 +135,13 @@
 .offDutyColumns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--mantine-spacing-md);
 }
 
 .offDutyColumn {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
 }
 
@@ -149,14 +149,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .offDutyList {
   height: 360px;
   overflow-y: auto;
-  padding: 4px 12px;
-  border: 1px solid var(--mantine-color-default-border);
+  padding: var(--app-space-2xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
 }
 
@@ -165,7 +165,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  padding: 16px;
+  padding: var(--mantine-spacing-md);
   text-align: center;
 }
 
@@ -188,20 +188,20 @@
 .groupHead {
   display: flex;
   justify-content: space-between;
-  padding: 10px 0 4px;
-  font-size: 11px;
+  padding: var(--mantine-spacing-sm) 0 var(--app-space-2xs);
+  font-size: var(--app-font-size-2xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 .person {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   min-height: 40px;
-  padding: 4px 2px;
+  padding: var(--app-space-2xs) 2px;
 }
 
 .personText {
@@ -213,7 +213,7 @@
 
 .personName {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 600;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -222,9 +222,9 @@
 
 .personSub {
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--app-font-size-2xs);
   line-height: 1.3;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -239,14 +239,14 @@
 }
 
 .empty {
-  padding: 8px 0;
+  padding: var(--mantine-spacing-xs) 0;
 }
 
 /* AM / Day / PM / Night: four across, or two by two where four don't fit (never three and one). */
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
 }
 
 @media (max-width: 30em) {
@@ -259,35 +259,35 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 14px;
-  background-color: var(--mantine-color-default-hover);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  background-color: var(--app-hover);
   border-radius: var(--mantine-radius-md);
 }
 
 .tileNumber {
-  font-size: 26px;
+  font-size: var(--mantine-h1-font-size);
   font-weight: 700;
   line-height: 1.1;
 }
 
 .tileLabel {
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   /* A touch stronger than "dimmed" in dark mode, where dimmed text on a tile fell just under 3:1. */
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
 }
 
 .section + .section {
-  margin-top: 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--mantine-color-default-border);
+  margin-top: var(--mantine-spacing-xs);
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--app-border);
 }
 
 .sectionHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--app-space-2xs);
 }
 
 .compactList {
@@ -299,32 +299,19 @@
 .barRow {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--app-space-2xs);
 }
 
 .barLabel {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
+  gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
 }
 
 /* ---------- charts ---------- */
 
-/* Series colors for every chart on Home, as roles. Light and dark values are the same hues stepped for
-   each surface (the blue / orange / violet set was run through the palette validator in both modes). */
-.page {
-  --viz-teal: var(--mantine-primary-color-filled);
-  --viz-blue: #2a78d6;
-  --viz-aqua: #1baf7a;
-  --viz-orange: #eb6834;
-  --viz-violet: #4a3aa7;
-  --viz-muted: #b3b1a8;
-  /* Status colors — reserved for good / warning / critical, always shown with a text label. */
-  --viz-good: #0ca30c;
-  --viz-warning: #fab219;
-  --viz-critical: #d03b3b;
-}
+/* The charts' series colours (--viz-*) are the app's chart palette, in tokens.css. */
 
 .chart {
   min-width: 0;
@@ -341,14 +328,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .donutRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 24px;
+  gap: var(--mantine-spacing-md) var(--mantine-spacing-lg);
 }
 
 /* At most ~26rem wide, so a count stays near its name when the team breakdown spans the page. */
@@ -356,7 +343,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   min-width: 140px;
   max-width: 26rem;
 }
@@ -364,8 +351,8 @@
 .legendItem {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
 }
 
 .legendDot {
@@ -390,16 +377,16 @@
 .chartKey {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  padding-top: 8px;
-  font-size: 12px;
-  color: var(--mantine-color-dimmed);
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--app-text-muted);
 }
 
 .chartKeyItem {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
 }
 
 /* The "View all on duty" dialog: everyone working today, scrolling inside the dialog. */
@@ -419,15 +406,6 @@
 
 .tabsScroll {
   overflow-x: auto;
-}
-
-/* The same series colors stepped for the dark surface (validated in both modes). */
-:global(:root[data-mantine-color-scheme='dark']) .page {
-  --viz-blue: #3987e5;
-  --viz-aqua: #199e70;
-  --viz-orange: #d95926;
-  --viz-violet: #9085e9;
-  --viz-muted: #6a6963;
 }
 
 /* ---------- Holidays and birthdays (DatesCard): the holidays' month calendar ---------- */
@@ -455,9 +433,9 @@
 
 .calendarHead {
   padding-bottom: 2px;
-  font-size: 10px;
+  font-size: var(--app-font-size-2xs);
   font-weight: 700;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 .calendarHead[data-weekend] {
@@ -472,7 +450,7 @@
   justify-self: center;
   width: 2rem;
   height: 2rem;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   border-radius: 50%;
 }
 
@@ -488,16 +466,16 @@
 .calendarLegend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 8px;
-  font-size: 10.5px;
-  color: var(--mantine-color-dimmed);
+  gap: var(--app-space-2xs) var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-xs);
+  font-size: var(--app-font-size-2xs);
+  color: var(--app-text-muted);
 }
 
 .legendEntry {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--app-space-2xs);
 }
 
 .legendDot {
@@ -512,56 +490,56 @@
   --tooltip-color: var(--mantine-color-text);
 
   max-width: 260px;
-  padding: 10px 12px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm);
   white-space: normal;
-  border: 1px solid var(--mantine-color-default-border);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
   box-shadow: var(--mantine-shadow-md);
 }
 
 .holidayTipArrow {
-  border: 1px solid var(--mantine-color-default-border);
+  border: 1px solid var(--app-border);
 }
 
 .holidayTipDate {
-  margin-bottom: 6px;
-  font-size: 11px;
+  margin-bottom: var(--mantine-spacing-xs);
+  font-size: var(--app-font-size-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 .holidayTipRow {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .holidayTipRow + .holidayTipRow {
-  margin-top: 6px;
+  margin-top: var(--mantine-spacing-xs);
 }
 
 .holidayTipRow .legendDot {
   flex: none;
-  margin-top: 5px;
+  margin-top: var(--app-space-2xs);
 }
 
 .holidayTipName {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 600;
   line-height: 1.3;
 }
 
 .holidayTipType {
-  font-size: 11.5px;
+  font-size: var(--app-font-size-2xs);
   font-weight: 500;
 }
 
 /* Phones: a smaller calendar. */
 @media (max-width: 36em) {
   .calendarHead {
-    font-size: 9px;
+    font-size: var(--app-font-size-2xs);
   }
 
   .monthFull {
@@ -573,7 +551,7 @@
   }
 
   .calendarDay {
-    font-size: 10px;
+    font-size: var(--app-font-size-2xs);
   }
 
   .calendarGrid {
@@ -581,8 +559,8 @@
   }
 
   .calendarLegend {
-    gap: 2px 8px;
-    font-size: 9.5px;
+    gap: 2px var(--mantine-spacing-xs);
+    font-size: var(--app-font-size-2xs);
   }
 }
 
@@ -591,9 +569,9 @@
 /* Today › On duty: a person's shift time, alone at the right of their row. */
 .shiftTime {
   flex: none;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -609,7 +587,7 @@
 }
 
 .clockState {
-  font-size: 11px;
+  font-size: var(--app-font-size-2xs);
   font-weight: 600;
   white-space: nowrap;
 }

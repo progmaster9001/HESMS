@@ -4,13 +4,18 @@
  * variables (--mantine-font-size-*, --mantine-spacing-*, --mantine-radius-*, --mantine-shadow-*);
  * these add the page chrome and the colour roles that CSS modules use instead of their own colours.
  *
- * Colours here are Mantine palette variables (and Mantine's own rgba "light" variants), never
- * color-mix() or light-dark() inside a custom property, so they show exactly the same in Windows 7's
- * Chrome / Edge 109. Dark mode redefines the few that differ, under [data-mantine-color-scheme].
+ * Colours here are Mantine palette variables (and Mantine's own rgba "light" variants) — or, for the
+ * tints and the chart palette, plain rgba / hex values — never color-mix() or light-dark() inside a
+ * custom property, so they show exactly the same in Windows 7's Chrome / Edge 109. This file is the
+ * one place raw colour values live (besides the exceptions in docs/DESIGN_SYSTEM.md). Dark mode redefines the few that differ, under [data-mantine-color-scheme].
  */
 :root {
   /* ---- Spacing: the 4px step below Mantine's xs (8px). ---- */
   --app-space-2xs: 0.25rem;
+
+  /* ---- Type: the 11px step below Mantine's xs (12px), for dense labels only (the schedule grid's
+     weekdays and positions, sort arrows, a phone's mini calendar). ---- */
+  --app-font-size-2xs: 0.6875rem;
 
   /* ---- Page chrome: every top-level page's card (a sticky toolbar of title + actions above a
      scrollable body) uses these, rather than padding of its own. ---- */
@@ -38,7 +43,43 @@
   --app-hover: var(--mantine-color-gray-0);
   /* A chosen item (the open nav entry, a selected row). */
   --app-selected: var(--mantine-primary-color-light);
+  /* A row under the pointer in a data table: the theme colour's palest shade (opaque, so it works on sticky cells). */
+  --app-hover-accent: var(--mantine-primary-color-0);
   --app-border: var(--mantine-color-default-border);
+  /* The lighter line between table rows. */
+  --app-border-subtle: var(--mantine-color-gray-2);
+
+  /* ---- Tints: a wash laid over a surface. Where it must stay opaque (a sticky cell), put it on top of
+     the surface colour: background-image: linear-gradient(var(--app-tint-accent), var(--app-tint-accent)).
+     These stand in for color-mix(), which Windows 7's Chrome / Edge 109 don't support. ---- */
+  --app-tint-neutral: rgba(134, 142, 150, 0.06); /* gray-6 */
+  --app-tint-accent: rgba(18, 184, 134, 0.07); /* the theme's teal-6 */
+  --app-selection: rgba(18, 184, 134, 0.22);
+  /* A hairline drawn on a user-chosen colour (a shift code's chip). */
+  --app-line-on-color: rgba(0, 0, 0, 0.12);
+  /* On the green (an employee's page header, the sign-in page, Home's greeting — green in either scheme). */
+  --app-on-brand: var(--mantine-color-white);
+  --app-on-brand-muted: rgba(255, 255, 255, 0.85);
+  --app-on-brand-ring: rgba(255, 255, 255, 0.75);
+  /* A bar stuck to the bottom of a scrolling list casts this upwards. */
+  --app-shadow-up: 0 -4px 10px -6px rgba(0, 0, 0, 0.12);
+
+  /* ---- Charts: one data-viz palette for Home's charts and an employee's attendance, validated in
+     both modes (the dark values are below). In JS as 'var(--viz-blue)'. The status ones (good /
+     warning / critical) are always shown with a label. ---- */
+  --viz-teal: var(--mantine-primary-color-filled);
+  --viz-blue: #2a78d6;
+  --viz-aqua: #1baf7a;
+  --viz-orange: #eb6834;
+  --viz-violet: #4a3aa7;
+  --viz-muted: #b3b1a8;
+  --viz-good: #0ca30c;
+  --viz-warning: #fab219;
+  --viz-critical: #d03b3b;
+  /* Soft fills (the scheduled bars behind an employee's actual times). */
+  --viz-muted-soft: rgba(179, 177, 168, 0.25);
+  --viz-muted-soft-strong: rgba(179, 177, 168, 0.5);
+  --viz-critical-soft: rgba(208, 59, 59, 0.3);
 
   /* ---- Text ---- */
   --app-text: var(--mantine-color-text);
@@ -67,6 +108,16 @@
   --app-shell-bg: var(--mantine-color-dark-8);
   --app-surface-subtle: var(--mantine-color-dark-6);
   --app-hover: var(--mantine-color-dark-5);
+  --app-hover-accent: var(--mantine-color-dark-5);
+  --app-border-subtle: var(--mantine-color-dark-5);
+  --app-line-on-color: rgba(0, 0, 0, 0.2);
+  --app-shadow-up: 0 -4px 10px -6px rgba(0, 0, 0, 0.5);
+
+  --viz-blue: #3987e5;
+  --viz-aqua: #199e70;
+  --viz-orange: #d95926;
+  --viz-violet: #9085e9;
+  --viz-muted: #6a6963;
 }
 
 /* Counts, amounts and times line up in columns. */

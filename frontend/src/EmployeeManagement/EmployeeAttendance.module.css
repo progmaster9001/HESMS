@@ -1,18 +1,6 @@
-/* Series colors, the same roles as the Home charts (Home.module.css .page), plus soft fills for the
-   scheduled bars behind the actual times. */
+/* The charts' colours (--viz-*, and the soft fills behind the actual times) are the app's chart
+   palette, in tokens.css. */
 .page {
-  --viz-teal: var(--mantine-primary-color-filled);
-  --viz-blue: #2a78d6;
-  --viz-orange: #eb6834;
-  --viz-violet: #6a5acd;
-  --viz-muted: #b3b1a8;
-  --viz-good: #0ca30c;
-  --viz-warning: #fab219;
-  --viz-critical: #d03b3b;
-  --viz-muted-soft: rgba(179, 177, 168, 0.25);
-  --viz-muted-soft-strong: rgba(179, 177, 168, 0.5);
-  --viz-critical-soft: rgba(208, 59, 59, 0.3);
-
   /* Laid out by the tab's own width (container queries), not the window's. */
   container: attendance / inline-size;
   display: flex;
@@ -26,7 +14,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
 }
 
 /* The period switch and the month arrows: right of the heading, under it on a phone. */
@@ -133,7 +121,7 @@
 .outcomeItem {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .outcomeItem b {
@@ -180,7 +168,7 @@
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
   align-items: start;
-  padding-top: 8px;
+  padding-top: var(--mantine-spacing-xs);
   user-select: none;
 }
 
@@ -193,9 +181,9 @@
   position: absolute;
   top: var(--at);
   right: 8px;
-  font-size: 11px;
+  font-size: var(--app-font-size-2xs);
   line-height: 1;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   white-space: nowrap;
   transform: translateY(-50%);
 }
@@ -219,7 +207,7 @@
   top: var(--at);
   right: 0;
   left: 0;
-  border-top: 1px solid var(--mantine-color-default-border);
+  border-top: 1px solid var(--app-border);
 }
 
 .dtDays {
@@ -244,7 +232,7 @@
 
 .dtDay:hover,
 .dtDay[data-selected] {
-  background-color: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.05));
+  background-color: var(--app-hover);
 }
 
 .dtDay:focus-visible {
@@ -260,9 +248,9 @@
 .dtLabel {
   height: var(--label);
   overflow: hidden;
-  font-size: 10px;
+  font-size: var(--app-font-size-2xs);
   line-height: var(--label);
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   text-align: center;
   white-space: nowrap;
 }
@@ -288,7 +276,7 @@
 
 /* The picked day: its scheduled bar outlined, so it's clear which day the details are about. */
 .dtDay[data-selected] .dtScheduled {
-  box-shadow: 0 0 0 1.5px var(--mantine-color-text);
+  box-shadow: 0 0 0 1.5px var(--app-text);
 }
 
 /* Phone: a row per day (label, then its bars across), the times along the top. */
@@ -322,7 +310,7 @@
   bottom: 0;
   left: var(--at);
   border-top: 0;
-  border-left: 1px solid var(--mantine-color-default-border);
+  border-left: 1px solid var(--app-border);
 }
 
 .dt[data-vertical] .dtDays {
@@ -339,7 +327,7 @@
   order: -1;
   width: var(--label-w);
   height: auto;
-  font-size: 11px;
+  font-size: var(--app-font-size-2xs);
   line-height: 20px;
   text-align: left;
 }
@@ -371,7 +359,7 @@
   justify-content: center;
   gap: 2px;
   min-height: 44px;
-  padding: 6px 10px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   border-radius: var(--mantine-radius-sm);
   background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
 }

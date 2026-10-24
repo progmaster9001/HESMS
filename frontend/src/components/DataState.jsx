@@ -4,6 +4,7 @@ import { combineResources } from '../hooks/resourceStore';
 import { fadeVariants } from '../motion/motion';
 import { getErrorMessage } from '../utils/apiErrors';
 import classes from './DataState.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 /**
  * The four states of a data-driven screen in one place — Loading, Error, Empty, Success:
@@ -42,7 +43,7 @@ export default function DataState({
   } else if (error) {
     fallback = (
       <div className={classes.box}>
-        <Alert color="red" variant="light" radius="md" title={errorTitle} role="alert" className={classes.alert}>
+        <Alert color={STATUS_COLORS.danger} variant="light" radius="md" title={errorTitle} role="alert" className={classes.alert}>
           <Stack gap="xs" align="flex-start">
             <Text size="sm">{getErrorMessage(error)}</Text>
             {reload && (

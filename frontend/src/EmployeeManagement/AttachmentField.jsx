@@ -22,7 +22,7 @@ export default function AttachmentField({ label, value, onChange }) {
   return (
     <div className={`${classes.row} ${value ? classes.complete : ''}`}>
       <Group justify="space-between" wrap="nowrap" gap="sm">
-        <Group gap={8} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
+        <Group gap={8} wrap="nowrap" miw={0} flex={1}>
           {value ? (
             <CheckCircleIcon width={16} height={16} className={classes.checkIcon} />
           ) : (

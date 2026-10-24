@@ -19,6 +19,8 @@ import {
 import { CredentialFormModal } from './DoctorForms';
 import { affiliationOf, deleteCredential, doctorName, getDoctor, getWarningDays } from './doctorsService';
 import classes from './DoctorsDirectory.module.css';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 /**
  * One doctor: their details, what's missing or unverified, and every credential grouped by type —
@@ -65,7 +67,7 @@ function Profile({ doctorId, tab: initialTab, revision, canEdit }) {
 
   if (query.status === 'error' && !query.hasData) {
     return (
-      <Alert color="red" variant="light" radius="md" role="alert">
+      <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
         Unable to load this doctor: {getErrorMessage(query.error)}
       </Alert>
     );
@@ -139,7 +141,7 @@ function Profile({ doctorId, tab: initialTab, revision, canEdit }) {
         <Tabs.Panel value="credentials" pt="md">
           <Stack gap="md">
             {remove.error && (
-              <Alert color="red" variant="light" radius="md" role="alert">
+              <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
                 Not removed: {getErrorMessage(remove.error)}
               </Alert>
             )}
@@ -207,7 +209,7 @@ function Profile({ doctorId, tab: initialTab, revision, canEdit }) {
         onConfirm={() => {
           const credential = removing;
           setRemoving(null);
-          remove.run(() => deleteCredential(credential.id));
+          remove.run(() => deleteCredential(credential.id)).then((failure) => !failure && notify.success('Credential removed'));
         }}
       />
     </Stack>

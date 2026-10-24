@@ -4,7 +4,7 @@
 .trigger {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
   overflow: hidden;
   text-align: left;
@@ -34,12 +34,12 @@
 .option {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
 }
 
 /* Sub-departments sit under their main department. */
 .option[data-sub] {
-  padding-left: 30px;
+  padding-left: var(--mantine-spacing-xl);
 }
 
 .option[data-combobox-disabled] {
@@ -48,7 +48,7 @@
 }
 
 .option[data-combobox-disabled] .name {
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 .check {
@@ -60,7 +60,7 @@
 .allLabel {
   min-width: 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

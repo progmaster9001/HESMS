@@ -34,6 +34,7 @@ Inter (variable, self-hosted), falling back to the system UI font.
 
 | Use | Size | Mantine |
 | --- | --- | --- |
+| Dense labels only (the schedule grid, sort arrows, a phone's mini calendar) | 11px | `--app-font-size-2xs` |
 | Supporting text, metadata, table captions | 12px | `size="xs"` / `--mantine-font-size-xs` |
 | Body, form labels and controls, navigation, table cells | 14px | `size="sm"` / `--mantine-font-size-sm` |
 | Emphasised body | 16px | `size="md"` |
@@ -80,9 +81,12 @@ Use the role, not a palette colour, in CSS modules:
 | Page canvas | `--app-shell-bg` |
 | Card, dialog, sidebar | `--app-surface` |
 | Quieter area in a card (table head, well) | `--app-surface-subtle` |
-| Hovered row or item | `--app-hover` |
+| Hovered row or item | `--app-hover` (a data table's row: `--app-hover-accent`) |
 | Selected item | `--app-selected` |
-| Borders, dividers | `--app-border` |
+| Borders, dividers | `--app-border` (between table rows: `--app-border-subtle`) |
+| A wash over a surface (weekends, today, a total) | `--app-tint-neutral` / `--app-tint-accent` |
+| Text and rings on the green | `--app-on-brand` / `--app-on-brand-muted` / `--app-on-brand-ring` |
+| Chart series | `--viz-*` (one palette, light and dark, in tokens.css) |
 | Text / secondary text | `--app-text` / `--app-text-muted` |
 | Primary actions, the open nav item, key accents | Mantine primary (`teal`): `--mantine-primary-color-filled` |
 
@@ -102,7 +106,12 @@ One colour per meaning across every module, always with a word or icon:
 | Neutral, inactive, other | `gray` | `--app-neutral` / `--app-neutral-bg` |
 
 Badges use `variant="light"` with these colours. Indigo and grape are reserved for shift periods
-and other categories that are not a status.
+and other categories that are not a status. A count pill in a category's colour (a status, a
+tally) takes `pillVars(color)` from `src/theme/status.js`.
+
+No `color-mix()` anywhere: Windows 7's Chrome / Edge 109 don't have it (the colour just goes
+missing). For a wash over a surface that must stay opaque, layer a tint on it:
+`background-image: linear-gradient(var(--app-tint-accent), var(--app-tint-accent))`.
 
 ## Components
 
@@ -138,6 +147,8 @@ Mantine first. Variants are few and purposeful:
   dialog's sketch): millimetres and points, black on white, for paper.
 - A shift code's own colours (`ShiftBadge`, schedule cells): chosen per code by the user.
 - The weather card's sky and sun: an illustration.
+- The schedule table is drawn light in either colour scheme, like the printout (its own colours in
+  `ScheduleTable.module.css` `.scroller`).
 - The sign-in page and the Home greeting are green in either colour scheme.
 
 ## Migration status
@@ -149,10 +160,13 @@ Also done: an employee's Basic info and Attendance & shifts tabs, and Home (both
 
 Also done: every list and settings page on `PageCard` + `PageHeader` (Employees, Departments,
 Positions, Salaries, Status, Configuration, Shift Codes, Print Settings, Schedule's list, Doctors,
-Holidays, Users, Settings); Settings and Users (with FolderTabs) on the roles and scales, and their
-saves and deletes on `notify`.
+Holidays, Users, Settings); Settings and Users (with FolderTabs) on the roles and scales.
 
-Next, one group at a time, each checked in light and dark mode: Employee Management → Schedules →
-Home, Holidays and the Doctors directory. In each: CSS modules onto the roles and scales above (no
-raw colours or sizes outside the exceptions), statuses onto `STATUS_COLORS`, saves and deletes onto
-`notify`, inline styles out where a class is clearer.
+Also done: Employee Management, Schedules, Shift Codes, Home, Holidays and the Doctors directory —
+their CSS modules on the scales and roles (no raw colours, sizes or `color-mix()` outside the
+exceptions), alerts and status badges on `STATUS_COLORS`, saves and deletes on `notify` (an
+employee's form no longer has its own "✓ Changes saved" line), simple inline styles as Mantine
+style props. Checked in light and dark mode, desktop and phone.
+
+Left: the sign-in page, the shell (sidebar, app bar) and the attendance snackbar still have a few
+raw sizes; the print exceptions above stay as they are.

@@ -4,8 +4,8 @@
    width they stack and the dialog just scrolls, so each falls back to its own capped height. */
 .candidateScroll {
   max-height: 320px;
-  margin-top: 4px;
-  padding-right: 6px;
+  margin-top: var(--app-space-2xs);
+  padding-right: var(--mantine-spacing-xs);
   overflow-y: auto;
 }
 
@@ -41,7 +41,7 @@
     min-height: 0;
     padding-right: var(--mantine-spacing-xl);
     padding-bottom: 0;
-    border-right: 1px solid var(--mantine-color-default-border);
+    border-right: 1px solid var(--app-border);
     border-bottom: 0;
   }
 
@@ -86,7 +86,7 @@
   align-items: flex-start;
   gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
   padding-bottom: var(--mantine-spacing-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .periodField {
@@ -115,7 +115,7 @@
 .departmentColumn {
   min-width: 0;
   padding-bottom: var(--mantine-spacing-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .employeeColumn {
@@ -127,7 +127,7 @@
 .candidateGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 4px 12px;
+  gap: var(--app-space-2xs) var(--mantine-spacing-sm);
 }
 
 /* Before a department is chosen: where the employees will be, and what to do first. */
@@ -139,10 +139,10 @@
   justify-content: center;
   gap: 2px;
   min-height: 220px;
-  margin-top: 4px;
-  padding: 24px;
+  margin-top: var(--app-space-2xs);
+  padding: var(--mantine-spacing-lg);
   text-align: center;
-  border: 1px dashed var(--mantine-color-default-border);
+  border: 1px dashed var(--app-border);
   border-radius: var(--mantine-radius-md);
 }
 
@@ -151,14 +151,14 @@
 .candidateRow {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-sm);
   cursor: pointer;
 }
 
 .candidateRow:hover {
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 6%, transparent);
+  background-color: var(--app-tint-neutral);
 }
 
 /* Already assigned: the checkbox is disabled (can't be unchecked), so the row stops looking
@@ -183,7 +183,7 @@
 .deptTree {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .deptGroup {
@@ -196,7 +196,7 @@
 .deptRowSub {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   width: 100%;
   border-radius: var(--mantine-radius-sm);
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
@@ -209,17 +209,17 @@
 }
 
 .deptRowMain {
-  padding: 8px 10px;
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 7%, transparent);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  background-color: var(--app-tint-neutral);
 }
 
 .deptRowSub {
-  padding: 5px 10px;
+  padding: var(--app-space-2xs) var(--mantine-spacing-sm);
 }
 
 .deptRowMain:hover,
 .deptRowSub:hover {
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 12%, transparent);
+  background-color: var(--mantine-color-gray-light);
 }
 
 .deptRowMain:focus-visible,
@@ -233,9 +233,9 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-left: 14px;
-  padding-left: 12px;
-  border-left: 2px solid var(--mantine-color-default-border);
+  margin-left: var(--mantine-spacing-md);
+  padding-left: var(--mantine-spacing-sm);
+  border-left: 2px solid var(--app-border);
 }
 
 .deptSubList > .deptRowSub {
@@ -248,7 +248,7 @@
   top: 50%;
   left: -12px;
   width: 10px;
-  border-top: 2px solid var(--mantine-color-default-border);
+  border-top: 2px solid var(--app-border);
 }
 
 /* ==================================================================
@@ -277,7 +277,7 @@
 
 .pickerHint {
   flex: 1 1 16rem;
-  padding-bottom: 8px;
+  padding-bottom: var(--mantine-spacing-xs);
 }
 
 .presetListWrap,
@@ -311,7 +311,7 @@
   flex: 1 1 auto;
   min-height: 0;
   max-height: 24rem;
-  margin-top: 4px;
+  margin-top: var(--app-space-2xs);
   overflow-y: auto;
   border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
@@ -376,7 +376,7 @@
 .presetDetails {
   flex: 1;
   min-height: 0;
-  margin-top: 4px;
+  margin-top: var(--app-space-2xs);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   overflow-y: auto;
   border: 1px solid var(--app-border);
@@ -386,7 +386,7 @@
 .detailList {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 6px var(--mantine-spacing-lg);
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
   margin: 0;
   font-size: var(--mantine-font-size-sm);
 }
@@ -419,7 +419,7 @@
   }
 
   .detailList dd {
-    margin-bottom: 6px;
+    margin-bottom: var(--mantine-spacing-xs);
   }
 }
 
@@ -468,7 +468,7 @@
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  padding: 4px 8px;
+  padding: var(--app-space-2xs) var(--mantine-spacing-xs);
   border-bottom: 1px solid var(--app-border);
 }
 

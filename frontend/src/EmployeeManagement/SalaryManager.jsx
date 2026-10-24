@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Button, Group, NumberInput, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Button, Group, NumberInput, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import { PageBody } from '../components/PageCard';
 import PageHeader from '../components/PageHeader';
+import { notify } from '../components/notify';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
@@ -86,7 +87,10 @@ export default function SalaryManager({
       editing.id === null ? onAdd(trimmedName, safeAmount, safeDaily) : onSave(editing.id, trimmedName, safeAmount, safeDaily)
     );
     if (failure) setError(getSingleFieldError(failure, 'name'));
-    else setEditing(null);
+    else {
+      setEditing(null);
+      notify.success(`${`${trimmedName}`} ${editing.id === null ? 'added' : 'saved'}`);
+    }
   };
 
   // Highest pay first, so the cards read as a pay scale.
@@ -122,11 +126,6 @@ export default function SalaryManager({
         sticky
       />
       <PageBody className={layout.page}>
-        {remove.error && (
-          <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
-            Unable to delete: {getErrorMessage(remove.error)}
-          </Alert>
-        )}
 
         <StatStrip stats={stats} />
 
@@ -262,8 +261,11 @@ export default function SalaryManager({
           title={`Delete ${deleting?.name ?? ''}?`}
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
-            remove.run(() => onRemove(deleting.id));
+            const { id, name } = deleting;
             setDeleting(null);
+            remove.run(() => onRemove(id)).then((failure) =>
+              failure ? notify.error(`Unable to delete ${name}: ${getErrorMessage(failure)}`) : notify.success(`${name} deleted`)
+            );
           }}
         />
       </PageBody>

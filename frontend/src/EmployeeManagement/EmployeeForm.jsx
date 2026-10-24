@@ -127,7 +127,6 @@ export default function EmployeeForm({
   licenseExpiryWarningDays,
   existingEmployees,
   readOnly = false,
-  notice = '',
   onSave,
   onCancel,
   onDirtyChange,
@@ -817,7 +816,7 @@ export default function EmployeeForm({
       <fieldset disabled={readOnly} className={classes.unstyledFieldset}>
       <Stack gap="lg">
         {isResigned && (
-          <Alert color="gray" variant="light" radius="md">
+          <Alert color={STATUS_COLORS.neutral} variant="light" radius="md">
             This employee is marked Resigned — their details are locked. Change the status below to unlock the rest of
             the form.
           </Alert>
@@ -1774,7 +1773,7 @@ export default function EmployeeForm({
                       <Text size="sm" fw={600} className={classes.consumedDate}>
                         {formatDate(entry.date)}
                       </Text>
-                      <Text size="sm" c="dimmed" style={{ flex: 1 }} truncate>
+                      <Text size="sm" c="dimmed" flex={1} truncate>
                         {entry.name}
                       </Text>
                       <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
@@ -1861,7 +1860,7 @@ export default function EmployeeForm({
                 variant="filled"
                 value={adjDescription}
                 onChange={(e) => setAdjDescription(e.currentTarget.value)}
-                style={{ flex: 1, minWidth: 200 }}
+                flex={1} miw={200}
               />
             </Group>
             {adjError && (
@@ -2038,7 +2037,7 @@ export default function EmployeeForm({
         )}
 
         {formError && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             {formError}
           </Alert>
         )}
@@ -2052,16 +2051,10 @@ export default function EmployeeForm({
 
         {!readOnly && (
           <Group justify="space-between" wrap="nowrap" gap="sm" mt="xs" preventGrowOverflow={false} className={classes.actions}>
-            {/* `notice`: a short confirmation from the page, e.g. after a save. */}
-            {dirty ? (
-              <Text size="sm" c="orange" fw={600} role="status" className={classes.actionsNotice}>
-                Pending save
-              </Text>
-            ) : (
-              <Text size="sm" c="teal" fw={500} role="status" className={classes.actionsNotice}>
-                {notice && `✓ ${notice}`}
-              </Text>
-            )}
+            {/* A save's outcome is a notification (notify); here, only what's still unsaved. */}
+            <Text size="sm" c={STATUS_COLORS.warning} fw={600} role="status" className={classes.actionsNotice}>
+              {dirty && 'Pending save'}
+            </Text>
             <Group gap="sm" wrap="nowrap" preventGrowOverflow={false} className={classes.actionsButtons}>
               <Button variant="default" onClick={onCancel}>
                 Cancel

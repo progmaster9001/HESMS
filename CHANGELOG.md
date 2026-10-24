@@ -13,8 +13,12 @@ stops if the version has none. One line per change, as the people using it would
 - Every page now starts the same way: its name, a one-line description, and its main buttons at
   the right (Employees, Departments, Positions, Salaries, Status, Configuration, Shift Codes, Print
   Settings, Schedule, Doctors, Holidays, Users, Settings). On a phone the buttons sit under the name.
-- A short message in the corner confirms a save or delete on the Users and Settings pages ("HR
-  Officer's account saved", "Device renamed"), or says why it failed.
+- A short message in the corner confirms a save or delete ("Ana Reyes added", "Schedule saved",
+  "Print settings saved"), or says why it failed — on every page, for the person who did it.
+- Every page uses the same text sizes, spacing and colours; warnings (e.g. a PRC license that
+  expires soon) are the same orange everywhere.
+- On Windows 7 (Chrome / Edge 109), table row tints, today's and weekends' columns in a schedule,
+  status pills and a few backgrounds now show; they were missing there.
 - Loading now shows a small stethoscope (its chest piece beats and the pulse runs up to the
   earpieces) instead of a spinning circle, everywhere: pages, buttons and dialogs.
 

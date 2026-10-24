@@ -33,7 +33,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: 24px;
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 12%, var(--mantine-color-body));
+  background-color: var(--app-shell-bg);
   border-radius: var(--mantine-radius-md);
 }
 

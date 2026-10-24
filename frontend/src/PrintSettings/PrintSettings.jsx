@@ -49,6 +49,8 @@ import {
   NAME_FORMATS,
 } from '../ScheduleTable/printUtilsProperties';
 import classes from './PrintSettings.module.css';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 const paperOptions = Object.entries(PAPER_SIZES).map(([value, paper]) => ({ value, label: paper.label }));
 
@@ -206,7 +208,7 @@ function PrintSettingsForm({ saved }) {
       })),
     };
     setSettings(trimmed);
-    save.run(() => savePrintSettings(trimmed));
+    save.run(() => savePrintSettings(trimmed)).then((failure) => !failure && notify.success('Print settings saved'));
   };
   const handleDiscard = () => {
     setSettings(saved);
@@ -327,7 +329,7 @@ function PrintSettingsForm({ saved }) {
       />
 
       {save.error && (
-        <Alert color="red" variant="light" radius={0} role="alert">
+        <Alert color={STATUS_COLORS.danger} variant="light" radius={0} role="alert">
           Print settings not saved:{' '}
           {Object.keys(fieldErrors).length > 0 ? Object.values(fieldErrors).join(' ') : getErrorMessage(save.error)}
         </Alert>

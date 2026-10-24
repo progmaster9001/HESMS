@@ -34,15 +34,15 @@
 }
 
 .gaugeValue {
-  font-size: 22px;
+  font-size: var(--mantine-h2-font-size);
   font-weight: 800;
   line-height: 1;
 }
 
 .gaugeLabel {
-  font-size: 10px;
+  font-size: var(--app-font-size-2xs);
   font-weight: 600;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
@@ -74,11 +74,11 @@
 .pill {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--app-space-2xs) var(--mantine-spacing-sm);
   border-radius: 999px;
-  background-color: color-mix(in srgb, var(--pill-color) 12%, var(--mantine-color-body));
-  border: 1px solid color-mix(in srgb, var(--pill-color) 30%, transparent);
+  background-color: var(--pill-soft);
+  border: 1px solid var(--pill-line);
 }
 
 .pillDot {

@@ -22,7 +22,7 @@ export default function CustomAttachmentRow({ label, file, onFileChange, onRemov
     <Group align="center" wrap="nowrap" gap="sm">
       <PaperclipIcon width={14} height={14} style={{ flex: 'none', opacity: 0.6 }} />
       {/* The file is named after the document (see fileNamedAfter), so its name says both. */}
-      <Text size="sm" fw={500} truncate title={file?.name ?? name} style={{ flex: 1, minWidth: 0 }}>
+      <Text size="sm" fw={500} truncate title={file?.name ?? name} flex={1} miw={0}>
         {file ? file.name : name}
         <Text span size="xs" fw={400} c="dimmed">
           {' · '}

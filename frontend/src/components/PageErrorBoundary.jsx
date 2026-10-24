@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { Alert, Button, Code, Group, Stack, Text } from '@mantine/core';
+import { STATUS_COLORS } from '../theme/status';
 
 /**
  * Catches an error while a page draws, so the rest of the app (sidebar, header) stays up and the
@@ -30,7 +31,7 @@ export default class PageErrorBoundary extends Component {
     const stale = /dynamically imported module|Importing a module script failed|MantineProvider/i.test(String(error?.message));
     return (
       <Stack p="lg" maw={720}>
-        <Alert color="red" variant="light" radius="md" title="This page stopped working">
+        <Alert color={STATUS_COLORS.danger} variant="light" radius="md" title="This page stopped working">
           <Stack gap="xs">
             <Text size="sm">
               {stale

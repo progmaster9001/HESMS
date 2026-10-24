@@ -2,7 +2,7 @@
    Card, toolbar
 =================================================================== */
 .card {
-  background-color: var(--mantine-color-body);
+  background-color: var(--app-surface);
 }
 
 /* Off a phone (data-fill, ScheduleTable.jsx) the page is exactly the window's height: the toolbar
@@ -24,8 +24,8 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px var(--app-page-padding-x) 12px;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md) var(--app-page-padding-x) var(--mantine-spacing-sm);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -42,14 +42,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 24px;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
 }
 
 .heading {
   display: flex;
   flex: 1 1 260px;
   align-items: center;
-  gap: 12px;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
 }
 
@@ -60,13 +60,13 @@
 .titleRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
 }
 
 .title.title {
   overflow: hidden;
-  font-size: 22px;
+  font-size: var(--mantine-h2-font-size);
   line-height: 1.2;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -88,19 +88,19 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   margin-left: auto;
 }
 
 .actionGroup {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .actionDivider {
   height: 24px;
-  margin: 0 4px;
+  margin: 0 var(--app-space-2xs);
   align-self: center;
 }
 
@@ -113,10 +113,10 @@
 .promptState {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--app-space-2xs);
   align-items: center;
   justify-content: center;
-  padding: 64px 24px;
+  padding: 64px var(--mantine-spacing-lg);
   text-align: center;
   border-bottom-left-radius: var(--mantine-radius-lg);
   border-bottom-right-radius: var(--mantine-radius-lg);
@@ -127,7 +127,7 @@
 .legend {
   display: flex;
   flex-wrap: nowrap;
-  gap: 16px;
+  gap: var(--mantine-spacing-md);
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -135,19 +135,19 @@
 .legendItem {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-xs);
   white-space: nowrap;
 }
 
 .legendCode {
   min-width: 30px;
-  padding: 1px 6px;
-  font-size: 11px;
+  padding: 1px var(--mantine-spacing-xs);
+  font-size: var(--app-font-size-2xs);
   font-weight: 650;
   text-align: center;
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  border-radius: 6px;
+  border: 1px solid var(--app-line-on-color);
+  border-radius: var(--mantine-radius-md);
 }
 
 .legendText {
@@ -171,10 +171,11 @@
   --cell-w: 42px; /* useDayResize sets it; a row is DAY_ASPECT of a day's width tall (ScheduleTable.jsx) */
   --total-w: 68px;
 
+  /* The table is always light (below), so these are the light theme's colours. */
   --surface: var(--mantine-color-body);
-  --surface-muted: color-mix(in srgb, var(--mantine-color-gray-6) 6%, var(--mantine-color-body));
-  --hover: color-mix(in srgb, var(--mantine-primary-color-filled) 5%, var(--mantine-color-body));
-  --line: color-mix(in srgb, var(--mantine-color-default-border) 60%, transparent);
+  --surface-muted: var(--mantine-color-gray-0);
+  --hover: var(--mantine-primary-color-0);
+  --line: var(--mantine-color-gray-2);
   --line-strong: var(--mantine-color-default-border);
 
   --foot-h: var(--row-h); /* each totals row: they stack at the bottom while the table scrolls */
@@ -192,8 +193,8 @@
    is drawn with the light theme's colours. (Declared here, on the same element as the tokens above,
    so --surface & co. pick these up.) */
 :global([data-mantine-color-scheme='dark']) .scroller {
-  --mantine-color-body: #fff;
-  --mantine-color-text: #000;
+  --mantine-color-body: var(--mantine-color-white);
+  --mantine-color-text: var(--mantine-color-black);
   --mantine-color-dimmed: var(--mantine-color-gray-6);
   --mantine-color-default-border: var(--mantine-color-gray-4);
   --mantine-color-default-hover: var(--mantine-color-gray-0);
@@ -239,7 +240,7 @@
   width: 100%;
   border-collapse: separate; /* keeps borders attached to sticky cells */
   border-spacing: 0;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -262,15 +263,16 @@
   --row-bg: var(--hover);
 }
 
-/* quiet tints for weekends and today's column */
+/* Quiet tints for weekends and today's column, washed over the row's own colour (still opaque, for
+   the sticky header and footer). */
 .table th[data-weekend],
 .table td[data-weekend] {
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 5%, var(--row-bg, var(--surface)));
+  background-image: linear-gradient(var(--app-tint-neutral), var(--app-tint-neutral));
 }
 
 .table th[data-today],
 .table td[data-today] {
-  background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 7%, var(--row-bg, var(--surface)));
+  background-image: linear-gradient(var(--app-tint-accent), var(--app-tint-accent));
 }
 
 /* A holiday's day heading, outlined in its kind's color (--holiday). */
@@ -330,7 +332,7 @@
 .table .groupRow th {
   top: 0;
   height: var(--group-h);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   border-bottom-color: transparent;
 }
@@ -342,8 +344,8 @@
 }
 
 .table thead th.headLeft {
-  padding: 0 16px 14px;
-  font-size: 12px;
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   text-align: left;
   vertical-align: bottom;
@@ -362,8 +364,8 @@
 
 .weekday {
   display: block;
-  margin-bottom: 4px;
-  font-size: 11px;
+  margin-bottom: var(--app-space-2xs);
+  font-size: var(--app-font-size-2xs);
   font-weight: 500;
   line-height: 1;
   color: var(--mantine-color-dimmed);
@@ -375,7 +377,7 @@
   justify-content: center;
   min-width: 24px;
   height: 24px;
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   color: var(--mantine-color-text);
   border-radius: 999px;
@@ -394,7 +396,7 @@
    Employee cells
 =================================================================== */
 .table td.idCell {
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-text);
 }
 
@@ -403,8 +405,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 0 4px;
+  gap: var(--app-space-2xs);
+  padding: 0 var(--app-space-2xs);
 }
 
 .removeRow {
@@ -460,12 +462,12 @@
   left: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 16px;
+  gap: var(--mantine-spacing-xs);
+  padding: 0 var(--mantine-spacing-md);
 }
 
 .table td.employeeCell {
-  padding: 0 12px;
+  padding: 0 var(--mantine-spacing-sm);
   text-align: left;
 }
 
@@ -523,7 +525,7 @@
 }
 
 .table tbody tr[data-dragging] {
-  --row-bg: color-mix(in srgb, var(--mantine-primary-color-filled) 12%, var(--mantine-color-body));
+  --row-bg: var(--mantine-primary-color-1);
 }
 
 .table tbody tr[data-dragging] > td {
@@ -538,7 +540,7 @@
 .employee {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
 }
 
@@ -569,14 +571,14 @@
 
 .employeeName {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 600;
   text-overflow: ellipsis;
 }
 
 .employeePosition {
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--app-font-size-2xs);
   color: var(--mantine-color-dimmed);
   text-overflow: ellipsis;
 }
@@ -751,7 +753,7 @@
   height: 100%;
   padding: 0 3px;
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--app-font-size-2xs);
   font-weight: 650;
   line-height: 1;
   letter-spacing: -0.01em;
@@ -765,7 +767,7 @@
 }
 
 .plus {
-  font-size: 16px;
+  font-size: var(--mantine-font-size-md);
   line-height: 1;
   color: var(--mantine-color-dimmed);
   opacity: 0;
@@ -792,7 +794,7 @@
 }
 
 .table td.dayCell[data-selected]::after {
-  background-color: rgba(18, 184, 134, 0.22);
+  background-color: var(--app-selection);
 }
 
 .table td.dayCell[data-active]::after {
@@ -861,7 +863,7 @@
 .pickerOption {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .pickerOption .chip {
@@ -875,7 +877,7 @@
 .pickerName {
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -888,11 +890,12 @@
 }
 
 .table th.totalHeadCell {
-  padding: 0 8px;
-  font-size: 11.5px;
+  padding: 0 var(--mantine-spacing-xs);
+  font-size: var(--app-font-size-2xs);
   line-height: 1.3;
   color: var(--mantine-color-text);
-  background-color: color-mix(in srgb, var(--tone) 10%, var(--surface-muted));
+  background-color: var(--surface-muted);
+  background-image: linear-gradient(var(--tone-soft), var(--tone-soft));
 }
 
 .totalHead {
@@ -904,20 +907,20 @@
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 6px;
+  margin-right: var(--mantine-spacing-xs);
   background-color: var(--tone);
   border-radius: 50%;
 }
 
 .table td.totalCell {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 600;
-  background-color: color-mix(in srgb, var(--tone) 6%, var(--row-bg, var(--surface)));
+  background-image: linear-gradient(var(--tone-soft), var(--tone-soft));
 }
 
 .zero {
   font-weight: 400;
-  color: color-mix(in srgb, var(--mantine-color-dimmed) 55%, transparent);
+  color: var(--mantine-color-gray-5);
 }
 
 /* ==================================================================
@@ -948,12 +951,12 @@
 }
 
 .table tfoot td {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .table th.footerLabel {
-  padding: 0 16px;
-  font-size: 12.5px;
+  padding: 0 var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
   font-style: italic; /* Total Day / AM / PM / Night Shift */
   color: var(--mantine-color-dimmed);

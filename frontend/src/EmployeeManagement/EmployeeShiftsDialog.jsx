@@ -109,7 +109,7 @@ function ShiftsChecklist({ shiftCodes, departmentId, departments, value, onApply
           variant="filled"
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
-          style={{ flex: 1 }}
+          flex={1}
         />
         <Button variant="subtle" size="compact-sm" onClick={() => setCodes(shown, true)}>
           Select all

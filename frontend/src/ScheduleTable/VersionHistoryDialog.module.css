@@ -1,19 +1,19 @@
 /* The versions, newest first, one under another. */
 .list {
-  border: 1px solid var(--mantine-color-default-border);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
 }
 
 .version + .version {
-  border-top: 1px solid var(--mantine-color-default-border);
+  border-top: 1px solid var(--app-border);
 }
 
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
 }
 
 .info {
@@ -23,9 +23,9 @@
 /* What changed from the version before: "3 shifts changed · Notes changed". */
 .changes {
   margin-top: 2px;
-  color: var(--mantine-color-text);
+  color: var(--app-text);
 }
 
 .preview {
-  padding: 0 14px 14px;
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
 }

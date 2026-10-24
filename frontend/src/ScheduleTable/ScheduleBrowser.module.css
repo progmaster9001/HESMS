@@ -15,19 +15,19 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--mantine-spacing-md);
   width: 220px;
   height: 100vh;
-  padding: 18px;
+  padding: var(--mantine-spacing-md);
   position: sticky;
   top: 0;
   overflow-y: auto;
-  background-color: var(--mantine-color-body);
-  border-right: 1px solid var(--mantine-color-default-border);
+  background-color: var(--app-surface);
+  border-right: 1px solid var(--app-border);
 }
 
 .navTitle {
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -54,8 +54,8 @@
 .content {
   flex: 1;
   min-width: 0;
-  padding: 24px 28px 40px;
-  background-color: var(--mantine-color-body);
+  padding: var(--mantine-spacing-lg) var(--mantine-spacing-xl) 40px;
+  background-color: var(--app-surface);
 }
 
 /* Beside the Browse schedules panel the list starts right at its edge (no gutter between them); the
@@ -91,13 +91,13 @@
   .nav {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    gap: 8px 12px;
+    gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
     width: 100%;
     height: auto;
-    padding: 12px 16px;
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
     position: static;
     border-right: none;
-    border-bottom: 1px solid var(--mantine-color-default-border);
+    border-bottom: 1px solid var(--app-border);
   }
 
   .navTitle {
@@ -113,7 +113,7 @@
   }
 
   .content {
-    padding: 16px;
+    padding: var(--mantine-spacing-md);
   }
 }
 
@@ -158,7 +158,7 @@
 .halfOption {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   white-space: nowrap;
 }
 
@@ -185,12 +185,12 @@
 }
 
 .periodHead {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  padding-bottom: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .periodEmpty {
-  padding: 18px;
+  padding: var(--mantine-spacing-md);
   text-align: center;
 }
 
@@ -200,27 +200,27 @@
 }
 
 .table {
-  --row-hover: rgba(18, 184, 134, 0.06);
-  --total-bg: rgba(18, 184, 134, 0.07);
+  --row-hover: var(--app-tint-accent);
+  --total-bg: var(--app-tint-accent);
 
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   white-space: nowrap;
   border-collapse: separate;
   border-spacing: 0;
 }
 
 .table th {
-  padding-top: 6px;
-  padding-bottom: 6px;
-  color: var(--mantine-color-dimmed);
+  padding-top: var(--mantine-spacing-xs);
+  padding-bottom: var(--mantine-spacing-xs);
+  color: var(--app-text-muted);
   font-weight: 600;
-  font-size: 11.5px;
+  font-size: var(--app-font-size-2xs);
   white-space: nowrap;
   background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
 }
 
 .table thead tr:last-child th {
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .table th:not(:first-child),
@@ -230,19 +230,19 @@
 
 /* "Shifts" and "Days" over their columns. */
 .groupHead.groupHead {
-  padding-top: 10px;
+  padding-top: var(--mantine-spacing-sm);
   padding-bottom: 0;
-  font-size: 10.5px;
+  font-size: var(--app-font-size-2xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 /* A faint line where the Days group starts, top to bottom. */
 .table [data-group-start] {
-  border-left: 1px solid var(--mantine-color-default-border);
+  border-left: 1px solid var(--app-border);
 }
 .groupHead + .groupHead {
-  border-left: 1px solid var(--mantine-color-default-border);
+  border-left: 1px solid var(--app-border);
 }
 
 .nameHead.nameHead {
@@ -256,11 +256,8 @@
 .totalHead.totalHead {
   vertical-align: bottom;
   color: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-3));
-  background-color: var(--mantine-color-body);
-  background-image: linear-gradient(
-    light-dark(rgba(18, 184, 134, 0.1), rgba(18, 184, 134, 0.14)),
-    light-dark(rgba(18, 184, 134, 0.1), rgba(18, 184, 134, 0.14))
-  );
+  background-color: var(--app-surface);
+  background-image: linear-gradient(var(--mantine-primary-color-light), var(--mantine-primary-color-light));
 }
 
 .actionsHead {
@@ -272,28 +269,28 @@
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-right: 5px;
+  margin-right: var(--app-space-2xs);
   border-radius: 50%;
   vertical-align: 1px;
 }
 .toneDot[data-tone='day'] {
-  background-color: #12b886;
+  background-color: var(--mantine-color-teal-6);
 }
 .toneDot[data-tone='am'] {
-  background-color: #f59f00;
+  background-color: var(--mantine-color-yellow-7);
 }
 .toneDot[data-tone='pm'] {
-  background-color: #339af0;
+  background-color: var(--mantine-color-blue-5);
 }
 .toneDot[data-tone='night'] {
-  background-color: #5c5fdb;
+  background-color: var(--mantine-color-indigo-6);
 }
 
 .table td {
-  padding-top: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
-  background-color: var(--mantine-color-body);
+  padding-top: var(--mantine-spacing-sm);
+  padding-bottom: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--app-border);
+  background-color: var(--app-surface);
   transition: background-color 120ms ease;
 }
 
@@ -309,13 +306,13 @@
   z-index: 1;
 }
 .nameCell {
-  box-shadow: 1px 0 0 var(--mantine-color-default-border);
+  box-shadow: 1px 0 0 var(--app-border);
 }
 
 .scheduleName {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
 }
 
 .nameText {
@@ -332,9 +329,9 @@
 .subLine {
   display: inline-flex;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   line-height: 1.3;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 .count {
@@ -342,7 +339,7 @@
   font-variant-numeric: tabular-nums;
 }
 .count[data-zero] {
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   opacity: 0.55;
 }
 
@@ -351,18 +348,18 @@
   background-image: linear-gradient(var(--total-bg), var(--total-bg));
 }
 .totalCell .count {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 700;
   color: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-4));
 }
 
 .actionsCell {
   width: 1%;
-  padding-right: 12px;
+  padding-right: var(--mantine-spacing-sm);
 }
 
 .openIcon {
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   opacity: 0.5;
   transition:
     transform 120ms ease,
@@ -404,16 +401,16 @@
   }
 
   .periodHead {
-    padding-bottom: 10px;
+    padding-bottom: var(--mantine-spacing-sm);
   }
 }
 
 .scheduleCard {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px 14px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-border);
 }
 .scheduleCard:last-child {
   border-bottom: none;
@@ -422,14 +419,14 @@
   cursor: pointer;
 }
 .scheduleCard[data-openable]:active {
-  background-color: rgba(18, 184, 134, 0.06);
+  background-color: var(--app-tint-accent);
 }
 
 /* Name and people at the left; the working days, large, and the printed-version button at the right. */
 .cardTop {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
 }
 .cardTop .nameText {
   flex: 1;
@@ -444,35 +441,35 @@
   line-height: 1.1;
 }
 .cardTotal .count {
-  font-size: 20px;
+  font-size: var(--mantine-font-size-xl);
   font-weight: 700;
   color: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-4));
 }
 .cardTotalLabel {
-  font-size: 11px;
-  color: var(--mantine-color-dimmed);
+  font-size: var(--app-font-size-2xs);
+  color: var(--app-text-muted);
 }
 
 /* "Shifts" / "Days": a label, then its totals side by side on a tinted strip. */
 .cardGroup {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--app-space-2xs);
 }
 
 .cardGroupLabel {
-  font-size: 10.5px;
+  font-size: var(--app-font-size-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 .cardStats {
   display: grid;
   grid-template-columns: repeat(var(--stats), minmax(0, 1fr));
   gap: 2px;
-  padding: 6px 4px;
+  padding: var(--mantine-spacing-xs) var(--app-space-2xs);
   border-radius: var(--mantine-radius-md);
   background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
 }
@@ -485,15 +482,15 @@
   min-width: 0;
 }
 .cardStat .count {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: 600;
 }
 
 .cardStatLabel {
   max-width: 100%;
   overflow: hidden;
-  font-size: 10.5px;
-  color: var(--mantine-color-dimmed);
+  font-size: var(--app-font-size-2xs);
+  color: var(--app-text-muted);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -517,7 +514,7 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    padding-bottom: 20px;
+    padding-bottom: var(--mantine-spacing-lg);
     overflow: hidden;
   }
 

@@ -1,5 +1,5 @@
 .card {
-  background-color: var(--mantine-color-body);
+  background-color: var(--app-surface);
 }
 
 /* The name bar and the folder tabs under it stay at the top while the page scrolls — on green (like
@@ -13,22 +13,20 @@
   background-color: var(--mantine-primary-color-filled);
   border-top-left-radius: var(--mantine-radius-lg);
   border-top-right-radius: var(--mantine-radius-lg);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--app-border);
 }
 
-
-
 .title.title {
-  color: #fff;
+  color: var(--app-on-brand);
 }
 
 .meta.meta {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--app-on-brand-muted);
 }
 
 /* A ring so the avatar's own colours stand off the green. */
 .avatar {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 2px var(--app-on-brand-ring);
 }
 
 .toolbar {
@@ -37,7 +35,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--app-toolbar-gap);
-  padding: var(--app-page-padding-top) var(--app-page-padding-x) 12px;
+  padding: var(--app-page-padding-top) var(--app-page-padding-x) var(--mantine-spacing-sm);
 }
 
 .title {
@@ -114,7 +112,7 @@
   .title.title {
     display: -webkit-box;
     overflow: hidden;
-    font-size: 1.05rem;
+    font-size: var(--mantine-font-size-lg);
     line-height: 1.25;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
@@ -123,7 +121,7 @@
   }
 
   .meta.meta {
-    font-size: 12px;
+    font-size: var(--mantine-font-size-xs);
   }
 
   .statusBadge.statusBadge {
@@ -142,7 +140,7 @@
 
 @media (max-width: 48em) {
   .body {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: var(--mantine-spacing-md);
+    padding-right: var(--mantine-spacing-md);
   }
 }

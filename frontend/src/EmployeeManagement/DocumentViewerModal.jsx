@@ -4,6 +4,7 @@ import { fetchFileBlob } from '../api/files';
 import Modal from '../components/Modal';
 import { getErrorMessage } from '../utils/apiErrors';
 import classes from './DocumentViewerModal.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 /**
  * Views an employee attachment (an image or a PDF) inside the app, with Download and Open in new
@@ -43,7 +44,7 @@ function DocumentView({ file }) {
 
   if (error) {
     return (
-      <Alert color="red" variant="light" radius="md">
+      <Alert color={STATUS_COLORS.danger} variant="light" radius="md">
         {error}
       </Alert>
     );

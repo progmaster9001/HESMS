@@ -5,7 +5,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--mantine-spacing-lg);
   min-width: 0;
 }
 
@@ -14,7 +14,7 @@
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
+  gap: var(--mantine-spacing-sm);
 }
 
 .stat {
@@ -22,20 +22,20 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
   background-color: var(--app-surface);
 }
 
 .statLabel {
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 .statValue {
-  font-size: 24px;
+  font-size: var(--mantine-h2-font-size);
   font-weight: 800;
   line-height: 1.2;
   overflow: hidden;
@@ -44,8 +44,8 @@
 }
 
 .statNote {
-  font-size: 12px;
-  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--app-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -57,7 +57,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 16px;
+  gap: var(--mantine-spacing-md);
   align-items: start;
 }
 
@@ -65,23 +65,23 @@
    row leaves a gap under a short card. */
 .columns {
   columns: 360px;
-  column-gap: 16px;
+  column-gap: var(--mantine-spacing-md);
 }
 
 .columns > * {
   break-inside: avoid;
-  margin-bottom: 16px;
+  margin-bottom: var(--mantine-spacing-md);
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--mantine-spacing-sm);
   min-width: 0;
-  padding: 16px 18px;
-  border: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-lg);
-  background-color: var(--mantine-color-body);
+  background-color: var(--app-surface);
   box-shadow: var(--mantine-shadow-xs);
 }
 
@@ -94,7 +94,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
 }
 
@@ -107,7 +107,7 @@
 }
 
 .bigNumber {
-  font-size: 28px;
+  font-size: var(--mantine-h1-font-size);
   font-weight: 800;
   line-height: 1.1;
 }
@@ -136,10 +136,10 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   min-height: 40px;
-  padding: 6px 0;
-  border-top: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-xs) 0;
+  border-top: 1px solid var(--app-border);
 }
 
 .rowMain {
@@ -147,7 +147,7 @@
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
 }
 
@@ -155,7 +155,7 @@
 .grid2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 16px;
+  gap: var(--mantine-spacing-md);
   align-items: start;
 }
 
@@ -165,7 +165,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-flow: row dense;
-  gap: 16px;
+  gap: var(--mantine-spacing-md);
 }
 
 @media (max-width: 1200px) {
@@ -205,33 +205,33 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid var(--mantine-color-default-border);
-  background-color: var(--mantine-color-body);
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) 0;
+  border-top: 1px solid var(--app-border);
+  background-color: var(--app-surface);
 }
 
 .empty {
-  padding: 24px 0;
-  color: var(--mantine-color-dimmed);
+  padding: var(--mantine-spacing-lg) 0;
+  color: var(--app-text-muted);
   font-size: var(--mantine-font-size-sm);
 }
 
 @media (max-width: 48em) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--mantine-spacing-xs);
   }
 
   .stat {
-    padding: 10px 12px;
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm);
   }
 
   .statValue {
-    font-size: 20px;
+    font-size: var(--mantine-font-size-xl);
   }
 
   .card {
-    padding: 14px;
+    padding: var(--mantine-spacing-md);
   }
 }

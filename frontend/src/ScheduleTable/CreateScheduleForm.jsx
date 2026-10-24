@@ -18,6 +18,7 @@ import {
   inScheduleScope } from './scheduleUtils';
 import { blankSignatoryPosition } from './printUtilsProperties';
 import classes from './CreateScheduleForm.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 /**
  * Picks a department + month/year/period to open in the schedule table, plus who from that
@@ -309,7 +310,7 @@ export default function CreateScheduleForm({
         </div>
 
         {submitError && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             {submitError}
           </Alert>
         )}

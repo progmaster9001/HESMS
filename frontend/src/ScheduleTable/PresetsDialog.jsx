@@ -13,6 +13,8 @@ import { byAuthority, coveredDepartmentIds, departmentFields, departmentLabel, i
 import { blankSignatoryPosition } from './printUtilsProperties';
 import classes from './CreateScheduleForm.module.css';
 import browserClasses from './ScheduleBrowser.module.css';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 /**
  * Presets: named, reusable rosters — a name, a department (or whole department, or several of its
@@ -144,7 +146,10 @@ export default function PresetsDialog({
       })
     );
     if (failure) setError(getSingleFieldError(failure, 'name'));
-    else closeEditor();
+    else {
+      closeEditor();
+      notify.success(`${name.trim()} saved`);
+    }
   };
 
   const handleClose = () => {
@@ -312,7 +317,7 @@ export default function PresetsDialog({
         ) : (
           <Stack gap="md">
             <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
-              <Text size="sm" c="dimmed" style={{ flex: '1 1 240px' }}>
+              <Text size="sm" c="dimmed" flex="1 1 240px">
                 Save a group once — its people in order — then start a schedule from it in Create Schedule.
               </Text>
               <Button leftSection={<PlusIcon width={14} height={14} />} variant="light" onClick={openAdd}>
@@ -321,7 +326,7 @@ export default function PresetsDialog({
             </Group>
 
             {remove.error && (
-              <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
+              <Alert color={STATUS_COLORS.danger} variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
                 Unable to delete: {getErrorMessage(remove.error)}
               </Alert>
             )}
@@ -379,8 +384,9 @@ export default function PresetsDialog({
         description="This can't be undone. Schedules already created from it aren't affected."
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          remove.run(() => onDeletePreset(deleting.id));
+          const { id, name: presetName } = deleting;
           setDeleting(null);
+          remove.run(() => onDeletePreset(id)).then((failure) => !failure && notify.success(`${presetName} deleted`));
         }}
       />
     </>

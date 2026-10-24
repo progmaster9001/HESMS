@@ -29,6 +29,7 @@ import {
 import EmployeeScheduleSummary from './EmployeeScheduleSummary';
 import { getEmployeeShiftMap } from './employeeScheduleUtils';
 import classes from './EmployeeAttendance.module.css';
+import { STATUS_COLORS } from '../theme/status';
 
 const TREND_MONTHS = 6;
 const MONTHS_AHEAD = 12;
@@ -157,7 +158,7 @@ export default function EmployeeAttendance({ employee, shifts, shiftCodes, polic
       {attendance.status !== 'ready' ? (
         <>
           {attendance.status === 'error' ? (
-            <Alert color="red" variant="light" radius="md" role="alert">
+            <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
               Unable to load attendance: {getErrorMessage(attendance.error)}
             </Alert>
           ) : (
@@ -264,7 +265,7 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period,
   return (
     <>
       {!since ? (
-        <Alert color="blue" variant="light" radius="md">
+        <Alert color={STATUS_COLORS.info} variant="light" radius="md">
           No punches have been recorded yet. Once a fingerprint or face device is connected (Settings › Biometric devices)
           and they punch in, this fills in.
         </Alert>
@@ -306,7 +307,7 @@ function AttendanceReport({ employee, shifts, shiftCodes, policy, shown, period,
 
       <Panel title="Punches" subtitle={`All ${monthPunches.length} ${span}, newest first`}>
         {undo.error && (
-          <Alert color="red" variant="light" radius="md" role="alert">
+          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
             Not undone: {getErrorMessage(undo.error)}
           </Alert>
         )}
@@ -425,7 +426,7 @@ function FixPunchForm({ row, type, employee, punches, readings, onClose, onDone 
         }}
       />
       {save.error && (
-        <Alert color="red" variant="light" radius="md" role="alert">
+        <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
           {getErrorMessage(save.error)}
         </Alert>
       )}

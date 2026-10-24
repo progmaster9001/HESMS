@@ -13,6 +13,8 @@ import ShiftCodeForm from './ShiftCodeForm';
 import ShiftCodeTable from './ShiftCodeTable';
 import ShiftCodeToolbar from './ShiftCodeToolbar';
 import { formatRange } from './shiftCodeUtils';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 /**
  * Create and manage shift codes: name, time ranges, code, font color, background,
@@ -61,6 +63,7 @@ export default function ShiftCodeManager({ groups = [] }) {
   const handleSave = async (shift) => {
     if (editing === 'new') await createShiftCode(shift);
     else await updateShiftCode(editing, shift);
+    notify.success(`${shift.name} ${editing === 'new' ? 'added' : 'saved'}`);
     close();
   };
 
@@ -71,6 +74,7 @@ export default function ShiftCodeManager({ groups = [] }) {
     try {
       await deleteShiftCode(editing);
       close();
+      notify.success('Shift deleted');
     } catch (error) {
       setDeleteError(getErrorMessage(error));
     } finally {
@@ -128,7 +132,7 @@ export default function ShiftCodeManager({ groups = [] }) {
             overlayProps={{ backgroundOpacity: 0.35, blur: 3 }}
           >
             {deleteError && (
-              <Alert color="red" variant="light" radius="md" mb="md" withCloseButton onClose={() => setDeleteError('')}>
+              <Alert color={STATUS_COLORS.danger} variant="light" radius="md" mb="md" withCloseButton onClose={() => setDeleteError('')}>
                 Unable to delete: {deleteError}
               </Alert>
             )}

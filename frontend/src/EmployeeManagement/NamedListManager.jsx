@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Checkbox, ColorSwatch, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Checkbox, ColorSwatch, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import { PageBody } from '../components/PageCard';
 import PageHeader from '../components/PageHeader';
+import { notify } from '../components/notify';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
@@ -117,7 +118,10 @@ export default function NamedListManager({
     ];
     const failure = await save.run(() => (editing.id === null ? onAdd(...args) : onRename(editing.id, ...args)));
     if (failure) setError(getSingleFieldError(failure, 'name'));
-    else setEditing(null);
+    else {
+      setEditing(null);
+      notify.success(`${`${noun[0].toUpperCase()}${noun.slice(1)}`} ${editing.id === null ? 'added' : 'saved'}`);
+    }
   };
 
   // The numbers across the top, and each item's share of everyone.
@@ -148,11 +152,6 @@ export default function NamedListManager({
         sticky
       />
       <PageBody className={layout.page}>
-        {remove.error && (
-          <Alert color="red" variant="light" radius="md" withCloseButton onClose={remove.reset} role="alert">
-            Unable to delete: {getErrorMessage(remove.error)}
-          </Alert>
-        )}
 
         <StatStrip stats={stats} />
 
@@ -313,8 +312,11 @@ export default function NamedListManager({
           title={`Delete ${deleting?.name ?? ''}?`}
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
-            remove.run(() => onRemove(deleting.id));
+            const { id, name } = deleting;
             setDeleting(null);
+            remove.run(() => onRemove(id)).then((failure) =>
+              failure ? notify.error(`Unable to delete ${name}: ${getErrorMessage(failure)}`) : notify.success(`${name} deleted`)
+            );
           }}
         />
       </PageBody>

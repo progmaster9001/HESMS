@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ActionIcon, Alert, Badge, Button, Group, Loader, Paper, Text, Title } from '@mantine/core';
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { useDepartments } from '../hooks/useDepartments';
@@ -19,6 +19,8 @@ import EmployeeForm from './EmployeeForm';
 import classes from './EmployeeDetail.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
 import FolderTabs from '../components/FolderTabs';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 // The charts are only loaded once the Attendance tab is opened.
 const EmployeeAttendance = lazy(() => import('./EmployeeAttendance'));
@@ -127,19 +129,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
     }
   }
 
-  // A short confirmation in the form's Save bar ("Changes saved.", or "Employee added." when
-  // arriving from Add employee), cleared after a few seconds.
   const location = useLocation();
-  const [notice, setNotice] = useState(location.state?.notice ?? '');
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timer = setTimeout(() => setNotice(''), 5000);
-    return () => clearTimeout(timer);
-  }, [notice]);
-  // Shown once: a reload of this page shouldn't say "Employee added." again.
-  useEffect(() => {
-    if (location.state?.notice) navigate(location.pathname + location.search, { replace: true, state: null });
-  }, [location.state, location.pathname, location.search, navigate]);
 
   // Opened from a schedule (its address in `state.from`): Back and Cancel return there instead of to
   // the employee list. Kept from arrival, since switching tabs changes the address.
@@ -194,7 +184,6 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
 
   // Rejections propagate to EmployeeForm, which shows them on the form. The page stays open.
   const handleSave = async (updated) => {
-    setNotice('');
     setStaleEmployee(employee);
     try {
       await updateEmployee(employee.id, updated);
@@ -202,13 +191,16 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
       setStaleEmployee(null);
       throw error;
     }
-    setNotice('Changes saved.');
+    notify.success(`${updated.name || employee.name}: changes saved`);
   };
 
   const handleDelete = async () => {
     setConfirmingDelete(false);
     const failure = await remove.run(() => deleteEmployee(employee.id));
-    if (!failure) navigate('/employees', { state: BACK_TO_LIST });
+    if (!failure) {
+      navigate('/employees', { state: BACK_TO_LIST });
+      notify.success(`${employee.name} deleted`);
+    }
   };
 
   return (
@@ -241,7 +233,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
                 </Badge>
               )}
               {formDirty && (
-                <Badge variant="white" color="orange" size="sm" radius="sm" tt="none" role="status">
+                <Badge variant="white" color={STATUS_COLORS.warning} size="sm" radius="sm" tt="none" role="status">
                   Pending save
                 </Badge>
               )}
@@ -266,7 +258,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
       </div>
 
       {remove.error && (
-        <Alert color="red" variant="light" radius={0} withCloseButton onClose={remove.reset} role="alert">
+        <Alert color={STATUS_COLORS.danger} variant="light" radius={0} withCloseButton onClose={remove.reset} role="alert">
           Unable to delete: {getErrorMessage(remove.error)}
         </Alert>
       )}
@@ -301,7 +293,6 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
           licenseExpiryWarningDays={policy.licenseExpiryWarningDays}
           existingEmployees={employees}
           readOnly={!can.edit}
-          notice={notice}
           onSave={handleSave}
           onCancel={goBack}
         />

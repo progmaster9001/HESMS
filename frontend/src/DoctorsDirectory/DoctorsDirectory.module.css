@@ -4,7 +4,7 @@
 .filters {
   display: grid;
   grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(150px, 1fr)) auto;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
   align-items: end;
 }
 
@@ -13,7 +13,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
 }
 
 @media (max-width: 75em) {
@@ -43,11 +43,11 @@
 }
 
 .table th {
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
   white-space: nowrap;
-  background-color: color-mix(in srgb, var(--mantine-color-gray-6) 6%, var(--mantine-color-body));
+  background-color: var(--app-surface-subtle);
 }
 
 .table td {
@@ -62,9 +62,9 @@
 /* A credential cell: its main line, then number / dates in small grey text, then its status. */
 .secondary {
   display: block;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   line-height: 1.35;
-  color: var(--mantine-color-dimmed);
+  color: var(--app-text-muted);
 }
 
 .cellStack {
@@ -77,7 +77,7 @@
 .sortButton {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--app-space-2xs);
   font: inherit;
   color: inherit;
   white-space: nowrap;
@@ -86,7 +86,7 @@
 
 .sortButton:hover,
 .sortButton[data-active] {
-  color: var(--mantine-color-text);
+  color: var(--app-text);
 }
 
 .sortButton:focus-visible {
@@ -95,7 +95,7 @@
 }
 
 .sortArrow {
-  font-size: 9px;
+  font-size: var(--app-font-size-2xs);
   opacity: 0.35;
 }
 
@@ -121,18 +121,18 @@
   justify-content: space-between;
   gap: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  border-top: 1px solid var(--mantine-color-default-border);
+  border-top: 1px solid var(--app-border);
 }
 
 /* ---------- profile ---------- */
 .factGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 10px 18px;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
 }
 
 .credentialCard {
-  padding: 10px 12px;
-  border: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm);
+  border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
 }

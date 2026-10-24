@@ -25,6 +25,8 @@ import ScheduleBrowserNav from './ScheduleBrowserNav';
 import { pickedDepartmentIds } from './scheduleUtils';
 import useScheduleBrowser from './useScheduleBrowser';
 import classes from './ScheduleBrowser.module.css';
+import { STATUS_COLORS } from '../theme/status';
+import { notify } from '../components/notify';
 
 // motion.create(...) once per file (module scope), not per render — it wraps Mantine's own
 // Table.Tbody/Table.Tr so their internal useTableContext()-driven classes/attributes stay
@@ -194,6 +196,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
       resetShiftsFor: candidateIds,
     });
     setCreating(false);
+    notify.success(`${created.name} created`);
     if (canOpen) goToTable(created.id);
   };
 
@@ -312,7 +315,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                                     {department && department !== row.schedule.name && `${department} · `}
                                     {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
                                     {empty && (
-                                      <Badge size="xs" variant="light" color="orange" radius="sm" tt="none" ml={6}>
+                                      <Badge size="xs" variant="light" color={STATUS_COLORS.warning} radius="sm" tt="none" ml={6}>
                                         No shifts yet
                                       </Badge>
                                     )}
@@ -373,7 +376,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                               {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
                             </span>
                             {empty && (
-                              <Badge size="xs" variant="light" color="orange" radius="sm" tt="none" mt={4}>
+                              <Badge size="xs" variant="light" color={STATUS_COLORS.warning} radius="sm" tt="none" mt={4}>
                                 No shifts yet
                               </Badge>
                             )}
