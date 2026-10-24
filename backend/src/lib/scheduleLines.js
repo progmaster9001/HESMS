@@ -32,19 +32,19 @@ export function printName(name = '', nameCase = 'none') {
 }
 
 /**
- * "Juan T. Dela Cruz Jr." ('first') or "Dela Cruz Jr., Juan T." ('last'), in `nameCase` — the suffix
- * (Jr., III…) stays with the last name.
+ * "Juan T. Dela Cruz Jr." ('first') or "Dela Cruz, Juan T. Jr." ('last'), in `nameCase` — the suffix
+ * (Jr., III…) comes last either way.
  */
 export function printedName(employee, format = 'first', nameCase = 'none') {
   const first = employee?.firstName?.trim();
+  const last = employee?.lastName?.trim();
   const suffix = employee?.nameSuffix?.trim();
-  const last = [employee?.lastName?.trim(), suffix].filter(Boolean).join(' ');
   const middle = employee?.middleName?.trim();
   const initial = middle ? `${middle[0].toUpperCase()}.` : '';
   let name;
-  if (!first && !employee?.lastName?.trim()) name = employee?.name ?? '';
-  else if (format === 'last' && first && last) name = `${last}, ${[first, initial].filter(Boolean).join(' ')}`;
-  else name = [first, initial, last].filter(Boolean).join(' ');
+  if (!first && !last) name = employee?.name ?? '';
+  else if (format === 'last' && first && last) name = `${last}, ${[first, initial, suffix].filter(Boolean).join(' ')}`;
+  else name = [first, initial, last, suffix].filter(Boolean).join(' ');
   return caseText(name, nameCase);
 }
 

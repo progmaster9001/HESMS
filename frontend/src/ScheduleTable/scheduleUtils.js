@@ -335,8 +335,8 @@ export const withSuffix = (name, suffix) => (suffix ? `${name}, ${suffix}` : nam
 
 /**
  * An employee's name as Print Settings has it print (without a position suffix): in `format` order —
- * "Juan T. Dela Cruz Jr." ('first') or "Dela Cruz Jr., Juan T." ('last') — in `nameCase` (see
- * caseText). A name suffix (Jr., III…) stays with the last name.
+ * "Juan T. Dela Cruz Jr." ('first') or "Dela Cruz, Juan T. Jr." ('last') — in `nameCase` (see
+ * caseText). A name suffix (Jr., III…) comes last either way.
  */
 export function printedName(employee, format = 'first', nameCase = 'none') {
   const first = employee?.firstName?.trim();
@@ -344,8 +344,7 @@ export function printedName(employee, format = 'first', nameCase = 'none') {
   let name = nameWithMiddleInitial(employee);
   if (format === 'last' && first && last) {
     const middle = employee.middleName?.trim();
-    const surname = [last, employee.nameSuffix?.trim()].filter(Boolean).join(' ');
-    name = `${surname}, ${[first, middle ? `${middle[0].toUpperCase()}.` : ''].filter(Boolean).join(' ')}`;
+    name = `${last}, ${[first, middle ? `${middle[0].toUpperCase()}.` : '', employee.nameSuffix?.trim()].filter(Boolean).join(' ')}`;
   }
   return caseText(name, nameCase);
 }

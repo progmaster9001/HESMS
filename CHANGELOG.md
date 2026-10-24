@@ -11,7 +11,7 @@ stops if the version has none. One line per change, as the people using it would
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
 - Employees: an optional name suffix (Jr., Sr., I–V), next to Last name on the form. It's part of
-  their name everywhere ("Juan Dela Cruz Jr.", printed "Dela Cruz Jr., Juan T."), and the Excel
+  their name everywhere ("Juan Dela Cruz Jr.", printed "Dela Cruz, Juan T. Jr." surname first), and the Excel
   import (a Suffix column; "jr" or "III" is read as Jr. or III) and export have it.
 
 ## 1.13.0 — 2026-10-24
