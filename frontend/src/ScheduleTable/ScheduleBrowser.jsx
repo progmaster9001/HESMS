@@ -14,6 +14,7 @@ import { createSchedule, useSchedules, useShifts } from '../hooks/useSchedules';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import { useStatuses } from '../hooks/useStatuses';
 import CreateScheduleForm from './CreateScheduleForm';
+import PresetPicker from './PresetPicker';
 import { ADMIN_ROLE } from '../constants/roles';
 import { useDepartmentScope, usePermissions, usePermissionsState } from '../Layout/PermissionsContext';
 import { visibleDepartments } from '../Layout/permissions';
@@ -148,6 +149,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
     [presets, scope.ids]
   );
   const browser = useScheduleBrowser({ departments, employees, shifts, shiftCodes, schedules: scopedSchedules });
+  // Create Schedule's two steps: 'pick' (a preset, PresetPicker.jsx) then, for one from scratch, 'new'
+  // (CreateScheduleForm.jsx); false while closed.
   const [creating, setCreating] = useState(false);
   const [viewingPrint, setViewingPrint] = useState(null); // a schedule id: its printed version is open
   // A past month is locked (see useSchedule): only an Admin can create a schedule there. The API
@@ -157,8 +160,10 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   const viewingPastMonth = browser.year * 12 + browser.month < now.getFullYear() * 12 + now.getMonth();
   const canCreate = can.add && (!viewingPastMonth || isAdmin);
   const [managingPresets, setManagingPresets] = useState(false);
-  // The dialog opens at full size, its employee column showing from the start.
-  const openCreate = () => setCreating(true);
+  // Opens on the presets; "Create new schedule" there goes on to the full form.
+  const openCreate = () => setCreating('pick');
+  // The presets this user may start from: their departments' (scopedPresets), whose department still exists.
+  const usablePresets = Object.values(scopedPresets).filter((p) => scopedDepartments.some((d) => d.id === p.departmentId));
 
   // A schedule filed under a sub-department (e.g. ICU) is shown under its main department
   // (Nursing) here — the list is grouped by the main departments people think in.
@@ -418,21 +423,37 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
       {viewingPrint && <SchedulePrintView scheduleId={viewingPrint} onClose={() => setViewingPrint(null)} />}
 
       <Modal
-        opened={creating}
+        opened={Boolean(creating)}
         onClose={() => setCreating(false)}
         title={
           <Text component="span" fw={600} size="lg">
             Create schedule
           </Text>
         }
-        size="95vw"
+        size={creating === 'pick' ? 'min(880px, 95vw)' : '95vw'}
         classNames={{ content: classes.tallContent, body: classes.tallBody }}
         radius="lg"
         padding="xl"
         centered
         overlayProps={{ backgroundOpacity: 0.35, blur: 3 }}
       >
-        {creating && (
+        {creating === 'pick' && (
+          <PresetPicker
+            presets={usablePresets}
+            departments={scopedDepartments}
+            employees={employees}
+            statuses={statuses}
+            positions={positions}
+            schedules={schedules}
+            year={browser.year}
+            month={browser.month}
+            initialPeriod={browser.half}
+            onCreate={handleCreateSchedule}
+            onNew={() => setCreating('new')}
+            onCancel={() => setCreating(false)}
+          />
+        )}
+        {creating === 'new' && (
           <CreateScheduleForm
             departments={scopedDepartments}
             selectableIds={scope.ids}
@@ -440,7 +461,6 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
             positions={positions}
             statuses={statuses}
             schedules={schedules}
-            presets={scopedPresets}
             initialYear={browser.year}
             initialMonth={browser.month}
             initialPeriod={browser.half}

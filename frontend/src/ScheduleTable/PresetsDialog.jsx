@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Badge, Button, Group, Input, Paper, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Button, Group, Input, Paper, SegmentedControl, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { isStatusSchedulable } from '../EmployeeManagement/employeeUtils';
@@ -9,7 +9,7 @@ import { getErrorMessage, getSingleFieldError } from '../utils/apiErrors';
 import DepartmentPicker from './DepartmentPicker';
 import EmployeePicker from './EmployeePicker';
 import { SignatoryField } from './SignatoryPicker';
-import { coveredDepartmentIds, departmentFields, departmentLabel, inScheduleScope, isSignatoryEligible, pickedDepartmentIds } from './scheduleUtils';
+import { byAuthority, coveredDepartmentIds, departmentFields, departmentLabel, inScheduleScope, isSignatoryEligible, pickedDepartmentIds } from './scheduleUtils';
 import { blankSignatoryPosition } from './printUtilsProperties';
 import classes from './CreateScheduleForm.module.css';
 import browserClasses from './ScheduleBrowser.module.css';
@@ -29,6 +29,10 @@ import browserClasses from './ScheduleBrowser.module.css';
  * swaps the dialog to the editor — name, department tree, and the same searchable employee
  * checklist Create Schedule uses — and widens it for the two-column layout, as tall as Create
  * Schedule's, with the list scrolling and Back / Save preset staying at the bottom.
+ *
+ * The employees keep an order — the order a schedule made from the preset lists them in. The
+ * employee column's Order view arranges it (up / down); anyone ticked who hasn't been placed yet
+ * follows in the usual order (designation level, department, position, ID number).
  *
  * `onSavePreset(id | null, preset)` and `onDeletePreset(id)` are API calls (promises); a rejection
  * keeps the editor open and shows why.
@@ -50,6 +54,9 @@ export default function PresetsDialog({
   const [departmentIds, setDepartmentIds] = useState([]); // DepartmentPicker's: one, or several sub-departments
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [signatoryIds, setSignatoryIds] = useState([]);
+  // The employees' order as arranged (ids); see `ordered` below.
+  const [order, setOrder] = useState([]);
+  const [view, setView] = useState('choose'); // the employee column: 'choose' (tick) or 'order'
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(null);
   const save = useAsyncAction();
@@ -72,6 +79,8 @@ export default function PresetsDialog({
     setDepartmentIds([]);
     setSelectedIds(new Set());
     setSignatoryIds([]);
+    setOrder([]);
+    setView('choose');
     setError('');
   };
 
@@ -81,6 +90,8 @@ export default function PresetsDialog({
     setDepartmentIds(pickedDepartmentIds(preset));
     setSelectedIds(new Set(preset.employeeIds));
     setSignatoryIds(preset.signatoryIds ?? []);
+    setOrder(preset.employeeIds);
+    setView('choose');
     setError('');
   };
 
@@ -93,11 +104,27 @@ export default function PresetsDialog({
     const scope = coveredDepartmentIds(departments, departmentFields(departments, value));
     setSelectedIds(new Set(membersOf(value).filter((e) => scope.includes(e.departmentId)).map((e) => e.id)));
     setSignatoryIds([]); // picked from the department, so a new one starts clean
+    setOrder([]);
   };
 
   const { departmentId } = departmentFields(departments, departmentIds);
   const members = departmentIds.length ? membersOf(departmentIds) : [];
   const canSave = name.trim() !== '' && departmentIds.length > 0 && [...selectedIds].some((id) => members.some((e) => e.id === id));
+
+  // Who's in it, in order: the ones arranged (still ticked), then any other ticked member in the
+  // usual order (designation level, department, position, ID number).
+  const memberById = new Map(members.map((e) => [e.id, e]));
+  const arranged = order.filter((id) => selectedIds.has(id) && memberById.has(id));
+  const ordered = [
+    ...arranged,
+    ...byAuthority(members.filter((e) => selectedIds.has(e.id) && !arranged.includes(e.id)), positions, departments).map((e) => e.id),
+  ];
+  const move = (index, delta) => {
+    const next = [...ordered];
+    const [id] = next.splice(index, 1);
+    next.splice(index + delta, 0, id);
+    setOrder(next);
+  };
 
   const handleSave = async (event) => {
     event.preventDefault();
@@ -110,7 +137,7 @@ export default function PresetsDialog({
       onSavePreset(editing.id, {
         name: name.trim(),
         ...departmentFields(departments, departmentIds),
-        employeeIds: members.filter((e) => selectedIds.has(e.id)).map((e) => e.id),
+        employeeIds: ordered,
         signatoryIds: signatoryIds.filter(
           (sid) => blankSignatoryPosition(sid) !== null || members.some((e) => e.id === sid && isSignatoryEligible(positions, e))
         ),
@@ -190,14 +217,84 @@ export default function PresetsDialog({
                       Nobody's assigned to this department yet.
                     </Text>
                   ) : (
-                    <EmployeePicker
-                      key={departmentIds.join(',')}
-                      candidates={candidates}
-                      selectedIds={selectedIds}
-                      onSelectedIdsChange={setSelectedIds}
-                      departmentId={departmentId}
-                      departmentName={departmentName}
-                    />
+                    <>
+                      {/* Tick who's in it, or arrange the order they're listed in on its schedules. */}
+                      <SegmentedControl
+                        size="xs"
+                        mt={4}
+                        mb={4}
+                        value={view}
+                        onChange={setView}
+                        aria-label="Choose or order the employees"
+                        data={[
+                          { value: 'choose', label: 'Choose' },
+                          { value: 'order', label: `Order · ${ordered.length}` },
+                        ]}
+                      />
+                      {view === 'choose' ? (
+                        <EmployeePicker
+                          key={departmentIds.join(',')}
+                          candidates={candidates}
+                          selectedIds={selectedIds}
+                          onSelectedIdsChange={setSelectedIds}
+                          departmentId={departmentId}
+                          departmentName={departmentName}
+                        />
+                      ) : (
+                        <>
+                          <Group justify="space-between" gap="xs" mb={4}>
+                            <Text size="xs" c="dimmed">
+                              The order a schedule made from this preset lists them in.
+                            </Text>
+                            <Button variant="subtle" size="compact-xs" onClick={() => setOrder([])} disabled={order.length === 0}>
+                              Reset to designation order
+                            </Button>
+                          </Group>
+                          <div className={classes.candidateScroll}>
+                            {ordered.length === 0 ? (
+                              <Text size="sm" c="dimmed">
+                                Nobody ticked yet.
+                              </Text>
+                            ) : (
+                              ordered.map((id, index) => {
+                                const employee = memberById.get(id);
+                                return (
+                                  <div key={id} className={classes.orderRow}>
+                                    <span className={classes.orderNumber}>{index + 1}.</span>
+                                    <div className={classes.candidateText}>
+                                      <Text size="sm" fw={600} truncate>
+                                        {employee.name}
+                                      </Text>
+                                      <Text size="xs" c="dimmed" truncate>
+                                        {employee.position || 'No position'}
+                                      </Text>
+                                    </div>
+                                    <ActionIcon
+                                      variant="subtle"
+                                      color="gray"
+                                      aria-label={`Move ${employee.name} up`}
+                                      disabled={index === 0}
+                                      onClick={() => move(index, -1)}
+                                    >
+                                      ↑
+                                    </ActionIcon>
+                                    <ActionIcon
+                                      variant="subtle"
+                                      color="gray"
+                                      aria-label={`Move ${employee.name} down`}
+                                      disabled={index === ordered.length - 1}
+                                      onClick={() => move(index, 1)}
+                                    >
+                                      ↓
+                                    </ActionIcon>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </>
                   )}
                 </Input.Wrapper>
               </div>
@@ -216,7 +313,7 @@ export default function PresetsDialog({
           <Stack gap="md">
             <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
               <Text size="sm" c="dimmed" style={{ flex: '1 1 240px' }}>
-                Save a group once, then pick it in Create Schedule instead of choosing everyone again.
+                Save a group once — its people in order — then start a schedule from it in Create Schedule.
               </Text>
               <Button leftSection={<PlusIcon width={14} height={14} />} variant="light" onClick={openAdd}>
                 New preset

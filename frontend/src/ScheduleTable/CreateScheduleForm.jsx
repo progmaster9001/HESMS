@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Group, Input, SegmentedControl, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Button, Group, Input, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
 import { isStatusSchedulable } from '../EmployeeManagement/employeeUtils';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import DepartmentPicker from './DepartmentPicker';
@@ -13,10 +13,7 @@ import {
   isSignatoryEligible,
   scheduleContaining,
   schedulesForPeriod, byAuthority,
-  coveredDepartmentIds,
   departmentFields,
-  departmentLabel,
-  pickedDepartmentIds,
   pickedDepartmentsName,
   inScheduleScope } from './scheduleUtils';
 import { blankSignatoryPosition } from './printUtilsProperties';
@@ -44,9 +41,8 @@ import classes from './CreateScheduleForm.module.css';
  * follow on every schedule. Saved on the schedule as
  * `signatoryIds`.
  *
- * Optionally starts from a preset (see PresetsDialog.jsx): choosing one switches to its
- * department and pre-checks just its employees (whoever of them is still available) and its signatories, and a blank
- * schedule name falls back to the preset's name. Picking a department by hand drops the preset.
+ * Presets are picked before this form (PresetPicker.jsx, Create Schedule's first step); this one
+ * makes a schedule from scratch.
  */
 export default function CreateScheduleForm({
   departments,
@@ -54,7 +50,6 @@ export default function CreateScheduleForm({
   positions = [],
   statuses = [],
   schedules,
-  presets = {},
   selectableIds = null,
   initialYear,
   initialMonth,
@@ -72,7 +67,6 @@ export default function CreateScheduleForm({
   };
   const [departmentIds, setDepartmentIds] = useState(startingDepartmentIds);
   const { departmentId } = departmentFields(departments, departmentIds);
-  const [presetId, setPresetId] = useState(null);
   // The employees (ids, in the order picked) who sign the printout — see SignatoryPicker.jsx.
   const [signatoryIds, setSignatoryIds] = useState([]);
   // Fixed to the month being browsed (this form only mounts while the dialog is open).
@@ -80,7 +74,7 @@ export default function CreateScheduleForm({
   const month = initialMonth;
   // The half the browser shows (`initialPeriod`), or today's.
   const [period, setPeriod] = useState(initialPeriod ?? (new Date().getDate() <= 15 ? 1 : 2));
-  // The name typed (`nameTouched`), or else the one it starts with: the preset's or department's,
+  // The name typed (`nameTouched`), or else the one it starts with: the department's,
   // numbered when this half already has it ("Accounting 2").
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
@@ -103,9 +97,6 @@ export default function CreateScheduleForm({
   ];
 
   const departmentName = (id) => departments.find((d) => d.id === id)?.name;
-  const usablePresets = Object.values(presets).filter((p) => departments.some((d) => d.id === p.departmentId));
-  const preset = presetId ? presets[presetId] : null;
-  const presetOptions = usablePresets.map((p) => ({ value: p.id, label: `${p.name} — ${departmentLabel(departments, p)}` }));
 
   // Everyone in the chosen department — and, for a main department ("whole department"), in any
   // of its sub-departments too — or in the chosen sub-departments; and those of other departments
@@ -127,14 +118,8 @@ export default function CreateScheduleForm({
     .sort((a, b) => Number(Boolean(a.lockedLabel)) - Number(Boolean(b.lockedLabel)));
 
   // What gets pre-checked for a department: everyone available in it (those of other departments
-  // set to be scheduled here are listed but left to tick) — or, when a preset is chosen, just the
-  // available ones in it.
-  const defaultSelection = (members, forPreset) =>
-    new Set(
-      members
-        .filter((e) => (forPreset ? forPreset.employeeIds.includes(e.id) : scopeIds.includes(e.departmentId)))
-        .map((e) => e.id)
-    );
+  // set to be scheduled here are listed but left to tick).
+  const defaultSelection = (members) => new Set(members.filter((e) => scopeIds.includes(e.departmentId)).map((e) => e.id));
 
   // Whenever the department or the period being targeted changes, the set of people who are
   // actually available changes too — re-sync the default selection (the "adjust state during
@@ -144,44 +129,15 @@ export default function CreateScheduleForm({
   const [loadedSelectionKey, setLoadedSelectionKey] = useState(selectionKey);
   if (selectionKey !== loadedSelectionKey) {
     setLoadedSelectionKey(selectionKey);
-    setSelectedIds(defaultSelection(availableMembers, preset));
+    setSelectedIds(defaultSelection(availableMembers));
   }
 
   const chooseDepartment = (value) => {
     setDepartmentIds(value);
-    setPresetId(null);
     setSignatoryIds([]); // they're picked from the department, so a new one starts clean
     setError('');
   };
 
-  const choosePreset = (value) => {
-    const chosen = value ? presets[value] : null;
-    setPresetId(value);
-    if (!chosen) {
-      // Cleared: what it filled in goes too — back to the department this form starts with (none,
-      // or a limited user's own) with everyone available in it ticked, and no signatories.
-      const start = startingDepartmentIds();
-      setDepartmentIds(start);
-      setSignatoryIds([]);
-      setError('');
-      // The same departments don't change the selection key, so reset the ticks directly.
-      if (start.join(',') === departmentIds.join(',')) setSelectedIds(defaultSelection(availableMembers, null));
-      return;
-    }
-    setDepartmentIds(pickedDepartmentIds(chosen));
-    setError('');
-    // Same department as before doesn't change the selection key, so apply the preset directly too.
-    const scope = coveredDepartmentIds(departments, chosen);
-    const elsewhere = assignedElsewhereIds(schedules, year, month, period);
-    const members = employees.filter((e) => inScheduleScope(e, scope) && !elsewhere.has(e.id));
-    setSelectedIds(defaultSelection(members, chosen));
-    // The preset's signatories, minus anyone no longer in this department (or no longer schedulable);
-    // its blank names stay.
-    const inScope = employees
-      .filter((e) => inScheduleScope(e, scope) && isSignatoryEligible(positions, e))
-      .map((e) => e.id);
-    setSignatoryIds((chosen.signatoryIds ?? []).filter((id) => blankSignatoryPosition(id) !== null || inScope.includes(id)));
-  };
 
   // A name is unique within its period (same year, month and half-month), case and spacing aside —
   // it's how schedules are told apart in that period's list. Other periods may reuse it. One this
@@ -195,7 +151,7 @@ export default function CreateScheduleForm({
     while (namesThisHalf.has(`${base} ${n}`.toLowerCase())) n += 1;
     return `${base} ${n}`;
   };
-  const shownName = nameTouched ? name : freeName(preset?.name || departmentsName);
+  const shownName = nameTouched ? name : freeName(departmentsName);
   // A taken name typed in is numbered as the field is left (and on Create, whatever it says).
   const finishName = () => {
     if (!name.trim()) setNameTouched(false);
@@ -274,7 +230,7 @@ export default function CreateScheduleForm({
 
           <TextInput
             label="Schedule name"
-            placeholder={preset?.name || departmentsName || 'Defaults to the department name'}
+            placeholder={departmentsName || 'Defaults to the department name'}
             variant="filled"
             data-autofocus
             error={serverErrors.name}
@@ -286,19 +242,6 @@ export default function CreateScheduleForm({
             onBlur={finishName}
             className={classes.nameField}
           />
-
-          {usablePresets.length > 0 && (
-            <Select
-              label="Preset"
-              placeholder="Start from a saved preset"
-              variant="filled"
-              data={presetOptions}
-              value={presetId}
-              onChange={choosePreset}
-              clearable
-              className={classes.presetField}
-            />
-          )}
 
           <SignatoryField
             members={departmentMembers}

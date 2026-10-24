@@ -99,11 +99,6 @@
   min-width: 0;
 }
 
-.presetField {
-  flex: 1 1 200px;
-  min-width: 0;
-}
-
 .signatoryField {
   flex: 2 1 280px;
   min-width: 0;
@@ -254,4 +249,206 @@
   left: -12px;
   width: 10px;
   border-top: 2px solid var(--mantine-color-default-border);
+}
+
+/* ==================================================================
+   Create Schedule's first step (PresetPicker.jsx): the half, the presets, the chosen one's
+   details, and Cancel / Create new schedule pinned at the bottom.
+=================================================================== */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-height: 0;
+}
+
+@media (min-width: 62em) {
+  .picker {
+    flex: 1;
+  }
+}
+
+.pickerTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-xl);
+}
+
+.pickerHint {
+  flex: 1 1 16rem;
+  padding-bottom: 8px;
+}
+
+.presetListWrap,
+.presetDetailsWrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The list scrolls past a few presets; in a short window it gives way first (down to about two
+   rows), so the details box keeps its room. */
+.presetListWrap {
+  flex: 0 1 auto;
+  min-height: 7.5rem;
+}
+
+.presetList {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 18rem;
+  margin-top: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.presetEmpty {
+  padding: var(--mantine-spacing-sm) 0;
+}
+
+.presetRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding-right: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.presetRow:last-child {
+  border-bottom: 0;
+}
+
+.presetRow:hover {
+  background-color: var(--app-hover);
+}
+
+.presetRow[data-selected] {
+  background-color: var(--app-selected);
+}
+
+/* The row's own button: picks the preset (shows its details). */
+.presetRowMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.presetRowMain:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.presetName {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.presetMeta {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--app-text-muted);
+}
+
+.presetLeftOut {
+  color: var(--app-warning);
+}
+
+/* The selected preset's details: an outlined box, plain text; at least 10rem tall, more when there's room. */
+.presetDetailsWrap {
+  flex: 1 0 10rem;
+}
+
+.presetDetails {
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  overflow-y: auto;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.detailList {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px var(--mantine-spacing-lg);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.detailList dt {
+  color: var(--app-text-muted);
+}
+
+.detailList dd {
+  margin: 0;
+}
+
+.plainList {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.plainList li[data-left-out] {
+  color: var(--app-text-muted);
+}
+
+.leftOutNote {
+  color: var(--app-warning);
+}
+
+@media (max-width: 30em) {
+  .detailList {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .detailList dd {
+    margin-bottom: 6px;
+  }
+}
+
+/* Cancel / Create new schedule stay at the bottom while the rest scrolls. */
+.pickerFooter {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-xs);
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--app-border);
+  background-color: var(--app-surface);
+}
+
+/* ---------- the preset editor's Order view ---------- */
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.orderRow:last-child {
+  border-bottom: 0;
+}
+
+.orderNumber {
+  flex: none;
+  width: 2em;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--app-text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
