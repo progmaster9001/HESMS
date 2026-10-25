@@ -4,7 +4,6 @@ import { ActionIcon, Button, Group, Text, Tooltip, UnstyledButton } from '@manti
 import Modal from '../components/Modal';
 import { APP_VERSION } from '../constants/brand';
 import { LayoutGroup, motion } from 'framer-motion';
-import { defaultTransition } from '../motion/motion';
 import { getInitials } from '../ScheduleTable/scheduleUtils';
 import ColorSchemeToggle from './ColorSchemeToggle';
 import { CalendarIcon, LogoutIcon } from './Icons';
@@ -49,6 +48,9 @@ import classes from './Sidebar.module.css';
  * the desktop sidebar and the one inside the mobile Drawer can both be
  * mounted at once — without that scoping they'd fight over the same pill.
  */
+// The highlight follows the page with a soft spring: quick, a touch of give, no wobble.
+const PILL_SPRING = { type: 'spring', stiffness: 520, damping: 40, mass: 0.8 };
+
 export default function Sidebar({
   railMode = true,
   logoImage,
@@ -98,8 +100,10 @@ export default function Sidebar({
 
       <div className={classes.navList}>
         <LayoutGroup id={groupId}>
-          {navSections.map((section) => {
+          {navSections.map((section, index) => {
             const Icon = section.icon;
+            // Its place in the list: the items come in one after another when the sidebar first shows.
+            const place = { '--i': index };
 
             if (!section.items) {
               // a top-level leaf with no group
@@ -113,9 +117,10 @@ export default function Sidebar({
                   data-active={isActive || undefined}
                   aria-current={isActive || undefined}
                   onClick={onNavigate}
+                  style={place}
                 >
                   {isActive && (
-                    <motion.div className={classes.activePill} layoutId="active-pill" transition={defaultTransition} />
+                    <motion.div className={classes.activePill} layoutId="active-pill" transition={PILL_SPRING} />
                   )}
                   <Icon className={classes.navIcon} />
                   {!isRail && <span className={classes.navLabel}>{section.label}</span>}
@@ -136,7 +141,7 @@ export default function Sidebar({
             const groupHeader = isRail ? (
               <div className={classes.navButton} data-active={groupHasActive || undefined} data-static>
                 {groupHasActive && (
-                  <motion.div className={classes.activePill} layoutId="active-pill" transition={defaultTransition} />
+                  <motion.div className={classes.activePill} layoutId="active-pill" transition={PILL_SPRING} />
                 )}
                 <Icon className={classes.navIcon} />
               </div>
@@ -148,7 +153,7 @@ export default function Sidebar({
             );
 
             return (
-              <div key={section.key} className={classes.group}>
+              <div key={section.key} className={classes.group} style={place}>
                 {isRail ? (
                   <Tooltip label={section.label} position="right" withArrow openDelay={200}>
                     {groupHeader}
@@ -176,7 +181,7 @@ export default function Sidebar({
                             <motion.div
                               className={classes.subActivePill}
                               layoutId="active-pill"
-                              transition={defaultTransition}
+                              transition={PILL_SPRING}
                             />
                           )}
                           <ItemIcon className={classes.subIcon} />

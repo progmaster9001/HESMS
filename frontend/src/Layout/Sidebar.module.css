@@ -339,3 +339,115 @@
 .sidebar[data-rail] .accountActions {
   flex-direction: column;
 }
+
+/* ==================================================================
+   Motion. Hover and the active item (Animations: Subtle and Full):
+   backgrounds fade in, an icon nudges, the newly active page's icon
+   gives a small pop, and the labels slide in as the rail widens.
+=================================================================== */
+.navButton,
+.subButton {
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.navIcon,
+.subIcon {
+  transition: transform var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.navButton:not([data-static]):not([data-active]):hover .navIcon,
+.subButton:not([data-active]):hover .subIcon {
+  transform: translateX(2px);
+}
+
+.navButton[data-active] .navIcon,
+.subButton[data-active] .subIcon {
+  animation: sidebarIconPop calc(var(--motion-duration-slow) * 1.4) var(--motion-ease-decelerate);
+}
+
+/* Expanding the rail: what only shows when it's wide comes in as it widens. */
+.navLabel,
+.brandText,
+.accountText {
+  animation: sidebarLabelIn var(--motion-duration-slow) var(--motion-ease-decelerate) both;
+  animation-delay: 60ms;
+}
+
+.subList {
+  animation: sidebarLabelIn var(--motion-duration-slow) var(--motion-ease-decelerate) both;
+  animation-delay: 90ms;
+}
+
+/* Entrance (Animations: Full): the logo pops in, the items come down one after another (--i), the
+   account row rises in — when the app opens, or the phone's menu does. */
+.logo {
+  animation: sidebarLogoIn calc(var(--motion-duration-slow) * 1.8) var(--motion-ease-decelerate) both;
+}
+
+.navList > .navButton,
+.navList > .group {
+  animation: sidebarItemIn calc(var(--motion-duration-slow) * 1.5) var(--motion-ease-decelerate) both;
+  animation-delay: calc(100ms + var(--i, 0) * 40ms);
+}
+
+.account {
+  animation: sidebarRiseIn calc(var(--motion-duration-slow) * 1.5) var(--motion-ease-decelerate) both;
+  animation-delay: 350ms;
+}
+
+/* Below Animations: Full the entrance doesn't play (motion/animationPreference.js). */
+:global(:root:not([data-motion='full'])) .logo,
+:global(:root:not([data-motion='full'])) .navList > .navButton,
+:global(:root:not([data-motion='full'])) .navList > .group,
+:global(:root:not([data-motion='full'])) .account {
+  animation: none;
+}
+
+@keyframes sidebarIconPop {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes sidebarLabelIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+@keyframes sidebarLogoIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-10deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes sidebarItemIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+@keyframes sidebarRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

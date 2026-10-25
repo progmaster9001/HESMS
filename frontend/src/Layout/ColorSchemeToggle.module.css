@@ -1,0 +1,12 @@
+/* The moon or sun spins in when the scheme switches (Animations: Subtle or Full; motion.css stops it at Off). */
+.icon {
+  display: inline-flex;
+  animation: schemeIconIn calc(var(--motion-duration-slow) * 1.6) var(--motion-ease-decelerate) both;
+}
+
+@keyframes schemeIconIn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+}

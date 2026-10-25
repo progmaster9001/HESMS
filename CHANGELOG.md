@@ -10,6 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Sidebar: widening on hover, the labels slide in instead of popping; hovering fades the background
+  in and nudges the icon; the highlight springs to the page you pick and its icon gives a small
+  pop; the light/dark switch's icon spins. At Animations: Full it also comes in as the app opens
+  (or the phone's menu does): the logo pops, the items come down one by one, the account row rises.
+
 - Settings › General › Animations: Off, Subtle or Full (per browser), in place of "Disable
   animations". Full is everything; Subtle keeps only the movement that shows what changed (pages,
   tabs, a month sliding in, dialogs, notifications) without the entrances; Off is nothing but the

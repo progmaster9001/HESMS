@@ -1,6 +1,7 @@
 import { ActionIcon, Tooltip, useComputedColorScheme, useMantineColorScheme } from '@mantine/core';
 import { setColorSchemeAuto, useColorSchemeAuto } from '../theme/colorSchemeAuto';
 import { MoonIcon, SunIcon } from '../ShiftCodeManager/Icons';
+import classes from './ColorSchemeToggle.module.css';
 
 /**
  * Switches the whole app between light and dark. The choice is remembered by Mantine (in this
@@ -25,7 +26,10 @@ export default function ColorSchemeToggle({ tooltipPosition = 'right', showToolt
   return (
     <Tooltip label={label} position={tooltipPosition} withArrow openDelay={200} disabled={!showTooltip}>
       <ActionIcon variant="subtle" color="gray" aria-label={label} onClick={toggle}>
-        {isDark ? <SunIcon width={17} height={17} /> : <MoonIcon width={17} height={17} />}
+        {/* A new key on each switch, so the new icon spins in. */}
+        <span key={isDark ? 'sun' : 'moon'} className={classes.icon}>
+          {isDark ? <SunIcon width={17} height={17} /> : <MoonIcon width={17} height={17} />}
+        </span>
       </ActionIcon>
     </Tooltip>
   );
