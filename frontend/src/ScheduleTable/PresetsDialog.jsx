@@ -244,6 +244,7 @@ export default function PresetsDialog({
                           onSelectedIdsChange={setSelectedIds}
                           departmentId={departmentId}
                           departmentName={departmentName}
+                          groupIds={coveredDepartmentIds(departments, departmentFields(departments, departmentIds))}
                         />
                       ) : (
                         <>

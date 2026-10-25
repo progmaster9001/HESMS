@@ -156,6 +156,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   // Create Schedule's two steps: 'pick' (a preset, PresetPicker.jsx) then, for one from scratch, 'new'
   // (CreateScheduleForm.jsx); false while closed.
   const [creating, setCreating] = useState(false);
+  // The half Create Schedule is for: the one browsed, or whichever was picked on the presets step.
+  const [createPeriod, setCreatePeriod] = useState(1);
   const listMotion = useListMotion();
   // Where the page is (year, month, half) as one number, and which way the last move went (1 later,
   // -1 earlier): the month's title and its list slide in from that side.
@@ -174,10 +176,14 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   const viewingPastMonth = browser.year * 12 + browser.month < now.getFullYear() * 12 + now.getMonth();
   const canCreate = can.add && (!viewingPastMonth || isAdmin);
   const [managingPresets, setManagingPresets] = useState(false);
-  // Opens on the presets; "Create new schedule" there goes on to the full form.
-  const openCreate = () => setCreating('pick');
   // The presets this user may start from: their departments' (scopedPresets), whose department still exists.
   const usablePresets = Object.values(scopedPresets).filter((p) => scopedDepartments.some((d) => d.id === p.departmentId));
+  // Opens on the presets ("Create new schedule" there goes on to the full form) — or, with none to
+  // pick from, straight on the form.
+  const openCreate = () => {
+    setCreatePeriod(browser.half);
+    setCreating(usablePresets.length > 0 ? 'pick' : 'new');
+  };
 
   // A schedule filed under a sub-department (e.g. ICU) is shown under its main department
   // (Nursing) here — the list is grouped by the main departments people think in.
@@ -487,9 +493,12 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
             schedules={schedules}
             year={browser.year}
             month={browser.month}
-            initialPeriod={browser.half}
+            initialPeriod={createPeriod}
             onCreate={handleCreateSchedule}
-            onNew={() => setCreating('new')}
+            onNew={(period) => {
+              setCreatePeriod(period);
+              setCreating('new');
+            }}
             onCancel={() => setCreating(false)}
           />
         )}
@@ -501,9 +510,10 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
             positions={positions}
             statuses={statuses}
             schedules={schedules}
+            shifts={shifts}
             initialYear={browser.year}
             initialMonth={browser.month}
-            initialPeriod={browser.half}
+            initialPeriod={createPeriod}
             onSave={handleCreateSchedule}
             onCancel={() => setCreating(false)}
           />

@@ -15,7 +15,8 @@ import {
   schedulesForPeriod, byAuthority,
   departmentFields,
   pickedDepartmentsName,
-  inScheduleScope } from './scheduleUtils';
+  inScheduleScope,
+  toDateKey } from './scheduleUtils';
 import { blankSignatoryPosition } from './printUtilsProperties';
 import classes from './CreateScheduleForm.module.css';
 import { STATUS_COLORS } from '../theme/status';
@@ -42,6 +43,10 @@ import { STATUS_COLORS } from '../theme/status';
  * follow on every schedule. Saved on the schedule as
  * `signatoryIds`.
  *
+ * Laid out in the order it's decided: the half and the department (left), who's in it (right), then
+ * the name and signatories, which follow from the department. If any of those listed already have
+ * shifts entered this half (`shifts`, as useShifts gives them), it says they'll be cleared.
+ *
  * Presets are picked before this form (PresetPicker.jsx, Create Schedule's first step); this one
  * makes a schedule from scratch.
  */
@@ -51,6 +56,7 @@ export default function CreateScheduleForm({
   positions = [],
   statuses = [],
   schedules,
+  shifts = {},
   selectableIds = null,
   initialYear,
   initialMonth,
@@ -160,6 +166,14 @@ export default function CreateScheduleForm({
   };
   const effectiveName = freeName(shownName) || departmentsName;
 
+  // Those listed (and free this half) who already have shifts entered in it: creating clears them,
+  // ticked or not (see candidateIds below).
+  const firstDay = period === 1 ? 1 : 16;
+  const lastDay = period === 1 ? 15 : daysInMonth;
+  const halfKeys = Array.from({ length: lastDay - firstDay + 1 }, (_, i) => toDateKey(year, month, firstDay + i));
+  const withShifts = availableMembers.filter((e) => halfKeys.some((key) => shifts[e.id]?.[key]));
+  const halfLabel = `${MONTHS[month].slice(0, 3)} ${firstDay}–${lastDay}`;
+
   // Nothing to create if there's no department, the name is taken, or nobody actually-available is
   // checked — a schedule that would add no one new (everyone eligible left unchecked) isn't worth making.
   // Ticked, of those free this half (the selection count by "Who's in this schedule").
@@ -212,60 +226,36 @@ export default function CreateScheduleForm({
   return (
     <form onSubmit={handleSubmit} noValidate className={classes.form}>
       <Stack gap="lg" className={classes.formStack}>
-        {/* One row across the top: the half, the name, the preset and the signatories. Below it the
-            department tree on the left and the employee list on the right. */}
-        <div className={classes.topFields}>
-          {/* The month/year are whichever is being browsed; only the half of it is chosen here.
-              It comes first because who's available (and so who's locked out) depends on it. */}
-          <Input.Wrapper label={`Half · ${MONTHS[month]} ${year}`} className={classes.periodField}>
-            <SegmentedControl
-              size="sm"
-              radius="md"
-              color="teal"
-              aria-label="Half"
-              data={periodOptions}
-              value={String(period)}
-              onChange={(value) => setPeriod(Number(value))}
-              fullWidth
-              classNames={{ root: classes.periodSwitch, label: classes.periodSwitchLabel }}
-            />
-          </Input.Wrapper>
-
-          <TextInput
-            label="Schedule name"
-            placeholder={departmentsName || 'Defaults to the department name'}
-            variant="filled"
-            data-autofocus
-            error={serverErrors.name}
-            value={shownName}
-            onChange={(e) => {
-              setName(e.currentTarget.value);
-              setNameTouched(true);
-            }}
-            onBlur={finishName}
-            className={classes.nameField}
-          />
-
-          <SignatoryField
-            members={departmentMembers}
-            positions={positions}
-            value={signatoryIds}
-            onChange={setSignatoryIds}
-            disabled={!departmentId}
-            className={classes.signatoryField}
-          />
-        </div>
-
+        {/* The half and the department tree on the left, the employee list on the right; the name
+            and signatories in a row below. */}
         <div className={classes.columns}>
-          <Input.Wrapper label="Department" error={error} className={classes.departmentColumn}>
-            <DepartmentPicker
-              departments={departments}
-              employees={employees}
-              value={departmentIds}
-              onChange={chooseDepartment}
-              selectableIds={selectableIds}
-            />
-          </Input.Wrapper>
+          <div className={classes.departmentColumn}>
+            {/* The month/year are whichever is being browsed; only the half of it is chosen here.
+                It comes first because who's available (and so who's locked out) depends on it. */}
+            <Input.Wrapper label={`Half · ${MONTHS[month]} ${year}`} className={classes.periodField}>
+              <SegmentedControl
+                size="sm"
+                radius="md"
+                color="teal"
+                aria-label="Half"
+                data={periodOptions}
+                value={String(period)}
+                onChange={(value) => setPeriod(Number(value))}
+                fullWidth
+                classNames={{ root: classes.periodSwitch, label: classes.periodSwitchLabel }}
+              />
+            </Input.Wrapper>
+
+            <Input.Wrapper label="Department" error={error} className={classes.departmentField}>
+              <DepartmentPicker
+                departments={departments}
+                employees={employees}
+                value={departmentIds}
+                onChange={chooseDepartment}
+                selectableIds={selectableIds}
+              />
+            </Input.Wrapper>
+          </div>
 
           {/* Always shown (the dialog opens at full size); until a department is chosen it says so. */}
           <Input.Wrapper
@@ -304,10 +294,44 @@ export default function CreateScheduleForm({
                 onSelectedIdsChange={setSelectedIds}
                 departmentId={departmentId}
                 departmentName={departmentName}
+                groupIds={scopeIds}
               />
             )}
           </Input.Wrapper>
         </div>
+
+        {/* What follows from the department: the name (its, by default) and who signs. */}
+        <div className={classes.detailFields}>
+          <TextInput
+            label="Schedule name"
+            placeholder={departmentsName || 'Defaults to the department name'}
+            variant="filled"
+            error={serverErrors.name}
+            value={shownName}
+            onChange={(e) => {
+              setName(e.currentTarget.value);
+              setNameTouched(true);
+            }}
+            onBlur={finishName}
+            className={classes.nameField}
+          />
+
+          <SignatoryField
+            members={departmentMembers}
+            positions={positions}
+            value={signatoryIds}
+            onChange={setSignatoryIds}
+            disabled={!departmentId}
+            className={classes.signatoryField}
+          />
+        </div>
+
+        {withShifts.length > 0 && (
+          <Alert color={STATUS_COLORS.warning} variant="light" radius="md">
+            {withShifts.length === 1 ? `${withShifts[0].name} already has` : `${withShifts.length} of those listed already have`}{' '}
+            shifts entered for {halfLabel}. Creating this schedule clears them (ticked or not), so it starts blank.
+          </Alert>
+        )}
 
         {submitError && (
           <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">

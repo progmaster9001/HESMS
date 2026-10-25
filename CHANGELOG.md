@@ -10,6 +10,17 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Create schedule:
+  - The half picked on the presets step carries on to *Create new schedule* (it went back to the
+    half being browsed). With no presets to pick from, it opens straight on the form.
+  - The form follows the order things are decided: the half and the department on the left, who's
+    in it on the right, then the name and signatories below.
+  - Who's in it is grouped by department (a whole department's sub-departments, then anyone from
+    other departments set to be scheduled there), each heading ticking or unticking its group.
+    The same in the preset editor.
+  - If some of those listed already have shifts entered for that half, it says so before Create
+    (creating the schedule clears them).
+
 ## 1.16.1 — 2026-10-25
 
 - Sidebar: expanding or collapsing it no longer fades and slides the items in; they just show.

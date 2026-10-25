@@ -14,7 +14,8 @@ import { STATUS_COLORS } from '../theme/status';
  * what its schedule would be, read-only, on the right: its name, department, signatories and
  * employees in the preset's order (anyone who can't be on it this half marked, and why). At the
  * bottom, "Create from preset" makes that schedule (`onCreate(fields)`, a promise — see
- * presetSchedule.js for what it holds), and "Create new schedule" goes on to the usual form (`onNew`).
+ * presetSchedule.js for what it holds), and "Create new schedule" goes on to the usual form
+ * (`onNew(period)`, with the half picked here).
  *
  *   <PresetPicker presets={[…]} departments={…} employees={…} statuses={…} positions={…} schedules={…}
  *                 year={2026} month={9} initialPeriod={2} onCreate={…} onNew={…} onCancel={…} />
@@ -171,7 +172,7 @@ export default function PresetPicker({ presets, departments, employees, statuses
         <Button variant="default" onClick={onCancel}>
           Cancel
         </Button>
-        <Button variant="default" onClick={onNew}>
+        <Button variant="default" onClick={() => onNew(period)}>
           {/* "New schedule" on a phone, where the full label doesn't fit beside Cancel. */}
           <span className={classes.wideLabel}>Create new schedule</span>
           <span className={classes.narrowLabel}>New schedule</span>

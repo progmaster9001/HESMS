@@ -1,5 +1,5 @@
 /* On a wide screen the dialog gets a fixed height (see .tallContent in ScheduleBrowser.module.css)
-   and the form fills it, so the department tree and the employee list (below the top row) stretch
+   and the form fills it, so the department tree and the employee list (above the name row) stretch
    to the rest of the dialog's height instead of stopping at a fixed number of rows. Below that
    width they stack and the dialog just scrolls, so each falls back to its own capped height. */
 .candidateScroll {
@@ -18,7 +18,7 @@
     min-height: 0;
   }
 
-  .topFields {
+  .detailFields {
     flex: none;
   }
 
@@ -30,8 +30,8 @@
     min-height: 0;
   }
 
-  /* The tree (DepartmentPicker's scroll area) runs down the column, scrolling past its height;
-     a rule on its right sets it apart from the list. */
+  /* The half, then the tree (DepartmentPicker's scroll area) running down the rest of the column,
+     scrolling past its height; a rule on its right sets it apart from the list. */
   .departmentColumn.departmentColumn {
     --dept-tree-max: none;
 
@@ -45,7 +45,14 @@
     border-bottom: 0;
   }
 
-  .departmentColumn.departmentColumn .deptScroll {
+  .departmentField {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .departmentField .deptScroll {
     flex: 1 1 auto;
   }
 
@@ -78,15 +85,15 @@
   padding-block: 0;
 }
 
-/* The top row: the half, the name, the preset and the signatories, side by side (wrapping on a
-   narrow screen), each a label over a control of the same height; a rule below sets it apart. */
-.topFields {
+/* Below the columns: the name and the signatories side by side (wrapping on a narrow screen), each
+   a label over a control of the same height; a rule above sets them apart. */
+.detailFields {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
-  padding-bottom: var(--mantine-spacing-lg);
-  border-bottom: 1px solid var(--app-border);
+  padding-top: var(--mantine-spacing-lg);
+  border-top: 1px solid var(--app-border);
 }
 
 .periodField {
@@ -111,16 +118,47 @@
   gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
 }
 
-/* Stacked, a rule below the department tree sets it apart from the list. */
+/* The half above the department tree; stacked, a rule below sets them apart from the list. */
 .departmentColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
   min-width: 0;
   padding-bottom: var(--mantine-spacing-lg);
   border-bottom: 1px solid var(--app-border);
 }
 
+.departmentColumn .periodField {
+  flex: none;
+}
+
 .employeeColumn {
   flex: 1;
   min-width: 0;
+}
+
+/* A department's group of rows (EmployeePicker's groupIds), under a heading that ticks it all. */
+.candidateGroup + .candidateGroup {
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.candidateGroupHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--app-space-2xs);
+  padding: var(--app-space-2xs) var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-sm);
+  /* The tint over the dialog's own surface, so rows scrolling under it don't show through. */
+  background: linear-gradient(var(--app-tint-neutral), var(--app-tint-neutral)), var(--app-surface);
+  cursor: pointer;
+}
+
+.candidateGroupHead[data-disabled] {
+  cursor: default;
 }
 
 /* Its rows, in as many columns as the width fits (in order across, then down). */
