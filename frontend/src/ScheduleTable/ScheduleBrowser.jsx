@@ -185,15 +185,35 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
     setCreating(usablePresets.length > 0 ? 'pick' : 'new');
   };
 
-  // A schedule filed under a sub-department (e.g. ICU) is shown under its main department
-  // (Nursing) here — the list is grouped by the main departments people think in.
-  const mainDepartmentName = (department) =>
-    (department?.parentId ? departments.find((d) => d.id === department.parentId) : department)?.name;
-  // A row's main department's name, and whether it has no shifts yet (every total zero).
-  const rowInfo = (row) => ({
-    department: mainDepartmentName(row.department),
-    empty: METRIC_COLUMNS.every((col) => !row[col.key]) && !row.workDays,
-  });
+  // The half's schedules under their main departments (a sub-department's, e.g. ICU, under
+  // Nursing — the departments people think in), in the Departments page's order; within one, its
+  // own schedules first, then its sub-departments' in their order, then by name.
+  const groupByDepartment = (rows) => {
+    const at = (id) => {
+      const index = departments.findIndex((d) => d.id === id);
+      return index < 0 ? Number.MAX_SAFE_INTEGER : index;
+    };
+    const mainOf = (department) => (department?.parentId ? departments.find((d) => d.id === department.parentId) : department);
+    const placed = rows.map((row) => {
+      const main = mainOf(row.department);
+      return { row, main, mainAt: at(main?.id), ownAt: row.department?.parentId ? at(row.department.id) : -1 };
+    });
+    placed.sort(
+      (a, b) =>
+        a.mainAt - b.mainAt ||
+        a.ownAt - b.ownAt ||
+        (a.row.schedule.name ?? '').localeCompare(b.row.schedule.name ?? '', undefined, { numeric: true })
+    );
+    const groups = [];
+    for (const { row, main } of placed) {
+      const last = groups.at(-1);
+      if (last && last.main === main) last.rows.push(row);
+      else groups.push({ main, key: main?.id ?? 'none', name: main?.name ?? 'No department', rows: [row] });
+    }
+    return groups;
+  };
+  // Whether a row has no shifts yet (every total zero).
+  const isEmpty = (row) => METRIC_COLUMNS.every((col) => !row[col.key]) && !row.workDays;
 
   // Opening a schedule (its table, where shifts are filled in) takes the Schedule Edit privilege;
   // anyone who can see the list can still look at its printed version (the eye button).
@@ -335,8 +355,18 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                       </Table.Tr>
                     </Table.Thead>
                     <MotionTbody variants={listMotion.container} initial="hidden" animate="visible">
-                      {rows.map((row) => {
-                        const { department, empty } = rowInfo(row);
+                      {groupByDepartment(rows).flatMap((group) => [
+                        // Each department starts with its name across the table.
+                        <MotionTr key={`dept-${group.key}`} variants={listMotion.item} className={classes.deptRow}>
+                          <Table.Td colSpan={METRIC_COLUMNS.length + 3}>
+                            <span className={classes.deptLabel}>
+                              {group.name}
+                              <span className={classes.deptCount}> · {group.rows.length}</span>
+                            </span>
+                          </Table.Td>
+                        </MotionTr>,
+                        ...group.rows.map((row) => {
+                        const empty = isEmpty(row);
                         return (
                           <MotionTr
                             key={row.schedule.id}
@@ -350,7 +380,6 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                                 <span className={classes.nameText}>
                                   <span className={classes.nameLine}>{row.schedule.name}</span>
                                   <span className={classes.subLine}>
-                                    {department && department !== row.schedule.name && `${department} · `}
                                     {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
                                     {empty && (
                                       <Badge size="xs" variant="light" color={STATUS_COLORS.warning} radius="sm" tt="none" ml={6}>
@@ -390,14 +419,20 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                             </Table.Td>
                           </MotionTr>
                         );
-                      })}
+                        }),
+                      ])}
                     </MotionTbody>
                   </Table>
                 </div>
 
                 <motion.div className={classes.cards} variants={listMotion.container} initial="hidden" animate="visible">
-                  {rows.map((row) => {
-                    const { department, empty } = rowInfo(row);
+                  {groupByDepartment(rows).flatMap((group) => [
+                    <motion.div key={`dept-${group.key}`} variants={listMotion.item} className={classes.cardDeptHead}>
+                      {group.name}
+                      <span className={classes.deptCount}> · {group.rows.length}</span>
+                    </motion.div>,
+                    ...group.rows.map((row) => {
+                    const empty = isEmpty(row);
                     return (
                       <motion.div
                         key={row.schedule.id}
@@ -410,7 +445,6 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                           <span className={classes.nameText}>
                             <span className={classes.nameLine}>{row.schedule.name}</span>
                             <span className={classes.subLine}>
-                              {department && department !== row.schedule.name && `${department} · `}
                               {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
                             </span>
                             {empty && (
@@ -456,7 +490,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                         ))}
                       </motion.div>
                     );
-                  })}
+                    }),
+                  ])}
                 </motion.div>
               </>
             )}

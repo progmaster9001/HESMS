@@ -339,6 +339,31 @@
   border-bottom: none;
 }
 
+/* A department's heading row: its name across the table on a tinted band, setting it apart from the
+   department before. */
+.deptRow td {
+  padding-top: var(--mantine-spacing-xs);
+  padding-bottom: var(--mantine-spacing-xs);
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  text-align: left;
+}
+
+/* Its name stays at the left while the totals scroll sideways. */
+.deptLabel {
+  position: sticky;
+  display: inline-block;
+  left: var(--mantine-spacing-md);
+  font-size: var(--app-font-size-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--app-text-muted);
+}
+
+.deptCount {
+  font-weight: 500;
+}
+
 /* The schedule column stays put while the totals scroll sideways on a narrow screen. */
 .table th:first-child,
 .nameCell {
@@ -455,6 +480,18 @@
 }
 .scheduleCard:last-child {
   border-bottom: none;
+}
+
+/* On a phone, a department's name over its cards, on a tinted band. */
+.cardDeptHead {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  font-size: var(--app-font-size-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--app-text-muted);
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  border-bottom: 1px solid var(--app-border);
 }
 .scheduleCard[data-openable] {
   cursor: pointer;
