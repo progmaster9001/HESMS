@@ -86,7 +86,7 @@ function useNow(ms) {
 export default function AttendanceDevicesPanel({ canEdit, unmatchedCount = 0, aside = null }) {
   const devices = useAttendanceDevices();
   return (
-    <DataState state={devices} loadingLabel="Loading devices…" errorTitle="Unable to load attendance devices.">
+    <DataState compact state={devices} loadingLabel="Loading devices…" errorTitle="Unable to load attendance devices.">
       {() => <DeviceList data={devices.data} canEdit={canEdit} unmatchedCount={unmatchedCount} aside={aside} />}
     </DataState>
   );

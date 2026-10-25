@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core';
+import { Alert, Button, Loader, Paper, Stack, Text } from '@mantine/core';
 import { motion } from 'framer-motion';
 import { combineResources } from '../hooks/resourceStore';
 import { fadeVariants } from '../motion/motion';
@@ -16,7 +16,10 @@ import { STATUS_COLORS } from '../theme/status';
  *   </DataState>
  *
  * `children` is a function so nothing that reads the data runs before the data exists. `card`
- * wraps the loading/error/empty states in the same bordered card the app's pages use.
+ * wraps the loading/error/empty states in the same bordered card the app's pages use. Loading shows
+ * in the middle of the space below the page's header — or of the whole window with `fullScreen`
+ * (the app's own start, before there's a sidebar). `compact` is for a section of a page or a dialog:
+ * just the loader and its label, no taller than they are.
  */
 export default function DataState({
   state,
@@ -25,6 +28,8 @@ export default function DataState({
   isEmpty = false,
   emptyLabel = 'Nothing here yet.',
   card = false,
+  fullScreen = false,
+  compact = false,
   children,
 }) {
   // A single hook result goes through the same rules as several (see combineResources).
@@ -33,12 +38,12 @@ export default function DataState({
   let fallback = null;
   if (isLoading) {
     fallback = (
-      <Group gap="sm" justify="center" className={classes.box} role="status" aria-live="polite">
-        <Loader size="sm" />
+      <Stack gap="sm" align="center" justify="center" className={classes.loading} data-full-screen={fullScreen || undefined} data-compact={compact || undefined} role="status" aria-live="polite">
+        <Loader size="md" />
         <Text size="sm" c="dimmed">
           {loadingLabel}
         </Text>
-      </Group>
+      </Stack>
     );
   } else if (error) {
     fallback = (

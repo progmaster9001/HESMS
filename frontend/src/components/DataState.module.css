@@ -6,3 +6,27 @@
   max-width: 560px;
   margin-inline: auto;
 }
+
+/* A page loading: in the middle of the page's area (the window beside the sidebar; on a phone, below
+   its top bar and inside its gutter), not a line at its top. The app's own start fills the window. */
+.loading {
+  min-height: calc(100vh - 2px);
+  min-height: calc(100dvh - 2px); /* the card's border */
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
+}
+
+@media (max-width: 48em) {
+  .loading {
+    min-height: calc(100vh - 52px - 2 * var(--mantine-spacing-xs) - 2px);
+    min-height: calc(100dvh - 52px - 2 * var(--mantine-spacing-xs) - 2px);
+  }
+}
+
+.loading.loading[data-full-screen] {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.loading.loading[data-compact] {
+  min-height: 0;
+}

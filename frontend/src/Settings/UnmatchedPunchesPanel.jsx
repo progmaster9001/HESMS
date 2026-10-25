@@ -35,7 +35,7 @@ export default function UnmatchedPunchesPanel() {
           </Text>
         </div>
       </div>
-      <DataState state={unmatched} loadingLabel="Loading…" errorTitle="Unable to load unmatched punches.">
+      <DataState compact state={unmatched} loadingLabel="Loading…" errorTitle="Unable to load unmatched punches.">
         {() =>
           unmatched.data.length === 0 ? (
             <Text size="sm" c="dimmed">

@@ -10,6 +10,9 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- A page that's loading shows its stethoscope and "Loading…" in the middle of the page (and of the
+  window while signing in), instead of a line at the top.
+
 - Employees list:
   - Count chips under the search — Probationary, Ended, License expiring, License expired, License
     missing — show how many there are; click one to see just them, again to see everyone.

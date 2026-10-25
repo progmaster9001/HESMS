@@ -33,7 +33,7 @@ export default function RecentPunchesPanel() {
           </Text>
         </div>
       </div>
-      <DataState state={punches} loadingLabel="Loading…" errorTitle="Unable to load the log.">
+      <DataState compact state={punches} loadingLabel="Loading…" errorTitle="Unable to load the log.">
         {() =>
           punches.data.length === 0 ? (
             <Text size="sm" c="dimmed">

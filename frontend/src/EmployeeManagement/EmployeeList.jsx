@@ -593,7 +593,7 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
   const shiftCodes = useShiftCodes();
 
   return (
-    <DataState state={combineResources(directory, salaryClassifications, policy, shiftCodes)} loadingLabel="Preparing the form…">
+    <DataState compact state={combineResources(directory, salaryClassifications, policy, shiftCodes)} loadingLabel="Preparing the form…">
       {() => (
         <EmployeeForm
           departments={departments}

@@ -74,7 +74,7 @@ function SessionGate() {
   const { logoImage, appName } = branding.settings;
 
   return (
-    <DataState state={session} loadingLabel="Signing you in…" errorTitle="Unable to reach the server.">
+    <DataState state={session} loadingLabel="Signing you in…" errorTitle="Unable to reach the server." fullScreen>
       {() =>
         session.data ? (
           <SignedInApp currentUser={session.data} logoImage={logoImage} appName={appName} />
@@ -96,7 +96,7 @@ function SignedInApp({ currentUser, logoImage, appName }) {
   const scopeIds = useMemo(() => allowedDepartmentIds(currentUser, departments.data), [currentUser, departments.data]);
 
   return (
-    <DataState state={combineResources(accessMatrix, departments)} loadingLabel="Loading…" errorTitle="Unable to load the app.">
+    <DataState state={combineResources(accessMatrix, departments)} loadingLabel="Loading…" errorTitle="Unable to load the app." fullScreen>
       {() => (
         <PermissionsProvider
           value={{
