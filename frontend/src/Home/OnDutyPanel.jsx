@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, SegmentedControl, Text, TextInput } from '@mantine/core';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import Modal from '../components/Modal';
+import CountUp from '../motion/CountUp';
 import { useMediaQuery } from '@mantine/hooks';
 import { formatRange } from '../ShiftCodeManager/shiftCodeUtils';
 import { EmptyNote, PersonRow } from './HomeCard';
@@ -171,7 +172,9 @@ export default function OnDutyPanel({ rows, nowRows, now, byPeriod, dateLabel, d
       <div className={classes.tiles}>
         {tiles.map((tile) => (
           <div key={tile.key} className={classes.tile}>
-            <span className={classes.tileNumber}>{byPeriod[tile.key]}</span>
+            <span className={classes.tileNumber}>
+              <CountUp value={byPeriod[tile.key]} />
+            </span>
             <span className={classes.tileLabel}>{tile.label}</span>
           </div>
         ))}

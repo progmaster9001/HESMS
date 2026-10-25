@@ -1,5 +1,6 @@
 import { CLOUDY_KINDS, RAINY_KINDS, describeWeather } from './weatherCodes';
 import { arcPosition, skyOf } from './sky';
+import CountUp from '../../motion/CountUp';
 import classes from './Weather.module.css';
 
 // Fixed spots (in %) for the stars, so they don't jump around on every render.
@@ -77,7 +78,9 @@ export default function SkyCard({ now, weather, count, total, dateLabel, childre
             </div>
           </div>
           <div className={classes.skyCount}>
-            <span className={classes.skyNumber}>{count}</span>
+            <span className={classes.skyNumber}>
+              <CountUp value={count} />
+            </span>
             <span className={classes.skyMeta}>
               on duty now
               <br />

@@ -601,3 +601,111 @@
   color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
 }
 
+
+/* ==================================================================
+   Entrance: the greeting, then the cards one after another (each column a step behind the one
+   before), the duty tiles, the attention rows and the calendar's days. All of it is the theme's
+   motion timings, so "Disable animations" and reduced motion turn it off (motion.css).
+=================================================================== */
+.headerText > :first-child {
+  animation: homeSlideIn calc(var(--motion-duration-slow) * 1.6) var(--motion-ease-decelerate) both;
+}
+
+.headerMeta {
+  animation: homeFadeIn calc(var(--motion-duration-slow) * 1.6) var(--motion-ease-standard) both;
+  animation-delay: 120ms;
+}
+
+.actions {
+  animation: homeSlideInRight calc(var(--motion-duration-slow) * 1.6) var(--motion-ease-decelerate) both;
+  animation-delay: 160ms;
+}
+
+.slot {
+  animation: homeRiseIn calc(var(--motion-duration-slow) * 1.8) var(--motion-ease-decelerate) both;
+  animation-delay: calc(150ms + var(--slot, 0) * 90ms + var(--col, 0) * 60ms);
+}
+
+/* The duty tiles pop in, one after another. */
+.tile {
+  animation: homePop calc(var(--motion-duration-slow) * 1.6) var(--motion-ease-decelerate) both;
+}
+.tile:nth-child(1) {
+  animation-delay: 300ms;
+}
+.tile:nth-child(2) {
+  animation-delay: 360ms;
+}
+.tile:nth-child(3) {
+  animation-delay: 420ms;
+}
+.tile:nth-child(n + 4) {
+  animation-delay: 480ms;
+}
+
+/* A list's rows (Needs attention, on duty, birthdays) slide in one by one. */
+.compactList > * {
+  animation: homeSlideIn calc(var(--motion-duration-slow) * 1.4) var(--motion-ease-decelerate) both;
+}
+.compactList > :nth-child(1) {
+  animation-delay: 300ms;
+}
+.compactList > :nth-child(2) {
+  animation-delay: 350ms;
+}
+.compactList > :nth-child(3) {
+  animation-delay: 400ms;
+}
+.compactList > :nth-child(4) {
+  animation-delay: 450ms;
+}
+.compactList > :nth-child(n + 5) {
+  animation-delay: 500ms;
+}
+
+/* The calendar's days come in as a wave across the month (--i, a day's place in the grid). */
+.calendarDay {
+  animation: homePop var(--motion-duration-slow) var(--motion-ease-decelerate) both;
+  animation-delay: calc(350ms + var(--i, 0) * 12ms);
+}
+
+@keyframes homeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+@keyframes homeSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@keyframes homeFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes homeRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes homePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

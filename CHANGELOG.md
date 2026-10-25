@@ -10,6 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Home comes in with some life too: the greeting slides in, the cards rise in one after another, the
+  sun or moon rises into its place, the duty counts roll up from 0, the shift tiles and the
+  calendar's days pop in, the attention rows slide in, and the charts grow (the donuts sweep round).
+  Charts no longer replay when Home refreshes its clock or a day is hovered on an employee's page.
+
 - An employee's page comes in with some life: the photo settles and the name and details follow,
   the sections rise in one after another (again on switching tabs), the shift gauges sweep round,
   the day-by-day bars and charts grow into place, and "Pending save" pops in. Off with

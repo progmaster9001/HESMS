@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { BarChart } from '@mantine/charts';
 import { SegmentedControl } from '@mantine/core';
 import { ChartBox, ChartEmpty } from './ChartParts';
+import { useChartAnimation } from '../../motion/useChartAnimation';
 import { COUNT_AXIS } from './chartConfig';
 import classes from '../Home.module.css';
+import useStableValue from '../../hooks/useStableValue';
 
 const VIEWS = [
   { value: 'tenure', label: 'Tenure', axis: 'Years of service' },
@@ -18,9 +20,10 @@ const VIEWS = [
  * homeUtils.js (already limited to the departments the signed-in user may see).
  */
 export default function ProfilePanel({ data }) {
+  const chartAnimation = useChartAnimation();
   const [view, setView] = useState('tenure');
   const current = VIEWS.find((v) => v.value === view);
-  const rows = data[view].map((entry) => ({ label: entry.label, Employees: entry.count }));
+  const rows = useStableValue(data[view].map((entry) => ({ label: entry.label, Employees: entry.count })));
   const total = rows.reduce((sum, r) => sum + r.Employees, 0);
   const summary = `Employees by ${current.axis.toLowerCase()}: ${rows.map((r) => `${r.label} ${r.Employees}`).join(', ')}.`;
 
@@ -44,7 +47,7 @@ export default function ProfilePanel({ data }) {
             xAxisLabel={current.axis}
             xAxisProps={{ interval: 0 }}
             yAxisProps={COUNT_AXIS}
-            barProps={{ maxBarSize: 24, radius: [4, 4, 0, 0] }}
+            barProps={{ maxBarSize: 24, radius: [4, 4, 0, 0], ...chartAnimation }}
             withBarValueLabel
           />
         </ChartBox>

@@ -31,6 +31,7 @@ import EmployeeScheduleSummary from './EmployeeScheduleSummary';
 import { getEmployeeShiftMap } from './employeeScheduleUtils';
 import classes from './EmployeeAttendance.module.css';
 import { STATUS_COLORS } from '../theme/status';
+import useStableValue from '../hooks/useStableValue';
 
 const TREND_MONTHS = 6;
 const MONTHS_AHEAD = 12;
@@ -713,7 +714,8 @@ function DayDetails({ row, phone, onFix, pinned = false }) {
 
 function LateUndertimeChart({ days, span }) {
   const chartAnimation = useChartAnimation();
-  const rows = days.map((d) => ({ day: String(d.day), Late: d.lateMinutes, Undertime: d.undertimeMinutes }));
+  // The same array while the numbers stay the same, so hovering a day doesn't grow the bars again.
+  const rows = useStableValue(days.map((d) => ({ day: String(d.day), Late: d.lateMinutes, Undertime: d.undertimeMinutes })));
   const series = [
     { name: 'Late', color: DAY_STATUSES.late.color },
     { name: 'Undertime', color: DAY_STATUSES.undertime.color },
@@ -748,8 +750,8 @@ const ARRIVAL_SERIES = [
 function ArrivalChart({ days, grace, span }) {
   const chartAnimation = useChartAnimation();
   const counts = arrivalHistogram(days, grace);
+  const rows = useStableValue(counts.map((r) => (r.bucket === 'Late' ? { bucket: r.bucket, Days: 0, Late: r.Days } : { ...r, Late: 0 })));
   if (!counts.some((r) => r.Days)) return <Text size="sm" c="dimmed">No clock-ins {span}.</Text>;
-  const rows = counts.map((r) => (r.bucket === 'Late' ? { bucket: r.bucket, Days: 0, Late: r.Days } : { ...r, Late: 0 }));
   return (
     <ChartBox label={`Clock-ins by how early or late: ${counts.map((r) => `${r.Days} ${r.bucket}`).join(', ')}.`}>
       <BarChart
@@ -773,8 +775,9 @@ function ArrivalChart({ days, grace, span }) {
   );
 }
 
-function TrendChart({ trend }) {
+function TrendChart({ trend: given }) {
   const chartAnimation = useChartAnimation();
+  const trend = useStableValue(given);
   const series = COUNTED.map((s) => ({ name: DAY_STATUSES[s].label, color: DAY_STATUSES[s].color }));
   if (!trend.some((m) => series.some((s) => m[s.name]))) return <Text size="sm" c="dimmed">Nothing recorded in these months.</Text>;
   return (

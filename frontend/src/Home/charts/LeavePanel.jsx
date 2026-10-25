@@ -2,6 +2,8 @@ import { BarChart } from '@mantine/charts';
 import { Text } from '@mantine/core';
 import { ChartBox, ChartEmpty } from './ChartParts';
 import { COUNT_AXIS } from './chartConfig';
+import { useChartAnimation } from '../../motion/useChartAnimation';
+import useStableValue from '../../hooks/useStableValue';
 
 /**
  * Leave credits: how many employees have 0, 1, 2 or 3+ whole credits left (balance minus the credits
@@ -9,7 +11,8 @@ import { COUNT_AXIS } from './chartConfig';
  * homeUtils.js's leaveBreakdown, already limited to the departments the signed-in user may see.
  */
 export default function LeavePanel({ leave }) {
-  const rows = leave.bins.map((bin) => ({ credits: bin.label, Employees: bin.count }));
+  const chartAnimation = useChartAnimation();
+  const rows = useStableValue(leave.bins.map((bin) => ({ credits: bin.label, Employees: bin.count })));
   const total = rows.reduce((sum, r) => sum + r.Employees, 0);
   const summary = `Employees by leave credits left: ${rows.map((r) => `${r.credits} credits ${r.Employees}`).join(', ')}. ${leave.takenThisPeriod} leave days taken this half.`;
 
@@ -33,7 +36,7 @@ export default function LeavePanel({ leave }) {
               tickLine="none"
               xAxisLabel="Credits left"
               yAxisProps={COUNT_AXIS}
-              barProps={{ maxBarSize: 24, radius: [4, 4, 0, 0] }}
+              barProps={{ maxBarSize: 24, radius: [4, 4, 0, 0], ...chartAnimation }}
               withBarValueLabel
             />
           </ChartBox>

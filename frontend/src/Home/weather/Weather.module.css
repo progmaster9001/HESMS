@@ -394,3 +394,27 @@
   gap: var(--mantine-spacing-sm);
   min-width: 0;
 }
+
+/* Entrance: the sun or moon rises into its place on the arc. */
+.sun {
+  animation:
+    skyBodyRise calc(var(--motion-duration-slow) * 3) var(--motion-ease-decelerate) both,
+    sunGlow 6s ease-in-out infinite;
+  animation-delay: 250ms, 0s;
+}
+
+.moon {
+  animation: skyBodyRise calc(var(--motion-duration-slow) * 3) var(--motion-ease-decelerate) both;
+  animation-delay: 250ms;
+}
+
+@keyframes skyBodyRise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 40%) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}

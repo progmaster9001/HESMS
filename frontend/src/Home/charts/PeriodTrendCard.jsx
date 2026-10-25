@@ -4,7 +4,9 @@ import { SegmentedControl } from '@mantine/core';
 import HomeCard from '../HomeCard';
 import { ChartBox, ChartEmpty, ChartKey } from './ChartParts';
 import { COUNT_AXIS, SLIM_BARS } from './chartConfig';
+import { useChartAnimation } from '../../motion/useChartAnimation';
 import classes from '../Home.module.css';
+import useStableValue from '../../hooks/useStableValue';
 
 /**
  * This period at a glance: how many people are on duty each day of today's schedule period, with
@@ -14,20 +16,22 @@ import classes from '../Home.module.css';
  * day nobody has saved a shift for beyond a zero.
  */
 export default function PeriodTrendCard({ days, counts, todayKey }) {
+  const chartAnimation = useChartAnimation();
   const [mode, setMode] = useState('duty');
   const hasData = counts.some((c) => c.assigned > 0);
   const hasOther = counts.some((c) => c.other > 0);
   const today = days.find((d) => d.key === todayKey);
 
-  const dutyRows = days.map((d, i) => ({ day: String(d.day), 'On duty': counts[i].onDuty }));
-  const shiftRows = days.map((d, i) => ({
+  // The same arrays while the numbers stay the same, so the chart doesn't grow again each minute.
+  const dutyRows = useStableValue(days.map((d, i) => ({ day: String(d.day), 'On duty': counts[i].onDuty })));
+  const shiftRows = useStableValue(days.map((d, i) => ({
     day: String(d.day),
     AM: counts[i].am,
     Day: counts[i].day,
     PM: counts[i].pm,
     Night: counts[i].night,
     ...(hasOther ? { Other: counts[i].other } : {}),
-  }));
+  })));
   const shiftSeries = [
     { name: 'AM', color: 'var(--viz-blue)' },
     { name: 'Day', color: 'var(--viz-aqua)' },
@@ -74,6 +78,7 @@ export default function PeriodTrendCard({ days, counts, todayKey }) {
                 tickLine="none"
                 yAxisProps={COUNT_AXIS}
                 referenceLines={referenceLines}
+                areaProps={chartAnimation}
               />
             ) : (
               <BarChart
@@ -86,7 +91,7 @@ export default function PeriodTrendCard({ days, counts, todayKey }) {
                 strokeDasharray="0"
                 tickLine="none"
                 yAxisProps={COUNT_AXIS}
-                barProps={SLIM_BARS}
+                barProps={{ ...SLIM_BARS, ...chartAnimation }}
                 referenceLines={referenceLines}
               />
             )}

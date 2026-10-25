@@ -87,11 +87,10 @@ export default function HolidayCalendar({ holidays, today }) {
                 className={classes.calendarDay}
                 data-today={keyOf(year, month, day) === todayKey || undefined}
                 data-holiday={main ? true : undefined}
-                style={
-                  color
-                    ? { backgroundColor: `var(--mantine-color-${color}-light)`, color: `var(--mantine-color-${color}-light-color)` }
-                    : undefined
-                }
+                style={{
+                  '--i': leadingBlanks + i, // its place in the grid, for the wave as it comes in
+                  ...(color && { backgroundColor: `var(--mantine-color-${color}-light)`, color: `var(--mantine-color-${color}-light-color)` }),
+                }}
               >
                 {day}
               </span>

@@ -364,10 +364,11 @@ function HomeView({
       <div className={classes.layout}>
         {cards.length > 0 && (
           <div className={classes.grid} data-columns={columns.length}>
-            {columns.map((column) => (
+            {columns.map((column, c) => (
               <div key={column[0].column} className={classes.column}>
-                {column.map((card) => (
-                  <div key={card.key} className={classes.slot} style={{ order: card.order }}>
+                {column.map((card, i) => (
+                  // --slot / --col: where it is, so the cards come in one after another (Home.module.css).
+                  <div key={card.key} className={classes.slot} style={{ order: card.order, '--slot': i, '--col': c }}>
                     {card.node}
                   </div>
                 ))}
