@@ -1,9 +1,10 @@
 import { Burger, Drawer, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import AnimatedOutlet from './AnimatedOutlet';
 import Sidebar from './Sidebar';
+import { SidebarMotionContext } from './SidebarMotion';
 import { useBackButton } from '../hooks/useBackButton';
 import { NAV_PATHS, findNavMeta } from './navConfig';
 import { usePermissionsState } from './PermissionsContext';
@@ -37,6 +38,9 @@ const BLEED_PATHS = [
   '/users',
   '/settings',
 ];
+// Longest the page's slide with the sidebar can take (its margin's transition, motion.css'
+// --motion-duration-base), and a little more: when its transitionend doesn't come (Animations: Off).
+const SIDEBAR_MOVE_MS = 260;
 
 export default function AppLayout({ logoImage, appName, currentUser, onLogout }) {
   const { pathname } = useLocation();
@@ -49,6 +53,22 @@ export default function AppLayout({ logoImage, appName, currentUser, onLogout })
   const fallbackPath = allowed ? null : firstAllowedPath(matrix, role);
   const isMobile = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  // While the page slides with the sidebar (SidebarMotion.js): from a change until its transition ends.
+  const [sidebarMoving, setSidebarMoving] = useState(false);
+  const moveTimer = useRef(null);
+  const contentRef = useRef(null);
+  const stopMoving = () => {
+    clearTimeout(moveTimer.current);
+    setSidebarMoving(false);
+  };
+  const changeSidebar = (expanded) => {
+    setSidebarExpanded(expanded);
+    // No slide at all (Animations: Off, or the system's reduced motion): nothing to wait for.
+    if (contentRef.current && parseFloat(getComputedStyle(contentRef.current).transitionDuration) === 0) return;
+    setSidebarMoving(true);
+    clearTimeout(moveTimer.current);
+    moveTimer.current = setTimeout(stopMoving, SIDEBAR_MOVE_MS);
+  };
   // The phone's sidebar drawer, open on the page it was opened on: going to another page (a link,
   // or Back) closes it without an effect.
   const [drawerOpenOn, setDrawerOpenOn] = useState(null);
@@ -79,11 +99,16 @@ export default function AppLayout({ logoImage, appName, currentUser, onLogout })
           appName={appName}
           currentUser={currentUser}
           onLogout={onLogout}
-          onHoverChange={setSidebarExpanded}
+          onHoverChange={changeSidebar}
         />
       )}
 
-      <div className={classes.content} data-offset={!isMobile ? (sidebarExpanded ? 'full' : 'rail') : undefined}>
+      <div
+        ref={contentRef}
+        className={classes.content}
+        data-offset={!isMobile ? (sidebarExpanded ? 'full' : 'rail') : undefined}
+        onTransitionEnd={(event) => event.target === event.currentTarget && event.propertyName === 'margin-left' && stopMoving()}
+      >
         {isMobile && (
           <div className={classes.mobileBar}>
             <Burger opened={mobileOpened} onClick={toggleMobile} size="sm" aria-label="Toggle navigation" />
@@ -93,7 +118,9 @@ export default function AppLayout({ logoImage, appName, currentUser, onLogout })
 
         <main className={classes.main} data-bleed={bleed || undefined}>
           {allowed ? (
-            <AnimatedOutlet />
+            <SidebarMotionContext.Provider value={sidebarMoving}>
+              <AnimatedOutlet />
+            </SidebarMotionContext.Provider>
           ) : fallbackPath ? (
             <Navigate to={fallbackPath} replace />
           ) : (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Group, Paper, Table, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
@@ -19,6 +19,7 @@ import ScheduleFooter from './ScheduleFooter';
 import ScheduleHeader from './ScheduleHeader';
 import ScheduleRow from './ScheduleRow';
 import { useCanUnlockPastSchedules, useDepartmentScope, usePermissions, usePermissionsState } from '../Layout/PermissionsContext';
+import { useSidebarMoving } from '../Layout/SidebarMotion';
 import { AddEmployeesDialog, ScheduleDetailsDialog } from './ScheduleDetailsDialogs';
 import { PlusIcon } from '../ShiftCodeManager/Icons';
 import PrintDialog from './PrintDialog';
@@ -318,6 +319,25 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
     observer.observe(firstDay);
     return () => observer.disconnect();
   }, [schedule.isConfigured, days.length]);
+
+  // While the sidebar widens or narrows (the page sliding with it), the table holds the width it
+  // had — clipped, or with a gap at its right, for that moment — and takes the new one once, when the
+  // slide ends: laying every day out again on each frame of it is what made it lag.
+  const sidebarMoving = useSidebarMoving();
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const table = scroller?.querySelector('table');
+    if (!sidebarMoving || !table) return undefined;
+    const width = `${table.getBoundingClientRect().width}px`;
+    table.style.width = width;
+    table.style.maxWidth = width;
+    scroller.style.overflowX = 'hidden';
+    return () => {
+      table.style.width = '';
+      table.style.maxWidth = '';
+      scroller.style.overflowX = '';
+    };
+  }, [sidebarMoving]);
 
   const metaColumns = (showMeta ? 1 : 0) + (showName ? 1 : 0);
   // The day cells as a spreadsheet: selected by clicking, copied, cut, pasted and cleared with the

@@ -19,6 +19,8 @@ stops if the version has none. One line per change, as the people using it would
   and change with them; the totals rows follow the last employee instead of staying at the bottom
   of the window. The total headings leave out the bracketed part to fit ("Phy. OFF"; the full name
   on hover). The table only scrolls sideways when the days would get narrower than 28px.
+- Schedule table: while the sidebar widens or narrows, the table keeps its size and takes the new
+  one when the sidebar has settled, instead of lagging through it.
 
 - Schedule (browse): the schedules are listed by department, in the Departments page's order (a
   department's own schedules, then its sub-departments'), each department under its name on a
