@@ -174,7 +174,6 @@
   /* The table is always light (below), so these are the light theme's colours. */
   --surface: var(--mantine-color-body);
   --surface-muted: var(--mantine-color-gray-0);
-  --surface-head: var(--mantine-color-gray-1); /* the heading rows: a step darker than the rows below */
   --hover: var(--mantine-primary-color-0);
   --line: var(--mantine-color-gray-2);
   --line-strong: var(--mantine-color-default-border);
@@ -323,7 +322,7 @@
    Header (two sticky rows)
 =================================================================== */
 .table thead th {
-  --row-bg: var(--surface-head);
+  --row-bg: var(--surface-muted);
 
   position: sticky;
   z-index: 5;
@@ -336,6 +335,15 @@
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   border-bottom-color: transparent;
+}
+
+/* The month's and the Totals' labels on a band of their own, a shade darker than the dates and
+   column heads under them, with a line between. */
+.table .groupRow th:not(.headLeft) {
+  --row-bg: var(--mantine-color-gray-2);
+
+  color: var(--mantine-color-gray-7);
+  border-bottom-color: var(--line-strong);
 }
 
 .table .headRow th {
@@ -895,8 +903,8 @@
   font-size: var(--app-font-size-2xs);
   line-height: 1.3;
   color: var(--mantine-color-text);
-  background-color: var(--surface-head);
-  background-image: linear-gradient(var(--tone-head), var(--tone-head));
+  background-color: var(--surface-muted);
+  background-image: linear-gradient(var(--tone-soft), var(--tone-soft));
 }
 
 .totalHead {

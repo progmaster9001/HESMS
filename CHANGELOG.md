@@ -17,8 +17,8 @@ stops if the version has none. One line per change, as the people using it would
   for how many people), beside "No shifts yet" for one with none; and each says who created it
   ("by Admin User"; for schedules made before this, taken from their version history).
 - Schedule (browse): the table's heading no longer matches the department bands under it.
-- Schedule table: the dates' and Totals' headings are a shade darker than the rows, so they no
-  longer run into the first row.
+- Schedule table: the month and "Totals" labels over the columns sit on a darker band of their own,
+  apart from the dates and column names under them.
 
 - Create schedule:
   - The half picked on the presets step carries on to *Create new schedule* (it went back to the
