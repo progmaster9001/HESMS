@@ -13,8 +13,16 @@ export const dayEdge = (index, dayCount) => (index === 0 ? 'start' : index === d
 /** Zero is shown as a bullet, like the template. */
 export const formatCount = (n) => (n === 0 ? '•' : n);
 
-/** Sets --tone (the dot) and --tone-soft (the header and cell wash: its palest shade, the table being always light), which tint a Total column. */
-export const toneVars = (color) => ({ '--tone': `var(--mantine-color-${color}-6)`, '--tone-soft': `var(--mantine-color-${color}-0)` });
+/**
+ * Sets --tone (the dot), --tone-soft (the cells' wash: its palest shade, the table being always
+ * light) and --tone-head (its heading's, a shade deeper so it stands apart from the rows), which
+ * tint a Total column.
+ */
+export const toneVars = (color) => ({
+  '--tone': `var(--mantine-color-${color}-6)`,
+  '--tone-soft': `var(--mantine-color-${color}-0)`,
+  '--tone-head': `var(--mantine-color-${color}-1)`,
+});
 
 /**
  * The department ids a schedule (or preset) for `departmentId` covers: just itself for a
