@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { ActionIcon, Badge, Button, Group, SegmentedControl, Table, Text, Tooltip } from '@mantine/core';
 import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
-import { motion } from 'framer-motion';
-import { listContainerVariants, listItemVariants } from '../motion/motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { listContainerVariants, listItemVariants, slideVariants } from '../motion/motion';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { useDepartments } from '../hooks/useDepartments';
@@ -155,6 +155,15 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   // Create Schedule's two steps: 'pick' (a preset, PresetPicker.jsx) then, for one from scratch, 'new'
   // (CreateScheduleForm.jsx); false while closed.
   const [creating, setCreating] = useState(false);
+  // Where the page is (year, month, half) as one number, and which way the last move went (1 later,
+  // -1 earlier): the month's title and its list slide in from that side.
+  const position = (browser.year * 12 + browser.month) * 2 + (browser.half - 1);
+  const [lastPosition, setLastPosition] = useState(position);
+  const [direction, setDirection] = useState(0);
+  if (position !== lastPosition) {
+    setLastPosition(position);
+    setDirection(position > lastPosition ? 1 : -1);
+  }
   const [viewingPrint, setViewingPrint] = useState(null); // a schedule id: its printed version is open
   // A past month is locked (see useSchedule): only an Admin can create a schedule there. The API
   // enforces it.
@@ -213,7 +222,15 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
       <div className={classes.content}>
         <PageHeader
           className={classes.pageHeader}
-          title={browser.monthLabel}
+          title={
+            <span className={classes.monthTitle}>
+              <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+                <motion.span key={browser.monthLabel} custom={direction} variants={slideVariants} initial="enter" animate="center" exit="exit">
+                  {browser.monthLabel}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+          }
           plain
           actions={
             <>
@@ -234,8 +251,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
           }
         />
 
-        {browser.periods.filter(({ period }) => period === browser.half).map(({ period, rows }) => (
-          <section key={period} className={classes.periodCard}>
+        {browser.periods.filter(({ period }) => period === browser.half).map(({ rows }) => (
+          <section key="half" className={classes.periodCard}>
             {/* One half at a time: the switch at the top of the list shows each half's days and how
                 many schedules it has. */}
             <div className={classes.periodHead}>
@@ -262,6 +279,19 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
               />
             </div>
 
+            {/* A new month or half slides in from the side it's on (its rows staggering in again), the
+                old one sliding out the other way. Its own AnimatePresence: the page's (the route
+                transition) would hold back the first animation of anything mounted inside it. */}
+            <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <motion.div
+              key={position}
+              className={classes.periodBody}
+              custom={direction}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+            >
             {rows.length === 0 ? (
               <Text size="sm" c="dimmed" className={classes.periodEmpty}>
                 No schedules yet for this half.
@@ -422,6 +452,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                 </motion.div>
               </>
             )}
+            </motion.div>
+            </AnimatePresence>
           </section>
         ))}
       </div>

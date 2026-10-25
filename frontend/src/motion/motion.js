@@ -58,6 +58,17 @@ export const pageVariants = {
   exit: { opacity: 0, y: -8, transition: { duration: DURATION.fast, ease: EASE.accelerate } },
 };
 
+/**
+ * Sideways, for moving through something in order (a month, a half): the new content comes in from
+ * the side you moved towards and the old one leaves the other way. `custom` is the direction, 1
+ * (forwards) or -1 (back).
+ */
+export const slideVariants = {
+  enter: (direction) => ({ opacity: 0, x: direction * 28 }),
+  center: { opacity: 1, x: 0, transition: { duration: DURATION.slow, ease: EASE.decelerate } },
+  exit: (direction) => ({ opacity: 0, x: direction * -28, transition: { duration: DURATION.fast, ease: EASE.accelerate } }),
+};
+
 /** Pair for a staggered list: put `listContainerVariants` on the parent, `listItemVariants` on each row. */
 export const listContainerVariants = {
   hidden: {},

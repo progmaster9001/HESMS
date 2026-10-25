@@ -10,6 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Schedule (browse): the months come in one after another and the open month's highlight slides to
+  the one picked; changing month or half slides the title and the list out one side and the new
+  ones in from the other (from the right going forward, the left going back), the rows coming in
+  one by one.
+
 - Home comes in with some life too: the greeting slides in, the cards rise in one after another, the
   sun or moon rises into its place, the duty counts roll up from 0, the shift tiles and the
   calendar's days pop in, the attention rows slide in, and the charts grow (the donuts sweep round).
