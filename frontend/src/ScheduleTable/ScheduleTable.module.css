@@ -346,6 +346,18 @@
   border-bottom-color: var(--line-strong);
 }
 
+/* ID and Employee span both heading rows: the band (and its line) runs across their top too, so it
+   reaches the table's left edge. */
+.table .groupRow th.headLeft {
+  background-image: linear-gradient(
+    to bottom,
+    var(--mantine-color-gray-2) var(--group-h),
+    var(--line-strong) var(--group-h),
+    var(--line-strong) calc(var(--group-h) + 1px),
+    transparent calc(var(--group-h) + 1px)
+  );
+}
+
 .table .headRow th {
   top: var(--group-h);
   height: var(--head-h);
