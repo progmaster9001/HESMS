@@ -16,6 +16,8 @@ stops if the version has none. One line per change, as the people using it would
   (or the phone's menu does): the logo pops, the items come down one by one, the account row rises.
 - Sidebar: clicking an item (a main one or a sub-item) presses it in slightly and sends a ripple out
   from the spot clicked (Animations: Subtle and Full).
+- Sidebar: the active item's highlight no longer slides over from the item before; it fades in on
+  the item picked.
 
 - Settings › General › Animations: Off, Subtle or Full (per browser), in place of "Disable
   animations". Full is everything; Subtle keeps only the movement that shows what changed (pages,

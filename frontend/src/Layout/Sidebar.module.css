@@ -208,7 +208,7 @@
   white-space: nowrap;
 }
 
-/* Shared-layout pill (see Sidebar.jsx) sliding under the active nav item's icon/label. */
+/* The active item's highlight, under its icon and label: it fades in where it's picked (no sliding). */
 .activePill {
   position: absolute;
   inset: 0;
@@ -257,7 +257,7 @@
   height: 15px;
 }
 
-/* Same sliding pill as .activePill, smaller radius to match the sub-item's own corners. */
+/* The same for a sub-item, with its smaller corners. */
 .subActivePill {
   position: absolute;
   inset: 0;
@@ -491,5 +491,17 @@
   100% {
     opacity: 0;
     transform: scale(1);
+  }
+}
+
+/* The highlight fades in on the item picked (Animations: Subtle and Full; motion.css stops it at Off). */
+.activePill,
+.subActivePill {
+  animation: sidebarPillIn calc(var(--motion-duration-slow) * 1.2) var(--motion-ease-standard) both;
+}
+
+@keyframes sidebarPillIn {
+  from {
+    opacity: 0;
   }
 }

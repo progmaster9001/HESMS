@@ -1,9 +1,8 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ActionIcon, Button, Group, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import Modal from '../components/Modal';
 import { APP_VERSION } from '../constants/brand';
-import { LayoutGroup, motion } from 'framer-motion';
 import { getInitials } from '../ScheduleTable/scheduleUtils';
 import ColorSchemeToggle from './ColorSchemeToggle';
 import { CalendarIcon, LogoutIcon } from './Icons';
@@ -42,14 +41,9 @@ import classes from './Sidebar.module.css';
  * shows. Confirming it calls `onLogout`, which ends the session and returns to the login page. The
  * nav itself only lists the pages that user's role can view (see permissions.js).
  *
- * The active item's highlight is a single `motion.div` shared across the nav
- * list via `layoutId`, so it slides between items instead of snapping. Scoped
- * to this Sidebar instance's own `<LayoutGroup>` (keyed by useId()) because
- * the desktop sidebar and the one inside the mobile Drawer can both be
- * mounted at once — without that scoping they'd fight over the same pill.
+ * The active item's highlight is its own: it fades in on the item picked (while the click's ripple
+ * spreads) rather than sliding over from the one before.
  */
-// The highlight follows the page with a soft spring: quick, a touch of give, no wobble.
-const PILL_SPRING = { type: 'spring', stiffness: 520, damping: 40, mass: 0.8 };
 
 /**
  * A ripple spreading from where an item was pressed (pointer down), under its icon and label — the
@@ -86,7 +80,6 @@ export default function Sidebar({
   const [hovered, setHovered] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const isRail = railMode && !hovered;
-  const groupId = useId();
 
   const setHoveredAndNotify = (value) => {
     setHovered(value);
@@ -118,104 +111,98 @@ export default function Sidebar({
       </div>
 
       <div className={classes.navList}>
-        <LayoutGroup id={groupId}>
-          {navSections.map((section, index) => {
-            const Icon = section.icon;
-            // Its place in the list: the items come in one after another when the sidebar first shows.
-            const place = { '--i': index };
+        {navSections.map((section, index) => {
+          const Icon = section.icon;
+          // Its place in the list: the items come in one after another when the sidebar first shows.
+          const place = { '--i': index };
 
-            if (!section.items) {
-              // a top-level leaf with no group
-              const isActive = isPathActive(pathname, section.path);
-              const button = (
-                <UnstyledButton
-                  key={section.key}
-                  component={Link}
-                  to={section.path}
-                  className={classes.navButton}
-                  data-active={isActive || undefined}
-                  aria-current={isActive || undefined}
-                  onClick={onNavigate}
-                  onPointerDown={ripple}
-                  style={place}
-                >
-                  {isActive && (
-                    <motion.div className={classes.activePill} layoutId="active-pill" transition={PILL_SPRING} />
-                  )}
-                  <Icon className={classes.navIcon} />
-                  {!isRail && <span className={classes.navLabel}>{section.label}</span>}
-                </UnstyledButton>
-              );
-              return isRail ? (
-                <Tooltip key={section.key} label={section.label} position="right" withArrow openDelay={200}>
-                  {button}
+          if (!section.items) {
+            // a top-level leaf with no group
+            const isActive = isPathActive(pathname, section.path);
+            const button = (
+              <UnstyledButton
+                key={section.key}
+                component={Link}
+                to={section.path}
+                className={classes.navButton}
+                data-active={isActive || undefined}
+                aria-current={isActive || undefined}
+                onClick={onNavigate}
+                onPointerDown={ripple}
+                style={place}
+              >
+                {isActive && (
+                  <span className={classes.activePill} />
+                )}
+                <Icon className={classes.navIcon} />
+                {!isRail && <span className={classes.navLabel}>{section.label}</span>}
+              </UnstyledButton>
+            );
+            return isRail ? (
+              <Tooltip key={section.key} label={section.label} position="right" withArrow openDelay={200}>
+                {button}
+              </Tooltip>
+            ) : (
+              button
+            );
+          }
+
+          // a group, e.g. Shift Management — its sub-items always show, no expand/collapse
+          const groupHasActive = section.items.some((item) => isPathActive(pathname, item.path));
+
+          const groupHeader = isRail ? (
+            <div className={classes.navButton} data-active={groupHasActive || undefined} data-static>
+              {groupHasActive && (
+                <span className={classes.activePill} />
+              )}
+              <Icon className={classes.navIcon} />
+            </div>
+          ) : (
+            <div className={classes.navButton} data-static>
+              <Icon className={classes.navIcon} />
+              <span className={classes.navLabel}>{section.label}</span>
+            </div>
+          );
+
+          return (
+            <div key={section.key} className={classes.group} style={place}>
+              {isRail ? (
+                <Tooltip label={section.label} position="right" withArrow openDelay={200}>
+                  {groupHeader}
                 </Tooltip>
               ) : (
-                button
-              );
-            }
+                groupHeader
+              )}
 
-            // a group, e.g. Shift Management — its sub-items always show, no expand/collapse
-            const groupHasActive = section.items.some((item) => isPathActive(pathname, item.path));
-
-            const groupHeader = isRail ? (
-              <div className={classes.navButton} data-active={groupHasActive || undefined} data-static>
-                {groupHasActive && (
-                  <motion.div className={classes.activePill} layoutId="active-pill" transition={PILL_SPRING} />
-                )}
-                <Icon className={classes.navIcon} />
-              </div>
-            ) : (
-              <div className={classes.navButton} data-static>
-                <Icon className={classes.navIcon} />
-                <span className={classes.navLabel}>{section.label}</span>
-              </div>
-            );
-
-            return (
-              <div key={section.key} className={classes.group} style={place}>
-                {isRail ? (
-                  <Tooltip label={section.label} position="right" withArrow openDelay={200}>
-                    {groupHeader}
-                  </Tooltip>
-                ) : (
-                  groupHeader
-                )}
-
-                {!isRail && (
-                  <div className={classes.subList}>
-                    {section.items.map((item) => {
-                      const ItemIcon = item.icon;
-                      const isActive = isPathActive(pathname, item.path);
-                      return (
-                        <UnstyledButton
-                          key={item.key}
-                          component={Link}
-                          to={item.path}
-                          className={classes.subButton}
-                          data-active={isActive || undefined}
-                          aria-current={isActive || undefined}
-                          onClick={onNavigate}
-                          onPointerDown={ripple}
-                        >
-                          {isActive && (
-                            <motion.div
-                              className={classes.subActivePill}
-                              layoutId="active-pill"
-                              transition={PILL_SPRING}
-                            />
-                          )}
-                          <ItemIcon className={classes.subIcon} />
-                          <span className={classes.navLabel}>{item.label}</span>
-                        </UnstyledButton>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </LayoutGroup>
+              {!isRail && (
+                <div className={classes.subList}>
+                  {section.items.map((item) => {
+                    const ItemIcon = item.icon;
+                    const isActive = isPathActive(pathname, item.path);
+                    return (
+                      <UnstyledButton
+                        key={item.key}
+                        component={Link}
+                        to={item.path}
+                        className={classes.subButton}
+                        data-active={isActive || undefined}
+                        aria-current={isActive || undefined}
+                        onClick={onNavigate}
+                        onPointerDown={ripple}
+                      >
+                        {isActive && (
+                          <span className={classes.subActivePill} />
+                        )}
+                        <ItemIcon className={classes.subIcon} />
+                        <span className={classes.navLabel}>{item.label}</span>
+                      </UnstyledButton>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className={classes.account}>
