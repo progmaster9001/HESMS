@@ -149,6 +149,59 @@ describe('GET /api/employees — pagination, search, filter, sort', () => {
     const fullDesc = await all('sortBy=department&sortOrder=desc');
     assert.deepEqual(paged.map((e) => e.id), fullDesc.slice(0, 14).map((e) => e.id));
   });
+
+  it('searches license numbers, Gmail and mobile numbers (by their digits) too — for roles that may view employees', async () => {
+    const nursing = departments.find((d) => d.name === 'Nursing');
+    const created = (
+      await admin
+        .post('/api/employees')
+        .send(newEmployee({ idNo: '914', departmentId: nursing.id, position: 'Staff Nurse', licenseNumber: 'PRC-770011', licenseValidUntil: '2031-01-01', email: 'juan.lookup@gmail.com', mobileNumber: '0917 555 0199' }))
+        .expect(201)
+    ).body.data;
+    const found = async (search, agent = admin) =>
+      (await agent.get(`/api/employees?search=${encodeURIComponent(search)}&limit=100`).expect(200)).body.data.map((e) => e.id);
+    for (const search of ['PRC-770011', 'juan.lookup', '0917 555 0199', '09175550199', '555-0199']) {
+      assert.deepEqual(await found(search), [created.id], search);
+    }
+    // A role without Employees view doesn't see those fields, so can't search by them either.
+    const user = await ctx.signIn('user');
+    assert.deepEqual(await found('juan.lookup', user), []);
+  });
+
+  it('quick filters: employment and license, with their counts (?summary=1) within the search and filters', async () => {
+    const nursing = departments.find((d) => d.name === 'Nursing');
+    const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+    const make = (idNo, fields) =>
+      admin.post('/api/employees').send(newEmployee({ idNo, departmentId: nursing.id, position: 'Staff Nurse', licenseNumber: `PRC-${idNo}`, licenseValidUntil: day(400), ...fields })).expect(201).then((r) => r.body.data);
+    const newcomer = await make('921', { dateHired: day(-20), statusDate: day(-20) });
+    const expiring = await make('922', { licenseValidUntil: day(10) });
+    const expired = await make('923', { licenseValidUntil: day(-5) });
+    const missing = await make('924', { licenseNumber: '', licenseValidUntil: '' });
+    const left = await make('925', { status: 'Resigned', statusDate: day(-3) });
+
+    const list = (q) => admin.get(`/api/employees?department=${nursing.id}&status=all&limit=100&${q}`).expect(200).then((r) => r.body);
+    const ids = async (q) => (await list(q)).data.map((e) => e.id);
+    assert.ok((await ids('employment=probationary')).includes(newcomer.id));
+    assert.ok(!(await ids('employment=probationary')).includes(left.id));
+    assert.deepEqual(await ids('employment=ended&search=Dela Cruz'), [left.id]);
+    assert.ok((await ids('employment=regular')).includes(expired.id));
+    assert.ok((await ids('license=expiring')).includes(expiring.id));
+    assert.ok(!(await ids('license=expiring')).includes(expired.id));
+    assert.ok((await ids('license=expired')).includes(expired.id));
+    assert.ok((await ids('license=missing')).includes(missing.id));
+    assert.ok(!(await ids('license=missing')).includes(newcomer.id));
+
+    // The counts are within the search and filters, before a quick filter, and match what each shows.
+    const { summary } = await list('summary=1&license=expired');
+    for (const [group, values] of Object.entries(summary)) {
+      for (const [value, n] of Object.entries(values)) assert.equal((await ids(`${group}=${value}`)).length, n, `${group}=${value}`);
+    }
+    assert.equal((await list('')).summary, undefined, 'only when asked for');
+
+    await admin.get('/api/employees?employment=retired').expect(400);
+    const user = await ctx.signIn('user');
+    await user.get('/api/employees?license=missing').expect(400);
+  });
 });
 
 describe('employee CRUD', () => {

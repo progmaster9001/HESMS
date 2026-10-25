@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Box, Button, Group, Pagination, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
-import { useDebouncedCallback } from '@mantine/hooks';
+import { useDebouncedCallback, useMediaQuery } from '@mantine/hooks';
 import { motion } from 'framer-motion';
 import { DEFAULT_PAGE_SIZE } from '../api/pagination';
 import DataState from '../components/DataState';
@@ -24,15 +24,9 @@ import ImportDialog from '../components/ImportDialog';
 import { EMPLOYEE_IMPORT_COLUMNS } from '../constants/imports';
 import { getErrorMessage } from '../utils/apiErrors';
 import EmployeeForm from './EmployeeForm';
-import {
-  calculateAge,
-  employmentLabel,
-  formatDate,
-  getLicenseStatus,
-  getStatusColor,
-  nameWithMiddleInitial,
-  serviceLength,
-} from './employeeUtils';
+import { nameWithMiddleInitial } from './employeeUtils';
+import { ColumnPicker, EmployeeCard, QuickFilters, SkeletonCards, SkeletonRows } from './EmployeeListParts';
+import { LIST_COLUMNS, useListColumns } from './employeeListColumns';
 import classes from './EmployeeManagement.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
 import { STATUS_COLORS } from '../theme/status';
@@ -44,14 +38,16 @@ import { notify } from '../components/notify';
 const MotionTbody = motion.create(Table.Tbody);
 const MotionTr = motion.create(Table.Tr);
 
-const COLUMN_COUNT = 12;
+/** Rows per page the list offers (?size=); the API allows up to 100. */
+const PAGE_SIZES = [DEFAULT_PAGE_SIZE, 50, 100];
 
 /**
  * The Employees list (`/employees`): searched, filtered and **paginated by the API** — only the
  * current page is ever downloaded (see hooks/useEmployees.js and the pagination contract in
- * docs/API_CONTRACT.md). Search, department, status and page all live in the URL
- * (?q=&department=&status=&page=), so a filtered page can be bookmarked, shared or restored with
- * the browser's back button.
+ * docs/API_CONTRACT.md). Search, department, status, the quick filters, sort, page and page size all
+ * live in the URL (?q=&department=&status=&employment=&license=&sort=&order=&page=&size=), so a
+ * filtered page can be bookmarked, shared or restored with the browser's back button. Which columns
+ * show is this browser's choice (Columns); a phone gets cards instead of the table.
  *
  * This page only ADDS employees (the modal below); clicking a row navigates to /employees/:id (see
  * EmployeeDetail.jsx), which is where editing and deleting happen.
@@ -78,6 +74,11 @@ const LIST_STATE_KEY = 'hesms.employeeList';
 /** The columns the list can be sorted by (GET /employees ?sortBy=). */
 const DEFAULT_SORT = 'dateHired';
 const SORT_KEYS = ['name', 'idNo', 'sex', 'dateOfBirth', 'age', 'position', 'license', 'department', 'dateHired', 'employment', 'status'];
+/** A phone's "Sort by" (it has no column headers): the sortable columns, by name. */
+const PHONE_SORTS = [
+  { value: 'name', label: 'Name' },
+  ...LIST_COLUMNS.filter((c) => c.sort).map((c) => ({ value: c.sort, label: c.label })),
+];
 
 /** A column header that sorts the list by its column: an arrow shows the column and direction in use. */
 function SortableTh({ label, className, active, order, onSort }) {
@@ -108,6 +109,9 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const defaultStatus = statuses.some((s) => s.name === 'Active') ? 'Active' : 'all';
   const statusFilter = searchParams.get('status') ?? defaultStatus;
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const pageSize = PAGE_SIZES.includes(Number(searchParams.get('size'))) ? Number(searchParams.get('size')) : DEFAULT_PAGE_SIZE;
+  // The quick filters (the count chips): an employment stage, a license problem — one of each at most.
+  const quick = { employment: searchParams.get('employment') ?? '', license: searchParams.get('license') ?? '' };
   // The column the list is sorted by (?sort=age, ?order=desc): its header shows an arrow. Clicking
   // a header sorts by it, again reverses it, a third time goes back to the usual order: by Date
   // hired, the longest-serving first (anyone whose hire date isn't set yet comes last).
@@ -238,7 +242,10 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   // Server data: one page (the search is already debounced — see writeSearch above).
   const employees = useEmployees({
     page,
-    limit: DEFAULT_PAGE_SIZE,
+    limit: pageSize,
+    employment: quick.employment,
+    license: can.view ? quick.license : '',
+    summary: can.view,
     search,
     department: departmentFilter.length ? departmentFilter.join(',') : 'all',
     status: statusFilter,
@@ -249,13 +256,27 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const { pagination } = employees;
   const rows = employees.data;
   const firstLoad = employees.isLoading && employees.pagination.total === 0 && rows.length === 0;
-  const filtered = Boolean(searchText.trim()) || departmentFilter.length > 0 || statusFilter !== 'all';
+  const quickPicked = Boolean(quick.employment || quick.license);
+  const filtered = Boolean(searchText.trim()) || departmentFilter.length > 0 || statusFilter !== 'all' || quickPicked;
   // Clear shows once the list differs from how it opens (the Active employees, by date hired).
   const changed =
-    Boolean(searchText.trim()) || departmentFilter.length > 0 || statusFilter !== defaultStatus || sortBy !== DEFAULT_SORT || sortOrder === 'desc' || page > 1;
+    Boolean(searchText.trim()) ||
+    departmentFilter.length > 0 ||
+    statusFilter !== defaultStatus ||
+    quickPicked ||
+    sortBy !== DEFAULT_SORT ||
+    sortOrder === 'desc' ||
+    page > 1;
+
+  // The columns shown (Columns; Employee always), and what their cells need.
+  const [shownColumns, toggleColumn, resetColumns] = useListColumns();
+  const pickable = LIST_COLUMNS.filter((c) => !c.full || can.view);
+  const columns = pickable.filter((c) => shownColumns.has(c.key));
+  const phone = useMediaQuery('(max-width: 48em)');
 
   const departmentById = useMemo(() => Object.fromEntries(departments.map((d) => [d.id, d])), [departments]);
   const positionByName = useMemo(() => Object.fromEntries(positions.map((p) => [p.name, p])), [positions]);
+  const cellContext = { departmentById, positionByName, statuses, licenseWarningDays };
 
   const statusOptions = [{ value: 'all', label: 'All statuses' }, ...statuses.map((s) => ({ value: s.name, label: s.name }))];
 
@@ -264,7 +285,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
 
   const messageRow = (node) => (
     <Table.Tr>
-      <Table.Td colSpan={COLUMN_COUNT} className={classes.emptyCell}>
+      <Table.Td colSpan={columns.length + 1} className={classes.emptyCell}>
         {node}
       </Table.Td>
     </Table.Tr>
@@ -272,11 +293,8 @@ function EmployeeListView({ can, departments, positions, statuses }) {
 
   let stateRow = null;
   if (firstLoad) {
-    stateRow = messageRow(
-      <div className={classes.empty} role="status">
-        <Text size="sm">Loading employees…</Text>
-      </div>
-    );
+    // Placeholders shaped like the rows (cards on a phone), so nothing jumps when they arrive.
+    stateRow = phone ? <SkeletonCards /> : <SkeletonRows columnCount={columns.length} />;
   } else if (employees.error) {
     stateRow = messageRow(
       <Alert color={STATUS_COLORS.danger} variant="light" radius="md" title="Unable to load employees." role="alert" maw={480} mx="auto">
@@ -303,7 +321,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
           <>
             <Text fw={600}>No employees match</Text>
             <Text size="sm" c="dimmed">
-              Try a different search or department, or add a new employee.
+              Try a different search, department or quick filter, or add a new employee.
             </Text>
           </>
         ) : (
@@ -348,7 +366,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
         <div className={classes.filters} data-no-add={!can.add || undefined}>
           <TextInput
             aria-label="Search employees"
-            placeholder="Search name, ID, position or address"
+            placeholder={can.view ? 'Search name, ID, license, mobile…' : 'Search name, ID, position or address'}
             variant="filled"
             leftSection={<SearchIcon />}
             value={searchText}
@@ -392,65 +410,113 @@ function EmployeeListView({ can, departments, positions, statuses }) {
           )}
         </div>
         }
-      />
+      >
+        <div className={classes.headerTools}>
+          <QuickFilters summary={employees.summary} picked={quick} onPick={(group, value) => setParam(group, value)} showLicense={can.view} />
+          {/* Which columns show (this browser's choice); a phone shows cards instead. */}
+          {!phone && <ColumnPicker columns={pickable} shown={shownColumns} onToggle={toggleColumn} onReset={resetColumns} icon={<ColumnsIcon />} className={classes.columnsButton} />}
+        </div>
+      </PageHeader>
 
-      <Box className={classes.scroller}>
-        <Table
-          className={classes.table}
-          withRowBorders={false}
-          data-loading={(employees.isLoading && !firstLoad) || undefined}
-          aria-busy={employees.isLoading}
-        >
-          <Table.Thead>
-            <Table.Tr>
-              {[
-                ['name', 'Employee', classes.stickyEmployee],
-                ['idNo', 'ID'],
-                ['sex', 'Sex'],
-                ['dateOfBirth', 'Date of birth'],
-                ['age', 'Age'],
-                ['position', 'Position'],
-                ['license', 'License No.'],
-                ['department', 'Department'],
-                ['dateHired', 'Date hired'],
-                ['employment', 'Employment'],
-                ['status', 'Status'],
-              ].map(([key, label, className]) =>
-                key ? (
-                  <SortableTh key={label} label={label} className={className} active={sortBy === key} order={sortOrder} onSort={() => toggleSort(key)} />
-                ) : (
-                  <Table.Th key={label}>{label}</Table.Th>
-                )
-              )}
-              <Table.Th className={classes.headLeft}>Address</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
+      {phone ? (
+        <>
+          {/* No column headers to click on a phone: the sort is picked here. */}
+          <div className={classes.phoneSort}>
+            <Select
+              aria-label="Sort by"
+              size="xs"
+              variant="filled"
+              data={PHONE_SORTS}
+              value={sortBy}
+              onChange={(value) => value && value !== sortBy && toggleSort(value)}
+              allowDeselect={false}
+              leftSection={<Text size="xs" c="dimmed" pl={6}>Sort</Text>}
+              leftSectionWidth={44}
+              w={200}
+            />
+            <ActionIcon
+              variant="default"
+              aria-label={sortOrder === 'asc' ? 'Ascending — reverse it' : 'Descending — reverse it'}
+              onClick={() => setParam('order', sortOrder === 'asc' ? 'desc' : '', { resetPage: true })}
+            >
+              <Text size="sm" aria-hidden>
+                {sortOrder === 'asc' ? '↑' : '↓'}
+              </Text>
+            </ActionIcon>
+          </div>
+          <div className={classes.employeeCards} data-loading={(employees.isLoading && !firstLoad) || undefined} aria-busy={employees.isLoading}>
+            {firstLoad ? (
+              stateRow
+            ) : stateRow ? (
+              <Table>
+                <Table.Tbody>{stateRow}</Table.Tbody>
+              </Table>
+            ) : (
+              rows.map((employee) => (
+                <EmployeeCard key={employee.id} employee={employee} context={cellContext} onOpen={() => navigate(`/employees/${employee.id}`)} />
+              ))
+            )}
+          </div>
+        </>
+      ) : (
+        <Box className={classes.scroller}>
+          <Table
+            className={classes.table}
+            withRowBorders={false}
+            data-loading={(employees.isLoading && !firstLoad) || undefined}
+            aria-busy={employees.isLoading}
+          >
+            <Table.Thead>
+              <Table.Tr>
+                <SortableTh label="Employee" className={classes.stickyEmployee} active={sortBy === 'name'} order={sortOrder} onSort={() => toggleSort('name')} />
+                {columns.map((column) =>
+                  column.sort ? (
+                    <SortableTh
+                      key={column.key}
+                      label={column.label}
+                      // Date of birth also stands for Age (the same order, reversed) from an older address.
+                      active={sortBy === column.sort || (column.sort === 'dateOfBirth' && sortBy === 'age')}
+                      order={sortBy === 'age' ? (sortOrder === 'asc' ? 'desc' : 'asc') : sortOrder}
+                      onSort={() => toggleSort(column.sort)}
+                    />
+                  ) : (
+                    <Table.Th key={column.key} className={column.left ? classes.headLeft : undefined}>
+                      {column.label}
+                    </Table.Th>
+                  )
+                )}
+              </Table.Tr>
+            </Table.Thead>
 
-          {stateRow ? (
-            <Table.Tbody>{stateRow}</Table.Tbody>
-          ) : (
-            <MotionTbody key={`${pagination.page}`} variants={listContainerVariants} initial="hidden" animate="visible">
-              {rows.map((employee) => (
-                <EmployeeRow
-                  key={employee.id}
-                  employee={employee}
-                  position={positionByName[employee.position]}
-                  departmentById={departmentById}
-                  statuses={statuses}
-                  licenseWarningDays={licenseWarningDays}
-                  onOpen={() => navigate(`/employees/${employee.id}`)}
-                />
-              ))}
-            </MotionTbody>
-          )}
-        </Table>
-      </Box>
+            {stateRow ? (
+              <Table.Tbody>{stateRow}</Table.Tbody>
+            ) : (
+              <MotionTbody key={`${pagination.page}`} variants={listContainerVariants} initial="hidden" animate="visible">
+                {rows.map((employee) => (
+                  <EmployeeRow key={employee.id} employee={employee} columns={columns} context={cellContext} onOpen={() => navigate(`/employees/${employee.id}`)} />
+                ))}
+              </MotionTbody>
+            )}
+          </Table>
+        </Box>
+      )}
 
       {pagination.total > 0 && (
         <div className={classes.paginationBar}>
-          <Text size="sm" c="dimmed">
-            Showing {rangeStart}–{rangeEnd} of {pagination.total}
-          </Text>
+          <Group gap="sm" wrap="nowrap">
+            <Text size="sm" c="dimmed">
+              Showing {rangeStart}–{rangeEnd} of {pagination.total}
+            </Text>
+            <Select
+              aria-label="Rows per page"
+              size="xs"
+              w={120}
+              data={PAGE_SIZES.map((n) => ({ value: String(n), label: `${n} per page` }))}
+              value={String(pageSize)}
+              onChange={(value) => value && setParam('size', Number(value) === DEFAULT_PAGE_SIZE ? '' : value)}
+              allowDeselect={false}
+            />
+          </Group>
           {pagination.totalPages > 1 && (
             <Pagination
               size="sm"
@@ -551,18 +617,7 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
   );
 }
 
-function EmployeeRow({ employee, position, departmentById, statuses, licenseWarningDays, onOpen }) {
-  const age = calculateAge(employee.dateOfBirth);
-  // Regular / Probationary — or Ended, once their status ends employment (Resigned, say).
-  const empType = employmentLabel(employee, statuses);
-  const department = departmentById[employee.departmentId];
-  const licenseStatus = getLicenseStatus(employee.licenseValidUntil, licenseWarningDays);
-  const dash = (
-    <Text size="sm" c="dimmed">
-      —
-    </Text>
-  );
-
+function EmployeeRow({ employee, columns, context, onOpen }) {
   return (
     <MotionTr
       variants={listItemVariants}
@@ -586,115 +641,21 @@ function EmployeeRow({ employee, position, departmentById, statuses, licenseWarn
           </Text>
         </div>
       </Table.Td>
-      <Table.Td>
-        <Text size="sm" c="dimmed">
-          {employee.idNo}
-        </Text>
-      </Table.Td>
-      <Table.Td>
-        <Text size="sm">{employee.sex || '—'}</Text>
-      </Table.Td>
-      <Table.Td>
-        <Text size="sm">{formatDate(employee.dateOfBirth) || '—'}</Text>
-      </Table.Td>
-      <Table.Td>
-        <Text size="sm">{age === null ? '—' : age}</Text>
-      </Table.Td>
-      <Table.Td>
-        <Group gap={6} wrap="nowrap">
-          <Text size="sm" truncate>
-            {employee.position || '—'}
-          </Text>
-          {position?.suffix && (
-            <Badge variant="outline" color="gray" size="xs" radius="sm" tt="none">
-              {position.suffix}
-            </Badge>
-          )}
-        </Group>
-      </Table.Td>
-      <Table.Td>
-        {position?.requiresLicense ? (
-          <Group gap={6} wrap="nowrap" justify="center">
-            {employee.licenseNumber ? (
-              <Text size="sm">{employee.licenseNumber}</Text>
-            ) : (
-              <Badge variant="light" color={STATUS_COLORS.danger} size="xs" radius="sm" tt="none">
-                Missing
-              </Badge>
-            )}
-            {licenseStatus && licenseStatus.key !== 'valid' && (
-              <Badge variant="dot" color={licenseStatus.color} size="xs" radius="sm" tt="none">
-                {licenseStatus.label}
-              </Badge>
-            )}
-          </Group>
-        ) : (
-          dash
-        )}
-      </Table.Td>
-      <Table.Td>
-        {department ? (
-          <Stack gap={2} align="center">
-            <Badge variant="light" color="gray" radius="sm" tt="none">
-              {department.name}
-            </Badge>
-            {department.parentId && (
-              <Text size="xs" c="dimmed">
-                {departmentById[department.parentId]?.name}
-              </Text>
-            )}
-          </Stack>
-        ) : (
-          dash
-        )}
-      </Table.Td>
-      <Table.Td>
-        {employee.dateHired ? (
-          <Stack gap={2} align="center">
-            <Text size="sm">{formatDate(employee.dateHired)}</Text>
-            {/* How long they've been with us (years and months, or days in the first month) — to the day
-                their employment ended, for a status that ends it. */}
-            <Text size="xs" c="dimmed">
-              {serviceLength(employee, statuses)}
-            </Text>
-          </Stack>
-        ) : (
-          // Still being found out (it can be left blank until then).
-          <Text size="xs" c="dimmed" fs="italic">
-            Not set
-          </Text>
-        )}
-      </Table.Td>
-      <Table.Td>
-        {empType ? (
-          <Badge variant="light" color={{ Regular: 'blue', Probationary: 'orange', Ended: 'gray' }[empType]} size="sm" radius="sm" tt="none">
-            {empType}
-          </Badge>
-        ) : (
-          dash
-        )}
-      </Table.Td>
-      <Table.Td>
-        {employee.status ? (
-          <Stack gap={2} align="center">
-            <Badge variant="light" color={getStatusColor(statuses, employee.status)} radius="sm" tt="none">
-              {employee.status}
-            </Badge>
-            {employee.statusDate && (
-              <Text size="xs" c="dimmed">
-                {formatDate(employee.statusDate)}
-              </Text>
-            )}
-          </Stack>
-        ) : (
-          dash
-        )}
-      </Table.Td>
-      <Table.Td className={classes.addressCell}>
-        <Text size="sm" c="dimmed" truncate title={employee.address || undefined}>
-          {employee.address || '—'}
-        </Text>
-      </Table.Td>
+      {columns.map((column) => (
+        <Table.Td key={column.key} className={column.left ? classes.addressCell : undefined}>
+          {column.cell(employee, context)}
+        </Table.Td>
+      ))}
     </MotionTr>
+  );
+}
+
+/** The Columns button's icon: three columns. */
+function ColumnsIcon() {
+  return (
+    <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16M15 4v16" />
+    </svg>
   );
 }

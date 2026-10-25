@@ -304,3 +304,61 @@
   box-shadow: var(--app-shadow-up);
 }
 
+
+/* ==================================================================
+   Quick filters (the count chips under the search) and a phone's list
+=================================================================== */
+.quickFilters {
+  row-gap: var(--app-space-2xs);
+}
+
+/* A phone: the sort (no column headers there), then a card per employee. */
+.phoneSort {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.employeeCards {
+  display: flex;
+  flex-direction: column;
+}
+
+.employeeCards[data-loading] {
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+
+.employeeCard {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-border-subtle);
+}
+
+button.employeeCard:hover,
+button.employeeCard:focus-visible {
+  background-color: var(--app-hover-accent);
+}
+
+.employeeCardMain {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Under the header's search: the count chips at the left, Columns at the right. */
+.headerTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.columnsButton {
+  margin-left: auto;
+}

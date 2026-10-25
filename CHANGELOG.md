@@ -10,6 +10,16 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Employees list:
+  - Count chips under the search — Probationary, Ended, License expiring, License expired, License
+    missing — show how many there are; click one to see just them, again to see everyone.
+  - Search also finds license numbers, Gmail and mobile numbers (typed with or without spaces or dashes).
+  - *Columns* picks which columns show (Mobile number and Gmail can be added); this browser remembers it.
+  - Date of birth and age are one column ("Jul 19, 1993 · 33 years old").
+  - 20, 50 or 100 rows per page.
+  - On a phone, a card per employee instead of the wide table, with a *Sort* picker.
+  - Placeholder rows while it loads, and Probationary in a neutral colour (it isn't a warning).
+
 ## 1.15.0 — 2026-10-24
 
 - Server Manager › Backups: *Restore...* puts a backup back (or *Restore from a file...*, one from

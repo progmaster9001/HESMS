@@ -12,11 +12,14 @@ const EMPTY = [];
  * One page of employees, paginated, searched and filtered by the API — the Employees list never
  * downloads the whole table:
  *
- *   const { data, pagination, isLoading, error } = useEmployees({ page, limit, search, department, status });
+ *   const { data, pagination, summary, isLoading, error } = useEmployees({ page, limit, search, department, status });
+ *
+ * `employment` / `license` are the list's quick filters; `summary: true` also asks for their counts
+ * (GET /employees ?summary=1 — null until then).
  *
  * Refetches by itself after any employee mutation.
  */
-export function useEmployees({ page = 1, limit = DEFAULT_PAGE_SIZE, search = '', department, status, departmentIds, sortBy, sortOrder } = {}) {
+export function useEmployees({ page = 1, limit = DEFAULT_PAGE_SIZE, search = '', department, status, departmentIds, sortBy, sortOrder, employment, license, summary = false } = {}) {
   const revision = useRevision(employeeDirectoryStore);
   const query = useQuery(
     api.getEmployees,
@@ -29,11 +32,14 @@ export function useEmployees({ page = 1, limit = DEFAULT_PAGE_SIZE, search = '',
       departmentIds,
       sortBy: sortBy || undefined,
       sortOrder: sortBy ? sortOrder : undefined,
+      employment: employment || undefined,
+      license: license || undefined,
+      summary: summary ? 1 : undefined,
     },
     { revision }
   );
   const result = query.data ?? EMPTY_PAGE;
-  return { ...query, data: result.data, pagination: result.pagination };
+  return { ...query, data: result.data, pagination: result.pagination, summary: result.summary ?? null };
 }
 
 /** One employee by id; `data` is null once a missing id has been confirmed (404). */

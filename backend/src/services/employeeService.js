@@ -6,6 +6,7 @@ import { AttendanceLog, Department, Employee, Position, Preset, Schedule, Shift,
 import { validateEmployee } from '../validators/employeeValidator.js';
 import { attachUnmatchedPunches } from './attendanceService.js';
 import { assertInScope, findByIdOr404 } from './common.js';
+import { getSettings } from './settingsService.js';
 import { deleteFiles, employeeFileIds, openFile } from './fileService.js';
 
 /**
@@ -32,6 +33,12 @@ const SORTABLE = {
 /** Text compared as people read it: "E-2" before "E-10", letters regardless of case. */
 const COLLATION = { locale: 'en', numericOrdering: true };
 const SEARCHABLE = ['name', 'idNo', 'position', 'address'];
+/** Searched too for roles with Employees "view" (they aren't in DIRECTORY_FIELDS). Mobile numbers by their digits. */
+const SEARCHABLE_FULL = ['licenseNumber', 'email'];
+
+/** The Employees list's quick filters (?employment=, ?license=) — its count chips. */
+const EMPLOYMENT_FILTERS = ['probationary', 'regular', 'ended'];
+const LICENSE_FILTERS = ['missing', 'expiring', 'expired'];
 
 /**
  * What a role WITHOUT Employees "view" receives: just what the always-open dashboard and the
@@ -57,7 +64,7 @@ function queryText(query, key, max = 100) {
 }
 
 /** The Mongo filter for the list's search/filter parameters, intersected with the caller's department scope. */
-async function buildFilter(query, scope) {
+async function buildFilter(query, scope, { fullRecords = true } = {}) {
   const fields = {};
   const search = queryText(query, 'search');
   // One department id, or several, comma-separated (each with its sub-departments).
@@ -74,7 +81,11 @@ async function buildFilter(query, scope) {
   const and = [];
   if (search) {
     const pattern = new RegExp(escapeRegex(search), 'i');
-    and.push({ $or: SEARCHABLE.map((field) => ({ [field]: pattern })) });
+    const or = [...SEARCHABLE, ...(fullRecords ? SEARCHABLE_FULL : [])].map((field) => ({ [field]: pattern }));
+    // "0917 123", "0917-123…": a mobile number is matched by its digits, however it was typed.
+    const digits = search.replace(/\D/g, '');
+    if (fullRecords && digits.length >= 3 && /^[\d\s()+-]+$/.test(search)) or.push({ mobileNumber: new RegExp(digits) });
+    and.push({ $or: or });
   }
   if (departments.length > 0) {
     // A main department also matches its sub-departments.
@@ -89,6 +100,53 @@ async function buildFilter(query, scope) {
   if (allowed) and.push({ departmentId: { $in: [...allowed] } });
 
   return and.length > 0 ? { $and: and } : {};
+}
+
+/** 'YYYY-MM-DD' (local) of `date`, `days` later. */
+function dayKey(date, days = 0) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * The conditions behind the quick filters, as the list shows them (the frontend's employmentLabel and
+ * getLicenseStatus): employment Probationary / Regular / Ended, and a license that's missing (a
+ * position that needs one, no number), expiring (within Configuration's warning days) or expired.
+ */
+async function quickConditions(today = new Date()) {
+  const [ending, licensed, policy] = await Promise.all([
+    Status.find({ endsEmployment: true }, { name: 1 }).lean(),
+    Position.find({ requiresLicense: true }, { name: 1 }).lean(),
+    getSettings('policy'),
+  ]);
+  const endedNames = ending.map((s) => s.name);
+  const regularBy = regularIfHiredBy(today);
+  const todayKey = dayKey(today);
+  return {
+    employment: {
+      probationary: { status: { $nin: endedNames }, dateHired: { $gt: regularBy } },
+      regular: { status: { $nin: endedNames }, dateHired: { $ne: '', $lte: regularBy } },
+      ended: { status: { $in: endedNames } },
+    },
+    license: {
+      missing: { position: { $in: licensed.map((p) => p.name) }, licenseNumber: { $in: ['', null] } },
+      expiring: { licenseValidUntil: { $gte: todayKey, $lte: dayKey(today, policy.licenseExpiryWarningDays) } },
+      expired: { licenseValidUntil: { $ne: '', $lt: todayKey } },
+    },
+  };
+}
+
+/** ?employment= and ?license= (one value each, or none), checked. License filters need full records. */
+function parseQuickFilters(query, fullRecords) {
+  const employment = queryText(query, 'employment', 20);
+  const license = queryText(query, 'license', 20);
+  const fields = {};
+  if (employment && !EMPLOYMENT_FILTERS.includes(employment)) fields.employment = `Must be one of: ${EMPLOYMENT_FILTERS.join(', ')}.`;
+  if (license && !LICENSE_FILTERS.includes(license)) fields.license = `Must be one of: ${LICENSE_FILTERS.join(', ')}.`;
+  if (Object.keys(fields).length > 0) throw badRequest('Invalid filter parameters.', fields);
+  // Who's missing a license number would give the numbers away.
+  if (license && !fullRecords) throw badRequest('Filtering by license needs the Employees view privilege.');
+  return { employment, license };
 }
 
 function parseSort(query) {
@@ -227,7 +285,19 @@ async function sortByLicense(filter, { direction, skip, limit, select }) {
 export async function listEmployees(query, scope, { fullRecords = true } = {}) {
   const { page, limit, skip } = parsePagination(query);
   const { sortBy, direction, sort } = parseSort(query);
-  const filter = await buildFilter(query, scope);
+  const base = await buildFilter(query, scope, { fullRecords });
+  const quick = parseQuickFilters(query, fullRecords);
+  const wantsSummary = queryText(query, 'summary', 1) === '1' && fullRecords;
+  const conditions = quick.employment || quick.license || wantsSummary ? await quickConditions() : null;
+  const narrowed = [
+    quick.employment && conditions.employment[quick.employment],
+    quick.license && conditions.license[quick.license],
+  ].filter(Boolean);
+  const filter = narrowed.length ? { $and: [...(base.$and ?? []), ...narrowed] } : base;
+
+  // ?summary=1: how many of the list as searched and filtered (before a quick filter) each quick
+  // filter would show — the list's count chips.
+  const summary = wantsSummary ? await summarize(base, conditions) : undefined;
 
   // License numbers are only for roles that may view employees - their order would give them away.
   if (sortBy === 'license' && !fullRecords) throw badRequest('Sorting by license needs the Employees view privilege.');
@@ -235,7 +305,7 @@ export async function listEmployees(query, scope, { fullRecords = true } = {}) {
   if (sorters[sortBy]) {
     const sorter = sorters[sortBy];
     const { data, total } = await sorter(filter, { direction, skip, limit, select: fullRecords ? null : DIRECTORY_FIELDS });
-    return { data, pagination: buildPagination({ page, limit, total }) };
+    return { data, pagination: buildPagination({ page, limit, total }), ...(summary && { summary }) };
   }
 
   const find = Employee.find(filter).collation(COLLATION).sort(sort).skip(skip).limit(limit);
@@ -244,7 +314,19 @@ export async function listEmployees(query, scope, { fullRecords = true } = {}) {
     find,
     Employee.countDocuments(filter),
   ]);
-  return { data, pagination: buildPagination({ page, limit, total }) };
+  return { data, pagination: buildPagination({ page, limit, total }), ...(summary && { summary }) };
+}
+
+/** { employment: { probationary, regular, ended }, license: { missing, expiring, expired } } counts within `base`. */
+async function summarize(base, conditions) {
+  const count = (condition) => Employee.countDocuments({ $and: [...(base.$and ?? []), condition] });
+  const groups = await Promise.all(
+    Object.entries(conditions).map(async ([group, byValue]) => {
+      const entries = await Promise.all(Object.entries(byValue).map(async ([value, condition]) => [value, await count(condition)]));
+      return [group, Object.fromEntries(entries)];
+    })
+  );
+  return Object.fromEntries(groups);
 }
 
 export async function getEmployee(id, scope) {
