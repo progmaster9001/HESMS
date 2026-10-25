@@ -169,7 +169,6 @@
   --id-w: 76px;
   --name-w: 250px;
   --cell-w: 42px; /* useDayResize sets it; a row is DAY_ASPECT of a day's width tall (ScheduleTable.jsx) */
-  --total-w: 68px;
 
   /* The table is always light (below), so these are the light theme's colours. */
   --surface: var(--mantine-color-body);
@@ -911,17 +910,28 @@
 }
 
 .table th.totalHeadCell {
-  padding: 0 var(--mantine-spacing-xs);
-  font-size: var(--app-font-size-2xs);
-  line-height: 1.3;
+  padding: 0 1px;
+  /* A little smaller with a narrow day, so a word like "Working" still fits whole. */
+  font-size: clamp(8.5px, calc(var(--day-w, var(--cell-w)) * 0.21), var(--app-font-size-2xs));
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   color: var(--mantine-color-text);
   background-color: var(--surface-muted);
   background-image: linear-gradient(var(--tone-soft), var(--tone-soft));
 }
 
+/* Its dot over its name, which wraps to fit a day's width (a word too long for it, at a hyphen
+   where the browser can, else anywhere). */
 .totalHead {
   display: block;
   white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.totalHead .dot {
+  display: block;
+  margin: 0 auto 3px;
 }
 
 .dot {
@@ -933,8 +943,9 @@
   border-radius: 50%;
 }
 
+/* A day wide: its figure shrinks a little with a narrow day so "127.5" still fits. */
 .table td.totalCell {
-  font-size: var(--mantine-font-size-sm);
+  font-size: clamp(11px, calc(var(--day-w, var(--cell-w)) * 0.3), var(--mantine-font-size-sm));
   font-weight: 600;
   background-image: linear-gradient(var(--tone-soft), var(--tone-soft));
 }
@@ -942,6 +953,29 @@
 .zero {
   font-weight: 400;
   color: var(--mantine-color-gray-5);
+}
+
+/* The totals stay at the right while the days scroll sideways (each --right-i days' widths from
+   the edge), over the days, under the header's corner. Not on a phone, where the whole table
+   scrolls as one strip (like the Employee column). */
+.table .stickyTotal {
+  position: sticky;
+  right: calc(var(--right-i, 0) * var(--day-w, var(--cell-w)));
+  z-index: 3;
+}
+
+.table thead th.stickyTotal {
+  z-index: 7;
+}
+
+.table tfoot .stickyTotal {
+  z-index: 5;
+}
+
+@media (max-width: 48em) {
+  .table .stickyTotal {
+    right: auto;
+  }
 }
 
 /* ==================================================================

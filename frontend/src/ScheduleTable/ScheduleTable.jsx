@@ -314,7 +314,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   useEffect(() => {
     const firstDay = scrollerRef.current?.querySelector('[data-col="first-day"]');
     if (!firstDay) return undefined;
-    const observer = new ResizeObserver(() => setDaySize(Math.round(firstDay.getBoundingClientRect().width)));
+    const observer = new ResizeObserver(() => setDaySize(firstDay.getBoundingClientRect().width));
     observer.observe(firstDay);
     return () => observer.disconnect();
   }, [schedule.isConfigured, days.length]);
@@ -341,7 +341,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   // Lets the table stay as wide as its content and scroll inside the container.
   const minWidth = `calc(${showMeta ? 'var(--id-w) + ' : ''}${showName ? 'var(--name-w) + ' : ''}${
     days.length
-  } * var(--cell-w) + ${totalColumns.length} * var(--total-w))`;
+  } * var(--cell-w) + ${totalColumns.length} * var(--cell-w))`;
 
   // Opening a schedule takes the Schedule Edit privilege (anyone who sees the list can look at its
   // printed version there instead) — even by typing its URL.
@@ -600,13 +600,18 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
             onDoubleClick={dayResize.onDoubleClick}
             style={
               daySize
-                ? { ...dayResize.style, '--row-h': `${Math.max(MIN_ROW_H, Math.round(daySize * DAY_ASPECT))}px` }
+                ? {
+                    ...dayResize.style,
+                    '--row-h': `${Math.max(MIN_ROW_H, Math.round(daySize * DAY_ASPECT))}px`,
+                    // A day's width as drawn (the totals' too): where each pinned total sits from the right.
+                    '--day-w': `${daySize}px`,
+                  }
                 : dayResize.style
             }
           >
             <Table className={classes.table} withRowBorders={false} style={{ minWidth }}>
               {/* Fixed widths for every column except Employee, which takes the leftover space — or,
-                  with Employee hidden, the days, sharing it */}
+                  with Employee hidden, the days and totals, sharing it. A total is as wide as a day. */}
               <colgroup>
                 {showMeta && <col style={{ width: 'var(--id-w)' }} />}
                 {showName && <col />}
@@ -614,7 +619,7 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                   <col key={day.key} style={showName ? { width: 'var(--cell-w)' } : undefined} />
                 ))}
                 {totalColumns.map((col) => (
-                  <col key={col.key} style={{ width: 'var(--total-w)' }} />
+                  <col key={col.key} style={showName ? { width: 'var(--cell-w)' } : undefined} />
                 ))}
               </colgroup>
 

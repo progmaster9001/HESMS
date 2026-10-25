@@ -2,15 +2,15 @@ import { useState } from 'react';
 
 const STORAGE_KEY = 'hesms.scheduleTable.columnWidths';
 /**
- * The table's own widths (ScheduleTable.module.css' --cell-w / --total-w), in px, and what's shown.
+ * The table's own widths (ScheduleTable.module.css' --cell-w — the days', and the totals' too), in px,
+ * and what's shown.
  * `name` (the Employee column's least width, --name-w) is null until dragged: the stylesheet's then
  * applies (narrower on a phone).
  */
-export const DEFAULT_COLUMN_WIDTHS = { cell: 42, total: 68, name: null, hideName: false, hideTotals: false, hideFooter: false };
+export const DEFAULT_COLUMN_WIDTHS = { cell: 42, name: null, hideName: false, hideTotals: false, hideFooter: false };
 // A row is as tall as most of a day's width (ScheduleTable's DAY_ASPECT), so no narrower than makes
 // a row that can still hold a name and its position.
 const CELL_RANGE = [40, 140];
-const TOTAL_RANGE = [44, 160];
 const NAME_RANGE = [120, 2000];
 // How far past its narrowest a side has to be dragged before it snaps hidden (and back out, to show
 // it again), in px.
@@ -22,10 +22,9 @@ const round = (value) => Math.round(value * 10) / 10;
 function readSaved() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && Number.isFinite(saved.cell) && Number.isFinite(saved.total)) {
+    if (saved && Number.isFinite(saved.cell)) {
       return {
         cell: clamp(saved.cell, CELL_RANGE),
-        total: clamp(saved.total, TOTAL_RANGE),
         name: Number.isFinite(saved.name) ? clamp(saved.name, NAME_RANGE) : null,
         hideName: saved.hideName === true,
         hideTotals: saved.hideTotals === true,
@@ -47,16 +46,16 @@ function save(widths) {
 }
 
 /**
- * Resizing the schedule table from the days' edges — every day keeps the same width, the edge
- * follows the pointer and the table's width stays the same:
- *   - the start edge (beside Employee): the days grow into the Employee column's room (its least
- *     width shrinks by what they gain, and so does the room it takes when there's more). Dragged on
+ * Resizing the schedule table from the days' edges — every day (and every total column, as wide as
+ * a day) keeps the same width, the edge follows the pointer and the table's width stays the same:
+ *   - the start edge (beside Employee): the days and totals grow into the Employee column's room (its
+ *     least width shrinks by what they gain, and so does the room it takes when there's more). Dragged on
  *     well past its narrowest, the Employee column snaps hidden — just the ID column stays — and the
  *     days fill its room; dragged back out, it returns. (Not where there's no ID column: a phone.)
  *     Dragged the other way it widens without limit: past the days' narrowest the table grows.
- *   - the end edge (beside the totals): the days grow into the totals' room the same way, and past
- *     their narrowest the totals fold to the last `keptTotalCount` (Total Working Days), the days
- *     taking the room of the rest.
+ *   - the end edge (beside the totals): dragged on over them, the totals fold to the last
+ *     `keptTotalCount` (Total Working Days), the Employee column taking the room of the rest; dragged
+ *     back, they return.
  *   - the foot edge (along the top of the totals rows under the table): dragged down, those rows
  *     fold to Total manpower of the day; dragged up, they all return.
  * Double-clicking an edge goes all the way: that side folded (the days as wide as they get), or —
@@ -75,6 +74,8 @@ export default function useDayResize({ dayCount, totalCount, keptTotalCount = 1,
   const [widths, setWidths] = useState(readSaved);
   const [resizing, setResizing] = useState(null); // 'start' | 'end' | 'foot' while dragging
   const hideName = canHideName && widths.hideName;
+  // The columns sharing a day's width: the days and the totals shown.
+  const span = dayCount + (widths.hideTotals ? keptTotalCount : totalCount);
 
   const onPointerDown = (event) => {
     const handle = event.target.closest?.('[data-resize]');
@@ -107,23 +108,18 @@ export default function useDayResize({ dayCount, totalCount, keptTotalCount = 1,
           // Widening the Employee column: the days give it their room down to their narrowest, and
           // past that the table simply grows wider (a small window: it scrolls sideways) so a long
           // name never stays cut short.
-          const cell = clamp(start.cell - dx / dayCount, CELL_RANGE);
+          const cell = clamp(start.cell - dx / span, CELL_RANGE);
           latest = { ...widths, hideName: false, cell: round(cell), name: round(clamp(start.name + dx, NAME_RANGE)) };
         } else {
-          // What the days gain the Employee column gives up.
-          const cell = clamp(start.cell - dx / dayCount, CELL_RANGE);
-          const nextName = clamp(start.name - (cell - start.cell) * dayCount, NAME_RANGE);
-          latest = { ...widths, hideName: false, cell: round(start.cell + (start.name - nextName) / dayCount), name: round(nextName) };
+          // What the days and totals gain the Employee column gives up.
+          const cell = clamp(start.cell - dx / span, CELL_RANGE);
+          const nextName = clamp(start.name - (cell - start.cell) * span, NAME_RANGE);
+          latest = { ...widths, hideName: false, cell: round(start.cell + (start.name - nextName) / span), name: round(nextName) };
         }
       } else if (start.hideTotals) {
         latest = { ...widths, hideTotals: dx > -SNAP };
-      } else if (dx > (start.total - TOTAL_RANGE[0]) * totalCount + SNAP) {
-        latest = { ...widths, cell: start.cell, total: start.total, hideTotals: true };
       } else {
-        // What the days gain the totals give up.
-        const cell = clamp(start.cell + dx / dayCount, CELL_RANGE);
-        const total = clamp(start.total - ((cell - start.cell) * dayCount) / totalCount, TOTAL_RANGE);
-        latest = { ...widths, hideTotals: false, cell: round(start.cell + ((start.total - total) * totalCount) / dayCount), total: round(total) };
+        latest = { ...widths, hideTotals: dx > SNAP };
       }
       setWidths(latest);
     };
@@ -155,14 +151,10 @@ export default function useDayResize({ dayCount, totalCount, keptTotalCount = 1,
     save(next);
   };
 
-  // With the totals folded, the days take the room of the ones hidden (the Employee column keeps its
-  // own); with the Employee column hidden, the day columns share whatever is left (ScheduleTable
+  // With the Employee column hidden, the day and total columns share whatever is left (ScheduleTable
   // leaves their width unset), so --cell-w only sets the table's least width.
-  const foldedTotals = totalCount - keptTotalCount;
-  const cell = widths.hideTotals && !hideName ? widths.cell + (widths.total * foldedTotals) / Math.max(dayCount, 1) : widths.cell;
   const style = {
-    '--cell-w': `${round(cell)}px`,
-    '--total-w': `${widths.total}px`,
+    '--cell-w': `${round(widths.cell)}px`,
     ...(widths.name != null ? { '--name-w': `${widths.name}px` } : {}),
   };
 

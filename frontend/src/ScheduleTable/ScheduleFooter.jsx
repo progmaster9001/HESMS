@@ -1,6 +1,6 @@
 import { Table } from '@mantine/core';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { cx, dayEdge, formatCount, toneVars, visibleFooterRows } from './scheduleUtils';
+import { cx, dayEdge, formatCount, pinRight, toneVars, visibleFooterRows } from './scheduleUtils';
 import { FootEdge, ResizeEdge } from './ShiftCell';
 import classes from './ScheduleTable.module.css';
 
@@ -50,8 +50,8 @@ export default function ScheduleFooter({ days, footerTotals, columnTotals, showM
           {totalColumns.map((col, index) => (
             <Table.Td
               key={col.key}
-              className={cx(classes.totalCell, index === 0 && classes.totalStart)}
-              style={toneVars(col.color)}
+              className={cx(classes.totalCell, classes.stickyTotal, index === 0 && classes.totalStart)}
+              style={{ ...toneVars(col.color), ...pinRight(index, totalColumns.length) }}
             >
               {row.showColumnTotals ? formatCount(columnTotals[col.key]) : null}
               {index === 0 && <ResizeEdge edge="end" place="after" extra />}

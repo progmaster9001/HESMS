@@ -1,13 +1,17 @@
 import { Table } from '@mantine/core';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { cx, dayEdge, toneVars } from './scheduleUtils';
+import { cx, dayEdge, pinRight, toneVars } from './scheduleUtils';
 import { ResizeEdge } from './ShiftCell';
 import classes from './ScheduleTable.module.css';
 
 /**
  * The two header rows (sticky while the table scrolls). A holiday's day (`day.holiday`) is outlined
- * in the holiday kind's color, its name on hover.
+ * in the holiday kind's color, its name on hover. A total column is a day wide, so its heading
+ * leaves out what's in brackets ("Phy. OFF (SHO, RO, AB)" → "Phy. OFF"); the whole of it shows on
+ * hover.
  */
+const shortLabel = (label = '') => label.replace(/\s*\([^)]*\)/g, '').trim() || label;
+
 export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMeta, showName = true, totalColumns = TOTAL_COLUMNS }) {
   return (
     <Table.Thead>
@@ -27,7 +31,7 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
         )}
         <Table.Th colSpan={days.length}>{monthLabel}</Table.Th>
         {totalColumns.length > 0 && (
-          <Table.Th colSpan={totalColumns.length} className={classes.totalStart}>
+          <Table.Th colSpan={totalColumns.length} className={cx(classes.totalStart, classes.stickyTotal)}>
             Totals
           </Table.Th>
         )}
@@ -59,12 +63,12 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
           <Table.Th
             key={col.key}
             title={columnHeaders[col.key]}
-            className={cx(classes.totalHeadCell, index === 0 && classes.totalStart)}
-            style={toneVars(col.color)}
+            className={cx(classes.totalHeadCell, classes.stickyTotal, index === 0 && classes.totalStart)}
+            style={{ ...toneVars(col.color), ...pinRight(index, totalColumns.length) }}
           >
             <span className={classes.totalHead}>
               <span className={classes.dot} />
-              {columnHeaders[col.key]}
+              {shortLabel(columnHeaders[col.key])}
             </span>
             {index === 0 && <ResizeEdge edge="end" place="after" extra />}
           </Table.Th>
