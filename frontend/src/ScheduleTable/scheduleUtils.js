@@ -14,9 +14,6 @@ export const dayEdge = (index, dayCount) => (index === 0 ? 'start' : index === d
 export const formatCount = (n) => (n === 0 ? '•' : n);
 
 /** Sets --tone (the dot) and --tone-soft (the header and cell wash: its palest shade, the table being always light), which tint a Total column. */
-/** A total column's place from the right, for pinning it there (--right-i: 0 is the last). */
-export const pinRight = (index, count) => ({ '--right-i': count - 1 - index });
-
 export const toneVars = (color) => ({ '--tone': `var(--mantine-color-${color}-6)`, '--tone-soft': `var(--mantine-color-${color}-0)` });
 
 /**

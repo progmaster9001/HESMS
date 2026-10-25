@@ -2,7 +2,7 @@ import { Table } from '@mantine/core';
 import { Link, useLocation } from 'react-router-dom';
 import ShiftCell, { ResizeEdge } from './ShiftCell';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { cx, dayEdge, formatCount, pinRight, toneVars } from './scheduleUtils';
+import { cx, dayEdge, formatCount, toneVars } from './scheduleUtils';
 import classes from './ScheduleTable.module.css';
 import EmployeeAvatar from '../components/EmployeeAvatar';
 import { GripIcon, TrashIcon } from '../ShiftCodeManager/Icons';
@@ -126,8 +126,8 @@ export default function ScheduleRow({ employee, line, days, shifts, totals, show
         return (
           <Table.Td
             key={col.key}
-            className={cx(classes.totalCell, classes.stickyTotal, index === 0 && classes.totalStart)}
-            style={{ ...toneVars(col.color), ...pinRight(index, totalColumns.length), ...emphasis }}
+            className={cx(classes.totalCell, index === 0 && classes.totalStart)}
+            style={{ ...toneVars(col.color), ...emphasis }}
           >
             <span className={count === 0 ? classes.zero : undefined}>{formatCount(count)}</span>
             {index === 0 && <ResizeEdge edge="end" place="after" extra />}

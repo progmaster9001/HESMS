@@ -1,6 +1,6 @@
 import { Table } from '@mantine/core';
 import { TOTAL_COLUMNS } from './scheduleConfig';
-import { cx, dayEdge, pinRight, toneVars } from './scheduleUtils';
+import { cx, dayEdge, toneVars } from './scheduleUtils';
 import { ResizeEdge } from './ShiftCell';
 import classes from './ScheduleTable.module.css';
 
@@ -18,7 +18,7 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
       {/* Row 1: identity columns + a label over the days and over the totals */}
       <Table.Tr className={classes.groupRow}>
         {showMeta && (
-          <Table.Th rowSpan={2} className={cx(classes.headLeft, classes.stickyId)}>
+          <Table.Th rowSpan={2} className={cx(classes.headLeft, classes.stickyId)} data-col="id">
             ID
             {!showName && <ResizeEdge edge="start" place="before" extra />}
           </Table.Th>
@@ -31,7 +31,7 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
         )}
         <Table.Th colSpan={days.length}>{monthLabel}</Table.Th>
         {totalColumns.length > 0 && (
-          <Table.Th colSpan={totalColumns.length} className={cx(classes.totalStart, classes.stickyTotal)}>
+          <Table.Th colSpan={totalColumns.length} className={cx(classes.totalStart)}>
             Totals
           </Table.Th>
         )}
@@ -63,8 +63,8 @@ export default function ScheduleHeader({ days, monthLabel, columnHeaders, showMe
           <Table.Th
             key={col.key}
             title={columnHeaders[col.key]}
-            className={cx(classes.totalHeadCell, classes.stickyTotal, index === 0 && classes.totalStart)}
-            style={{ ...toneVars(col.color), ...pinRight(index, totalColumns.length) }}
+            className={cx(classes.totalHeadCell, index === 0 && classes.totalStart)}
+            style={toneVars(col.color)}
           >
             <span className={classes.totalHead}>
               <span className={classes.dot} />

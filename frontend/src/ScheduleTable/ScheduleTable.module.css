@@ -167,8 +167,7 @@
   --group-h: 24px;
   --head-h: 46px;
   --id-w: 76px;
-  --name-w: 250px;
-  --cell-w: 42px; /* useDayResize sets it; a row is DAY_ASPECT of a day's width tall (ScheduleTable.jsx) */
+  --name-w: 250px; /* useDayResize sets it once dragged; the days and totals share what's left */
 
   /* The table is always light (below), so these are the light theme's colours. */
   --surface: var(--mantine-color-body);
@@ -177,7 +176,6 @@
   --line: var(--mantine-color-gray-2);
   --line-strong: var(--mantine-color-default-border);
 
-  --foot-h: var(--row-h); /* each totals row: they stack at the bottom while the table scrolls */
 
   position: relative;
   /* Off a phone it fills the window under the toolbar (.card[data-fill]) and the table scrolls
@@ -280,7 +278,10 @@
 }
 
 /* ==================================================================
-   Sticky columns (ID + Employee stay visible while scrolling sideways)
+   ID + Employee columns. Not pinned sideways: the table fits its container (the days shrink), and
+   when it can't (the days at their narrowest) it scrolls as one strip, nothing sliding over the
+   days. Still sticky, with no `left` offset, only so the header's ID/Employee cells keep their
+   `top: 0`. A line at the right sets them apart from the days.
 =================================================================== */
 .table .stickyId,
 .table .stickyName,
@@ -289,32 +290,9 @@
   z-index: 3;
 }
 
-.table .stickyId {
-  left: 0;
-}
-
-.table .stickyName {
-  left: var(--id-w);
-  box-shadow: 1px 0 0 var(--line);
-}
-
+.table .stickyName,
 .table .stickyLabel {
-  left: 0;
   box-shadow: 1px 0 0 var(--line);
-}
-
-/* At mobile widths (where the ID column is already dropped — see `compact`/`showMeta` in
-   ScheduleTable.jsx), unpin the remaining Employee/label column too, so the whole table scrolls
-   together as one strip. Dropping `left` (rather than `position`) is enough on its own: a sticky
-   element with no `left` offset just doesn't pin horizontally, while a header cell's separate
-   `top: 0` (its own offset, untouched here) keeps it stuck to the top of the page as normal. */
-@media (max-width: 48em) {
-  .table .stickyId,
-  .table .stickyName,
-  .table .stickyLabel {
-    left: auto;
-    box-shadow: none;
-  }
 }
 
 /* ==================================================================
@@ -912,7 +890,7 @@
 .table th.totalHeadCell {
   padding: 0 1px;
   /* A little smaller with a narrow day, so a word like "Working" still fits whole. */
-  font-size: clamp(8.5px, calc(var(--day-w, var(--cell-w)) * 0.21), var(--app-font-size-2xs));
+  font-size: clamp(7px, calc(var(--day-w, 42px) * 0.21), var(--app-font-size-2xs));
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: var(--mantine-color-text);
@@ -945,7 +923,7 @@
 
 /* A day wide: its figure shrinks a little with a narrow day so "127.5" still fits. */
 .table td.totalCell {
-  font-size: clamp(11px, calc(var(--day-w, var(--cell-w)) * 0.3), var(--mantine-font-size-sm));
+  font-size: clamp(11px, calc(var(--day-w, 42px) * 0.3), var(--mantine-font-size-sm));
   font-weight: 600;
   background-image: linear-gradient(var(--tone-soft), var(--tone-soft));
 }
@@ -955,29 +933,6 @@
   color: var(--mantine-color-gray-5);
 }
 
-/* The totals stay at the right while the days scroll sideways (each --right-i days' widths from
-   the edge), over the days, under the header's corner. Not on a phone, where the whole table
-   scrolls as one strip (like the Employee column). */
-.table .stickyTotal {
-  position: sticky;
-  right: calc(var(--right-i, 0) * var(--day-w, var(--cell-w)));
-  z-index: 3;
-}
-
-.table thead th.stickyTotal {
-  z-index: 7;
-}
-
-.table tfoot .stickyTotal {
-  z-index: 5;
-}
-
-@media (max-width: 48em) {
-  .table .stickyTotal {
-    right: auto;
-  }
-}
-
 /* ==================================================================
    Footer
 =================================================================== */
@@ -985,17 +940,8 @@
   --row-bg: var(--surface-muted);
 }
 
-/* The totals stay at the bottom while the table scrolls, each row above the ones under it. */
-.table tfoot th,
-.table tfoot td {
-  position: sticky;
-  bottom: var(--foot-offset, 0px);
-  z-index: 4;
-}
-
-.table tfoot th.stickyLabel {
-  z-index: 6;
-}
+/* The totals rows follow the employees' rows (never over them): folding or showing them moves the
+   end of the table, nothing else. */
 
 .table tfoot tr:first-child > * {
   border-top: 1px solid var(--line-strong);

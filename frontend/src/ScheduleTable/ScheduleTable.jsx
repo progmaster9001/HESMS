@@ -30,7 +30,7 @@ import ScheduleToolbar from './ScheduleToolbar';
 import { TOTAL_COLUMNS } from './scheduleConfig';
 import { buildScheduleView, rosterLineOf, scheduleSignatories } from './scheduleUtils';
 import useCellSelection from './useCellSelection';
-import useDayResize from './useDayResize';
+import useDayResize, { MIN_CELL_W } from './useDayResize';
 import useSchedule from './useSchedule';
 import classes from './ScheduleTable.module.css';
 import { STATUS_COLORS } from '../theme/status';
@@ -301,15 +301,15 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const compact = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
   const showMeta = !compact;
 
-  // The day columns' width (and the totals', the Employee column's), dragged from the days' edges —
-  // and what's hidden or folded: the Employee column (not on a phone, which has no ID column to fall
+  // The Employee column's width, dragged from the days' edge beside it (the days and totals fill
+  // what's left) — and what's hidden or folded: the Employee column (not on a phone, which has no ID column to fall
   // back on), the total columns (to Total Working Days), the totals rows (to the manpower one).
   const dayResize = useDayResize({ dayCount: days.length, totalCount: TOTAL_COLUMNS.length, keptTotalCount: FOLDED_TOTAL_COLUMNS.length, canHideName: showMeta });
   const showName = !dayResize.widths.hideName;
   const totalColumns = dayResize.widths.hideTotals ? FOLDED_TOTAL_COLUMNS : TOTAL_COLUMNS;
 
   // Days a little wider than tall: every row DAY_ASPECT of a day's width tall (never under
-  // MIN_ROW_H) — measured, since with the Employee column hidden the days share whatever room is left.
+  // MIN_ROW_H) — measured, since the days share whatever room the other columns leave.
   const [daySize, setDaySize] = useState(null);
   useEffect(() => {
     const firstDay = scrollerRef.current?.querySelector('[data-col="first-day"]');
@@ -338,10 +338,11 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
   const lineOf = rosterLineOf(schedule.employeeLines, days[days.length - 1]?.key, positions, settings);
   const rangeLabel = days.length > 0 ? `${schedule.monthLabel}, days ${days[0].day}–${days[days.length - 1].day}` : '';
 
-  // Lets the table stay as wide as its content and scroll inside the container.
+  // The table fills its container, the days and totals sharing what the ID and Employee columns
+  // leave; only when that would make them narrower than MIN_CELL_W does it stop shrinking and scroll.
   const minWidth = `calc(${showMeta ? 'var(--id-w) + ' : ''}${showName ? 'var(--name-w) + ' : ''}${
-    days.length
-  } * var(--cell-w) + ${totalColumns.length} * var(--cell-w))`;
+    (days.length + totalColumns.length) * MIN_CELL_W
+  }px)`;
 
   // Opening a schedule takes the Schedule Edit privilege (anyone who sees the list can look at its
   // printed version there instead) — even by typing its URL.
@@ -603,23 +604,24 @@ function ScheduleTableView({ record, departments, employees, positions, shiftCod
                 ? {
                     ...dayResize.style,
                     '--row-h': `${Math.max(MIN_ROW_H, Math.round(daySize * DAY_ASPECT))}px`,
-                    // A day's width as drawn (the totals' too): where each pinned total sits from the right.
+                    // A day's width as drawn (the totals' too), which their figures and headings size to.
                     '--day-w': `${daySize}px`,
                   }
                 : dayResize.style
             }
           >
             <Table className={classes.table} withRowBorders={false} style={{ minWidth }}>
-              {/* Fixed widths for every column except Employee, which takes the leftover space — or,
-                  with Employee hidden, the days and totals, sharing it. A total is as wide as a day. */}
+              {/* ID and Employee have their widths; the days and totals share the rest equally (a
+                  total as wide as a day), so widening Employee or showing the folded totals pushes
+                  them narrower rather than covering them. */}
               <colgroup>
                 {showMeta && <col style={{ width: 'var(--id-w)' }} />}
-                {showName && <col />}
+                {showName && <col style={{ width: 'var(--name-w)' }} />}
                 {days.map((day) => (
-                  <col key={day.key} style={showName ? { width: 'var(--cell-w)' } : undefined} />
+                  <col key={day.key} />
                 ))}
                 {totalColumns.map((col) => (
-                  <col key={col.key} style={showName ? { width: 'var(--cell-w)' } : undefined} />
+                  <col key={col.key} />
                 ))}
               </colgroup>
 
