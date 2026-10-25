@@ -218,8 +218,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
             component={Link}
             to={backTo ?? '/employees'}
             state={backTo ? undefined : BACK_TO_LIST}
-            variant="white"
-            color="teal"
+            variant="default"
             aria-label={backTo ? 'Back to the schedule' : 'Back to employees'}
           >
             <ArrowLeftIcon />
@@ -234,12 +233,12 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
                 {employee.position || 'No position'} · {employee.idNo}
               </Text>
               {employee.status && (
-                <Badge variant="white" size="sm" radius="sm" tt="none" className={classes.statusBadge}>
+                <Badge variant="light" color={STATUS_COLORS.neutral} size="sm" radius="sm" tt="none" className={classes.statusBadge}>
                   {employee.status}
                 </Badge>
               )}
               {formDirty && (
-                <Badge variant="white" color={STATUS_COLORS.warning} size="sm" radius="sm" tt="none" role="status" className={classes.pendingBadge}>
+                <Badge variant="light" color={STATUS_COLORS.warning} size="sm" radius="sm" tt="none" role="status" className={classes.pendingBadge}>
                   Pending save
                 </Badge>
               )}
@@ -249,8 +248,8 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
 
         {can.delete && (
           <Button
-            variant="white"
-            color="red"
+            variant="light"
+            color={STATUS_COLORS.danger}
             className={classes.deleteButton}
             loading={remove.pending}
             onClick={() => setConfirmingDelete(true)}

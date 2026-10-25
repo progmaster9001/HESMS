@@ -2,31 +2,32 @@
   background-color: var(--app-surface);
 }
 
-/* The name bar and the folder tabs under it stay at the top while the page scrolls — on green (like
-   Home's greeting), in white. The tabs keep their own colours, so they read as folders resting on it. */
+/* The name bar and the folder tabs under it stay at the top while the page scrolls — on a quiet
+   grey band (a shade off the page: lighter grey, or darker in dark mode). The tabs keep their own
+   colours, so they read as folders resting on it. */
 .header {
   position: sticky;
   top: 0;
   z-index: 10;
   overflow: hidden;
-  color: var(--mantine-primary-color-contrast);
-  background-color: var(--mantine-primary-color-filled);
+  color: var(--app-text);
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
   border-top-left-radius: var(--mantine-radius-lg);
   border-top-right-radius: var(--mantine-radius-lg);
   border-bottom: 1px solid var(--app-border);
 }
 
 .title.title {
-  color: var(--app-on-brand);
+  color: var(--app-text);
 }
 
 .meta.meta {
-  color: var(--app-on-brand-muted);
+  color: var(--app-text-muted);
 }
 
-/* A ring so the avatar's own colours stand off the green. */
+/* A ring of the page's colour, so the avatar's own colours stand off the band. */
 .avatar {
-  box-shadow: 0 0 0 2px var(--app-on-brand-ring);
+  box-shadow: 0 0 0 2px var(--app-surface);
 }
 
 .toolbar {

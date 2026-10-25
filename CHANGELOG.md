@@ -12,6 +12,7 @@ stops if the version has none. One line per change, as the people using it would
 
 - The sidebar is a dark green panel (in light and dark mode alike), set apart from the page so
   it's plain where to go; the phone's menu too.
+- An employee's page: the header with their name is a quiet grey instead of green.
 
 - Schedule (browse): the schedules are listed by department, in the Departments page's order (a
   department's own schedules, then its sub-departments'), each department under its name on a
