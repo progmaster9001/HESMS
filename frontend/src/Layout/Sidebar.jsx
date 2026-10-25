@@ -119,31 +119,32 @@ export default function Sidebar({
           if (!section.items) {
             // a top-level leaf with no group
             const isActive = isPathActive(pathname, section.path);
-            const button = (
-              <UnstyledButton
+            // Always inside its Tooltip (only on when it's the rail), so expanding or collapsing doesn't
+            // re-create the item and replay its entrance.
+            return (
+              <Tooltip
                 key={section.key}
-                component={Link}
-                to={section.path}
-                className={classes.navButton}
-                data-active={isActive || undefined}
-                aria-current={isActive || undefined}
-                onClick={onNavigate}
-                onPointerDown={ripple}
-                style={place}
+                label={section.label}
+                position="right"
+                withArrow
+                openDelay={200}
+                disabled={!isRail}
               >
-                {isActive && (
-                  <span className={classes.activePill} />
-                )}
-                <Icon className={classes.navIcon} />
-                {!isRail && <span className={classes.navLabel}>{section.label}</span>}
-              </UnstyledButton>
-            );
-            return isRail ? (
-              <Tooltip key={section.key} label={section.label} position="right" withArrow openDelay={200}>
-                {button}
+                <UnstyledButton
+                  component={Link}
+                  to={section.path}
+                  className={classes.navButton}
+                  data-active={isActive || undefined}
+                  aria-current={isActive || undefined}
+                  onClick={onNavigate}
+                  onPointerDown={ripple}
+                  style={place}
+                >
+                  {isActive && <span className={classes.activePill} />}
+                  <Icon className={classes.navIcon} />
+                  {!isRail && <span className={classes.navLabel}>{section.label}</span>}
+                </UnstyledButton>
               </Tooltip>
-            ) : (
-              button
             );
           }
 
@@ -166,13 +167,9 @@ export default function Sidebar({
 
           return (
             <div key={section.key} className={classes.group} style={place}>
-              {isRail ? (
-                <Tooltip label={section.label} position="right" withArrow openDelay={200}>
-                  {groupHeader}
-                </Tooltip>
-              ) : (
-                groupHeader
-              )}
+              <Tooltip label={section.label} position="right" withArrow openDelay={200} disabled={!isRail}>
+                {groupHeader}
+              </Tooltip>
 
               {!isRail && (
                 <div className={classes.subList}>

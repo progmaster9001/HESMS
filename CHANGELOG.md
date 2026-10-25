@@ -10,7 +10,9 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
-- Sidebar: expanding or collapsing it no longer fades and slides the items' labels in; they just show.
+## 1.16.1 — 2026-10-25
+
+- Sidebar: expanding or collapsing it no longer fades and slides the items in; they just show.
 
 ## 1.16.0 — 2026-10-25
 
