@@ -16,7 +16,7 @@ import { useShiftCodes } from '../hooks/useShiftCodes';
 import { usePolicySettings } from '../hooks/useSettings';
 import { useStatuses } from '../hooks/useStatuses';
 import { useDepartmentScope } from '../Layout/PermissionsContext';
-import { listContainerVariants, listItemVariants } from '../motion/motion';
+import useListMotion from '../motion/useListMotion';
 import { DownloadIcon, PlusIcon, SearchIcon, UploadIcon } from '../ShiftCodeManager/Icons';
 import DepartmentFilter from './DepartmentFilter';
 import EmployeeExportDialog from './EmployeeExportDialog';
@@ -273,6 +273,7 @@ function EmployeeListView({ can, departments, positions, statuses }) {
   const pickable = LIST_COLUMNS.filter((c) => !c.full || can.view);
   const columns = pickable.filter((c) => shownColumns.has(c.key));
   const phone = useMediaQuery('(max-width: 48em)');
+  const listMotion = useListMotion();
 
   const departmentById = useMemo(() => Object.fromEntries(departments.map((d) => [d.id, d])), [departments]);
   const positionByName = useMemo(() => Object.fromEntries(positions.map((p) => [p.name, p])), [positions]);
@@ -491,9 +492,9 @@ function EmployeeListView({ can, departments, positions, statuses }) {
             {stateRow ? (
               <Table.Tbody>{stateRow}</Table.Tbody>
             ) : (
-              <MotionTbody key={`${pagination.page}`} variants={listContainerVariants} initial="hidden" animate="visible">
+              <MotionTbody key={`${pagination.page}`} variants={listMotion.container} initial="hidden" animate="visible">
                 {rows.map((employee) => (
-                  <EmployeeRow key={employee.id} employee={employee} columns={columns} context={cellContext} onOpen={() => navigate(`/employees/${employee.id}`)} />
+                  <EmployeeRow key={employee.id} employee={employee} columns={columns} context={cellContext} variants={listMotion.item} onOpen={() => navigate(`/employees/${employee.id}`)} />
                 ))}
               </MotionTbody>
             )}
@@ -617,10 +618,10 @@ function AddEmployee({ departments, positions, statuses, onDone, onCreated }) {
   );
 }
 
-function EmployeeRow({ employee, columns, context, onOpen }) {
+function EmployeeRow({ employee, columns, context, variants, onOpen }) {
   return (
     <MotionTr
-      variants={listItemVariants}
+      variants={variants}
       className={classes.employeeRow}
       tabIndex={0}
       role="link"

@@ -14,7 +14,7 @@ import { drawerTransitionProps, menuTransitionProps, modalTransitionProps } from
 const FONT = '"Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 // Modal/Drawer/Menu transitions (src/motion/motion.js) — every modal in the app picks these up. With
-// "Disable animations" on (Settings › General, per browser) they open and close instantly.
+// Animations: Off (Settings › General, per browser) they open and close instantly.
 const NO_TRANSITION = { duration: 0, exitDuration: 0 };
 
 export const buildTheme = (still) =>

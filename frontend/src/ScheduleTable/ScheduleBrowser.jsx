@@ -4,7 +4,8 @@ import { ActionIcon, Badge, Button, Group, SegmentedControl, Table, Text, Toolti
 import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
 import { AnimatePresence, motion } from 'framer-motion';
-import { listContainerVariants, listItemVariants, slideVariants } from '../motion/motion';
+import { slideVariants } from '../motion/motion';
+import useListMotion from '../motion/useListMotion';
 import DataState from '../components/DataState';
 import { combineResources } from '../hooks/resourceStore';
 import { useDepartments } from '../hooks/useDepartments';
@@ -155,6 +156,7 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   // Create Schedule's two steps: 'pick' (a preset, PresetPicker.jsx) then, for one from scratch, 'new'
   // (CreateScheduleForm.jsx); false while closed.
   const [creating, setCreating] = useState(false);
+  const listMotion = useListMotion();
   // Where the page is (year, month, half) as one number, and which way the last move went (1 later,
   // -1 earlier): the month's title and its list slide in from that side.
   const position = (browser.year * 12 + browser.month) * 2 + (browser.half - 1);
@@ -326,13 +328,13 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                         ))}
                       </Table.Tr>
                     </Table.Thead>
-                    <MotionTbody variants={listContainerVariants} initial="hidden" animate="visible">
+                    <MotionTbody variants={listMotion.container} initial="hidden" animate="visible">
                       {rows.map((row) => {
                         const { department, empty } = rowInfo(row);
                         return (
                           <MotionTr
                             key={row.schedule.id}
-                            variants={listItemVariants}
+                            variants={listMotion.item}
                             className={classes.row}
                             data-openable={canOpen || undefined}
                             onClick={canOpen ? () => goToTable(row.schedule.id) : undefined}
@@ -387,13 +389,13 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                   </Table>
                 </div>
 
-                <motion.div className={classes.cards} variants={listContainerVariants} initial="hidden" animate="visible">
+                <motion.div className={classes.cards} variants={listMotion.container} initial="hidden" animate="visible">
                   {rows.map((row) => {
                     const { department, empty } = rowInfo(row);
                     return (
                       <motion.div
                         key={row.schedule.id}
-                        variants={listItemVariants}
+                        variants={listMotion.item}
                         className={classes.scheduleCard}
                         data-openable={canOpen || undefined}
                         onClick={canOpen ? () => goToTable(row.schedule.id) : undefined}

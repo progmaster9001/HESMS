@@ -3,7 +3,7 @@ import { useMantineColorScheme } from '@mantine/core';
 
 /**
  * "Automatic dark mode" (Settings › General): a per-browser preference, kept in localStorage like
- * "Disable animations". While it's on the app is dark from DARK_FROM (18:00) to DARK_UNTIL (06:00)
+ * Animations. While it's on the app is dark from DARK_FROM (18:00) to DARK_UNTIL (06:00)
  * and light the rest of the day, switching on the hour without a reload; public/color-scheme.js
  * applies it before the first paint too. Choosing light or dark yourself (the sidebar's moon / sun)
  * turns it off.

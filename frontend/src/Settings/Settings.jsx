@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Group, Switch, Text, TextInput } from '@mantine/core';
+import { Button, Group, SegmentedControl, Switch, Text, TextInput } from '@mantine/core';
 import { useSearchParams } from 'react-router-dom';
 import FolderTabs from '../components/FolderTabs';
 import PageCard, { PageBody } from '../components/PageCard';
@@ -8,7 +8,7 @@ import { notify } from '../components/notify';
 import { getWeatherSettings, saveWeatherSettings, searchWeatherPlaces } from '../api/weather';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { onLiveChange } from '../hooks/useLiveUpdates';
-import { setAnimationsDisabled, useAnimationsDisabled } from '../motion/animationPreference';
+import { setMotionLevel, useMotionPreference } from '../motion/animationPreference';
 import { DARK_FROM, DARK_UNTIL, setColorSchemeAuto, useColorSchemeAuto } from '../theme/colorSchemeAuto';
 import { usePermissions } from '../Layout/PermissionsContext';
 import { getErrorMessage } from '../utils/apiErrors';
@@ -225,6 +225,13 @@ function WeatherSettings({ canEdit }) {
   );
 }
 
+/** What each Animations choice does (motion/animationPreference.js). */
+const MOTION_HINTS = {
+  off: 'Nothing moves: dialogs, menus and page changes happen instantly. The loading stethoscope still beats.',
+  subtle: 'Only movement that shows what changed: page and tab changes, a month sliding in, dialogs, notifications.',
+  full: 'Everything: also cards and sections rising in, counts rolling up, and charts and bars growing.',
+};
+
 /** An hour of the day as on a clock: 18 → "6 PM". */
 const clock = (hour) => `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
 
@@ -233,7 +240,7 @@ const clock = (hour) => `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
  * shared with other devices or users.
  */
 function DevicePreferences() {
-  const animationsDisabled = useAnimationsDisabled();
+  const motion = useMotionPreference();
   const colorSchemeAuto = useColorSchemeAuto();
   return (
     <>
@@ -244,12 +251,25 @@ function DevicePreferences() {
         </Text>
       </div>
       <div className={layout.card}>
-        <Switch
-          label="Disable animations"
-          description="Dialogs, menus, page changes and other movement happen instantly instead of sliding or fading."
-          checked={animationsDisabled}
-          onChange={(e) => setAnimationsDisabled(e.currentTarget.checked)}
-        />
+        <div>
+          <Text size="sm" fw={500} id="motion-level-label">
+            Animations
+          </Text>
+          <Text size="xs" c="dimmed" mb={8}>
+            {MOTION_HINTS[motion.chosen]}
+            {motion.chosen === 'full' && motion.reduced && ' This computer is set to reduce motion, so it shows as Subtle.'}
+          </Text>
+          <SegmentedControl
+            aria-labelledby="motion-level-label"
+            value={motion.chosen}
+            onChange={setMotionLevel}
+            data={[
+              { value: 'off', label: 'Off' },
+              { value: 'subtle', label: 'Subtle' },
+              { value: 'full', label: 'Full' },
+            ]}
+          />
+        </div>
         <Switch
           label="Automatic dark mode"
           description={`Dark from ${clock(DARK_FROM)} to ${clock(DARK_UNTIL)}, light otherwise. Picking light or dark in the sidebar turns it off.`}

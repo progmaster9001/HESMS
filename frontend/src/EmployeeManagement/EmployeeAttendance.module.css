@@ -450,3 +450,11 @@
     transform: translateX(-50%) scaleY(1);
   }
 }
+
+/* Below Animations: Full (Settings › General; motion/animationPreference.js) these entrances don't play. */
+:global(:root:not([data-motion='full'])) .page > *,
+:global(:root:not([data-motion='full'])) .stat,
+:global(:root:not([data-motion='full'])) .outcomeBar,
+:global(:root:not([data-motion='full'])) .dtBar {
+  animation: none;
+}

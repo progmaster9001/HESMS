@@ -25,7 +25,7 @@
 }
 
 /*
- * "Disable animations" (Settings › General, kept per browser — see animationPreference.js): no
+ * Animations: Off (Settings › General, kept per browser — see animationPreference.js): no
  * transitions or animations anywhere, except the loading spinners, which keep turning so a wait
  * still looks like a wait.
  */

@@ -10,6 +10,11 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+- Settings › General › Animations: Off, Subtle or Full (per browser), in place of "Disable
+  animations". Full is everything; Subtle keeps only the movement that shows what changed (pages,
+  tabs, a month sliding in, dialogs, notifications) without the entrances; Off is nothing but the
+  loader. Whoever had "Disable animations" on gets Off. A computer set to reduce motion gets Subtle.
+
 - Schedule (browse): the months come in one after another and the open month's highlight slides to
   the one picked; changing month or half slides the title and the list out one side and the new
   ones in from the other (from the right going forward, the left going back), the rows coming in
@@ -23,7 +28,7 @@ stops if the version has none. One line per change, as the people using it would
 - An employee's page comes in with some life: the photo settles and the name and details follow,
   the sections rise in one after another (again on switching tabs), the shift gauges sweep round,
   the day-by-day bars and charts grow into place, and "Pending save" pops in. Off with
-  Settings › General › Disable animations, or the system's reduced motion.
+  Settings › General › Animations: Subtle or Off, or the system's reduced motion.
 
 - A page that's loading shows its stethoscope and "Loading…" in the middle of the page (and of the
   window while signing in), instead of a line at the top.

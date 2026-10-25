@@ -203,3 +203,11 @@
     transform: scale(1);
   }
 }
+
+/* Below Animations: Full (Settings › General; motion/animationPreference.js) these entrances don't play. */
+:global(:root:not([data-motion='full'])) .avatar,
+:global(:root:not([data-motion='full'])) .title.title,
+:global(:root:not([data-motion='full'])) .metaRow,
+:global(:root:not([data-motion='full'])) .deleteButton {
+  animation: none;
+}

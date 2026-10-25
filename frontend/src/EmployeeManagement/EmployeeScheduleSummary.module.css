@@ -114,3 +114,9 @@
     clip-path: inset(0 0 0 0);
   }
 }
+
+/* Below Animations: Full (Settings › General; motion/animationPreference.js) these entrances don't play. */
+:global(:root:not([data-motion='full'])) .gaugeValueRing,
+:global(:root:not([data-motion='full'])) .splitBar {
+  animation: none;
+}

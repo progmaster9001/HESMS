@@ -605,7 +605,7 @@
 /* ==================================================================
    Entrance: the greeting, then the cards one after another (each column a step behind the one
    before), the duty tiles, the attention rows and the calendar's days. All of it is the theme's
-   motion timings, so "Disable animations" and reduced motion turn it off (motion.css).
+   motion timings; below Animations: Full they don't play (the block at the end).
 =================================================================== */
 .headerText > :first-child {
   animation: homeSlideIn calc(var(--motion-duration-slow) * 1.6) var(--motion-ease-decelerate) both;
@@ -708,4 +708,15 @@
   100% {
     transform: scale(1);
   }
+}
+
+/* Below Animations: Full (Settings › General; motion/animationPreference.js) these entrances don't play. */
+:global(:root:not([data-motion='full'])) .headerText > :first-child,
+:global(:root:not([data-motion='full'])) .headerMeta,
+:global(:root:not([data-motion='full'])) .actions,
+:global(:root:not([data-motion='full'])) .slot,
+:global(:root:not([data-motion='full'])) .tile,
+:global(:root:not([data-motion='full'])) .compactList > *,
+:global(:root:not([data-motion='full'])) .calendarDay {
+  animation: none;
 }

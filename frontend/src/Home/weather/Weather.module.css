@@ -7,7 +7,7 @@
    rest and whenever it's overcast.
 
    Plain gradients and rgba() only - the screens must work in Windows 7's Chrome 109. Its animations
-   (twinkling, drifting, rain) stop with "Disable animations" and with the system's reduced motion. */
+   (twinkling, drifting, rain) stop with Animations: Off and with the system's reduced motion. */
 
 .skyPaint {
   --sky-ink: #fff;
@@ -417,4 +417,13 @@
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
   }
+}
+
+/* Below Animations: Full the sun and moon are simply in place (the sun keeps its glow). */
+:global(:root:not([data-motion='full'])) .sun {
+  animation: sunGlow 6s ease-in-out infinite;
+}
+
+:global(:root:not([data-motion='full'])) .moon {
+  animation: none;
 }

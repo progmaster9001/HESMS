@@ -617,3 +617,8 @@
   flex-direction: column;
   min-height: 0;
 }
+
+/* Below Animations: Full (Settings › General; motion/animationPreference.js) these entrances don't play. */
+:global(:root:not([data-motion='full'])) .monthItem {
+  animation: none;
+}
