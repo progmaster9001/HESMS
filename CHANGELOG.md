@@ -13,6 +13,9 @@ stops if the version has none. One line per change, as the people using it would
 - Schedule (browse): the schedules are listed by department, in the Departments page's order (a
   department's own schedules, then its sub-departments'), each department under its name on a
   shaded band.
+- Schedule (browse): a schedule with days still blank is marked "Incomplete · 30 blank" (hover it
+  for how many people), beside "No shifts yet" for one with none; and each says who created it
+  ("by Admin User"; for schedules made before this, taken from their version history).
 
 - Create schedule:
   - The half picked on the presets step carries on to *Create new schedule* (it went back to the

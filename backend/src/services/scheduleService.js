@@ -205,7 +205,18 @@ export async function listSchedules(query, scope = null) {
     else filter.departmentId = query.departmentId;
   }
   if (Object.keys(fields).length > 0) throw badRequest('Invalid schedule filters.', fields);
-  return Schedule.find({ ...filter, ...(await scheduleScopeFilter(scope)) }).sort({ createdAt: 1, _id: 1 });
+  const schedules = await Schedule.find({ ...filter, ...(await scheduleScopeFilter(scope)) }).sort({ createdAt: 1, _id: 1 });
+  // Made before the creator was kept on the schedule: whoever its "created" version names.
+  const unnamed = schedules.filter((s) => !s.createdBy?.name);
+  if (unnamed.length > 0) {
+    const created = await ScheduleVersion.find({ scheduleId: { $in: unnamed.map((s) => s._id) }, action: 'created' }, { scheduleId: 1, by: 1 }).lean();
+    const byId = new Map(created.map((v) => [String(v.scheduleId), v.by]));
+    for (const schedule of unnamed) {
+      const by = byId.get(String(schedule._id));
+      if (by?.name) schedule.createdBy = by;
+    }
+  }
+  return schedules;
 }
 
 /** The schedule for writes (callers check scope against its department themselves). */
@@ -325,6 +336,7 @@ export async function createSchedule(body, scope, user) {
   const employeeLines = await employeeLinesFor({ year, month, period }, employeeIds);
   const schedule = await Schedule.create({
     departmentId, subDepartmentIds, year, month, period, name, employeeIds, signatoryIds: storedSignatories(signatoryIds), signatories, employeeLines,
+    createdBy: { id: user?._id ?? null, name: user?.name || user?.username || '' },
   });
 
   // A new schedule starts blank: clear the period's leftover shifts for every candidate the

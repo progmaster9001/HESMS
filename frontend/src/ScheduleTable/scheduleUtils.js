@@ -312,11 +312,16 @@ export function buildPeriodScheduleRows(schedules, departments, employees, shift
         scheduleEmployees.map((e) => [e.id, computeRowTotals(shifts[e.id] ?? {}, days, shiftByCode)])
       );
       const footerTotals = computeFooterTotals(scheduleEmployees, shifts, days, shiftByCode);
+      // Days with no shift yet, one per person per day, and how many people have any.
+      const blanks = scheduleEmployees.map((e) => days.filter((d) => !shifts[e.id]?.[d.key]).length);
 
       return {
         schedule,
         department: departments.find((d) => d.id === schedule.departmentId),
         employeeCount: scheduleEmployees.length,
+        blankDays: sum(blanks),
+        peopleWithBlanks: blanks.filter(Boolean).length,
+        dayCount: days.length,
         day: sum(footerTotals.day),
         am: sum(footerTotals.am),
         pm: sum(footerTotals.pm),

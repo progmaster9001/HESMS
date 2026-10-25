@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { startTestApp } from './helpers.js';
-import { Shift } from '../src/models/index.js';
+import { Schedule, Shift } from '../src/models/index.js';
 
 let ctx;
 let admin;
@@ -39,6 +39,16 @@ describe('schedules', () => {
     await admin.get(`/api/schedules/${created.id}`).expect(200);
     await admin.delete(`/api/schedules/${created.id}`).expect(204);
     await admin.get(`/api/schedules/${created.id}`).expect(404);
+  });
+
+  it('keeps who created it, and fills it in for older ones from their history', async () => {
+    const created = (await admin.post('/api/schedules').send(schedule()).expect(201)).body.data;
+    const listed = () => admin.get('/api/schedules').then((res) => res.body.data.find((s) => s.id === created.id));
+    const name = (await listed()).createdBy.name;
+    assert.ok(name);
+    // Made before the creator was kept: its "created" version still names them.
+    await Schedule.updateOne({ _id: created.id }, { $unset: { createdBy: 1 } });
+    assert.equal((await listed()).createdBy.name, name);
   });
 
   it('keeps names unique within a period, reusable in other periods', async () => {

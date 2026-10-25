@@ -214,6 +214,29 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
   };
   // Whether a row has no shifts yet (every total zero).
   const isEmpty = (row) => METRIC_COLUMNS.every((col) => !row[col.key]) && !row.workDays;
+  // Its label beside the people: "No shifts yet", or "Incomplete" while some days are still blank.
+  const fillBadge = (row, props) => {
+    if (isEmpty(row) || row.blankDays === row.employeeCount * row.dayCount) {
+      return (
+        <Badge size="xs" variant="light" color={STATUS_COLORS.warning} radius="sm" tt="none" {...props}>
+          No shifts yet
+        </Badge>
+      );
+    }
+    if (!row.blankDays) return null;
+    const detail = `${row.blankDays} ${row.blankDays === 1 ? 'day' : 'days'} with no shift, across ${row.peopleWithBlanks} ${
+      row.peopleWithBlanks === 1 ? 'person' : 'people'
+    }`;
+    return (
+      <Tooltip label={detail} withArrow openDelay={200}>
+        <Badge size="xs" variant="light" color={STATUS_COLORS.warning} radius="sm" tt="none" {...props}>
+          Incomplete · {row.blankDays} blank
+        </Badge>
+      </Tooltip>
+    );
+  };
+  // "by Juan Dela Cruz" — whoever made it, when that's known.
+  const creator = (row) => row.schedule.createdBy?.name;
 
   // Opening a schedule (its table, where shifts are filled in) takes the Schedule Edit privilege;
   // anyone who can see the list can still look at its printed version (the eye button).
@@ -366,7 +389,6 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                           </Table.Td>
                         </MotionTr>,
                         ...group.rows.map((row) => {
-                        const empty = isEmpty(row);
                         return (
                           <MotionTr
                             key={row.schedule.id}
@@ -381,11 +403,8 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                                   <span className={classes.nameLine}>{row.schedule.name}</span>
                                   <span className={classes.subLine}>
                                     {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
-                                    {empty && (
-                                      <Badge size="xs" variant="light" color={STATUS_COLORS.warning} radius="sm" tt="none" ml={6}>
-                                        No shifts yet
-                                      </Badge>
-                                    )}
+                                    {creator(row) && ` · by ${creator(row)}`}
+                                    {fillBadge(row, { ml: 6 })}
                                   </span>
                                 </span>
                               </div>
@@ -432,7 +451,6 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                       <span className={classes.deptCount}> · {group.rows.length}</span>
                     </motion.div>,
                     ...group.rows.map((row) => {
-                    const empty = isEmpty(row);
                     return (
                       <motion.div
                         key={row.schedule.id}
@@ -446,12 +464,9 @@ function ScheduleBrowserView({ departments, employees, positions, statuses, shif
                             <span className={classes.nameLine}>{row.schedule.name}</span>
                             <span className={classes.subLine}>
                               {row.employeeCount} {row.employeeCount === 1 ? 'person' : 'people'}
+                              {creator(row) && ` · by ${creator(row)}`}
                             </span>
-                            {empty && (
-                              <Badge size="xs" variant="light" color={STATUS_COLORS.warning} radius="sm" tt="none" mt={4}>
-                                No shifts yet
-                              </Badge>
-                            )}
+                            {fillBadge(row, { mt: 4 })}
                           </span>
                           <span className={classes.cardTotal}>
                             <Count value={row.workDays} />

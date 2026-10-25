@@ -42,6 +42,12 @@ const scheduleSchema = new Schema(
     // Print each employee's position under their name: null = as Print Settings says (showPositions),
     // true / false = this schedule's own choice.
     showPositions: { type: Boolean, default: null },
+    // Who made it (the user signed in at Create). Older schedules have none — listSchedules fills
+    // it in from their version history.
+    createdBy: {
+      type: new Schema({ id: { type: Schema.Types.ObjectId, ref: 'User', default: null }, name: { type: String, default: '' } }, { _id: false }),
+      default: undefined,
+    },
   },
   { timestamps: true }
 );
