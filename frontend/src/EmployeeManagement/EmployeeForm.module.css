@@ -455,3 +455,49 @@
   font-size: var(--app-font-size-2xs);
   color: var(--app-text-muted);
 }
+
+/* ---------- entrance (data-entrance): the sections rise in one after another, the side column a
+   moment later — when the record opens or its tab is switched back to, not after a save ---------- */
+.layout[data-entrance] .main > *,
+.layout[data-entrance] .aside > * {
+  animation: formSectionIn calc(var(--motion-duration-slow) * 1.6) var(--motion-ease-decelerate) both;
+}
+
+.layout[data-entrance] .main > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.layout[data-entrance] .main > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.layout[data-entrance] .main > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.layout[data-entrance] .main > :nth-child(n + 5) {
+  animation-delay: 240ms;
+}
+.layout[data-entrance] .aside > :nth-child(1) {
+  animation-delay: 140ms;
+}
+.layout[data-entrance] .aside > :nth-child(n + 2) {
+  animation-delay: 220ms;
+}
+
+/* A progress bar (compliance documents) fills from the left. */
+.fillIn :global(.mantine-Progress-section) {
+  transform-origin: left center;
+  animation: formFill calc(var(--motion-duration-slow) * 3) var(--motion-ease-decelerate) both;
+  animation-delay: 250ms;
+}
+
+@keyframes formSectionIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes formFill {
+  from {
+    transform: scaleX(0);
+  }
+}

@@ -88,3 +88,29 @@
   background-color: var(--pill-color);
   flex-shrink: 0;
 }
+
+/* ---------- entrance: each gauge sweeps round to its value, the shift split fills from the left ---------- */
+.gaugeValueRing {
+  animation: gaugeSweep calc(var(--motion-duration-slow) * 3.5) var(--motion-ease-decelerate) both;
+  animation-delay: 150ms;
+}
+
+.splitBar {
+  animation: splitReveal calc(var(--motion-duration-slow) * 3) var(--motion-ease-decelerate) both;
+  animation-delay: 200ms;
+}
+
+@keyframes gaugeSweep {
+  from {
+    stroke-dashoffset: var(--gauge-length);
+  }
+}
+
+@keyframes splitReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}

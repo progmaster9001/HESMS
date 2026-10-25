@@ -130,6 +130,8 @@ export default function EmployeeForm({
   onSave,
   onCancel,
   onDirtyChange,
+  // Its sections rise in as it appears (off when a save reloads it, see EmployeeDetail).
+  entrance = true,
 }) {
   // What the form started from, so it can tell when there are edits not saved yet.
   const [startingDraft] = useState(() =>
@@ -824,7 +826,7 @@ export default function EmployeeForm({
 
         {/* The record (left) and, for an existing employee, their leave credits and documents
             (a side column on a wide screen, below on a narrower one) — see EmployeeForm.module.css. */}
-        <div className={classes.layout}>
+        <div className={classes.layout} data-entrance={entrance || undefined}>
         <div className={classes.profile} data-aside={employee ? true : undefined}>
           <div className={classes.main}>
             <FormSection title="Personal information">
@@ -1495,7 +1497,7 @@ export default function EmployeeForm({
               >
                 <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
                 <Stack gap={6}>
-                  <Progress value={compliancePercent} color={complianceColor} size="sm" radius="xl" />
+                  <Progress value={compliancePercent} color={complianceColor} size="sm" radius="xl" className={classes.fillIn} />
                   <Text size="xs" c="dimmed">
                     {compliancePercent === 100
                       ? 'All set — every document on the checklist is on file.'

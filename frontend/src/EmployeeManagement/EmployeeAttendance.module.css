@@ -381,3 +381,72 @@
     max-width: none;
   }
 }
+
+/* ---------- entrance: the tab's panels rise in, its numbers in turn, and its bars grow ---------- */
+.page > * {
+  animation: attendanceRiseIn calc(var(--motion-duration-slow) * 1.6) var(--motion-ease-decelerate) both;
+}
+.page > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.page > :nth-child(n + 3) {
+  animation-delay: 120ms;
+}
+
+.stat {
+  animation: attendanceRiseIn calc(var(--motion-duration-slow) * 1.4) var(--motion-ease-decelerate) both;
+}
+.stat:nth-child(2) {
+  animation-delay: 40ms;
+}
+.stat:nth-child(3) {
+  animation-delay: 80ms;
+}
+.stat:nth-child(4) {
+  animation-delay: 120ms;
+}
+.stat:nth-child(5) {
+  animation-delay: 160ms;
+}
+.stat:nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+
+/* The scheduled-days bar fills from the left. */
+.outcomeBar {
+  animation: attendanceReveal calc(var(--motion-duration-slow) * 3) var(--motion-ease-decelerate) both;
+  animation-delay: 200ms;
+}
+
+/* Each day's bars grow from their middle, one day after another (--i, the day's place). */
+.dtBar {
+  animation: attendanceBarGrow calc(var(--motion-duration-slow) * 1.6) var(--motion-ease-decelerate) both;
+  animation-delay: calc(150ms + var(--i, 0) * 25ms);
+}
+
+@keyframes attendanceRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes attendanceReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes attendanceBarGrow {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scaleY(1);
+  }
+}

@@ -120,12 +120,16 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
   // now saved. `staleEmployee` is the record from before the save, until a fresher one arrives.
   const [formKey, setFormKey] = useState(0);
   const [staleEmployee, setStaleEmployee] = useState(null);
+  // Basic info's sections rise in when it opens or is switched back to — not when a save reloads it.
+  const [formEntrance, setFormEntrance] = useState(true);
   const [seenEmployee, setSeenEmployee] = useState(employee);
   if (employee !== seenEmployee) {
     setSeenEmployee(employee);
     if (staleEmployee && employee !== staleEmployee) {
       setStaleEmployee(null);
       setFormKey((key) => key + 1);
+      // The form starts over from the saved record without rising in again (a tab switch will).
+      setFormEntrance(false);
     }
   }
 
@@ -140,7 +144,8 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
   // switching replaces the entry rather than adding one for Back to step through.
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = canSeeAttendance && searchParams.get('tab') === 'attendance' ? 'attendance' : 'info';
-  const openTab = (key) =>
+  const openTab = (key) => {
+    setFormEntrance(true); // switching tabs plays the entrance again
     setSearchParams(
       (params) => {
         const next = new URLSearchParams(params);
@@ -150,6 +155,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
       },
       { replace: true }
     );
+  };
 
   // A user limited to certain departments (Users page) can only open employees inside them — even
   // by typing the URL. They're also only offered those departments on the form (no transferring
@@ -233,7 +239,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
                 </Badge>
               )}
               {formDirty && (
-                <Badge variant="white" color={STATUS_COLORS.warning} size="sm" radius="sm" tt="none" role="status">
+                <Badge variant="white" color={STATUS_COLORS.warning} size="sm" radius="sm" tt="none" role="status" className={classes.pendingBadge}>
                   Pending save
                 </Badge>
               )}
@@ -281,6 +287,7 @@ function EmployeeDetailView({ employee, departments, positions, salaryClassifica
       >
         <EmployeeForm
           key={formKey}
+          entrance={formEntrance}
           onDirtyChange={setFormDirty}
           employee={employee}
           departments={scope.limited ? departments.filter((d) => scope.allows(d.id)) : departments}

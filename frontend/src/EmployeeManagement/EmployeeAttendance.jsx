@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BarChart } from '@mantine/charts';
+import { useChartAnimation } from '../motion/useChartAnimation';
 import { ActionIcon, Alert, Badge, Button, Group, Loader, Radio, ScrollArea, SegmentedControl, Stack, Table, Text, TextInput, Textarea, Title } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { ChartBox, ChartKey } from '../Home/charts/ChartParts';
@@ -599,11 +600,12 @@ function DailyTimesChart({ days, span, onFix }) {
             ))}
           </div>
           <div className={classes.dtDays}>
-            {rows.map((r) => (
+            {rows.map((r, i) => (
               <button
                 key={r.date}
                 type="button"
                 className={classes.dtDay}
+                style={{ '--i': i }}
                 data-selected={r.date === selected || undefined}
                 aria-label={`${r.label}: ${STATUS_TEXT[r.status] ?? ''}`}
                 aria-pressed={r.date === pinned}
@@ -710,6 +712,7 @@ function DayDetails({ row, phone, onFix, pinned = false }) {
 /* ---------- the other charts ---------- */
 
 function LateUndertimeChart({ days, span }) {
+  const chartAnimation = useChartAnimation();
   const rows = days.map((d) => ({ day: String(d.day), Late: d.lateMinutes, Undertime: d.undertimeMinutes }));
   const series = [
     { name: 'Late', color: DAY_STATUSES.late.color },
@@ -729,7 +732,7 @@ function LateUndertimeChart({ days, span }) {
         tickLine="none"
         unit=" min"
         yAxisProps={COUNT_AXIS}
-        barProps={SLIM_BARS}
+        barProps={{ ...SLIM_BARS, ...chartAnimation }}
       />
       <ChartKey series={series} />
     </ChartBox>
@@ -743,6 +746,7 @@ const ARRIVAL_SERIES = [
 ];
 
 function ArrivalChart({ days, grace, span }) {
+  const chartAnimation = useChartAnimation();
   const counts = arrivalHistogram(days, grace);
   if (!counts.some((r) => r.Days)) return <Text size="sm" c="dimmed">No clock-ins {span}.</Text>;
   const rows = counts.map((r) => (r.bucket === 'Late' ? { bucket: r.bucket, Days: 0, Late: r.Days } : { ...r, Late: 0 }));
@@ -760,7 +764,7 @@ function ArrivalChart({ days, grace, span }) {
         yAxisProps={COUNT_AXIS}
         // Short labels ("30+", "15–30"…) so they fit a narrow column; the note below says they're minutes early.
         xAxisProps={{ interval: 0, tick: { fontSize: 10 }, tickFormatter: (bucket) => bucket.replace(' early', '') }}
-        barProps={SLIM_BARS}
+        barProps={{ ...SLIM_BARS, ...chartAnimation }}
       />
       <Text size="xs" c="dimmed">
         Minutes before the start. Grace = within the {grace}-minute late allowance.
@@ -770,11 +774,12 @@ function ArrivalChart({ days, grace, span }) {
 }
 
 function TrendChart({ trend }) {
+  const chartAnimation = useChartAnimation();
   const series = COUNTED.map((s) => ({ name: DAY_STATUSES[s].label, color: DAY_STATUSES[s].color }));
   if (!trend.some((m) => series.some((s) => m[s.name]))) return <Text size="sm" c="dimmed">Nothing recorded in these months.</Text>;
   return (
     <ChartBox label={`Scheduled days per month by outcome, for the last ${trend.length} months.`}>
-      <BarChart h={220} data={trend} dataKey="month" type="stacked" series={series} gridAxis="x" strokeDasharray="0" tickLine="none" yAxisProps={COUNT_AXIS} barProps={{ ...SLIM_BARS, maxBarSize: 36 }} />
+      <BarChart h={220} data={trend} dataKey="month" type="stacked" series={series} gridAxis="x" strokeDasharray="0" tickLine="none" yAxisProps={COUNT_AXIS} barProps={{ ...SLIM_BARS, maxBarSize: 36, ...chartAnimation }} />
       <ChartKey series={series} />
     </ChartBox>
   );

@@ -44,7 +44,7 @@ function WorkloadGauge({ value, threshold, isOvertime, caption }) {
             strokeDashoffset={offset}
             transform={`rotate(-90 ${GAUGE_SIZE / 2} ${GAUGE_SIZE / 2})`}
             className={classes.gaugeValueRing}
-            style={{ stroke: `var(--mantine-color-${color}-6)` }}
+            style={{ stroke: `var(--mantine-color-${color}-6)`, '--gauge-length': GAUGE_CIRCUMFERENCE }}
           />
         </svg>
         <div className={classes.gaugeCenter}>

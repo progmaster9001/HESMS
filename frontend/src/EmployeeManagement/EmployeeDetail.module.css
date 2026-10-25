@@ -144,3 +144,62 @@
     padding-right: var(--mantine-spacing-md);
   }
 }
+
+/* ---------- entrance: the avatar settles, then the name, its details and the button follow ---------- */
+.avatar {
+  animation: profileAvatarIn calc(var(--motion-duration-slow) * 1.5) var(--motion-ease-decelerate) both;
+}
+
+.title.title {
+  animation: profileSlideIn calc(var(--motion-duration-slow) * 1.5) var(--motion-ease-decelerate) both;
+  animation-delay: 60ms;
+}
+
+.metaRow {
+  animation: profileSlideIn calc(var(--motion-duration-slow) * 1.5) var(--motion-ease-decelerate) both;
+  animation-delay: 120ms;
+}
+
+.deleteButton {
+  animation: profileFadeIn var(--motion-duration-slow) var(--motion-ease-standard) both;
+  animation-delay: 180ms;
+}
+
+/* "Pending save" pops in on the first edit. */
+.pendingBadge {
+  animation: profilePop var(--motion-duration-slow) var(--motion-ease-decelerate) both;
+}
+
+@keyframes profileAvatarIn {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-8deg);
+  }
+}
+
+@keyframes profileSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+@keyframes profileFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes profilePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
