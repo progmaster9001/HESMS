@@ -11,18 +11,39 @@
   --sidebar-w: 250px;
   --rail-w: 68px;
 
+  /* A dark panel (in both colour schemes), set apart from the page so where to go is plain to see:
+     the app's colour tokens re-pointed for it, so everything inside (text, lines, hover, the
+     light/dark and Log out buttons) follows. Plain rgba, no color-mix() (Windows 7's browsers). */
+  --sidebar-bg: #11302b;
+  --app-surface: var(--sidebar-bg);
+  --app-text: rgba(255, 255, 255, 0.92);
+  --app-text-muted: rgba(255, 255, 255, 0.58);
+  --app-border: rgba(255, 255, 255, 0.1);
+  --app-selected: rgba(255, 255, 255, 0.1);
+  --mantine-color-text: var(--app-text);
+  --mantine-color-dimmed: var(--app-text-muted);
+  --mantine-color-gray-light: rgba(255, 255, 255, 0.08);
+  --mantine-color-gray-light-hover: rgba(255, 255, 255, 0.12);
+  --mantine-color-gray-light-color: rgba(255, 255, 255, 0.78);
+
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: var(--sidebar-w);
   height: 100%;
-  background-color: var(--app-surface);
+  color: var(--app-text);
+  background-color: var(--sidebar-bg);
   border-right: 1px solid var(--app-border);
   transition: width var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .sidebar[data-rail] {
   width: var(--rail-w);
+}
+
+/* Inside the phone's menu (a Drawer), the whole width of it. */
+.sidebar:not([data-standalone]) {
+  width: 100%;
 }
 
 .sidebar[data-standalone] {
@@ -245,8 +266,8 @@
 
 .subButton[data-active] {
   font-weight: 600;
-  color: var(--mantine-primary-color-filled);
-  border-left-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-3);
+  border-left-color: var(--mantine-primary-color-4);
 }
 
 .subIcon {
