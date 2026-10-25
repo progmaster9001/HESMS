@@ -257,10 +257,13 @@
   font-weight: 600;
   font-size: var(--app-font-size-2xs);
   white-space: nowrap;
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  /* The page's own colour, so the department bands (tinted) under it stand apart. */
+  background-color: var(--app-surface);
 }
 
-.table thead tr:last-child th {
+/* One rule under the whole heading, the cells spanning both its rows included. */
+.table thead tr:last-child th,
+.table thead th[rowspan] {
   border-bottom: 1px solid var(--app-border);
 }
 
