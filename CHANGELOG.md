@@ -10,14 +10,14 @@ stops if the version has none. One line per change, as the people using it would
 
 (Gathered here until the next release: rename the heading to its version and date, then build.)
 
+## 1.16.0 — 2026-10-25
+
 - Sidebar: widening on hover, the labels slide in instead of popping; hovering fades the background
-  in and nudges the icon; the highlight springs to the page you pick and its icon gives a small
-  pop; the light/dark switch's icon spins. At Animations: Full it also comes in as the app opens
+  in and nudges the icon; the highlight fades in on the page you pick (no sliding) and its icon
+  gives a small pop; the light/dark switch's icon spins. At Animations: Full it also comes in as the app opens
   (or the phone's menu does): the logo pops, the items come down one by one, the account row rises.
 - Sidebar: clicking an item (a main one or a sub-item) presses it in slightly and sends a ripple out
   from the spot clicked (Animations: Subtle and Full).
-- Sidebar: the active item's highlight no longer slides over from the item before; it fades in on
-  the item picked.
 
 - Settings › General › Animations: Off, Subtle or Full (per browser), in place of "Disable
   animations". Full is everything; Subtle keeps only the movement that shows what changed (pages,
