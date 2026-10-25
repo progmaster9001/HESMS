@@ -14,6 +14,8 @@ stops if the version has none. One line per change, as the people using it would
   in and nudges the icon; the highlight springs to the page you pick and its icon gives a small
   pop; the light/dark switch's icon spins. At Animations: Full it also comes in as the app opens
   (or the phone's menu does): the logo pops, the items come down one by one, the account row rises.
+- Sidebar: clicking an item (a main one or a sub-item) presses it in slightly and sends a ripple out
+  from the spot clicked (Animations: Subtle and Full).
 
 - Settings › General › Animations: Off, Subtle or Full (per browser), in place of "Disable
   animations". Full is everything; Subtle keeps only the movement that shows what changed (pages,

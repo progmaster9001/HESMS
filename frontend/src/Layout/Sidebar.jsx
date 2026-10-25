@@ -51,6 +51,25 @@ import classes from './Sidebar.module.css';
 // The highlight follows the page with a soft spring: quick, a touch of give, no wobble.
 const PILL_SPRING = { type: 'spring', stiffness: 520, damping: 40, mass: 0.8 };
 
+/**
+ * A ripple spreading from where an item was pressed (pointer down), under its icon and label — the
+ * item's own feedback for the click (Animations: Subtle and Full; none at Off). It removes itself
+ * once it has faded.
+ */
+function ripple(event) {
+  if (document.documentElement.dataset.motion === 'off') return;
+  const item = event.currentTarget;
+  const box = item.getBoundingClientRect();
+  const size = Math.max(box.width, box.height) * 2.2;
+  const wave = document.createElement('span');
+  wave.className = classes.ripple;
+  wave.style.width = wave.style.height = `${size}px`;
+  wave.style.left = `${event.clientX - box.left - size / 2}px`;
+  wave.style.top = `${event.clientY - box.top - size / 2}px`;
+  wave.addEventListener('animationend', () => wave.remove());
+  item.appendChild(wave);
+}
+
 export default function Sidebar({
   railMode = true,
   logoImage,
@@ -117,6 +136,7 @@ export default function Sidebar({
                   data-active={isActive || undefined}
                   aria-current={isActive || undefined}
                   onClick={onNavigate}
+                  onPointerDown={ripple}
                   style={place}
                 >
                   {isActive && (
@@ -176,6 +196,7 @@ export default function Sidebar({
                           data-active={isActive || undefined}
                           aria-current={isActive || undefined}
                           onClick={onNavigate}
+                          onPointerDown={ripple}
                         >
                           {isActive && (
                             <motion.div
