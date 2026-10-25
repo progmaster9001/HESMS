@@ -208,7 +208,7 @@
   white-space: nowrap;
 }
 
-/* The active item's highlight, under its icon and label: it shows at once on the item picked. */
+/* The active item's highlight, under its icon and label: it fades in where it's picked (no sliding). */
 .activePill {
   position: absolute;
   inset: 0;
@@ -342,8 +342,8 @@
 
 /* ==================================================================
    Motion. Hover and the active item (Animations: Subtle and Full):
-   hover backgrounds fade in, the newly active page's icon gives a
-   small pop, and the labels slide in as the rail widens.
+   backgrounds fade in, an icon nudges, the newly active page's icon
+   gives a small pop. The labels just show as the rail widens.
 =================================================================== */
 .navButton,
 .subButton {
@@ -352,22 +352,19 @@
     color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
+.navIcon,
+.subIcon {
+  transition: transform var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.navButton:not([data-static]):not([data-active]):hover .navIcon,
+.subButton:not([data-active]):hover .subIcon {
+  transform: translateX(2px);
+}
+
 .navButton[data-active] .navIcon,
 .subButton[data-active] .subIcon {
   animation: sidebarIconPop calc(var(--motion-duration-slow) * 1.4) var(--motion-ease-decelerate);
-}
-
-/* Expanding the rail: what only shows when it's wide comes in as it widens. */
-.navLabel,
-.brandText,
-.accountText {
-  animation: sidebarLabelIn var(--motion-duration-slow) var(--motion-ease-decelerate) both;
-  animation-delay: 60ms;
-}
-
-.subList {
-  animation: sidebarLabelIn var(--motion-duration-slow) var(--motion-ease-decelerate) both;
-  animation-delay: 90ms;
 }
 
 /* Entrance (Animations: Full): the logo pops in, the items come down one after another (--i), the
@@ -404,13 +401,6 @@
   }
   100% {
     transform: scale(1);
-  }
-}
-
-@keyframes sidebarLabelIn {
-  from {
-    opacity: 0;
-    transform: translateX(-6px);
   }
 }
 
@@ -481,5 +471,17 @@
   100% {
     opacity: 0;
     transform: scale(1);
+  }
+}
+
+/* The highlight fades in on the item picked (Animations: Subtle and Full; motion.css stops it at Off). */
+.activePill,
+.subActivePill {
+  animation: sidebarPillIn calc(var(--motion-duration-slow) * 1.2) var(--motion-ease-standard) both;
+}
+
+@keyframes sidebarPillIn {
+  from {
+    opacity: 0;
   }
 }

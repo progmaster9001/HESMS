@@ -41,8 +41,8 @@ import classes from './Sidebar.module.css';
  * shows. Confirming it calls `onLogout`, which ends the session and returns to the login page. The
  * nav itself only lists the pages that user's role can view (see permissions.js).
  *
- * The active item's highlight is its own: it shows at once on the item picked (while the click's
- * ripple spreads), with no sliding or fading.
+ * The active item's highlight is its own: it fades in on the item picked (while the click's ripple
+ * spreads) rather than sliding over from the one before.
  */
 
 /**
