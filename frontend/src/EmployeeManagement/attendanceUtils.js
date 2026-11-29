@@ -150,7 +150,8 @@ export function buildAttendanceDays({ dateKeys, employee, shiftMap, shiftCodes, 
       row.outKey = punchKey(row.fixedOut);
       row.claimed.push(row.outKey);
     }
-    if (row.in !== null && row.in - start > lateGrace) row.lateMinutes = Math.floor(row.in - start);
+    // counted from the end of the grace period 
+    if (row.in !== null && row.in - start > lateGrace) row.lateMinutes = Math.floor(row.in - start - lateGrace);
     if (row.out !== null && end - row.out > underGrace) row.undertimeMinutes = Math.ceil(end - row.out);
     if (row.in !== null && row.out !== null) row.workedMinutes = Math.max(0, row.out - row.in);
 
@@ -178,7 +179,7 @@ export function summarizeAttendance(days) {
   const count = (status) => counted.filter((d) => d.status === status).length;
   const withIn = counted.filter((d) => d.in !== null);
   const present = counted.filter((d) => d.status !== 'absent');
-  const arrivals = withIn.map((d) => d.in - d.start);
+  const arrivals = withIn.map((d) => (d.lateMinutes > 0 ? d.lateMinutes : Math.min(d.in - d.start, 0)));
   return {
     scheduled: counted.length,
     present: present.length,

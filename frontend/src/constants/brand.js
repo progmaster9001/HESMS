@@ -8,7 +8,7 @@
 export const APP_NAME = 'HESMS';
 
 /** Served from public/ as is — a square image (SVG, PNG…). */
-export const LOGO_URL = '/brand/logo.svg';
+export const LOGO_URL = '/brand/logo.png';
 
 /** The version being run (frontend/package.json, raised with each release - UPDATING.md). */
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '';

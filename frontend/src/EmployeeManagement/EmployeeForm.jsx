@@ -14,8 +14,10 @@ import {
   NumberInput,
   Paper,
   Progress,
+  SimpleGrid,
   Stack,
   Select,
+  Switch,
   Text,
   Textarea,
   TextInput,
@@ -64,6 +66,9 @@ import {
   normalizeMobileNumber,
   positionsForDepartment,
   salaryLabel,
+  salaryOverrideOf,
+  salaryText,
+  effectiveSalary,
   normalizeIdNo,
   suggestIdNo,
   suggestRenewalValidUntil,
@@ -302,6 +307,14 @@ export default function EmployeeForm({
     () => salaryClassifications.find((c) => c.id === selectedPosition?.salaryClassificationId),
     [salaryClassifications, selectedPosition]
   );
+  // Their pay: the position's salary classification, unless they have a salary of their own.
+  const salary = effectiveSalary(draft, salaryClassification);
+  // Turning the override on starts from what the classification pays, so it's an adjustment, not a blank.
+  const toggleSalaryOverride = (on) =>
+    set({
+      salaryOverride: on ? { amount: salaryClassification?.amount || '', dailyRate: salaryClassification?.dailyRate || '', reason: '' } : null,
+    });
+  const setSalaryOverride = (patch) => set({ salaryOverride: { ...draft.salaryOverride, ...patch } });
   const age = useMemo(() => calculateAge(draft.dateOfBirth), [draft.dateOfBirth]);
   const empType = useMemo(() => employmentType(draft.dateHired), [draft.dateHired]);
   const licenseStatus = useMemo(
@@ -563,6 +576,7 @@ export default function EmployeeForm({
       statusHistory,
       positionHistory,
       otherAttachments,
+      salaryOverride: salaryOverrideOf(draft.salaryOverride),
     };
   };
 
@@ -644,6 +658,13 @@ export default function EmployeeForm({
     .filter(Boolean)
     .join(' · ');
 
+  // Pay: only a change to their own salary counts (the position's classification changes through Transfer).
+  const savedOverride = employee ? salaryOverrideOf(employee.salaryOverride) : null;
+  const draftOverride = salaryOverrideOf(draft.salaryOverride);
+  const salaryOverrideChanged = Boolean(employee) && JSON.stringify(savedOverride) !== JSON.stringify(draftOverride);
+  const classificationOf = (positionName) =>
+    salaryClassifications.find((c) => c.id === positions.find((p) => p.name === positionName)?.salaryClassificationId);
+
   const changeSummary = !employee
     ? []
     : [
@@ -677,6 +698,12 @@ export default function EmployeeForm({
         rawStatusChanged && {
           label: 'Employment status',
           detail: `${employee.status || 'None'} → ${draft.status || 'None'}${draft.statusRemarks.trim() ? ` — "${draft.statusRemarks.trim()}"` : ''}`,
+        },
+        salaryOverrideChanged && {
+          label: 'Salary',
+          detail: draftOverride
+            ? `${salaryText(effectiveSalary(employee, classificationOf(employee.position)))} → ${salaryText(draftOverride)}${draftOverride.reason ? ` — "${draftOverride.reason}"` : ''}`
+            : `Custom salary removed — back to ${salaryText(effectiveSalary({}, salaryClassification))}`,
         },
         (leaveEntriesAdded.length > 0 || leaveEntriesRemoved.length > 0) && {
           label: 'Leave credits',
@@ -803,7 +830,7 @@ export default function EmployeeForm({
   // the position's suffix and salary.
   const departmentNote = positionRequired ? undefined : draft.status ? `Optional for the "${draft.status}" status.` : 'Optional until a status is set.';
   const positionNote = selectedPosition
-    ? `Suffix: ${selectedPosition.suffix || 'none'} · ${salaryClassification ? salaryLabel(salaryClassification) : 'Salary not set'}`
+    ? `Suffix: ${selectedPosition.suffix || 'none'} · ${draft.salaryOverride ? 'Custom salary' : salaryClassification ? salaryLabel(salaryClassification) : 'Salary not set'}`
     : !employee && draft.departmentId && positionOptions.length === 0
       ? 'Add one in the Positions tab first.'
       : undefined;
@@ -1149,6 +1176,90 @@ export default function EmployeeForm({
                   </Input.Wrapper>
                 </fieldset>
               </div>
+            </FormSection>
+
+            <FormSection
+              title="Salary"
+              badge={
+                draft.salaryOverride && (
+                  <Badge variant="light" color={STATUS_COLORS.neutral} size="sm" radius="sm" tt="none">
+                    Custom
+                  </Badge>
+                )
+              }
+            >
+              <fieldset disabled={isResigned} className={classes.unstyledFieldset}>
+                <Stack gap="sm">
+                  <div>
+                    <Text size="sm" fw={500}>
+                      {salaryText(salary)}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {draft.salaryOverride
+                        ? salaryClassification
+                          ? `Their own salary. Their position's classification pays ${salaryLabel(salaryClassification)}.`
+                          : 'Their own salary. Their position has no salary classification.'
+                        : salaryClassification
+                          ? `From their position's classification, ${salaryClassification.name}.`
+                          : selectedPosition
+                            ? 'Their position has no salary classification.'
+                            : 'No position yet, so no salary classification.'}
+                    </Text>
+                  </div>
+                  <Switch
+                    label="Set a salary for this employee"
+                    description="Replaces their position's classification for this employee only."
+                    checked={Boolean(draft.salaryOverride)}
+                    onChange={(e) => toggleSalaryOverride(e.currentTarget.checked)}
+                  />
+                  {draft.salaryOverride && (
+                    <>
+                      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+                        <NumberInput
+                          label="Monthly salary"
+                          placeholder="e.g. 20000"
+                          variant="filled"
+                          prefix="₱"
+                          thousandSeparator=","
+                          decimalScale={2}
+                          min={0}
+                          hideControls
+                          value={draft.salaryOverride.amount ?? ''}
+                          onChange={(value) => setSalaryOverride({ amount: value })}
+                          error={Boolean(errors.salaryOverride)}
+                        />
+                        <NumberInput
+                          label="Daily rate"
+                          description="Optional, entered as is."
+                          placeholder="e.g. 900"
+                          variant="filled"
+                          prefix="₱"
+                          thousandSeparator=","
+                          decimalScale={2}
+                          min={0}
+                          hideControls
+                          value={draft.salaryOverride.dailyRate ?? ''}
+                          onChange={(value) => setSalaryOverride({ dailyRate: value })}
+                          error={Boolean(errors.salaryOverride)}
+                        />
+                      </SimpleGrid>
+                      {errors.salaryOverride && (
+                        <Text size="xs" c={STATUS_COLORS.danger} role="alert">
+                          {errors.salaryOverride}
+                        </Text>
+                      )}
+                      <TextInput
+                        label="Reason"
+                        placeholder="Optional, e.g. negotiated rate"
+                        variant="filled"
+                        maxLength={200}
+                        value={draft.salaryOverride.reason ?? ''}
+                        onChange={(e) => setSalaryOverride({ reason: e.currentTarget.value })}
+                      />
+                    </>
+                  )}
+                </Stack>
+              </fieldset>
             </FormSection>
 
             {showLicense && (

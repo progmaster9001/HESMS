@@ -6,9 +6,35 @@ on its "What's new" page, when it updates a server (`installer\build.ps1` reads 
 For each release: raise `"version"` in `backend\package.json` and add its section here — the build
 stops if the version has none. One line per change, as the people using it would describe it.
 
-## Unreleased
+## 1.18.5 - 2026-11-17
 
-(Gathered here until the next release: rename the heading to its version and date, then build.)
+- Added upload of a doctor's profile picture at its actual size.
+- Added a full-size view of a doctor's profile picture.
+
+## 1.18.0 - 2026-11-15
+
+- Added a Salary section to the employee form to set an employee's own monthly salary and daily rate instead of their position's salary classification, with an optional reason.
+- Added the salary change to the Review changes dialog when an employee is saved.
+- Changed the employee export so the salary columns show what the employee is actually paid, and added a Salary source column.
+
+## 1.17.0 - 2026-11-14
+
+- Added a profile photo for doctors, uploaded from the Add/Edit doctor form with an Upload, Change and Remove photo option.
+- Added the doctor's photo to the Doctors Directory table and the doctor profile, with their initials shown when there is no photo.
+- Added automatic cropping of the photo to a square and resizing before it is uploaded.
+- Changed doctor photos to be stored with the existing attachment files (GridFS) and saved only when the form is saved.
+- Changed the file cleanup so a replaced or removed photo, and the photo of a deleted doctor, is deleted from storage.
+
+## 1.16.4 - 2026-10-27
+
+- Added weighted value to the Incentive and Total Work Day column.
+
+## 1.16.3 - 2026-10-26
+
+- Changed late count after exceeding grace period in attendance summary.
+- Adjusted attendance summary to fit the new policy for usual arrivals computation.
+
+## 1.16.2 - 2026-10-25
 
 - The sidebar is a dark green panel (in light and dark mode alike), set apart from the page so
   it's plain where to go; the phone's menu too.

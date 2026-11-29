@@ -8,6 +8,7 @@ import {
 import { notFound, validationError } from '../lib/httpErrors.js';
 import { isValidDate } from '../lib/validation.js';
 import { Doctor, DoctorCredential, Setting } from '../models/index.js';
+import { deleteFiles, describeFile } from './fileService.js';
 
 /**
  * The Doctors Directory: doctors (not employees), their credentials and the directory's one
@@ -82,6 +83,22 @@ function cleanCredential(input = {}) {
   return { credential, errors };
 }
 
+/**
+ * The photo to save: undefined when `photo` wasn't sent (the current one stays), null for none,
+ * otherwise the uploaded image's { fileId, name, size, type } as GridFS recorded it (what the
+ * client says about the file isn't trusted - only its fileId is used).
+ */
+async function cleanPhoto(value, errors) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  const file = await describeFile(typeof value === 'string' ? value : value?.fileId);
+  if (!file || !file.type.startsWith('image/')) {
+    errors.photo = 'Choose an image file for the photo.';
+    return undefined;
+  }
+  return file;
+}
+
 function assertValid(errors, message) {
   if (Object.keys(errors).length > 0) throw validationError(errors, message);
 }
@@ -125,7 +142,9 @@ export const doctorErrors = (body) => cleanDoctor(body).errors;
 
 export async function createDoctor(body) {
   const { doctor, errors } = cleanDoctor(body);
+  const photo = await cleanPhoto(body?.photo, errors);
   assertValid(errors, 'Unable to save the doctor.');
+  if (photo !== undefined) doctor.photo = photo;
   return Doctor.create({ ...doctor, _id: await nextId(Doctor, 'DR-', 'nextDoctor') });
 }
 
@@ -133,17 +152,25 @@ export async function updateDoctor(id, body) {
   const existing = await Doctor.findById(String(id));
   if (!existing) throw notFound('Doctor');
   const { doctor, errors } = cleanDoctor(body);
+  const photo = await cleanPhoto(body?.photo, errors);
   assertValid(errors, 'Unable to save the doctor.');
+  if (photo !== undefined) doctor.photo = photo;
+  const previousPhotoId = existing.photo?.fileId;
   existing.set(doctor);
-  return existing.save();
+  const saved = await existing.save();
+  // A replaced or removed photo's file isn't kept.
+  if (previousPhotoId && previousPhotoId !== saved.photo?.fileId) await deleteFiles([previousPhotoId]);
+  return saved;
 }
 
-/** Removes a doctor and every credential on their record. */
+/** Removes a doctor, their photo file and every credential on their record. */
 export async function deleteDoctor(id) {
   const existing = await Doctor.findById(String(id));
   if (!existing) throw notFound('Doctor');
+  const photoId = existing.photo?.fileId;
   await DoctorCredential.deleteMany({ doctorId: existing._id });
   await existing.deleteOne();
+  if (photoId) await deleteFiles([photoId]);
 }
 
 export async function createCredential(doctorId, body) {

@@ -16,6 +16,7 @@ import {
   qualificationCategoryLabel,
   statusLabel,
 } from './credentialRules';
+import DoctorAvatar from './doctorAvatar';
 import { CredentialFormModal } from './DoctorForms';
 import { affiliationOf, deleteCredential, doctorName, getDoctor, getWarningDays } from './doctorsService';
 import classes from './DoctorsDirectory.module.css';
@@ -86,20 +87,23 @@ function Profile({ doctorId, tab: initialTab, revision, canEdit }) {
 
   return (
     <Stack gap="md">
-      <div>
-        <Text fw={700} size="lg">
-          {doctorName(doctor)}
-        </Text>
-        <Group gap={6} mt={4}>
-          <Text size="xs" c="dimmed">
-            {doctor.id}
+      <Group gap="md" wrap="nowrap" align="center">
+        <DoctorAvatar doctor={doctor} size={64} viewable />
+        <div style={{ minWidth: 0 }}>
+          <Text fw={700} size="lg">
+            {doctorName(doctor)}
           </Text>
-          <Badge variant="light" color={affiliation.color} size="xs" radius="sm" tt="none">
-            {affiliation.label}
-          </Badge>
-          <StatusBadge status={summary.overall} />
-        </Group>
-      </div>
+          <Group gap={6} mt={4}>
+            <Text size="xs" c="dimmed">
+              {doctor.id}
+            </Text>
+            <Badge variant="light" color={affiliation.color} size="xs" radius="sm" tt="none">
+              {affiliation.label}
+            </Badge>
+            <StatusBadge status={summary.overall} />
+          </Group>
+        </div>
+      </Group>
 
       <Tabs value={tab} onChange={(value) => value && setTab(value)}>
         <Tabs.List>

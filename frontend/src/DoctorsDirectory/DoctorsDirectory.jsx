@@ -29,6 +29,7 @@ import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import { BadgeIcon } from '../Layout/Icons';
 import { getErrorMessage } from '../utils/apiErrors';
 import { CREDENTIAL_FILTERS, STATUSES, STATUS_ORDER, formatDay, qualificationCategoryLabel } from './credentialRules';
+import DoctorAvatar from './doctorAvatar';
 import { DoctorFormModal } from './DoctorForms';
 import { DoctorProfileModal, StatusBadge } from './DoctorProfile';
 import { exportDoctorsExcel, exportDoctorsPdf } from './doctorsExport';
@@ -495,13 +496,18 @@ function DoctorRow({ doctor, summary, canEdit, canDelete, onView, onEdit, onCred
   return (
     <Table.Tr>
       <Table.Td>
-        <Text className={classes.doctorName} size="sm">
-          {doctorName(doctor)}
-        </Text>
-        <span className={classes.secondary}>{doctor.id}</span>
-        <Badge variant="light" color={affiliation.color} size="xs" radius="sm" tt="none" mt={4}>
-          {affiliation.label}
-        </Badge>
+        <Group gap="sm" wrap="nowrap" align="flex-start">
+          <DoctorAvatar doctor={doctor} size={40} viewable />
+          <div style={{ minWidth: 0 }}>
+            <Text className={classes.doctorName} size="sm">
+              {doctorName(doctor)}
+            </Text>
+            <span className={classes.secondary}>{doctor.id}</span>
+            <Badge variant="light" color={affiliation.color} size="xs" radius="sm" tt="none" mt={4}>
+              {affiliation.label}
+            </Badge>
+          </div>
+        </Group>
       </Table.Td>
       <Table.Td>
         <Text size="sm">{doctor.specialty}</Text>

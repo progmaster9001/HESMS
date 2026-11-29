@@ -46,14 +46,15 @@ export const SHIFT_PERIODS = [
 export const TOTAL_COLUMNS = [
   { key: 'present', label: 'Phy. Pres', groups: ['present'], color: 'green', weighted: true },
   { key: 'phyOff', label: 'Phy. OFF', groups: ['phyOff'], showCodes: true, color: 'red', textColor: 'red' },
-  { key: 'incentive', label: 'Incen.', groups: ['incentive'], showCodes: true, color: 'yellow' },
+  { key: 'incentive', label: 'Incen.', groups: ['incentive'], showCodes: true, color: 'yellow', weighted: true},
   { key: 'unpaid', label: 'Unpaid Leave', groups: ['unpaid'], color: 'gray' },
-  { key: 'onCall', label: 'On Call Duty', groups: ['onCall'], color: 'grape' },
+  { key: 'onCall', label: 'On Call Duty', groups: ['onCall'], color: 'grape', weighted: true },
   {
     key: 'workDays',
     label: 'Total Working Days',
     groups: ['present', 'incentive', 'onCall'],
     color: 'orange',
+    weighted: true
   },
 ];
 

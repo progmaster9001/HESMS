@@ -38,6 +38,14 @@ export async function openFile(id) {
   return { file, stream: bucket().openDownloadStream(file._id) };
 }
 
+/** A stored file's { fileId, name, size, type } as GridFS recorded it, or null when there's no such file. */
+export async function describeFile(id) {
+  if (!isObjectId(id)) return null;
+  const [file] = await bucket().find({ _id: toObjectId(id) }).toArray();
+  if (!file) return null;
+  return { fileId: String(file._id), name: file.filename, size: file.length, type: file.metadata?.contentType ?? '' };
+}
+
 /** Which of `ids` are stored files. */
 export async function existingFileIds(ids) {
   const valid = ids.filter(isObjectId);

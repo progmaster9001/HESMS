@@ -73,6 +73,7 @@ export const newEmployeeDraft = (departmentId = '') => ({
   scheduleDepartmentIds: [], // other departments whose schedules they can be put on (their own always counts)
   shiftCodeIds: [], // the shift codes this employee can be given in a schedule (the Shifts button)
   shiftRanges: [], // [{ shiftCodeId, rangeId }] — which times of those codes they work (one or more per code)
+  salaryOverride: null, // { amount, dailyRate, reason } — their own pay instead of their position's classification; null = follow it
 });
 
 let attachmentCounter = 0;
@@ -192,6 +193,45 @@ export function salaryLabel(classification) {
   const monthly = formatCurrency(classification.amount) || 'not set';
   const daily = Number(classification.dailyRate) > 0 ? ` · ${formatCurrency(classification.dailyRate)}/day` : '';
   return `${classification.name} — ${monthly}${daily}`;
+}
+
+/** The most an override can be (the API enforces the same limits). */
+export const SALARY_OVERRIDE_MAX = { amount: 100_000_000, dailyRate: 10_000_000 };
+
+const positiveAmount = (value) => {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+/**
+ * An employee's own salary as { amount, dailyRate, reason } — blank or invalid amounts as 0, the
+ * reason trimmed — or null when they have none (they're paid their position's classification).
+ */
+export function salaryOverrideOf(value) {
+  if (!value || typeof value !== 'object') return null;
+  return { amount: positiveAmount(value.amount), dailyRate: positiveAmount(value.dailyRate), reason: (value.reason ?? '').trim() };
+}
+
+/**
+ * What an employee is paid: their own override when they have one, otherwise their position's salary
+ * `classification`. { name, amount, dailyRate, source }: `source` is 'override', 'classification' or
+ * null (nothing set); `name` is always the classification's ('' without one), even when overridden.
+ */
+export function effectiveSalary(employee, classification = null) {
+  const override = salaryOverrideOf(employee?.salaryOverride);
+  const name = classification?.name ?? '';
+  if (override) return { name, amount: override.amount, dailyRate: override.dailyRate, source: 'override' };
+  if (classification) {
+    return { name, amount: positiveAmount(classification.amount), dailyRate: positiveAmount(classification.dailyRate), source: 'classification' };
+  }
+  return { name, amount: 0, dailyRate: 0, source: null };
+}
+
+/** "₱20,000.00 / month · ₱900.00 / day" (each part only when it's set), or "Not set". */
+export function salaryText({ amount, dailyRate } = {}) {
+  const monthly = formatCurrency(amount) ? `${formatCurrency(amount)} / month` : '';
+  const daily = formatCurrency(dailyRate) ? `${formatCurrency(dailyRate)} / day` : '';
+  return [monthly, daily].filter(Boolean).join(' · ') || 'Not set';
 }
 
 /** '2026-01-05' -> 'Jan 5, 2026'. Empty/invalid dates return ''. */
@@ -449,6 +489,14 @@ export function validateEmployee(draft, existingEmployees, positions = [], statu
   const selectedPosition = positions.find((p) => p.name === draft.position);
   if (selectedPosition?.requiresLicense && draft.licenseValidUntil && !parseDate(draft.licenseValidUntil)) {
     errors.licenseValidUntil = 'Enter a valid date';
+  }
+
+  // A salary override needs a monthly salary or a daily rate (either; both may be given).
+  if (draft.salaryOverride) {
+    const { amount, dailyRate } = salaryOverrideOf(draft.salaryOverride);
+    if (!(amount > 0 || dailyRate > 0)) errors.salaryOverride = 'Enter a monthly salary or a daily rate';
+    else if (amount > SALARY_OVERRIDE_MAX.amount) errors.salaryOverride = `The monthly salary can't be more than ${formatCurrency(SALARY_OVERRIDE_MAX.amount)}`;
+    else if (dailyRate > SALARY_OVERRIDE_MAX.dailyRate) errors.salaryOverride = `The daily rate can't be more than ${formatCurrency(SALARY_OVERRIDE_MAX.dailyRate)}`;
   }
 
   return errors;

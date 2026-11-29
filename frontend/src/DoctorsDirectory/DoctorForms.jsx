@@ -1,9 +1,13 @@
-import { useState } from 'react';
-import { Alert, Button, Group, Select, SimpleGrid, Stack, Text, TextInput, Textarea } from '@mantine/core';
+import { useRef, useState } from 'react';
+import { Alert, Button, FileButton, Group, Select, SimpleGrid, Stack, Text, TextInput, Textarea } from '@mantine/core';
 import Modal from '../components/Modal';
+import ConfirmDeleteModal from '../EmployeeManagement/ConfirmDeleteModal';
 import useAsyncAction from '../hooks/useAsyncAction';
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors';
 import { CREDENTIAL_TYPES, QUALIFICATION_CATEGORIES, VERIFICATION } from './credentialRules';
+import DoctorAvatar from './doctorAvatar';
+import { PHOTO_ACCEPT, preparePhoto } from './doctorPhoto';
+import { uploadDoctorPhoto } from './doctorPhotoFiles';
 import { AFFILIATIONS, createCredential, createDoctor, updateCredential, updateDoctor } from './doctorsService';
 import { STATUS_COLORS } from '../theme/status';
 import { notify } from '../components/notify';
@@ -28,6 +32,7 @@ const blankDoctor = {
   phone: '',
   affiliation: 'active',
   remarks: '',
+  photo: null, // the stored photo { fileId, name, size, type }; null = none (doctorPhotoFiles.js)
 };
 
 export function DoctorFormModal({ opened, doctor, specialties = [], onClose, onSaved }) {
@@ -45,72 +50,139 @@ function DoctorForm({ doctor, specialties, onClose, onSaved }) {
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const field = (key) => ({ value: draft[key], error: errors[key], onChange: (e) => set({ [key]: e.currentTarget.value }) });
 
+  // As with an employee's ID picture, `draft.photo` is the stored photo or a newly chosen File that
+  // stays in the form (shown, and opened larger by clicking it) until Save — cancelling uploads nothing.
+  const [photoState, setPhotoState] = useState({ busy: false, error: '' });
+  const [removingPhoto, setRemovingPhoto] = useState(false);
+  const uploaded = useRef(null); // { source, meta }: kept so a retry after a failed save doesn't upload twice
+  const hasPhoto = Boolean(draft.photo);
+
+  const choosePhoto = async (file) => {
+    if (!file) return;
+    setPhotoState({ busy: true, error: '' });
+    try {
+      set({ photo: await preparePhoto(file) });
+      setPhotoState({ busy: false, error: '' });
+    } catch (error) {
+      setPhotoState({ busy: false, error: error.message });
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     let saved = null;
     const failure = await save.run(async () => {
-      saved = doctor ? await updateDoctor(doctor.id, draft) : await createDoctor(draft);
+      let photo = draft.photo || null;
+      if (photo instanceof Blob) {
+        if (uploaded.current?.source !== photo) uploaded.current = { source: photo, meta: await uploadDoctorPhoto(photo) };
+        photo = uploaded.current.meta;
+      }
+      const input = { ...draft, photo };
+      saved = doctor ? await updateDoctor(doctor.id, input) : await createDoctor(input);
     });
     if (!failure) onSaved?.(saved);
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <Stack gap="md">
-        <Text size="xs" c="dimmed">
-          {doctor ? `Doctor ID ${doctor.id}. ` : ''}A doctor&apos;s own record — no employee record is made or needed.
-        </Text>
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
-          <TextInput label="Last name" required variant="filled" data-autofocus maxLength={80} {...field('lastName')} />
-          <TextInput label="First name" required variant="filled" maxLength={80} {...field('firstName')} />
-          <TextInput label="Middle initial" variant="filled" placeholder="e.g. A." maxLength={20} {...field('middleInitial')} />
-        </SimpleGrid>
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
-          <TextInput label="Professional title" variant="filled" placeholder="e.g. MD" maxLength={30} {...field('title')} />
-          <Select
-            label="Specialty or department"
-            required
-            variant="filled"
-            searchable
-            data={[...new Set([...specialties, draft.specialty].filter(Boolean))]}
-            value={draft.specialty || null}
-            onChange={(value) => set({ specialty: value ?? '' })}
-            onSearchChange={(value) => value && !specialties.includes(value) && set({ specialty: value })}
-            error={errors.specialty}
-            nothingFoundMessage="Type a new specialty"
-          />
-          <TextInput label="Subspecialty" variant="filled" placeholder="If applicable" maxLength={80} {...field('subspecialty')} />
-        </SimpleGrid>
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
-          <Select
-            label="Hospital affiliation"
-            required
-            variant="filled"
-            data={AFFILIATIONS.map(({ value, label }) => ({ value, label }))}
-            value={draft.affiliation}
-            onChange={(value) => value && set({ affiliation: value })}
-            allowDeselect={false}
-            error={errors.affiliation}
-          />
-          <TextInput label="Email" type="email" variant="filled" placeholder="Optional" maxLength={120} {...field('email')} />
-          <TextInput label="Phone" type="tel" variant="filled" placeholder="Optional" maxLength={40} {...field('phone')} />
-        </SimpleGrid>
-        <Textarea label="Administrative remarks" variant="filled" autosize minRows={2} maxRows={6} maxLength={1000} {...field('remarks')} />
-        {save.error && Object.keys(errors).length === 0 && (
-          <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
-            {getErrorMessage(save.error)}
-          </Alert>
-        )}
-        <Group justify="flex-end" gap="xs">
-          <Button variant="default" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" loading={save.pending}>
-            {doctor ? 'Save changes' : 'Add doctor'}
-          </Button>
-        </Group>
-      </Stack>
-    </form>
+    <>
+      <form onSubmit={handleSubmit} noValidate>
+        <Stack gap="md">
+          <Text size="xs" c="dimmed">
+            {doctor ? `Doctor ID ${doctor.id}. ` : ''}A doctor&apos;s own record — no employee record is made or needed.
+          </Text>
+          <Group gap="md" wrap="nowrap" align="center">
+            <DoctorAvatar doctor={draft} size={72} viewable />
+            <div>
+              <Text size="sm" fw={500}>
+                Profile photo
+              </Text>
+              <Text size="xs" c="dimmed">
+                Optional. JPG, PNG or WebP, up to 10 MB. Click it to see it full size.
+              </Text>
+              <Group gap="xs" mt={6}>
+                <FileButton onChange={choosePhoto} accept={PHOTO_ACCEPT}>
+                  {(props) => (
+                    <Button {...props} size="compact-sm" variant="light" loading={photoState.busy}>
+                      {hasPhoto ? 'Change photo' : 'Upload photo'}
+                    </Button>
+                  )}
+                </FileButton>
+                {hasPhoto && (
+                  <Button size="compact-sm" variant="subtle" color="gray" onClick={() => setRemovingPhoto(true)}>
+                    Remove photo
+                  </Button>
+                )}
+              </Group>
+              {(photoState.error || errors.photo) && (
+                <Text size="xs" c={STATUS_COLORS.danger} mt={4} role="alert">
+                  {photoState.error || errors.photo}
+                </Text>
+              )}
+            </div>
+          </Group>
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+            <TextInput label="Last name" required variant="filled" data-autofocus maxLength={80} {...field('lastName')} />
+            <TextInput label="First name" required variant="filled" maxLength={80} {...field('firstName')} />
+            <TextInput label="Middle initial" variant="filled" placeholder="e.g. A." maxLength={20} {...field('middleInitial')} />
+          </SimpleGrid>
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+            <TextInput label="Professional title" variant="filled" placeholder="e.g. MD" maxLength={30} {...field('title')} />
+            <Select
+              label="Specialty or department"
+              required
+              variant="filled"
+              searchable
+              data={[...new Set([...specialties, draft.specialty].filter(Boolean))]}
+              value={draft.specialty || null}
+              onChange={(value) => set({ specialty: value ?? '' })}
+              onSearchChange={(value) => value && !specialties.includes(value) && set({ specialty: value })}
+              error={errors.specialty}
+              nothingFoundMessage="Type a new specialty"
+            />
+            <TextInput label="Subspecialty" variant="filled" placeholder="If applicable" maxLength={80} {...field('subspecialty')} />
+          </SimpleGrid>
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+            <Select
+              label="Hospital affiliation"
+              required
+              variant="filled"
+              data={AFFILIATIONS.map(({ value, label }) => ({ value, label }))}
+              value={draft.affiliation}
+              onChange={(value) => value && set({ affiliation: value })}
+              allowDeselect={false}
+              error={errors.affiliation}
+            />
+            <TextInput label="Email" type="email" variant="filled" placeholder="Optional" maxLength={120} {...field('email')} />
+            <TextInput label="Phone" type="tel" variant="filled" placeholder="Optional" maxLength={40} {...field('phone')} />
+          </SimpleGrid>
+          <Textarea label="Administrative remarks" variant="filled" autosize minRows={2} maxRows={6} maxLength={1000} {...field('remarks')} />
+          {save.error && Object.keys(errors).length === 0 && (
+            <Alert color={STATUS_COLORS.danger} variant="light" radius="md" role="alert">
+              {getErrorMessage(save.error)}
+            </Alert>
+          )}
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={save.pending}>
+              {doctor ? 'Save changes' : 'Add doctor'}
+            </Button>
+          </Group>
+        </Stack>
+      </form>
+      <ConfirmDeleteModal
+        opened={removingPhoto}
+        title="Remove the profile photo?"
+        description="It's removed from this doctor when you save the form."
+        confirmLabel="Remove"
+        onCancel={() => setRemovingPhoto(false)}
+        onConfirm={() => {
+          set({ photo: null });
+          setRemovingPhoto(false);
+        }}
+      />
+    </>
   );
 }
 

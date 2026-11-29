@@ -85,6 +85,27 @@ async function readShiftRanges(check, body, current, fields) {
   }
 }
 
+/**
+ * fields.salaryOverride: the employee's own pay instead of their position's salary classification —
+ * { amount (monthly), dailyRate, reason } — or null to follow the classification. Needs a monthly
+ * salary or a daily rate (either; 0 = not set). Not sent: the current one is kept. Every message
+ * is on the one `salaryOverride` field, where the form shows them.
+ */
+function readSalaryOverride(check, value, current) {
+  if (value === undefined) {
+    const kept = current?.salaryOverride;
+    return kept ? { amount: kept.amount ?? 0, dailyRate: kept.dailyRate ?? 0, reason: kept.reason ?? '' } : null;
+  }
+  if (value === null || value === '') return null;
+  const item = check.object(value, 'salaryOverride');
+  const amount = check.number(item.amount, 'salaryOverride', { min: 0, max: 100_000_000, fallback: 0, message: 'Enter a monthly salary from ₱0 to ₱100,000,000' });
+  const dailyRate = check.number(item.dailyRate, 'salaryOverride', { min: 0, max: 10_000_000, fallback: 0, message: 'Enter a daily rate from ₱0 to ₱10,000,000' });
+  const reason = check.string(item.reason, 'salaryOverride', { max: 200 });
+  const blank = (v) => v === undefined || v === null || v === '' || Number(v) === 0;
+  if (blank(item.amount) && blank(item.dailyRate)) check.error('salaryOverride', 'Enter a monthly salary or a daily rate');
+  return { amount, dailyRate, reason };
+}
+
 export async function validateEmployee(body, current) {
   const check = new Checker();
   const fileRefs = [];
@@ -165,6 +186,7 @@ export async function validateEmployee(body, current) {
         file: readFile(check, item.file, `otherAttachments.${i}.file`, fileRefs),
       };
     }),
+    salaryOverride: readSalaryOverride(check, body.salaryOverride, current),
   };
 
   if (fields.idPicture && !fields.idPicture.type.startsWith('image/')) check.error('idPicture', 'The ID picture must be an image.');

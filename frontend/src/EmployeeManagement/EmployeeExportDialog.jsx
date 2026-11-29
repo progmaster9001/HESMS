@@ -8,7 +8,7 @@ import { useShifts } from '../hooks/useSchedules';
 import { useShiftCodes } from '../hooks/useShiftCodes';
 import { getEmployeeShiftMap, getLeaveCreditConsumedDates } from './employeeScheduleUtils';
 import { getErrorMessage } from '../utils/apiErrors';
-import { SEX_OPTIONS } from './employeeUtils';
+import { SEX_OPTIONS, effectiveSalary } from './employeeUtils';
 import { SERVICE_OPTIONS, exportColumns, exportExcel, exportPdf, selectForExport } from './employeeExport';
 import { STATUS_COLORS } from '../theme/status';
 
@@ -16,8 +16,9 @@ import { STATUS_COLORS } from '../theme/status';
  * The Employees list's Export: each employee's basic info (ID, name and suffix, sex, birth date and age,
  * department, position, PRC license and its validity, hire date and length of service, employment,
  * status, the date employment ended (Date resigned), contact details,
- * address) as a PDF or an Excel file — optionally with their salary (classification, monthly and
- * daily rate, from their position) and leave credits (left and used). Which departments are
+ * address) as a PDF or an Excel file — optionally with their salary (classification, where it comes
+ * from, monthly and daily rate: their own if one is set, otherwise their position's) and leave credits
+ * (left and used). Which departments are
  * included is ticked here (all of the user's, to start with — or the one the list is filtered to),
  * then the filters: status, employment type, sex, years of service and a search.
  *
@@ -87,7 +88,8 @@ function ExportForm({ departments, statuses, positions = [], initial, canPickNoD
       const context = {
         statuses, // which end employment (Employment "Ended", service to that date)
         departmentName: (id) => names.get(id) ?? '',
-        salaryOf: (e) => tierOf.get(positionOf.get(e.position)?.salaryClassificationId) ?? null,
+        // Their own salary when they have one, otherwise their position's classification.
+        salaryOf: (e) => effectiveSalary(e, tierOf.get(positionOf.get(e.position)?.salaryClassificationId)),
         leaveOf: (e) => {
           const used = getLeaveCreditConsumedDates(getEmployeeShiftMap(shifts.data, e.id), shiftCodes.data).length;
           return { used, left: (e.leaveCredits ?? 0) - used };
@@ -236,7 +238,7 @@ function ExportForm({ departments, statuses, positions = [], initial, canPickNoD
         <Group gap="lg">
           <Checkbox
             label="Salary (monthly and daily rate)"
-            description="From their position's salary classification"
+            description="Their own salary if set, otherwise their position's classification"
             checked={withSalary}
             onChange={(e) => setWithSalary(e.currentTarget.checked)}
           />

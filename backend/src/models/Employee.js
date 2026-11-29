@@ -15,6 +15,17 @@ const fileSchema = new Schema(
   { _id: false }
 );
 
+// An employee's own pay, used instead of their position's salary classification (the Salary
+// section of their form). `amount` is monthly, `dailyRate` is entered as is; 0 = not set.
+const salaryOverrideSchema = new Schema(
+  {
+    amount: { type: Number, min: 0, default: 0 },
+    dailyRate: { type: Number, min: 0, default: 0 },
+    reason: { type: String, trim: true, maxlength: 200, default: '' },
+  },
+  { _id: false }
+);
+
 // History entries are created by the client (each with its own string id), oldest first, and are
 // owned by the employee — embedded rather than separate collections.
 const statusHistorySchema = new Schema(
@@ -90,6 +101,10 @@ const employeeSchema = new Schema(
       type: [new Schema({ shiftCodeId: { type: Schema.Types.ObjectId, ref: 'ShiftCode' }, rangeId: String }, { _id: false })],
       default: undefined,
     },
+    // Their own salary instead of their position's classification (see salaryOverrideSchema); null =
+    // paid the classification's. Not part of the directory fields (employeeService.js): pay stays
+    // with roles that may view employees.
+    salaryOverride: { type: salaryOverrideSchema, default: null },
   },
   { timestamps: true }
 );

@@ -24,6 +24,20 @@ const doctorSchema = new Schema(
     phone: text(40),
     affiliation: { type: String, enum: DOCTOR_AFFILIATIONS, required: true },
     remarks: text(1000),
+    // The profile photo: an image in GridFS (services/fileService.js), referenced the way an
+    // employee's idPicture is. null = no photo.
+    photo: {
+      type: new Schema(
+        {
+          fileId: { type: String, required: true },
+          name: { type: String, default: null },
+          size: { type: Number, default: null },
+          type: { type: String, default: null },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
   },
   { timestamps: true }
 );

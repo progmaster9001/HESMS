@@ -33,9 +33,13 @@ export const EXPORT_COLUMNS = [
   ['Address', (e) => e.address ?? '', 30],
 ];
 
-/** With "Salary": their position's salary classification, its monthly amount and daily rate. */
+/**
+ * With "Salary": their position's salary classification, where their pay comes from (that classification, or
+ * a salary set for them), and the monthly amount and daily rate they're actually paid.
+ */
 const SALARY_COLUMNS = [
   ['Salary classification', (e, { salaryOf }) => salaryOf(e)?.name ?? '', 20],
+  ['Salary source', (e, { salaryOf }) => ({ override: 'Custom salary', classification: 'Position classification' })[salaryOf(e)?.source] ?? '', 22],
   ['Monthly salary', (e, { salaryOf }) => positiveOr(salaryOf(e)?.amount), 14, 'money'],
   ['Daily rate', (e, { salaryOf }) => positiveOr(salaryOf(e)?.dailyRate), 12, 'money'],
 ];
